@@ -99,7 +99,7 @@ def _run(model):
     refs = {e.fields['ref']['value']: k for k, e in network.base_elements.items() if 'ref' in e.fields}
 
     def node(ref):
-        return model.powermodel.node_results[network.element_nodes(refs[ref])[0]]
+        return model.results.node_results[network.element_nodes(refs[ref])[0]]
     return network, refs, node
 
 

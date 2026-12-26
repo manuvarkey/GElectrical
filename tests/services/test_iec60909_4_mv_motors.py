@@ -91,7 +91,7 @@ def _build_and_run(folder, motors):
     network = model.networkmodel
     for ekey, element in network.base_elements.items():
         if element.fields.get('ref', {}).get('value') == 'F':
-            return model.powermodel.node_results[network.gnode_element_mapping_inverted[ekey][0]]
+            return model.results.node_results[network.gnode_element_mapping_inverted[ekey][0]]
     raise AssertionError('busbar F not found')
 
 

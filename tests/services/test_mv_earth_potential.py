@@ -74,7 +74,7 @@ def _run(model):
     def node(ref):
         # The node of an element, by reference, or a node number
         gnode = network.element_nodes(refs[ref])[0] if ref in refs else ref
-        return model.powermodel.node_results[gnode]
+        return model.results.node_results[gnode]
     return network, refs, node, messages
 
 

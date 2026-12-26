@@ -61,7 +61,7 @@ def _run(model):
     network = model.networkmodel
     refs = {e.fields['ref']['value']: k for k, e in network.base_elements.items() if 'ref' in e.fields}
     gnode = network.gnode_element_mapping_inverted[refs['B2']][0]
-    return model.powermodel.node_results[gnode], refs, pipeline.run_rules_check(model)
+    return model.results.node_results[gnode], refs, pipeline.run_rules_check(model)
 
 
 def _complex(text):

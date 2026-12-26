@@ -56,7 +56,7 @@ def _model(tmp_path, generators, extra=()):
 def _node(model, ref='B1'):
     network = model.networkmodel
     ekey = next(k for k, e in network.base_elements.items() if e.fields.get('ref', {}).get('value') == ref)
-    return model.powermodel.node_results[network.gnode_element_mapping_inverted[ekey][0]]
+    return model.results.node_results[network.gnode_element_mapping_inverted[ekey][0]]
 
 
 def _rule(model, rule_id):

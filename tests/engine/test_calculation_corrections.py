@@ -409,15 +409,15 @@ def test_voltage_drop_from_zone_origin():
     origins = model.voltage_origins[constants.POWER_MODEL_POWERFLOW]
     checked = 0
     for bus, node in model.power_nodes_inverted.items():
-        if 'delv_perc_max' not in model.node_results.get(node, {}):
+        if 'delv_perc_max' not in project.results.node_results.get(node, {}):
             continue
         origin = origins[bus]
         assert origin == ([lv_bus] if net.bus.at[bus, 'vn_kv'] == 0.415 else origins[hv_bus])
         expected = (net.res_bus.vm_pu[origin].max() - net.res_bus.at[bus, 'vm_pu'])*100
-        assert model.node_results[node]['delv_perc_max']['value'] == pytest.approx(expected, abs=1e-9)
+        assert project.results.node_results[node]['delv_perc_max']['value'] == pytest.approx(expected, abs=1e-9)
         checked += 1
     assert checked > 5
-    assert model.node_results[model.power_nodes_inverted[lv_bus]]['delv_perc_max']['value'] == pytest.approx(0)
+    assert project.results.node_results[model.power_nodes_inverted[lv_bus]]['delv_perc_max']['value'] == pytest.approx(0)
 
 
 def test_voltage_drop_from_zone_origin_three_phase():
@@ -427,7 +427,7 @@ def test_voltage_drop_from_zone_origin_three_phase():
     origins = model.voltage_origins[constants.POWER_MODEL_POWERFLOW]
     checked = 0
     for bus, node in model.power_nodes_inverted.items():
-        result = model.node_results.get(node, {})
+        result = project.results.node_results.get(node, {})
         if 'delv_perc_a' not in result:
             continue
         drops = [(res[col][origins[bus]].max() - res.at[bus, col])*100 for col in ('vm_a_pu', 'vm_b_pu', 'vm_c_pu')]

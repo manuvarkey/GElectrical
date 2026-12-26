@@ -1,0 +1,583 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+#
+# studyresults
+#
+#  Copyright 2026 Manu Varkey <manuvarkey@gmail.com>
+#
+#  This program is free software; you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation; either version 3 of the License, or
+#  (at your option) any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with this program; if not, write to the Free Software
+#  Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
+#  MA 02110-1301, USA.
+#
+
+"""Results of the load flow and short circuit runs (ADR 0087).
+
+Two things are in this module:
+
+* the plain values of each run: :class:`LoadFlowResult`, :class:`TimeSeriesResult`,
+  :class:`SymmetricalFaultResult` and :class:`EarthFaultResult`. They do not say
+  how they were calculated.
+* :class:`StudyResults`, which holds the runs of one analysis. It is the one place
+  that turns their values into result fields with captions, units and decimals.
+
+The inspector lists the results in the order in which they are written, so do not
+change the order without a reason. Tooltips are added later, when all results are
+known (``elementmodel.tooltips.assign_result_tooltips``)."""
+
+import cmath
+import copy
+import functools
+import operator
+from dataclasses import dataclass, field
+from typing import NamedTuple
+
+import numpy as np
+
+from ..core import constants
+from ..core.fields import get_field_dict
+
+
+# Plain values of the runs
+
+class ElementFlow(NamedTuple):
+    """Load flow values of one element. ``kind`` says which values there are:
+    'line', 'trafo', 'load', ... Powers are in MW and MVAr, currents in kA."""
+    kind: str
+    values: dict  # {quantity: value}, in a time series {quantity: [value of each hour]}
+
+
+@dataclass
+class LoadFlowResult:
+    """One load flow. ``three_phase`` is True for an unbalanced run.
+
+    ``nodes`` is ``{gnode: {quantity: value}}`` with the voltage (``vm_pu``,
+    ``va_degree``) and the voltage drop from the source of the voltage zone in
+    percent (``drop``). An unbalanced run has them for each phase (``vm_a_pu``,
+    ``va_a_degree``, ``drop_a``, ...). ``elements`` is ``{ekey: ElementFlow}``."""
+    three_phase: bool
+    nodes: dict
+    elements: dict
+
+
+@dataclass
+class TimeSeriesResult(LoadFlowResult):
+    """A load flow for each of the hours ``hours``. Every value is a list with
+    one entry for each hour."""
+    hours: range
+
+
+class SymmetricalFault(NamedTuple):
+    """Faults between the phases at one node: currents in kA, the impedance
+    Z1 in Ohm"""
+    ik3_max: float
+    ik3_min: float
+    ip3_max: float
+    ik2_min: float
+    z1_max: complex
+    z1_min: complex
+
+
+@dataclass
+class SymmetricalFaultResult:
+    """The faults without earth contact, ``nodes`` is ``{gnode: SymmetricalFault}``"""
+    nodes: dict
+
+
+class EarthFault(NamedTuple):
+    """The line to earth fault at one node: currents in kA, impedances in Ohm.
+
+    ``ik1_max`` and ``ik1_min`` are None where the return path could not be
+    solved: no value means that no check can pass on it (ADR 0066 section 3).
+    ``basis`` says in words what the return path is (None: nothing to say).
+    ``c_min`` is the voltage factor of the smallest fault. The impedances are
+    those before the correction of the return path."""
+    ik1_max: float
+    ik1_min: float
+    basis: str
+    z1_max: complex = None
+    z1_min: complex = None
+    z0_max: complex = None
+    z0_min: complex = None
+    c_min: float = None
+    vn_kv: float = None
+
+
+@dataclass
+class EarthFaultResult:
+    """The line to earth faults of a network.
+
+    ``nodes`` is ``{gnode: EarthFault}``. ``corrections`` are the corrections of
+    the return path, with the voltages and currents of the earth networks for a
+    fault current of 1 (see :meth:`ReturnPathModel.corrections`). ``return_path``
+    is the :class:`ReturnPathModel` that they come from. ``line_fault_ka`` is
+    ``{line ekey: (max, min)}``: the current (kA) of a fault onto a return conductor
+    that is connected at the source end only (ADR 0046)."""
+    nodes: dict
+    corrections: dict
+    return_path: object
+    line_fault_ka: dict = field(default_factory=dict)
+
+    @functools.cached_property
+    def fault_ka(self):
+        """``{gnode: kA}``: the largest line to earth fault current of the nodes
+        that have one"""
+        return {gnode: fault.ik1_max for gnode, fault in self.nodes.items() if fault.ik1_max is not None}
+
+
+# How a result is worked out from the values of the run
+
+def _round(values, decimals):
+    (value,) = values
+    return round(value, decimals)
+
+
+def _sum(values):
+    return functools.reduce(operator.add, values)
+
+
+def _rounded_sum(values, decimals):
+    return round(_sum(values), decimals)
+
+
+def _rounded_max(values, decimals):
+    return round(max(values), decimals)
+
+
+def _halves(values):
+    middle = len(values)//2
+    return values[:middle], values[middle:]
+
+
+def _power_factor(values, decimals):
+    """Values: P of each phase, then Q of each phase"""
+    p, q = (_sum(half) for half in _halves(values))
+    s = (p**2 + q**2)**0.5
+    return round(p/s if abs(s) > 1e-4 else 0, decimals)
+
+
+def _percentage(values, decimals):
+    """Values: the losses of each phase, then the power of each phase"""
+    a, b = (_sum(half) for half in _halves(values))
+    return round(a/b*100 if abs(b) > 1e-4 else 0, decimals)
+
+
+def _voltage_difference(values, decimals):
+    """Values: voltage (pu) of both ends of a line, then their angles"""
+    v1, v2, angle1, angle2 = values
+    return round(abs(cmath.rect(v1, np.deg2rad(angle1)) - cmath.rect(v2, np.deg2rad(angle2)))*100, decimals)
+
+
+class _Field(NamedTuple):
+    """One result field of a single load flow, made from ``quantities``"""
+    code: str
+    caption: str
+    unit: str
+    decimals: int
+    quantities: str  # separated by blanks
+    how: object = _round
+
+
+def _phases(pattern):
+    """``'p_%s_mw'`` gives ``'p_a_mw p_b_mw p_c_mw'``"""
+    return ' '.join(pattern % phase for phase in 'abc')
+
+
+# Result fields of a single load flow, by kind of element
+_POWER = (_Field('p_mw', 'P', 'MW', 4, 'p_mw'),
+          _Field('q_mvar', 'Q', 'MVAr', 4, 'q_mvar'),
+          _Field('pf', 'PF', '', 2, 'p_mw q_mvar', _power_factor))
+_TRANSFORMER_3W = (_Field('p_hv_mw', 'P HV', 'MW', 4, 'p_hv_mw'),
+                   _Field('q_hv_mvar', 'Q HV', 'MVAr', 4, 'q_hv_mvar'),
+                   _Field('p_mv_mw', 'P MV', 'MW', 4, 'p_mv_mw'),
+                   _Field('q_mv_mvar', 'Q MV', 'MVAr', 4, 'q_mv_mvar'),
+                   _Field('p_lv_mw', 'P LV', 'MW', 4, 'p_lv_mw'),
+                   _Field('q_lv_mvar', 'Q LV', 'MVAr', 4, 'q_lv_mvar'),
+                   _Field('loading_percent_max', '% Loading', '%', 1, 'loading_percent'),
+                   _Field('pl_mw_max', 'P loss', 'MW', 5, 'pl_mw'))
+_TWO_PORT = (_Field('p_from_mw', 'P', 'MW', 4, 'p_from_mw'),
+             _Field('q_from_mvar', 'Q', 'MVAr', 4, 'q_from_mvar'),
+             _Field('pl_mw', 'P loss', 'MW', 4, 'pl_mw'))
+_BALANCED = {
+    **dict.fromkeys(('ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage'), _POWER),
+    'gen': (*_POWER, _Field('vm_pu', 'V', 'pu', 2, 'vm_pu'), _Field('va_degree', 'V angle', 'degree', 1, 'va_degree')),
+    'trafo': (_Field('p_hv_mw', 'P', 'MW', 4, 'p_hv_mw'),
+              _Field('q_hv_mvar', 'Q', 'MVAr', 4, 'q_hv_mvar'),
+              _Field('loading_percent_max', '% Loading', '%', 1, 'loading_percent'),
+              _Field('pl_mw_max', 'P loss', 'MW', 5, 'pl_mw')),
+    'trafo3w': _TRANSFORMER_3W,
+    'impedance': _TWO_PORT,
+    'dcline': _TWO_PORT,
+    'line': (_Field('p_from_mw', 'P', 'MW', 4, 'p_from_mw'),
+             _Field('q_from_mvar', 'Q', 'MVAr', 4, 'q_from_mvar'),
+             _Field('pf', 'PF', '', 2, 'p_from_mw q_from_mvar', _power_factor),
+             _Field('loading_percent_max', '% Loading', '%', 1, 'loading_percent'),
+             _Field('pl_mw_max', 'P loss', 'MW', 5, 'pl_mw'),
+             _Field('pl_perc_max', '% P Loss', '%', 2, 'pl_mw p_from_mw', _percentage),
+             _Field('delv_max', 'ΔV', '%', 2, 'vm_from_pu vm_to_pu va_from_degree va_to_degree', _voltage_difference)),
+}
+_PHASE_POWER = (_Field('p_mw', 'P', 'MW', 4, _phases('p_%s_mw'), _rounded_sum),
+                _Field('pf', 'PF', '', 2, _phases('p_%s_mw') + ' ' + _phases('q_%s_mvar'), _power_factor),
+                _Field('p_a_mw', 'Pa', 'MW', 4, 'p_a_mw'),
+                _Field('p_b_mw', 'Pb', 'MW', 4, 'p_b_mw'),
+                _Field('p_c_mw', 'Pc', 'MW', 4, 'p_c_mw'))
+_UNBALANCED = {
+    **dict.fromkeys(('load', 'sgen', 'storage'), _POWER),
+    **dict.fromkeys(('ext_grid', 'asymmetric_load', 'asymmetric_sgen'), _PHASE_POWER),
+    'trafo': (_Field('p_hv_mw', 'P', 'MW', 4, _phases('p_%s_hv_mw'), _rounded_sum),
+              _Field('pf', 'PF', '', 2, _phases('p_%s_hv_mw') + ' ' + _phases('q_%s_hv_mvar'), _power_factor),
+              _Field('loading_percent_max', '% Loading', '%', 1, 'loading_percent'),
+              _Field('pl_mw_max', 'P loss', 'MW', 5, _phases('pl_%s_mw'), _rounded_sum)),
+    'trafo3w': _TRANSFORMER_3W,
+    'line': (_Field('p_from_mw', 'P', 'MW', 4, _phases('p_%s_from_mw'), _rounded_sum),
+             _Field('q_from_mvar', 'Q', 'MVAr', 4, _phases('q_%s_from_mvar'), _rounded_sum),
+             _Field('pf', 'PF', '', 2, _phases('p_%s_from_mw') + ' ' + _phases('q_%s_from_mvar'), _power_factor),
+             _Field('p_a_from_mw', 'Pa', 'MW', 4, 'p_a_from_mw'),
+             _Field('p_b_from_mw', 'Pb', 'MW', 4, 'p_b_from_mw'),
+             _Field('p_c_from_mw', 'Pc', 'MW', 4, 'p_c_from_mw'),
+             _Field('loading_percent_max', '% Loading', '%', 1, 'loading_percent'),
+             _Field('pl_mw_max', 'P loss', 'MW', 5, _phases('pl_%s_mw'), _rounded_sum),
+             _Field('pl_perc_max', '% P Loss', '%', 2, _phases('pl_%s_mw') + ' ' + _phases('p_%s_from_mw'), _percentage),
+             # Phase and neutral currents, all parallel circuits (ADR 0040;
+             # i_n_ka is the larger of the two ends)
+             _Field('i_ka_max', 'I (max phase)', 'kA', 4, _phases('i_%s_ka'), _rounded_max),
+             _Field('i_n_ka_max', 'IN', 'kA', 4, 'i_n_ka')),
+}
+
+
+# Results of a time series. The functions get one row of hours for each quantity
+
+def _hourly_maximum(rows):
+    return list(np.max(rows, axis=0))
+
+
+def _hourly_largest(rows):
+    """The largest size of the values, whatever their sign"""
+    return list(np.max(np.abs(rows), axis=0))
+
+
+def _hourly_sum(rows):
+    return list(np.sum(rows, axis=0))
+
+
+def _hourly_percentage(rows):
+    """Rows: the losses of each phase, then the power of each phase"""
+    a, b = (np.sum(half, axis=0) for half in _halves(rows))
+    return list(np.divide(a, b, out=np.zeros_like(a), where=(np.abs(b) > 1e-8))*100)
+
+
+def _hourly_power_factor(rows):
+    """Rows: P of each phase, then Q of each phase"""
+    p, q = (np.sum(half, axis=0) for half in _halves(rows))
+    p = np.abs(p)
+    s = np.sqrt(p**2 + q**2)
+    return list(np.divide(p, s, out=np.ones_like(p), where=(np.abs(s) > 1e-8)))
+
+
+class _Curve(NamedTuple):
+    """One curve of a graph: the values of a quantity over the day"""
+    quantity: str
+    caption: str
+    unit: str
+    decimals: int
+    code: str
+
+
+class _Combined(NamedTuple):
+    """A graph with one curve worked out from several quantities. ``stats``:
+    also give the average, the largest or the smallest value of the day."""
+    code: str
+    caption: str
+    unit: str
+    decimals: int
+    quantities: str
+    how: object
+    stats: tuple = ()
+
+
+class _Stats(NamedTuple):
+    """The average or largest value of the day of one quantity"""
+    curve: _Curve
+    stats: tuple
+
+
+def _graph_and_stats(curve, stats=('max',), caption=None):
+    """The graph of one quantity, and its largest value (``caption``: under
+    another name)"""
+    return ((curve,), _Stats(curve._replace(caption=caption or curve.caption), stats))
+
+
+_LOADING = _Curve('loading_percent', '% Loading', '%', 1, 'loading_percent')
+_LOSS = _graph_and_stats(_Curve('pl_mw', 'P loss', 'MW', 5, 'pl_mw'), caption='P Loss')
+_POWER_SERIES = ((_Curve('p_mw', 'P', 'MW', 4, 'p_mw'), _Curve('q_mvar', 'Q', 'MVAr', 4, 'q_mvar')),
+                 _Combined('pf', 'PF', '', 2, 'p_mw q_mvar', _hourly_power_factor))
+_TRANSFORMER_3W_SERIES = tuple((_Curve('p_%s_mw' % side, 'P ' + side.upper(), 'MW', 4, 'p_%s_mw' % side),
+                                _Curve('q_%s_mvar' % side, 'Q ' + side.upper(), 'MVAr', 4, 'q_%s_mvar' % side))
+                               for side in ('hv', 'mv', 'lv'))
+_TWO_PORT_SERIES = ((_Curve('p_from_mw', 'P', 'MW', 4, 'p_from_mw'),), (_Curve('pl_mw', 'P loss', 'MW', 4, 'pl_mw'),))
+
+
+def _phase_curves(pattern):
+    return tuple(_Curve(pattern % phase, 'P' + phase, 'MW', 4, pattern % phase) for phase in 'abc')
+
+
+# What is shown of a time series, by kind of element: a tuple of curves is one graph
+_BALANCED_SERIES = {
+    **dict.fromkeys(('ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage'), _POWER_SERIES),
+    'gen': (*_POWER_SERIES, (_Curve('vm_pu', 'V', 'pu', 3, 'vm_pu'),),
+            (_Curve('va_degree', 'V angle', 'degree', 1, 'va_degree'),)),
+    'trafo': ((_Curve('p_hv_mw', 'P', 'MW', 4, 'p_hv_mw'), _Curve('q_hv_mvar', 'Q', 'MVAr', 4, 'q_hv_mvar')),
+              *_graph_and_stats(_LOADING, caption='% Loading (max)'), *_LOSS),
+    'trafo3w': (*_TRANSFORMER_3W_SERIES, *_graph_and_stats(_LOADING, caption='% Loading (max)'), *_LOSS),
+    'impedance': _TWO_PORT_SERIES,
+    'dcline': _TWO_PORT_SERIES,
+    'line': ((_Curve('p_from_mw', 'P', 'MW', 4, 'p_from_mw'),),
+             _Combined('pf', 'PF', '', 2, 'p_from_mw q_from_mvar', _hourly_power_factor),
+             *_graph_and_stats(_LOADING, caption='% Loading (max)'),
+             *_graph_and_stats(_Curve('pl_mw', 'P Loss', 'MW', 5, 'pl_mw')),
+             _Combined('pl_perc', '% P Loss', '%', 2, 'pl_mw p_from_mw', _hourly_percentage, ('max',))),
+}
+_PHASE_POWER_SERIES = (
+    _Combined('p_mw', 'P', 'MW', 4, _phases('p_%s_mw'), _hourly_sum, ('avg', 'max')),
+    _Combined('pf', 'PF', '', 2, _phases('p_%s_mw') + ' ' + _phases('q_%s_mvar'), _hourly_power_factor, ('avg', 'min')),
+    _phase_curves('p_%s_mw'))
+_UNBALANCED_SERIES = {
+    **dict.fromkeys(('load', 'sgen', 'storage'), _POWER_SERIES),
+    **dict.fromkeys(('ext_grid', 'asymmetric_load', 'asymmetric_sgen'), _PHASE_POWER_SERIES),
+    'trafo': (_Combined('p_hv_mw', 'P', 'MW', 4, _phases('p_%s_hv_mw'), _hourly_sum, ('avg', 'max')),
+              _Combined('pf_hv', 'PF', '', 2, _phases('p_%s_hv_mw') + ' ' + _phases('q_%s_hv_mvar'),
+                        _hourly_power_factor, ('avg', 'min')),
+              _phase_curves('p_%s_hv_mw'), *_graph_and_stats(_LOADING, ('avg', 'max')),
+              _Combined('pl_mw', 'P Loss', 'MW', 5, _phases('pl_%s_mw'), _hourly_sum, ('max',))),
+    'trafo3w': (*_TRANSFORMER_3W_SERIES, *_graph_and_stats(_LOADING), *_LOSS),
+    'line': (_Combined('p_hv_mw', 'P', 'MW', 4, _phases('p_%s_from_mw'), _hourly_sum, ('avg', 'max')),
+             _Combined('pf', 'PF', '', 2, _phases('p_%s_from_mw') + ' ' + _phases('q_%s_from_mvar'),
+                       _hourly_power_factor, ('avg', 'min')),
+             _phase_curves('p_%s_from_mw'), *_graph_and_stats(_LOADING, ('avg', 'max')),
+             _Combined('pl_mw', 'P Loss', 'MW', 5, _phases('pl_%s_mw'), _hourly_sum, ('max',)),
+             _Combined('pl_perc', '% P Loss', '%', 2, _phases('pl_%s_mw') + ' ' + _phases('p_%s_from_mw'),
+                       _hourly_percentage, ('max',)),
+             # Phase and neutral currents, maximum over the time steps (ADR 0040)
+             _Combined('i_ka', 'I (max phase)', 'kA', 4, _phases('i_%s_ka'), _hourly_largest, ('max',)),
+             *_graph_and_stats(_Curve('i_n_ka', 'IN', 'kA', 4, 'i_n_ka'))),
+}
+_BALANCED_NODE_SERIES = _graph_and_stats(_Curve('drop', 'ΔV', '%', 2, 'delv_perc'))
+_UNBALANCED_NODE_SERIES = (tuple(_Curve('drop_%s' % phase, 'ΔV%s' % phase, '%', 2, 'delv_perc_%s' % phase) for phase in 'abc'),
+                           _Combined('delv_perc', 'ΔV', '%', 2, _phases('drop_%s'), _hourly_maximum, ('max',)))
+
+
+def _quantities(entries):
+    """Names of the quantities that the entries of a series are made from"""
+    names = []
+    for entry in entries:
+        if isinstance(entry, _Combined):
+            names += entry.quantities.split()
+        elif not isinstance(entry, _Stats):
+            names += [curve.quantity for curve in entry]
+    return tuple(dict.fromkeys(names))
+
+
+# {kind: quantities} that a time series has to keep for each hour, for a balanced
+# and an unbalanced run. Other kinds of element have no hourly results.
+SERIES_QUANTITIES = {
+    False: {kind: _quantities(entries) for kind, entries in _BALANCED_SERIES.items()},
+    True: {kind: _quantities(entries) for kind, entries in _UNBALANCED_SERIES.items()},
+}
+
+
+# Writing the fields of a time series
+
+def _statistics(values, decimals):
+    """``{'avg', 'max', 'min'}`` of the hours"""
+    return {'avg': round(sum(values)/len(values), decimals), 'max': round(max(values), decimals),
+            'min': round(min(values), decimals)}
+
+
+def _title(stats):
+    return '[{} | μ: {} | {}]'.format(stats['min'], stats['avg'], stats['max'])
+
+
+def _put_statistics(fields, code, caption, unit, decimals, stats, wanted):
+    # All of them have the same code, so the last one wanted is the one kept
+    for name in ('avg', 'max', 'min'):
+        if name in wanted:
+            fields[code + '_max'] = get_field_dict('float', '%s (%s)' % (caption, name), unit, stats[name], decimal=decimals)
+
+
+def _put_graph(fields, curves, values, hours):
+    """One graph with a curve for each of ``curves``"""
+    model, titles, lows, highs = [], [], [], []
+    for curve in curves:
+        rounded = [round(value, curve.decimals) for value in values[curve.quantity]]
+        stats = _statistics(rounded, curve.decimals)
+        margin = (stats['max'] - stats['min'])*0.1
+        titles.append(_title(stats) if len(curves) == 1 else curve.caption + ': ' + _title(stats))
+        lows.append(stats['min'] - margin)
+        highs.append(stats['max'] + margin)
+        model.append({'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': curve.caption, 'xval': hours, 'yval': rounded})
+    caption = ', '.join(curve.caption for curve in curves)
+    unit = ', '.join(curve.unit for curve in curves)
+    code = ','.join(curve.code for curve in curves)
+    fields[code] = get_field_dict('graph', caption, unit, ['\n'.join(titles), model], decimal=curves[-1].decimals)
+    fields[code]['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, (min(lows), max(highs), 0.1), 'Time (Hr)',
+                                     caption + ' (' + unit + ')', {})
+
+
+def _put_combined(fields, entry, values, hours):
+    """A graph with one curve worked out from several quantities"""
+    combined = entry.how(np.array([values[quantity] for quantity in entry.quantities.split()]))
+    combined = list(np.round(combined, entry.decimals))
+    stats = _statistics(combined, entry.decimals)
+    margin = (stats['max'] - stats['min'])*0.1
+    model = [{'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': entry.caption, 'xval': hours, 'yval': combined}]
+    fields[entry.code] = get_field_dict('graph', entry.caption, entry.unit, [_title(stats), model], decimal=entry.decimals)
+    fields[entry.code]['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, (stats['min'] - margin, stats['max'] + margin),
+                                           'Time (Hr)', entry.caption + ' (' + entry.unit + ')', {})
+    _put_statistics(fields, entry.code, entry.caption, entry.unit, entry.decimals, stats, entry.stats)
+
+
+def _put_series(fields, entries, values, hours):
+    for entry in entries:
+        if isinstance(entry, _Combined):
+            _put_combined(fields, entry, values, hours)
+        elif isinstance(entry, _Stats):
+            curve = entry.curve
+            stats = _statistics(values[curve.quantity], curve.decimals)
+            _put_statistics(fields, curve.code, curve.caption, curve.unit, curve.decimals, stats, entry.stats)
+        else:
+            _put_graph(fields, entry, values, hours)
+
+
+# Writing the fields of a load flow and of the faults
+
+def _phasor(size, angle):
+    return str(round(size, 4)) + ' < ' + str(round(angle, 2))
+
+
+def _put_node_voltages(fields, values, three_phase):
+    """Voltage and voltage drop of a node in a single load flow"""
+    if not three_phase:
+        fields['vm_pu'] = get_field_dict('str', 'V', 'pu < deg', _phasor(values['vm_pu'], values['va_degree']))
+        fields['delv_perc_max'] = get_field_dict('float', 'ΔV', '%', values['drop'], decimal=2)
+        return
+    for phase in 'abc':
+        fields['vm_%s_pu' % phase] = get_field_dict('str', 'V' + phase, 'pu < deg', _phasor(
+            values['vm_%s_pu' % phase], values['va_%s_degree' % phase]))
+    drops = [values['drop_%s' % phase] for phase in 'abc']
+    fields['delv_perc_max'] = get_field_dict('float', 'ΔV', '%', max(drops), decimal=2)
+    for phase, drop in zip('abc', drops):
+        fields['delv_perc_%s' % phase] = get_field_dict('float', 'ΔV' + phase, '%', drop, decimal=2)
+    fields['unbalance_perc'] = get_field_dict('float', 'Voltage unbalance', '%', values['unbalance_percent'], decimal=2)
+
+
+def _put_impedance(fields, code, caption, z):
+    fields[code] = get_field_dict('str', caption, 'Ohm', str(round(z.real, 4)) + ' + j' + str(round(z.imag, 4)))
+
+
+class StudyResults:
+    """The results of the runs of one analysis.
+
+    ``load_flow``, ``symmetrical_faults`` and ``earth_faults`` are the plain
+    values of the runs, None for a run that was not made. ``node_results``
+    (``{gnode: result fields}``) and ``element_results`` (``{ekey: result
+    fields}``) are what the user sees of them."""
+
+    def __init__(self):
+        self.node_results = {}
+        self.element_results = {}
+        self.load_flow = None  # LoadFlowResult or TimeSeriesResult
+        self.symmetrical_faults = None
+        self.earth_faults = None
+
+    def _node(self, gnode):
+        return self.node_results.setdefault(gnode, {})
+
+    def add_network(self, node_voltages, ekeys):
+        """The nominal voltages ``{gnode: kV}`` of the calculated network, and the
+        elements ``ekeys`` that take part in it"""
+        for gnode, vn_kv in node_voltages.items():
+            self._node(gnode)['vn_kv'] = get_field_dict('float', 'Vn', 'kV', vn_kv, decimal=3)
+        for ekey in ekeys:
+            self.element_results.setdefault(ekey, {})
+
+    def add_load_flow(self, result):
+        """Results of a :class:`LoadFlowResult`"""
+        self.load_flow = result
+        for gnode, values in result.nodes.items():
+            _put_node_voltages(self._node(gnode), values, result.three_phase)
+        shown = _UNBALANCED if result.three_phase else _BALANCED
+        for ekey, (kind, values) in result.elements.items():
+            fields = self.element_results[ekey]
+            for item in shown.get(kind, ()):
+                value = item.how([values[quantity] for quantity in item.quantities.split()], item.decimals)
+                fields[item.code] = get_field_dict('float', item.caption, item.unit, value)
+
+    def add_time_series(self, result):
+        """Graphs and largest values of a :class:`TimeSeriesResult`"""
+        self.load_flow = result
+        node_entries = _UNBALANCED_NODE_SERIES if result.three_phase else _BALANCED_NODE_SERIES
+        for gnode, values in result.nodes.items():
+            _put_series(self._node(gnode), node_entries, values, result.hours)
+        shown = _UNBALANCED_SERIES if result.three_phase else _BALANCED_SERIES
+        for ekey, (kind, values) in result.elements.items():
+            _put_series(self.element_results[ekey], shown.get(kind, ()), values, result.hours)
+
+    def add_symmetrical_faults(self, result, show_impedances=False):
+        """Fault currents of a :class:`SymmetricalFaultResult`"""
+        self.symmetrical_faults = result
+        for gnode, fault in result.nodes.items():
+            fields = self._node(gnode)
+            if show_impedances:
+                _put_impedance(fields, 'zk_ohm_max', 'Z12 (sym, max)', fault.z1_max)
+                _put_impedance(fields, 'zk_ohm_min', 'Z12 (sym, min)', fault.z1_min)
+            fields['ikss_ka_3ph_max'] = get_field_dict('float', 'Isc (sym, max)', 'kA', fault.ik3_max, decimal=2)
+            fields['ikss_ka_3ph_min'] = get_field_dict('float', 'Isc (sym, min)', 'kA', fault.ik3_min, decimal=2)
+            fields['ipss_ka_3ph_max'] = get_field_dict('float', 'Isc (pk, max)', 'kA', fault.ip3_max, decimal=2)
+            fields['ikss_ka_2ph_min'] = get_field_dict('float', 'Isc (L-L, min)', 'kA', fault.ik2_min, decimal=2)
+
+    def add_earth_faults(self, result, show_impedances=False):
+        """Fault currents of an :class:`EarthFaultResult`"""
+        self.earth_faults = result
+        for gnode, fault in result.nodes.items():
+            fields = self._node(gnode)
+            if fault.ik1_max is None:
+                # Only the reason, no value (ADR 0066 section 3)
+                fields['lg_return_path'] = get_field_dict('str', 'L-G return path', '', fault.basis)
+                fields.pop('ikss_ka_1ph_max', None)
+                fields.pop('ikss_ka_1ph_min', None)
+                continue
+            if show_impedances:
+                _put_impedance(fields, 'zk_ohm_1ph_max', 'Z12 (L-G, max)', fault.z1_max)
+                _put_impedance(fields, 'zk_ohm_1ph_min', 'Z12 (L-G, min)', fault.z1_min)
+                _put_impedance(fields, 'zk0_ohm_1ph_max', 'Z0 (L-G, max)', fault.z0_max)
+                _put_impedance(fields, 'zk0_ohm_1ph_min', 'Z0 (L-G, min)', fault.z0_min)
+            if fault.basis:
+                fields['lg_return_path'] = get_field_dict('str', 'L-G return path', '', fault.basis)
+            fields['ikss_ka_1ph_max'] = get_field_dict('float', 'Isc (L-G, max)', 'kA', fault.ik1_max, decimal=2)
+            fields['ikss_ka_1ph_min'] = get_field_dict('float', 'Isc (L-G, min)', 'kA', fault.ik1_min, decimal=2)
+
+    def copy_to_elements(self, network):
+        """Write the results to the elements of ``network``. Protection devices,
+        lines and loads also get the voltage of their node, and busbars all
+        results of their node."""
+        with_voltage = [code for code in constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES
+                        if code not in constants.TRAFO_ELEMENT_CODES]
+        for ekey, element in network.base_elements.items():
+            if element.code == 'element_busbar':
+                node = self.node_results[network.element_nodes(ekey)[0]]
+                self.element_results.setdefault(ekey, {}).update(copy.deepcopy(node))
+            elif ekey in self.element_results and element.code in with_voltage:
+                node = self.node_results[network.element_nodes(ekey)[0]]
+                self.element_results[ekey]['vn_kv'] = copy.deepcopy(node['vn_kv'])
+            if ekey in self.element_results:
+                element.res_fields = self.element_results[ekey]

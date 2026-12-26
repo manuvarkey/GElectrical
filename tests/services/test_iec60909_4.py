@@ -89,7 +89,7 @@ def results(tmp_path_factory):
     for ekey, element in network.base_elements.items():
         ref = element.fields.get('ref', {}).get('value')
         if ref in EXPECTED:
-            out[ref] = model.powermodel.node_results[network.gnode_element_mapping_inverted[ekey][0]]
+            out[ref] = model.results.node_results[network.gnode_element_mapping_inverted[ekey][0]]
     return out
 
 

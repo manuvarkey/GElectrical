@@ -138,9 +138,9 @@ def _collect(state, project, key_to_uid):
                               for gnode, identity in identities.items()}
         if powermodel is not None and state.result.completed:
             for gnode, identity in identities.items():
-                if gnode in powermodel.node_results:
+                if gnode in project.results.node_results:
                     nodes.append(dict(identity, gnode=gnode,
-                                      results=dto.result_fields(powermodel.node_results[gnode])))
+                                      results=dto.result_fields(project.results.node_results[gnode])))
             # Worst earth potential rise of each earth network, for the overlay
             if project.analysis is not None:
                 state.network_epr = project.analysis.earthing.network_potentials()
@@ -352,7 +352,7 @@ def overlay(ctx):
 
     rank = {name: index for index, name in enumerate(resultoverlay.STATE_ORDER)}
     quantities = []
-    for item in resultoverlay.overlays(network, project.powermodel.node_results,
+    for item in resultoverlay.overlays(network, project.results.node_results,
                                        project.get_project_fields(page='Rules Check'),
                                        None if state.rules is None else project.analysis.rule_results):
         known = node_key if item.over == resultoverlay.NODE else uid_of

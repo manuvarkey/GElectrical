@@ -32,7 +32,7 @@ def _result_owners(project):
     """(owner, res_fields) of every element and result node"""
     owners = [(element.code, element.res_fields) for drawing in project.drawing_models
               for element in drawing.elements if element.res_fields]
-    owners += [('node %s' % node, res) for node, res in project.powermodel.node_results.items()]
+    owners += [('node %s' % node, res) for node, res in project.results.node_results.items()]
     return owners
 
 

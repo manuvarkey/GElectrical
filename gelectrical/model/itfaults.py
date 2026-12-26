@@ -161,7 +161,7 @@ class ItFaults:
             u_kv = vn_kv/math.sqrt(3) if node in neutral_distributed else vn_kv
             i_ka = c_min*u_kv/(2*z_s)
             results[node] = {'i_ka': i_ka, 'interconnected': path['interconnected'], 'r_a': path['r_a'],
-                             'vn_kv': vn_kv, 'i_sym_min_ka': NodeFaults(powermodel.node_results.get(node)).ik3_min,
+                             'vn_kv': vn_kv, 'i_sym_min_ka': NodeFaults(powermodel.results.node_results.get(node)).ik3_min,
                              'by_neutral': node in neutral_distributed}
         return results
 

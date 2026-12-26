@@ -101,7 +101,7 @@ class AnalysisContext:
         """Make the context from the last short circuit run of ``powermodel``.
         Without a power model there was no analysis, and only the earthing
         systems are known."""
-        run_results = powermodel.node_results if powermodel is not None else {}
+        run_results = powermodel.results.node_results if powermodel is not None else {}
 
         def node_voltage(gnode):
             return NodeFaults(run_results.get(gnode)).vn_kv
@@ -115,7 +115,7 @@ class AnalysisContext:
 
     @property
     def _run_results(self):
-        return self.powermodel.node_results if self.powermodel is not None else {}
+        return self.powermodel.results.node_results if self.powermodel is not None else {}
 
     def write_node_results(self):
         """Write the earth potential rise and the IT second fault to the node

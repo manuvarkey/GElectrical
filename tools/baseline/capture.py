@@ -511,10 +511,9 @@ def results_state(session):
 
 
 def node_results_state(session):
-    pm = session.project.powermodel
     keys = node_keys(session.project.networkmodel)
     return {keys.get(gnode, 'gnode:%s' % gnode): fields_state(fields)
-            for gnode, fields in pm.node_results.items()}
+            for gnode, fields in session.project.results.node_results.items()}
 
 
 def messages_state(data):

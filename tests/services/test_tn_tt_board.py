@@ -138,10 +138,10 @@ def runs(tmp_path_factory):
 def test_one_end_armour_leaves_the_node_results_alone(runs):
     """An armour open at one end floats for faults at the nodes: every node
     result is the same as with the armour not connected"""
-    base = runs['Not connected'][0].powermodel.node_results
+    base = runs['Not connected'][0].results.node_results
     keys = ('ikss_ka_1ph_max', 'ikss_ka_1ph_min', 'epr_v', 'uf_v', 'epr_received_v')
     for armour in ('Connected at source end only', 'Connected at load end only'):
-        nodes = runs[armour][0].powermodel.node_results
+        nodes = runs[armour][0].results.node_results
         for node, values in base.items():
             for key in keys:
                 if key in values:
@@ -167,7 +167,7 @@ def test_armour_at_source_end_clears_a_fault_onto_it(runs):
     assert network.project.analysis.earthing.line_faults[refs['W2']][1] == pytest.approx(expected, rel=1e-9)
     # About 1 kA: close to the board fault with the armour connected at both
     # ends, and far above the 21 A that returns through RA when it is open
-    open_fault = runs['Not connected'][0].powermodel.node_results[gnode('B4')]['ikss_ka_1ph_min']['value']
+    open_fault = runs['Not connected'][0].results.node_results[gnode('B4')]['ikss_ka_1ph_min']['value']
     assert 0.9 < expected < 1.2
     assert expected > 40*open_fault
     assert _status(messages, LINE_RULE, 'W2') == 'Passed'
@@ -200,7 +200,7 @@ def test_tt_board_insulation_stress(runs):
     # both ends, takes the share RB/(RB + Z_ss + RE) of it to RE (ADR 0066)
     neutral = earthing.transferred_by_fault[gnode('B3')]
     w1 = network.base_elements[refs['W1']].return_path_section(50, 100, 'max')
-    i_b1 = model.powermodel.node_results[gnode('B1')]['ikss_ka_1ph_max']['value']
+    i_b1 = model.results.node_results[gnode('B1')]['ikss_ka_1ph_max']['value']
     assert neutral[gnode('B1')] == pytest.approx(abs(i_b1*0.5/(0.5 + w1.z_ss + RE))*RE*1000, rel=1e-9)
     assert neutral[gnode('B2')] + U0 == pytest.approx(2033, abs=1)
     # E-22 checks each fault against the limit for its own duration and

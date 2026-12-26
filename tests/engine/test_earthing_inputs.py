@@ -224,7 +224,7 @@ def _run(model):
 def _node(model, ref):
     network = model.networkmodel
     ekey = next(k for k, e in network.base_elements.items() if e.fields.get('ref', {}).get('value') == ref)
-    return model.powermodel.node_results[network.gnode_element_mapping_inverted[ekey][-1]]
+    return model.results.node_results[network.gnode_element_mapping_inverted[ekey][-1]]
 
 
 def test_tt_loads_without_electrode_get_no_earth_fault_current():
@@ -239,7 +239,7 @@ def test_tt_loads_without_electrode_get_no_earth_fault_current():
     assert _node(model, 'B4')['ikss_ka_1ph_max']['value'] > 1
     # Not reported as an earth current or EPR
     for node in model.networkmodel.global_nodes:
-        result = model.powermodel.node_results.get(node, {})
+        result = model.results.node_results.get(node, {})
         if result.get('lg_return_path', {}).get('value') == returnpath.BASIS_NO_RETURN:
             assert 'epr_v' not in result and 'i_e_ka' not in result
 
@@ -247,7 +247,7 @@ def test_tt_loads_without_electrode_get_no_earth_fault_current():
 def test_nodes_without_supply_keep_nan():
     # cov_advanced has a node without supply: pandapower gives NaN
     model = _run(_load('tests/projects/cov_advanced.gepro'))
-    nan_nodes = [result for result in model.powermodel.node_results.values()
+    nan_nodes = [result for result in model.results.node_results.values()
                  if math.isnan(result.get('ikss_ka_1ph_max', {}).get('value', 0))]
     assert nan_nodes
     assert all('lg_return_path' not in result for result in nan_nodes)

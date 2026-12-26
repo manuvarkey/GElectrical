@@ -26,9 +26,7 @@ import warnings
 warnings.simplefilter(action='ignore', category=FutureWarning)
 
 import logging
-import copy
 import math
-import cmath
 import numpy as np
 import pandas as pd
 import pandapower as pp
@@ -42,10 +40,11 @@ from networkx.algorithms.components.connected import connected_components
 
 # local files import
 from ..core import constants
-from ..core.fields import get_field_dict
 from ..model.generatorfaults import earth_fault_network, generators_to_replace
 from ..model.graph import GraphModel
 from ..model.returnpath import ReturnPathModel
+from ..model.studyresults import (SERIES_QUANTITIES, EarthFault, EarthFaultResult, ElementFlow, LoadFlowResult,
+                                  StudyResults, SymmetricalFault, SymmetricalFaultResult, TimeSeriesResult)
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -64,6 +63,37 @@ def voltage_factors(vn_kv, lv_tol_percent):
             return 1.05, 0.95
         raise ValueError('Voltage tolerance in the low voltage grid has to be either 6% or 10% according to IEC 60909')
     return 1.1, 1.0
+
+
+def voltage_drop(vm_pu, origin_vm_pu):
+    """Voltage drop of a node in % of the nominal voltage, from the source with
+    the highest voltage of its voltage zone (``origin_vm_pu``, NaN where a
+    source has no voltage). Without any source voltage, 1 pu is taken."""
+    known = [v for v in origin_vm_pu if v == v]
+    return (max(known) if known else 1)*100 - vm_pu*100
+
+
+def corrected_earth_fault(res, bus, correction, c, vn_kv):
+    """Line to earth fault current (kA) from pandapower's impedances ``res``
+    with ``correction`` (complex, Ohm) added to Z0. ``c`` is the voltage factor."""
+    r1 = res['rk_ohm'][bus]
+    x1 = res['xk_ohm'][bus]
+    r0 = res['rk0_ohm'][bus] + correction.real
+    x0 = res['xk0_ohm'][bus] + correction.imag
+    z_eff = ((r1*2 + r0)**2 + (x1*2 + x0)**2)**0.5
+    return c*vn_kv/((3**0.5)*z_eff)*3
+
+
+def _impedance(res, bus, sequence=''):
+    """Z1, or Z0 with ``sequence`` '0', in Ohm of a bus in short circuit results"""
+    return complex(res['rk%s_ohm' % sequence][bus], res['xk%s_ohm' % sequence][bus])
+
+
+def _row_values(table, row):
+    """``{column: value}`` of a result row, as numpy floats: their ``round``
+    differs from that of Python floats, and the results are rounded with it"""
+    values = table.loc[row]
+    return dict(zip(values.index, values.to_numpy()))
 
 
 class PandaPowerModel:
@@ -100,8 +130,7 @@ class PandaPowerModel:
         self.voltage_origins = dict()
 
         # Results
-        self.element_results = dict()
-        self.node_results = dict()
+        self.results = StudyResults()
         self.diagnostic_results = dict()
         # gnode -> (z1, z0, c_min, vn_kv) of the minimum L-G case, before the
         # return path correction. The IT second fault run starts from these.
@@ -354,16 +383,8 @@ class PandaPowerModel:
                 origins[bus] = zone_sources
         self.voltage_origins[mode] = origins
 
-        # Update node voltage in results
-        for bus, model in power_model.bus.iterrows():
-            node = self.power_nodes_inverted[bus]
-            if node in self.node_results:
-                node_result = self.node_results[node]
-            else:
-                node_result = dict()
-                self.node_results[node] = node_result
-            node_result['vn_kv'] = get_field_dict(
-                'float', 'Vn', 'kV', model['vn_kv'], decimal=3)
+        self.results.add_network({self.power_nodes_inverted[bus]: vn_kv for bus, vn_kv in power_model.bus['vn_kv'].items()},
+                                 self.power_elements)
 
         if mode == constants.POWER_MODEL_POWERFLOW:
             log.info('PandaPowerModel - build_powermodel - model generated - POWER_MODEL_POWERFLOW')
@@ -773,256 +794,35 @@ class PandaPowerModel:
                                 p_mw=p_mw, q_mvar=q_mvar, type='wye')
             pp.runpp(self.power_model, run_control=True, calculate_voltage_angles = True)
 
-        # Data modification functions
-
-        R = round
-
-        def sum_func(x1,x2,x3, decimal):
-            result = x1 + x2 + x3
-            return R(result, decimal)
-
-        def delv_func(v1, v2, angle1, angle2, decimal):
-            result = abs(cmath.rect(v1, np.deg2rad(angle1)) - cmath.rect(v2, np.deg2rad(angle2)))*100
-            return R(result, decimal)
-
-        def percentage_1_1_func(a,b, decimal):
-            result = a/b*100 if abs(b)>1e-4 else 0
-            return R(result, decimal)
-
-        def percentage_3_3_func(x1,x2,x3,y1,y2,y3, decimal):
-            a = x1 + x2 + x3
-            b = y1 + y2 + y3
-            return percentage_1_1_func(a,b, decimal)
-
-        def pf_1_1_func(p,q, decimal):
-            s = (p**2 + q**2)**0.5
-            result = p/s if abs(s)>1e-4 else 0
-            return R(result, decimal)
-
-        def pf_3_3_func(pa,pb,pc,qa,qb,qc, decimal):
-            p = pa + pb + pc
-            q = qa + qb + qc
-            return pf_1_1_func(p,q, decimal)
-
-        # Update nodes
-        for bus_id, values in self.power_model.bus.iterrows():
-            node = self.power_nodes_inverted[bus_id]
-            if node in self.node_results:
-                node_result = self.node_results[node]
-            else:
-                node_result = dict()
-                self.node_results[node] = node_result
-
-            if runpp_3ph:
-                table = getattr(self.power_model, 'res_bus_3ph')
-            else:
-                table = getattr(self.power_model, 'res_bus')
-            result = table.loc[bus_id]
-            origins = self.voltage_origins.get(constants.POWER_MODEL_POWERFLOW, dict()).get(bus_id, [])
-
-            def delv(column):
-                # Voltage drop from the origin of the voltage zone, % of the nominal voltage
-                ref = [table.at[origin, column] for origin in origins]
-                ref = [v for v in ref if v == v]
-                return (max(ref) if ref else 1) * 100 - result[column] * 100
-
-            if runpp_3ph:
-                node_result['vm_a_pu'] = get_field_dict('str', 'Va', 'pu < deg',
-                                        str(round(result['vm_a_pu'],4)) + ' < ' + str(round(result['va_a_degree'], 2)))
-                node_result['vm_b_pu'] = get_field_dict('str', 'Vb', 'pu < deg',
-                                        str(round(result['vm_b_pu'],4)) + ' < ' + str(round(result['va_b_degree'], 2)))
-                node_result['vm_c_pu'] = get_field_dict('str', 'Vc', 'pu < deg',
-                                        str(round(result['vm_c_pu'],4)) + ' < ' + str(round(result['va_c_degree'], 2)))
-                delv_a, delv_b, delv_c = delv('vm_a_pu'), delv('vm_b_pu'), delv('vm_c_pu')
-                node_result['delv_perc_max'] = get_field_dict(
-                    'float', 'ΔV', '%', max(delv_a, delv_b, delv_c), decimal=2)
-                node_result['delv_perc_a'] = get_field_dict(
-                    'float', 'ΔVa', '%', delv_a, decimal=2)
-                node_result['delv_perc_b'] = get_field_dict(
-                    'float', 'ΔVb', '%', delv_b, decimal=2)
-                node_result['delv_perc_c'] = get_field_dict(
-                    'float', 'ΔVc', '%', delv_c, decimal=2)
-                node_result['unbalance_perc'] = get_field_dict(
-                    'float', 'Voltage unbalance', '%', result['unbalance_percent'], decimal=2)
-            else:
-                node_result['vm_pu'] = get_field_dict('str', 'V', 'pu < deg',
-                                        str(round(result['vm_pu'],4)) + ' < ' + str(round(result['va_degree'], 2)))
-                node_result['delv_perc_max'] = get_field_dict(
-                    'float', 'ΔV', '%', delv('vm_pu'), decimal=2)
-
-        # Update elements
-        for e_code, element in self.base_elements.items():
-            if e_code in self.power_elements:
-                # Create/get element dict
-                if e_code in self.element_results:
-                    element_result = self.element_results[e_code]
-                else:
-                    element_result = dict()
-                    self.element_results[e_code] = element_result
-                (elementcode, element_id) = self.power_elements[e_code]
-
-                # Get result table
-                if elementcode != 'switch':  # Remove elements without results
-                    if runpp_3ph:
-                        result = getattr(self.power_model, 'res_' +
-                                        elementcode + '_3ph').loc[element_id]
-                    else:
-                        result = getattr(self.power_model, 'res_' +
-                                        elementcode).loc[element_id]
-
-                # Populate element results
-                if runpp_3ph:
-                    if elementcode in ['load', 'sgen', 'storage']:
-                        element_result['p_mw'] = get_field_dict(
-                            'float', 'P', 'MW', R(result['p_mw'],4))
-                        element_result['q_mvar'] = get_field_dict(
-                            'float', 'Q', 'MVAr', R(result['q_mvar'],4))
-                        element_result['pf'] = get_field_dict(
-                            'float', 'PF', '',
-                            pf_1_1_func(result['p_mw'], result['q_mvar'], 2))
-                    elif elementcode in ['ext_grid', 'asymmetric_load', 'asymmetric_sgen']:
-                        element_result['p_mw'] = get_field_dict('float', 'P', 'MW',
-                            sum_func(result['p_a_mw'], result['p_b_mw'], result['p_c_mw'], 4))
-                        element_result['pf'] = get_field_dict('float', 'PF', '',
-                            pf_3_3_func(result['p_a_mw'], result['p_b_mw'], result['p_c_mw'],
-                                        result['q_a_mvar'], result['q_b_mvar'], result['q_c_mvar'], 2))
-                        element_result['p_a_mw'] = get_field_dict(
-                            'float', 'Pa', 'MW', R(result['p_a_mw'],4))
-                        element_result['p_b_mw'] = get_field_dict(
-                            'float', 'Pb', 'MW', R(result['p_b_mw'],4))
-                        element_result['p_c_mw'] = get_field_dict(
-                            'float', 'Pc', 'MW', R(result['p_c_mw'],4))
-                    elif elementcode == 'trafo':
-                        element_result['p_hv_mw'] = get_field_dict('float', 'P', 'MW',
-                            sum_func(result['p_a_hv_mw'], result['p_b_hv_mw'], result['p_c_hv_mw'], 4))
-                        element_result['pf'] = get_field_dict('float', 'PF', '',
-                            pf_3_3_func(result['p_a_hv_mw'], result['p_b_hv_mw'], result['p_c_hv_mw'],
-                                        result['q_a_hv_mvar'], result['q_b_hv_mvar'], result['q_c_hv_mvar'], 2))
-                        element_result['loading_percent_max'] = get_field_dict(
-                            'float', '% Loading', '%', R(result['loading_percent'], 1))
-                        element_result['pl_mw_max'] = get_field_dict(
-                            'float', 'P loss', 'MW',
-                            sum_func(result['pl_a_mw'], result['pl_b_mw'], result['pl_c_mw'], 5))
-                    elif elementcode == 'trafo3w':
-                        element_result['p_hv_mw'] = get_field_dict(
-                            'float', 'P HV', 'MW', R(result['p_hv_mw'], 4))
-                        element_result['q_hv_mvar'] = get_field_dict(
-                            'float', 'Q HV', 'MVAr', R(result['q_hv_mvar'], 4))
-                        element_result['p_mv_mw'] = get_field_dict(
-                            'float', 'P MV', 'MW', R(result['p_mv_mw'], 4))
-                        element_result['q_mv_mvar'] = get_field_dict(
-                            'float', 'Q MV', 'MVAr', R(result['q_mv_mvar'], 4))
-                        element_result['p_lv_mw'] = get_field_dict(
-                            'float', 'P LV', 'MW', R(result['p_lv_mw'], 4))
-                        element_result['q_lv_mvar'] = get_field_dict(
-                            'float', 'Q LV', 'MVAr', R(result['q_lv_mvar'], 4))
-                        element_result['loading_percent_max'] = get_field_dict(
-                            'float', '% Loading', '%', R(result['loading_percent'], 1))
-                        element_result['pl_mw_max'] = get_field_dict(
-                            'float', 'P loss', 'MW', R(result['pl_mw'], 5))
-                    elif elementcode in ['line']:
-                        element_result['p_from_mw'] = get_field_dict('float', 'P', 'MW',
-                            sum_func(result['p_a_from_mw'], result['p_b_from_mw'], result['p_c_from_mw'], 4))
-                        element_result['q_from_mvar'] = get_field_dict('float', 'Q', 'MVAr',
-                            sum_func(result['q_a_from_mvar'], result['q_b_from_mvar'], result['q_c_from_mvar'], 4))
-                        element_result['pf'] = get_field_dict('float', 'PF', '',
-                            pf_3_3_func(result['p_a_from_mw'], result['p_b_from_mw'], result['p_c_from_mw'],
-                                        result['q_a_from_mvar'], result['q_b_from_mvar'], result['q_c_from_mvar'], 2))
-                        element_result['p_a_from_mw'] = get_field_dict(
-                            'float', 'Pa', 'MW', R(result['p_a_from_mw'],4))
-                        element_result['p_b_from_mw'] = get_field_dict(
-                            'float', 'Pb', 'MW', R(result['p_b_from_mw'],4))
-                        element_result['p_c_from_mw'] = get_field_dict(
-                            'float', 'Pc', 'MW', R(result['p_c_from_mw'],4))
-                        element_result['loading_percent_max'] = get_field_dict(
-                            'float', '% Loading', '%', R(result['loading_percent'], 1))
-                        element_result['pl_mw_max'] = get_field_dict(
-                            'float', 'P loss', 'MW',
-                            sum_func(result['pl_a_mw'], result['pl_b_mw'], result['pl_c_mw'], 5))
-                        element_result['pl_perc_max'] = get_field_dict('float', '% P Loss', '%',
-                            percentage_3_3_func(result['pl_a_mw'], result['pl_b_mw'], result['pl_c_mw'],
-                                                result['p_a_from_mw'], result['p_b_from_mw'], result['p_c_from_mw'], 2))
-                        # Phase and neutral currents, all parallel circuits
-                        # (ADR 0040; i_n_ka is the larger of the two ends)
-                        element_result['i_ka_max'] = get_field_dict('float', 'I (max phase)', 'kA',
-                            R(max(result['i_a_ka'], result['i_b_ka'], result['i_c_ka']), 4))
-                        element_result['i_n_ka_max'] = get_field_dict('float', 'IN', 'kA',
-                            R(result['i_n_ka'], 4))
-                else:
-                    if elementcode in ['ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage']:
-                        element_result['p_mw'] = get_field_dict(
-                            'float', 'P', 'MW', R(result['p_mw'],4))
-                        element_result['q_mvar'] = get_field_dict(
-                            'float', 'Q', 'MVAr', R(result['q_mvar'],4))
-                        element_result['pf'] = get_field_dict(
-                            'float', 'PF', '',
-                            pf_1_1_func(result['p_mw'], result['q_mvar'], 2))
-                    elif elementcode == 'trafo':
-                        element_result['p_hv_mw'] = get_field_dict(
-                            'float', 'P', 'MW', R(result['p_hv_mw'], 4))
-                        element_result['q_hv_mvar'] = get_field_dict(
-                            'float', 'Q', 'MVAr', R(result['q_hv_mvar'], 4))
-                        element_result['loading_percent_max'] = get_field_dict(
-                            'float', '% Loading', '%', R(result['loading_percent'], 1))
-                        element_result['pl_mw_max'] = get_field_dict(
-                            'float', 'P loss', 'MW', R(result['pl_mw'], 5))
-                    elif elementcode == 'trafo3w':
-                        element_result['p_hv_mw'] = get_field_dict(
-                            'float', 'P HV', 'MW', R(result['p_hv_mw'], 4))
-                        element_result['q_hv_mvar'] = get_field_dict(
-                            'float', 'Q HV', 'MVAr', R(result['q_hv_mvar'], 4))
-                        element_result['p_mv_mw'] = get_field_dict(
-                            'float', 'P MV', 'MW', R(result['p_mv_mw'], 4))
-                        element_result['q_mv_mvar'] = get_field_dict(
-                            'float', 'Q MV', 'MVAr', R(result['q_mv_mvar'], 4))
-                        element_result['p_lv_mw'] = get_field_dict(
-                            'float', 'P LV', 'MW', R(result['p_lv_mw'], 4))
-                        element_result['q_lv_mvar'] = get_field_dict(
-                            'float', 'Q LV', 'MVAr', R(result['q_lv_mvar'], 4))
-                        element_result['loading_percent_max'] = get_field_dict(
-                            'float', '% Loading', '%', R(result['loading_percent'], 1))
-                        element_result['pl_mw_max'] = get_field_dict(
-                            'float', 'P loss', 'MW', R(result['pl_mw'], 5))
-                    elif elementcode == 'gen':
-                        element_result['p_mw'] = get_field_dict(
-                            'float', 'P', 'MW', R(result['p_mw'], 4))
-                        element_result['q_mvar'] = get_field_dict(
-                            'float', 'Q', 'MVAr', R(result['q_mvar'], 4))
-                        element_result['pf'] = get_field_dict(
-                            'float', 'PF', '',
-                            pf_1_1_func(result['p_mw'], result['q_mvar'], 2))
-                        element_result['vm_pu'] = get_field_dict(
-                            'float', 'V', 'pu', R(result['vm_pu'], 2))
-                        element_result['va_degree'] = get_field_dict(
-                            'float', 'V angle', 'degree', R(result['va_degree'], 1))
-                    elif elementcode in ['impedance', 'dcline']:
-                        element_result['p_from_mw'] = get_field_dict(
-                            'float', 'P', 'MW', R(result['p_from_mw'], 4))
-                        element_result['q_from_mvar'] = get_field_dict(
-                            'float', 'Q', 'MVAr', R(result['q_from_mvar'], 4))
-                        element_result['pl_mw'] = get_field_dict(
-                            'float', 'P loss', 'MW', R(result['pl_mw'], 4))
-                    elif elementcode in ['line']:
-                        element_result['p_from_mw'] = get_field_dict(
-                            'float', 'P', 'MW', R(result['p_from_mw'], 4))
-                        element_result['q_from_mvar'] = get_field_dict(
-                            'float', 'Q', 'MVAr', R(result['q_from_mvar'], 4))
-                        element_result['pf'] = get_field_dict(
-                            'float', 'PF', '',
-                            pf_1_1_func(result['p_from_mw'], result['q_from_mvar'], 2))
-                        element_result['loading_percent_max'] = get_field_dict(
-                            'float', '% Loading', '%', R(result['loading_percent'], 1))
-                        element_result['pl_mw_max'] = get_field_dict(
-                            'float', 'P loss', 'MW', R(result['pl_mw'], 5))
-                        element_result['pl_perc_max'] = get_field_dict(
-                            'float', '% P Loss', '%',
-                            percentage_1_1_func(result['pl_mw'], result['p_from_mw'], 2))
-                        element_result['delv_max'] = get_field_dict(
-                            'float', 'ΔV', '%',
-                            delv_func(result['vm_from_pu'], result['vm_to_pu'],
-                                      result['va_from_degree'], result['va_to_degree'], 2))
-
         log.info('PandaPowerModel - run_powerflow - calculation run')
+        return LoadFlowResult(runpp_3ph, self._node_flows(runpp_3ph), self._element_flows(runpp_3ph))
+
+    def _node_flows(self, three_phase):
+        """Voltages of all nodes after a load flow, see :class:`LoadFlowResult`"""
+        table = self.power_model.res_bus_3ph if three_phase else self.power_model.res_bus
+        phases = {'drop_a': 'vm_a_pu', 'drop_b': 'vm_b_pu', 'drop_c': 'vm_c_pu'} if three_phase else {'drop': 'vm_pu'}
+        nodes = {}
+        for bus in self.power_model.bus.index:
+            values = _row_values(table, bus)
+            for drop, voltage in phases.items():
+                values[drop] = voltage_drop(values[voltage], [table.at[origin, voltage]
+                                                              for origin in self._voltage_origins(bus)])
+            nodes[self.power_nodes_inverted[bus]] = values
+        return nodes
+
+    def _element_flows(self, three_phase):
+        """Values of all elements after a load flow. Switches have none."""
+        flows = {}
+        for e_code in self.base_elements:
+            kind, row = self.power_elements.get(e_code, (None, None))
+            if kind not in (None, 'switch'):
+                table = getattr(self.power_model, 'res_' + kind + ('_3ph' if three_phase else ''))
+                flows[e_code] = ElementFlow(kind, _row_values(table, row))
+        return flows
+
+    def _voltage_origins(self, bus):
+        """The source buses of the voltage zone of ``bus`` in the load flow network"""
+        return self.voltage_origins.get(constants.POWER_MODEL_POWERFLOW, {}).get(bus, [])
 
     def run_powerflow_timeseries(self, runpp_3ph=False):
         """Run power flow time series simulation"""
@@ -1248,147 +1048,16 @@ class PandaPowerModel:
                                             variable='q_c_mvar', data_source=ds_qc,
                                             profile_name=self.power_model.asymmetric_load.index)
 
-        # Output writer
-        # Elements
+        # Output writer: the values that the results need, for each hour
         time_steps = range(n_ts)
-        log_variables = []
-        if runpp_3ph:
-            log_variables.append(('res_bus_3ph', 'vm_a_pu'))
-            log_variables.append(('res_bus_3ph', 'vm_b_pu'))
-            log_variables.append(('res_bus_3ph', 'vm_c_pu'))
-        else:
-            log_variables.append(('res_bus', 'vm_pu'))
-        for e_code, element in self.base_elements.items():
-            if e_code in self.power_elements:
-                (elementcode, element_id) = self.power_elements[e_code]
-                if runpp_3ph:
-                    if elementcode in ['load', 'sgen', 'storage']:
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_mvar'))
-                    elif elementcode in ['ext_grid', 'asymmetric_load', 'asymmetric_sgen']:
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_a_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_b_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_c_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_a_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_b_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_c_mvar'))
-                    elif elementcode == 'trafo':
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_a_hv_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_a_hv_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_b_hv_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_b_hv_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_c_hv_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_c_hv_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_a_lv_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_a_lv_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_b_lv_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_b_lv_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_c_lv_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_c_lv_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'pl_a_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'ql_a_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'pl_b_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'ql_b_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'pl_c_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'ql_c_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'loading_percent'))
-                    elif elementcode == 'trafo3w':
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_hv_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_hv_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_mv_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_mv_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_lv_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_lv_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'pl_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'ql_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'loading_percent'))
-                    # elif elementcode in ['impedance',]:
-                    #     log_variables.append(('res_'+elementcode, 'p_from_mw'))
-                    #     log_variables.append(('res_'+elementcode, 'q_from_mvar'))
-                    #     log_variables.append(('res_'+elementcode, 'p_to_mw'))
-                    #     log_variables.append(('res_'+elementcode, 'q_to_mvar'))
-                    #     log_variables.append(('res_'+elementcode, 'pl_mw'))
-                    #     log_variables.append(('res_'+elementcode, 'ql_mvar'))
-                    elif elementcode in ['line']:
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_a_from_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_a_from_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_a_to_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_a_to_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'pl_a_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'ql_a_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_b_from_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_b_from_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_b_to_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_b_to_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'pl_b_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'ql_b_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_c_from_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_c_from_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'p_c_to_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'q_c_to_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'pl_c_mw'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'ql_c_mvar'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'loading_percent'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'i_a_ka'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'i_b_ka'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'i_c_ka'))
-                        log_variables.append(('res_'+elementcode+'_3ph', 'i_n_ka'))
-                    # elif elementcode == 'gen':
-                    #     log_variables.append(('res_'+elementcode, 'p_mw'))
-                    #     log_variables.append(('res_'+elementcode, 'q_mvar'))
-                    #     log_variables.append(('res_'+elementcode, 'vm_pu'))
-                    #     log_variables.append(('res_'+elementcode, 'va_degree'))
-                    # elif elementcode in ['dcline']:
-                    #     log_variables.append(('res_'+elementcode, 'p_from_mw'))
-                    #     log_variables.append(('res_'+elementcode, 'q_from_mvar'))
-                    #     log_variables.append(('res_'+elementcode, 'p_to_mw'))
-                    #     log_variables.append(('res_'+elementcode, 'q_to_mvar'))
-                    #     log_variables.append(('res_'+elementcode, 'pl_mw'))
-                    #     log_variables.append(('res_'+elementcode, 'ql_mvar'))
-                else:
-                    if elementcode in ['ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage']:
-                        log_variables.append(('res_'+elementcode, 'p_mw'))
-                        log_variables.append(('res_'+elementcode, 'q_mvar'))
-                    elif elementcode == 'trafo':
-                        log_variables.append(('res_'+elementcode, 'p_hv_mw'))
-                        log_variables.append(('res_'+elementcode, 'q_hv_mvar'))
-                        log_variables.append(('res_'+elementcode, 'p_lv_mw'))
-                        log_variables.append(('res_'+elementcode, 'q_lv_mvar'))
-                        log_variables.append(('res_'+elementcode, 'pl_mw'))
-                        log_variables.append(('res_'+elementcode, 'ql_mvar'))
-                        log_variables.append(
-                            ('res_'+elementcode, 'loading_percent'))
-                    elif elementcode == 'trafo3w':
-                        log_variables.append(('res_'+elementcode, 'p_hv_mw'))
-                        log_variables.append(('res_'+elementcode, 'q_hv_mvar'))
-                        log_variables.append(('res_'+elementcode, 'p_mv_mw'))
-                        log_variables.append(('res_'+elementcode, 'q_mv_mvar'))
-                        log_variables.append(('res_'+elementcode, 'p_lv_mw'))
-                        log_variables.append(('res_'+elementcode, 'q_lv_mvar'))
-                        log_variables.append(('res_'+elementcode, 'pl_mw'))
-                        log_variables.append(('res_'+elementcode, 'ql_mvar'))
-                        log_variables.append(
-                            ('res_'+elementcode, 'loading_percent'))
-                    elif elementcode == 'gen':
-                        log_variables.append(('res_'+elementcode, 'p_mw'))
-                        log_variables.append(('res_'+elementcode, 'q_mvar'))
-                        log_variables.append(('res_'+elementcode, 'vm_pu'))
-                        log_variables.append(('res_'+elementcode, 'va_degree'))
-                    elif elementcode in ['impedance', 'dcline']:
-                        log_variables.append(('res_'+elementcode, 'p_from_mw'))
-                        log_variables.append(('res_'+elementcode, 'q_from_mvar'))
-                        log_variables.append(('res_'+elementcode, 'p_to_mw'))
-                        log_variables.append(('res_'+elementcode, 'q_to_mvar'))
-                        log_variables.append(('res_'+elementcode, 'pl_mw'))
-                        log_variables.append(('res_'+elementcode, 'ql_mvar'))
-                    elif elementcode in ['line']:
-                        log_variables.append(('res_'+elementcode, 'p_from_mw'))
-                        log_variables.append(('res_'+elementcode, 'q_from_mvar'))
-                        log_variables.append(('res_'+elementcode, 'p_to_mw'))
-                        log_variables.append(('res_'+elementcode, 'q_to_mvar'))
-                        log_variables.append(('res_'+elementcode, 'pl_mw'))
-                        log_variables.append(('res_'+elementcode, 'ql_mvar'))
-                        log_variables.append(('res_'+elementcode, 'loading_percent'))
+        suffix = '_3ph' if runpp_3ph else ''
+        quantities = SERIES_QUANTITIES[runpp_3ph]
+        kinds = {e_code: self.power_elements[e_code] for e_code in self.base_elements
+                 if e_code in self.power_elements and self.power_elements[e_code][0] in quantities}
+        phases = {'drop_a': 'vm_a_pu', 'drop_b': 'vm_b_pu', 'drop_c': 'vm_c_pu'} if runpp_3ph else {'drop': 'vm_pu'}
+        log_variables = [('res_bus' + suffix, voltage) for voltage in phases.values()]
+        log_variables += [('res_' + kind + suffix, quantity) for kind in dict.fromkeys(kind for kind, _row in kinds.values())
+                          for quantity in quantities[kind]]
 
         ow = OutputWriter(self.power_model, time_steps,
                           output_path=None, log_variables=log_variables)
@@ -1400,377 +1069,23 @@ class PandaPowerModel:
             timeseries.run_timeseries(self.power_model, time_steps=time_steps)
 
         # Compile results
+        def hourly(kind, quantity, row):
+            table = ow.np_results['res_' + kind + suffix + '.' + quantity]
+            return [table[hour][row] for hour in time_steps]
 
-        def combine_graphdata(result, table, data, codes, combfunc, stat_fields=[]):
-            codes_dict = dict()
-            dst_code, element_id, caption, unit, decimal, modfunc = data
-            for code in codes:
-                values = []
-                if runpp_3ph:
-                    table_code = 'res_' + table + '_3ph.' + code
-                else:
-                    table_code = 'res_' + table + '.' + code
-                for time_index in time_steps:
-                    if modfunc:
-                        value = modfunc(
-                            ow.np_results[table_code][time_index][element_id], table_code, time_index)
-                    else:
-                        value = ow.np_results[table_code][time_index][element_id]
-                    values.append(value)
-                codes_dict[code] = values
-            values_combined = combfunc(codes_dict)
-            values_combined = list(np.round(values_combined, decimal))
-            val_avg = round(sum(values_combined)/len(values_combined), decimal)
-            val_max = round(max(values_combined), decimal)
-            val_min = round(min(values_combined), decimal)
-            delta = (val_max - val_min)*0.1
-            ylimits = (val_min - delta, val_max + delta)
-            title = '[{} | μ: {} | {}]'.format(val_min, val_avg, val_max)
-            model = [{'mode': constants.GRAPH_DATATYPE_PROFILE,
-                              'title': caption, 'xval': time_steps, 'yval': values_combined},]
-            # Add combined graph
-            graph_model = [title, model]
-            result[dst_code] = get_field_dict(
-                'graph', caption, unit, graph_model, decimal=decimal)
-            result[dst_code]['graph_options'] = (
-                constants.GRAPH_LOAD_TIME_LIMITS, ylimits, 'Time (Hr)', caption + ' (' + unit + ')', {})
-            # Add stats
-            if 'avg' in stat_fields:
-                subcode = dst_code + '_max'
-                subcaption = caption + ' (avg)'
-                result[subcode] = get_field_dict(
-                    'float', subcaption, unit, val_avg, decimal=decimal)
-            if 'max' in stat_fields:
-                subcode = dst_code + '_max'
-                subcaption = caption + ' (max)'
-                result[subcode] = get_field_dict(
-                    'float', subcaption, unit, val_max, decimal=decimal)
-            if 'min' in stat_fields:
-                subcode = dst_code + '_max'
-                subcaption = caption + ' (min)'
-                result[subcode] = get_field_dict(
-                    'float', subcaption, unit, val_min, decimal=decimal)
-
-        def set_graphdata(result, table, data):
-            model = []
-            maintitle = ''
-            maincaption = ''
-            maincode = ''
-            mainunit = ''
-            ylimits_min = []
-            ylimits_max = []
-            for code, element_id, caption, unit, decimal, modfunc, modcode in data:
-                values = []
-                if runpp_3ph:
-                    table_code = 'res_' + table + '_3ph.' + code
-                else:
-                    table_code = 'res_' + table + '.' + code
-                for time_index in time_steps:
-                    if modfunc:
-                        value = modfunc(
-                            ow.np_results[table_code][time_index][element_id], table_code, time_index)
-                    else:
-                        value = ow.np_results[table_code][time_index][element_id]
-                    values.append(round(value, decimal))
-                val_avg = round(sum(values)/len(values), decimal)
-                val_max = round(max(values), decimal)
-                val_min = round(min(values), decimal)
-                delta = (val_max - val_min)*0.1
-                title = caption + \
-                    ': [{} | μ: {} | {}]'.format(
-                        val_min, val_avg, val_max)
-                ylimits_min.append(val_min - delta)
-                ylimits_max.append(val_max + delta)
-
-                model.append({'mode': constants.GRAPH_DATATYPE_PROFILE,
-                              'title': caption, 'xval': time_steps, 'yval': values})
-                maintitle += title + '\n'
-                maincaption += caption + ', '
-                mainunit += unit + ', '
-                maincode += modcode + ','
-
-            maintitle = maintitle.strip('\n') if len(
-                data) > 1 else '[{} | μ: {} | {}]'.format(val_min, val_avg, val_max)
-            maincaption = maincaption.strip(', ')
-            mainunit = mainunit.strip(', ')
-            maincode = maincode.strip(',')
-            ylimits = (min(ylimits_min), max(ylimits_max), 0.1)
-            graph_model = [maintitle, model]
-            result[maincode] = get_field_dict(
-                'graph', maincaption, mainunit, graph_model, decimal=decimal)
-            result[maincode]['graph_options'] = (
-                constants.GRAPH_LOAD_TIME_LIMITS, ylimits, 'Time (Hr)', maincaption + ' (' + mainunit + ')', {})
-
-        def set_graph_data_stats(result, table, data, fields=['avg']):
-            model = []
-            for (code, element_id, caption, unit, decimal, modfunc, modcode) in data:
-                values = []
-                if runpp_3ph:
-                    table_code = 'res_' + table + '_3ph.' + code
-                else:
-                    table_code = 'res_' + table + '.' + code
-                for time_index in time_steps:
-                    if modfunc:
-                        value = modfunc(
-                            ow.np_results[table_code][time_index][element_id], table_code, time_index)
-                    else:
-                        value = ow.np_results[table_code][time_index][element_id]
-                    values.append(value)
-
-                if 'avg' in fields:
-                    val_avg = round(sum(values)/len(values), decimal)
-                    subcode = modcode + '_max'
-                    subcaption = caption + ' (avg)'
-                    result[subcode] = get_field_dict(
-                        'float', subcaption, unit, val_avg, decimal=decimal)
-                if 'max' in fields:
-                    val_max = round(max(values), decimal)
-                    subcode = modcode + '_max'
-                    subcaption = caption + ' (max)'
-                    result[subcode] = get_field_dict(
-                        'float', subcaption, unit, val_max, decimal=decimal)
-                if 'min' in fields:
-                    val_min = round(min(values), decimal)
-                    subcode = modcode + '_max'
-                    subcaption = caption + ' (min)'
-                    result[subcode] = get_field_dict(
-                        'float', subcaption, unit, val_min, decimal=decimal)
-
-        origins_pf = self.voltage_origins.get(constants.POWER_MODEL_POWERFLOW, dict())
-
-        def delv_func(bus):
-            # Voltage drop from the origin of the voltage zone (audit L7)
-            origins = origins_pf.get(bus, [])
-            def func(x, table_code, time_index):
-                ref = [ow.np_results[table_code][time_index][origin] for origin in origins]
-                ref = [v for v in ref if v == v]
-                return (max(ref) if ref else 1)*100 - x*100
-            return func
-
-        def signed_maxfunc(value_dict):
-            values_arr = np.array(list(value_dict.values()))
-            return list(np.max(values_arr, axis=0))
-
-        def maxfunc(value_dict):
-            values_arr = np.array(list(value_dict.values()))
-            result = np.max(np.abs(values_arr), axis=0)
-            return list(result)
-
-        def sumfunc(value_dict):
-            values_arr = np.array(list(value_dict.values()))
-            result = np.sum(values_arr, axis=0)
-            return list(result)
-
-        def percentage_1_1_func(value_dict):
-            values = np.array(list(value_dict.values()))
-            values1 = values[0:1,:]
-            values2 = values[1:2,:]
-            a = np.sum(values1, axis=0)
-            b = np.sum(values2, axis=0)
-            result = np.divide(a, b, out=np.zeros_like(a), where=(np.abs(b)>1e-8))*100
-            return list(result)
-
-        def percentage_3_3_func(value_dict):
-            values = np.array(list(value_dict.values()))
-            values1 = values[0:3,:]
-            values2 = values[3:6,:]
-            a = np.sum(values1, axis=0)
-            b = np.sum(values2, axis=0)
-            result = np.divide(a, b, out=np.zeros_like(a), where=(np.abs(b)>1e-8))*100
-            return list(result)
-
-        def pf_1_1_func(value_dict):
-            values = np.array(list(value_dict.values()))
-            values1 = values[0,:]
-            values2 = values[1,:]
-            p = np.abs(values1)
-            q = np.array(values2)
-            s = np.sqrt(p**2 + q**2)
-            result = np.divide(p, s, out=np.ones_like(p), where=(np.abs(s)>1e-8))
-            return list(result)
-
-        def pf_3_3_func(value_dict):
-            values = np.array(list(value_dict.values()))
-            values1 = values[0:3,:]
-            values2 = values[3:6,:]
-            p = np.abs(np.sum(values1, axis=0))
-            q = np.sum(values2, axis=0)
-            s = np.sqrt(p**2 + q**2)
-            result = np.divide(p, s, out=np.ones_like(p), where=(np.abs(s)>1e-8))
-            return list(result)
-
-        # Update nodes
+        nodes = {}
         for bus, node in self.power_nodes_inverted.items():
-            if node in self.node_results:
-                node_result = self.node_results[node]
-            else:
-                node_result = dict()
-                self.node_results[node] = node_result
-
-            if runpp_3ph:
-                set_graphdata(node_result, 'bus', [
-                        ['vm_a_pu', bus, 'ΔVa', '%', 2, delv_func(bus), 'delv_perc_a'],
-                        ['vm_b_pu', bus, 'ΔVb', '%', 2, delv_func(bus), 'delv_perc_b'],
-                        ['vm_c_pu', bus, 'ΔVc', '%', 2, delv_func(bus), 'delv_perc_c']])
-                combine_graphdata(node_result, 'bus',
-                    ['delv_perc', bus, 'ΔV', '%', 2, delv_func(bus)],
-                    ['vm_a_pu', 'vm_b_pu', 'vm_c_pu'], signed_maxfunc, stat_fields=['max'])
-            else:
-                set_graphdata(node_result, 'bus', [
-                    ['vm_pu', bus, 'ΔV', '%', 2, delv_func(bus), 'delv_perc']])
-                set_graph_data_stats(node_result, 'bus', [
-                    ['vm_pu', bus, 'ΔV', '%', 2, delv_func(bus), 'delv_perc']], fields=['max'])
-
-        # Update elements
-        for e_code, element in self.base_elements.items():
-
-            if e_code in self.power_elements:
-                # Create/get element dict
-                if e_code in self.element_results:
-                    element_result = self.element_results[e_code]
-                else:
-                    element_result = dict()
-                    self.element_results[e_code] = element_result
-                (elementcode, element_id) = self.power_elements[e_code]
-
-                # Populate element results
-                if runpp_3ph:
-                    if elementcode in ['load', 'sgen', 'storage']:
-                        set_graphdata(element_result, elementcode, [['p_mw', element_id, 'P', 'MW', 4, None, 'p_mw'],
-                                                                    ['q_mvar', element_id, 'Q', 'MVAr', 4, None, 'q_mvar']])
-                        combine_graphdata(element_result, elementcode, ['pf', element_id, 'PF', '', 2, None],
-                            ['p_mw', 'q_mvar'], pf_1_1_func)
-                    elif elementcode in ['ext_grid', 'asymmetric_load', 'asymmetric_sgen']:
-                        combine_graphdata(element_result, elementcode, ['p_mw', element_id, 'P', 'MW', 4, None],
-                            ['p_a_mw', 'p_b_mw', 'p_c_mw'], sumfunc, stat_fields=['avg', 'max'])
-                        combine_graphdata(element_result, elementcode, ['pf', element_id, 'PF', '', 2, None],
-                            ['p_a_mw', 'p_b_mw', 'p_c_mw', 'q_a_mvar', 'q_b_mvar', 'q_c_mvar'], pf_3_3_func, stat_fields=['avg', 'min'])
-                        set_graphdata(element_result, elementcode, [['p_a_mw', element_id, 'Pa', 'MW', 4, None, 'p_a_mw'],
-                                                                    ['p_b_mw', element_id, 'Pb', 'MW', 4, None, 'p_b_mw'],
-                                                                    ['p_c_mw', element_id, 'Pc', 'MW', 4, None, 'p_c_mw']])
-                    elif elementcode == 'trafo':
-                        combine_graphdata(element_result, elementcode, ['p_hv_mw', element_id, 'P', 'MW', 4, None],
-                            ['p_a_hv_mw', 'p_b_hv_mw', 'p_c_hv_mw'], sumfunc, stat_fields=['avg', 'max'])
-                        combine_graphdata(element_result, elementcode, ['pf_hv', element_id, 'PF', '', 2, None],
-                            ['p_a_hv_mw', 'p_b_hv_mw', 'p_c_hv_mw', 'q_a_hv_mvar', 'q_b_hv_mvar', 'q_c_hv_mvar'], pf_3_3_func, stat_fields=['avg', 'min'])
-                        set_graphdata(element_result, elementcode, [['p_a_hv_mw', element_id, 'Pa', 'MW', 4, None, 'p_a_hv_mw'],
-                                                                    ['p_b_hv_mw', element_id, 'Pb', 'MW', 4, None, 'p_b_hv_mw'],
-                                                                    ['p_c_hv_mw', element_id, 'Pc', 'MW', 4, None, 'p_c_hv_mw']])
-                        set_graphdata(element_result, elementcode, [
-                                    ['loading_percent', element_id, '% Loading', '%', 1, None, 'loading_percent']])
-                        set_graph_data_stats(element_result, elementcode, [
-                            ['loading_percent', element_id, '% Loading', '%', 1, None, 'loading_percent']], fields=['avg','max'])
-                        combine_graphdata(element_result, elementcode, ['pl_mw', element_id, 'P Loss', 'MW', 5, None],
-                            ['pl_a_mw', 'pl_b_mw', 'pl_c_mw'], sumfunc, stat_fields=['max'])
-                    elif elementcode == 'trafo3w':
-                        set_graphdata(element_result, elementcode, [['p_hv_mw', element_id, 'P HV', 'MW', 4, None, 'p_hv_mw'],
-                                                                    ['q_hv_mvar', element_id, 'Q HV', 'MVAr', 4, None, 'q_hv_mvar']])
-                        set_graphdata(element_result, elementcode, [['p_mv_mw', element_id, 'P MV', 'MW', 4, None, 'p_mv_mw'],
-                                                                    ['q_mv_mvar', element_id, 'Q MV', 'MVAr', 4, None, 'q_mv_mvar']])
-                        set_graphdata(element_result, elementcode, [['p_lv_mw', element_id, 'P LV', 'MW', 4, None, 'p_lv_mw'],
-                                                                    ['q_lv_mvar', element_id, 'Q LV', 'MVAr', 4, None, 'q_lv_mvar']])
-                        set_graphdata(element_result, elementcode, [
-                                    ['loading_percent', element_id, '% Loading', '%', 1, None, 'loading_percent']])
-                        set_graph_data_stats(element_result, elementcode, [
-                            ['loading_percent', element_id, '% Loading', '%', 1, None, 'loading_percent']], fields=['max'])
-                        set_graphdata(element_result, elementcode, [['pl_mw', element_id, 'P loss', 'MW', 5, None, 'pl_mw']])
-                        set_graph_data_stats(element_result, elementcode, [
-                            ['pl_mw', element_id, 'P Loss', 'MW', 5, None, 'pl_mw']], fields=['max'])
-                    # elif elementcode == 'gen':
-                    #     set_graphdata(element_result, elementcode, [['p_mw', element_id, 'P', 'MW', 4, None, 'p_mw'],
-                    #                                                 ['q_mvar', element_id, 'Q', 'MVAr', 4, None, 'q_mvar']])
-                    #     combine_graphdata(element_result, elementcode, ['pf', element_id, 'PF', '', 2, None],
-                    #         ['p_mw', 'q_mvar'], pf_1_1_func)
-                    #     set_graphdata(element_result, elementcode, [
-                    #                 ['vm_pu', element_id, 'V', 'pu', 3, None, 'vm_pu']])
-                    #     set_graphdata(element_result, elementcode, [
-                    #                 ['va_degree', element_id, 'V angle', 'degree', 1, None, 'va_degree']])
-                    # elif elementcode in ['impedance', 'dcline']:
-                    #     set_graphdata(element_result, elementcode, [['p_from_mw', element_id, 'P', 'MW', 4, None, 'p_from_mw']])
-                    #     set_graphdata(element_result, elementcode, [['pl_mw', element_id, 'P loss', 'MW', 4, None, 'pl_mw']])
-                    elif elementcode in ['line']:
-                        combine_graphdata(element_result, elementcode, ['p_hv_mw', element_id, 'P', 'MW', 4, None],
-                            ['p_a_from_mw', 'p_b_from_mw', 'p_c_from_mw'], sumfunc, stat_fields=['avg', 'max'])
-                        combine_graphdata(element_result, elementcode, ['pf', element_id, 'PF', '', 2, None],
-                            ['p_a_from_mw', 'p_b_from_mw', 'p_c_from_mw', 'q_a_from_mvar', 'q_b_from_mvar', 'q_c_from_mvar'], pf_3_3_func, stat_fields=['avg', 'min'])
-                        set_graphdata(element_result, elementcode, [['p_a_from_mw', element_id, 'Pa', 'MW', 4, None, 'p_a_from_mw'],
-                                                                    ['p_b_from_mw', element_id, 'Pb', 'MW', 4, None, 'p_b_from_mw'],
-                                                                    ['p_c_from_mw', element_id, 'Pc', 'MW', 4, None, 'p_c_from_mw']])
-                        set_graphdata(element_result, elementcode, [['loading_percent', element_id, '% Loading', '%', 1, None, 'loading_percent']])
-                        set_graph_data_stats(element_result, elementcode, [
-                            ['loading_percent', element_id, '% Loading', '%', 1, None, 'loading_percent']], fields=['avg','max'])
-                        combine_graphdata(element_result, elementcode, ['pl_mw', element_id, 'P Loss', 'MW', 5, None],
-                            ['pl_a_mw', 'pl_b_mw', 'pl_c_mw'],
-                            sumfunc, stat_fields=['max'])
-                        combine_graphdata(element_result, elementcode, ['pl_perc', element_id, '% P Loss', '%', 2, None],
-                            ['pl_a_mw', 'pl_b_mw', 'pl_c_mw', 'p_a_from_mw', 'p_b_from_mw', 'p_c_from_mw'],
-                            percentage_3_3_func, stat_fields=['max'])
-                        # Phase and neutral currents, maximum over the time steps (ADR 0040)
-                        combine_graphdata(element_result, elementcode, ['i_ka', element_id, 'I (max phase)', 'kA', 4, None],
-                            ['i_a_ka', 'i_b_ka', 'i_c_ka'], maxfunc, stat_fields=['max'])
-                        set_graphdata(element_result, elementcode, [['i_n_ka', element_id, 'IN', 'kA', 4, None, 'i_n_ka']])
-                        set_graph_data_stats(element_result, elementcode, [
-                            ['i_n_ka', element_id, 'IN', 'kA', 4, None, 'i_n_ka']], fields=['max'])
-                else:
-                    if elementcode in ['ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage']:
-                        set_graphdata(element_result, elementcode, [['p_mw', element_id, 'P', 'MW', 4, None, 'p_mw'],
-                                                                    ['q_mvar', element_id, 'Q', 'MVAr', 4, None, 'q_mvar']])
-                        combine_graphdata(element_result, elementcode, ['pf', element_id, 'PF', '', 2, None],
-                            ['p_mw', 'q_mvar'], pf_1_1_func)
-                    elif elementcode == 'trafo':
-                        set_graphdata(element_result, elementcode, [['p_hv_mw', element_id, 'P', 'MW', 4, None, 'p_hv_mw'],
-                                                                    ['q_hv_mvar', element_id, 'Q', 'MVAr', 4, None, 'q_hv_mvar']])
-                        set_graphdata(element_result, elementcode, [
-                                    ['loading_percent', element_id, '% Loading', '%', 1, None, 'loading_percent']])
-                        set_graph_data_stats(element_result, elementcode, [
-                            ['loading_percent', element_id, '% Loading (max)', '%', 1, None, 'loading_percent']], fields=['max'])
-                        set_graphdata(element_result, elementcode, [['pl_mw', element_id, 'P loss', 'MW', 5, None, 'pl_mw']])
-                        set_graph_data_stats(element_result, elementcode, [
-                            ['pl_mw', element_id, 'P Loss', 'MW', 5, None, 'pl_mw']], fields=['max'])
-                    elif elementcode == 'trafo3w':
-                        set_graphdata(element_result, elementcode, [['p_hv_mw', element_id, 'P HV', 'MW', 4, None, 'p_hv_mw'],
-                                                                    ['q_hv_mvar', element_id, 'Q HV', 'MVAr', 4, None, 'q_hv_mvar']])
-                        set_graphdata(element_result, elementcode, [['p_mv_mw', element_id, 'P MV', 'MW', 4, None, 'p_mv_mw'],
-                                                                    ['q_mv_mvar', element_id, 'Q MV', 'MVAr', 4, None, 'q_mv_mvar']])
-                        set_graphdata(element_result, elementcode, [['p_lv_mw', element_id, 'P LV', 'MW', 4, None, 'p_lv_mw'],
-                                                                    ['q_lv_mvar', element_id, 'Q LV', 'MVAr', 4, None, 'q_lv_mvar']])
-                        set_graphdata(element_result, elementcode, [
-                                    ['loading_percent', element_id, '% Loading', '%', 1, None, 'loading_percent']])
-                        set_graph_data_stats(element_result, elementcode, [
-                            ['loading_percent', element_id, '% Loading (max)', '%', 1, None, 'loading_percent']], fields=['max'])
-                        set_graphdata(element_result, elementcode, [['pl_mw', element_id, 'P loss', 'MW', 5, None, 'pl_mw']])
-                        set_graph_data_stats(element_result, elementcode, [
-                            ['pl_mw', element_id, 'P Loss', 'MW', 5, None, 'pl_mw']], fields=['max'])
-                    elif elementcode == 'gen':
-                        set_graphdata(element_result, elementcode, [['p_mw', element_id, 'P', 'MW', 4, None, 'p_mw'],
-                                                                    ['q_mvar', element_id, 'Q', 'MVAr', 4, None, 'q_mvar']])
-                        combine_graphdata(element_result, elementcode, ['pf', element_id, 'PF', '', 2, None],
-                            ['p_mw', 'q_mvar'], pf_1_1_func)
-                        set_graphdata(element_result, elementcode, [
-                                    ['vm_pu', element_id, 'V', 'pu', 3, None, 'vm_pu']])
-                        set_graphdata(element_result, elementcode, [
-                                    ['va_degree', element_id, 'V angle', 'degree', 1, None, 'va_degree']])
-                    elif elementcode in ['impedance', 'dcline']:
-                        set_graphdata(element_result, elementcode, [['p_from_mw', element_id, 'P', 'MW', 4, None, 'p_from_mw']])
-                        set_graphdata(element_result, elementcode, [['pl_mw', element_id, 'P loss', 'MW', 4, None, 'pl_mw']])
-                    elif elementcode in ['line']:
-                        set_graphdata(element_result, elementcode, [['p_from_mw', element_id, 'P', 'MW', 4, None, 'p_from_mw']])
-                        combine_graphdata(element_result, elementcode, ['pf', element_id, 'PF', '', 2, None],
-                            ['p_from_mw', 'q_from_mvar'], pf_1_1_func)
-                        set_graphdata(element_result, elementcode, [
-                                    ['loading_percent', element_id, '% Loading', '%', 1, None, 'loading_percent']])
-                        set_graph_data_stats(element_result, elementcode, [
-                            ['loading_percent', element_id, '% Loading (max)', '%', 1, None, 'loading_percent']], fields=['max'])
-                        set_graphdata(element_result, elementcode, [
-                                    ['pl_mw', element_id, 'P Loss', 'MW', 5, None, 'pl_mw']])
-                        set_graph_data_stats(element_result, elementcode, [
-                            ['pl_mw', element_id, 'P Loss', 'MW', 5, None, 'pl_mw']], fields=['max'])
-                        combine_graphdata(element_result, elementcode, ['pl_perc', element_id, '% P Loss', '%', 2, None],
-                            ['pl_mw', 'p_from_mw'], percentage_1_1_func, stat_fields=['max'])
-
+            nodes[node] = values = {}
+            for drop, voltage in phases.items():
+                origins = [hourly('bus', voltage, origin) for origin in self._voltage_origins(bus)]
+                values[drop] = [voltage_drop(vm_pu, [origin[hour] for origin in origins])
+                                for hour, vm_pu in enumerate(hourly('bus', voltage, bus))]
+        elements = {e_code: ElementFlow(kind, {quantity: hourly(kind, quantity, row) for quantity in quantities[kind]})
+                    for e_code, (kind, row) in kinds.items()}
         log.info('PandaPowerModel - run_powerflow - calculation run')
+        return TimeSeriesResult(runpp_3ph, nodes, elements, time_steps)
 
-    def run_sym_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0, show_impedances=False):
+    def run_sym_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0):
         """Run symmetric short circuit calculation"""
 
         # Line to line fault, minimum case: the lowest fault where no L-G
@@ -1790,32 +1105,15 @@ class PandaPowerModel:
                    check_connectivity=True, r_fault_ohm=r_fault_ohm, x_fault_ohm=x_fault_ohm,
                    ip=True)
         res_3ph_min = self.power_model_lf.res_bus_sc.to_dict()
-        # Update nodes
-        for bus in res_3ph_max['ikss_ka']:
-            node = self.power_nodes_inverted[bus]
-            if node in self.node_results:
-                node_result = self.node_results[node]
-            else:
-                node_result = dict()
-                self.node_results[node] = node_result
-
-            if show_impedances:
-                z_max = str(round(res_3ph_max['rk_ohm'][bus],4)) + ' + j' + str(round(res_3ph_max['xk_ohm'][bus],4))
-                z_min = str(round(res_3ph_min['rk_ohm'][bus],4)) + ' + j' + str(round(res_3ph_min['xk_ohm'][bus],4))
-                node_result['zk_ohm_max'] = get_field_dict('str', 'Z12 (sym, max)', 'Ohm', z_max)
-                node_result['zk_ohm_min'] = get_field_dict('str', 'Z12 (sym, min)', 'Ohm', z_min)
-
-            node_result['ikss_ka_3ph_max'] = get_field_dict(
-                'float', 'Isc (sym, max)', 'kA', res_3ph_max['ikss_ka'][bus], decimal=2)
-            node_result['ikss_ka_3ph_min'] = get_field_dict(
-                'float', 'Isc (sym, min)', 'kA', res_3ph_min['ikss_ka'][bus], decimal=2)
-            node_result['ipss_ka_3ph_max'] = get_field_dict(
-                'float', 'Isc (pk, max)', 'kA', res_3ph_max['ip_ka'][bus], decimal=2)
-            node_result['ikss_ka_2ph_min'] = get_field_dict(
-                'float', 'Isc (L-L, min)', 'kA', res_2ph_min['ikss_ka'][bus], decimal=2)
+        nodes = {self.power_nodes_inverted[bus]: SymmetricalFault(
+                    ik3_max=res_3ph_max['ikss_ka'][bus], ik3_min=res_3ph_min['ikss_ka'][bus],
+                    ip3_max=res_3ph_max['ip_ka'][bus], ik2_min=res_2ph_min['ikss_ka'][bus],
+                    z1_max=_impedance(res_3ph_max, bus), z1_min=_impedance(res_3ph_min, bus))
+                 for bus in res_3ph_max['ikss_ka']}
         log.info('PandaPowerModel - run_sym_sccalc - calculation run')
+        return SymmetricalFaultResult(nodes)
 
-    def run_linetoground_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0, show_impedances=False,
+    def run_linetoground_sccalc(self, lv_tol_percent=6, r_fault_ohm=0.0, x_fault_ohm=0.0,
                                 soil_resistivity=100, default_earthing_system='TN-S'):
         """Run the line to earth short circuit calculation.
 
@@ -1845,51 +1143,30 @@ class PandaPowerModel:
         node_vn_kv = {}
         for bus in res_1ph_max['ikss_ka']:
             node = self.power_nodes_inverted[bus]
-            field = self.node_results.get(node, {}).get('vn_kv')
-            node_vn_kv[node] = field['value'] if field else None
+            node_vn_kv[node] = self.results.node_results[node]['vn_kv']['value']
         self.return_path = ReturnPathModel(self.network_model, self.f_hz, soil_resistivity, default_earthing_system)
         corrections = self.return_path.corrections(node_vn_kv)
         self.lg_min_impedances = dict()
         self.lg_corrections = corrections
         self.lg_fault_ka = dict()
 
-        # Step 3: fault currents with the corrected Z0, added to the node results
+        # Step 3: fault currents with the corrected Z0
+        nodes = {}
         for bus in res_1ph_max['ikss_ka']:
             node = self.power_nodes_inverted[bus]
-            if node in self.node_results:
-                node_result = self.node_results[node]
-            else:
-                node_result = dict()
-                self.node_results[node] = node_result
-            vn_kv = node_result['vn_kv']['value']
+            vn_kv = node_vn_kv[node]
             correction = corrections[node]
 
             # A node whose return path could not be solved gets no L-G fault
             # current, only the reason (ADR 0066 section 3). No value means no
             # check can pass on it.
             if correction.get('unsolved'):
-                node_result['lg_return_path'] = get_field_dict('str', 'L-G return path', '', correction['basis'])
-                node_result.pop('ikss_ka_1ph_max', None)
-                node_result.pop('ikss_ka_1ph_min', None)
+                nodes[node] = EarthFault(None, None, correction['basis'])
                 continue
 
-            def find_ikss(case='max'):
-                c_max, c_min = voltage_factors(vn_kv, lv_tol_percent)
-                if case == 'max':
-                    res = res_1ph_max
-                    c = c_max
-                else:
-                    res = res_1ph_min
-                    c = c_min
-                r1 = res['rk_ohm'][bus]
-                x1 = res['xk_ohm'][bus]
-                r0 = res['rk0_ohm'][bus] + correction[case].real
-                x0 = res['xk0_ohm'][bus] + correction[case].imag
-                z_eff = ((r1*2 + r0)**2 + (x1*2 + x0)**2)**0.5
-                return c*vn_kv/((3**0.5)*z_eff)*3
-
-            ikss_max = find_ikss('max')
-            ikss_min = find_ikss('min')
+            c_max, c_min = voltage_factors(vn_kv, lv_tol_percent)
+            ikss_max = corrected_earth_fault(res_1ph_max, bus, correction['max'], c_max, vn_kv)
+            ikss_min = corrected_earth_fault(res_1ph_min, bus, correction['min'], c_min, vn_kv)
             # A node with no earth return path, or in a zone fed only by
             # isolated neutrals, drives no earth-fault current (ADR 0043).
             # A node without supply (NaN) keeps pandapower's result.
@@ -1899,35 +1176,21 @@ class PandaPowerModel:
                     basis = None
                 else:
                     ikss_max = ikss_min = 0.0
+            nodes[node] = EarthFault(
+                ikss_max, ikss_min, basis, z1_max=_impedance(res_1ph_max, bus), z1_min=_impedance(res_1ph_min, bus),
+                z0_max=_impedance(res_1ph_max, bus, '0'), z0_min=_impedance(res_1ph_min, bus, '0'),
+                c_min=c_min, vn_kv=vn_kv)
             self.lg_fault_ka[node] = ikss_max
             if vn_kv:
-                self.lg_min_impedances[node] = (complex(res_1ph_min['rk_ohm'][bus], res_1ph_min['xk_ohm'][bus]),
-                                                complex(res_1ph_min['rk0_ohm'][bus], res_1ph_min['xk0_ohm'][bus]),
-                                                voltage_factors(vn_kv, lv_tol_percent)[1], vn_kv)
-
-            if show_impedances:
-                z_max = str(round(res_1ph_max['rk_ohm'][bus],4)) + ' + j' + str(round(res_1ph_max['xk_ohm'][bus],4))
-                z_min = str(round(res_1ph_min['rk_ohm'][bus],4)) + ' + j' + str(round(res_1ph_min['xk_ohm'][bus],4))
-                z0_max = str(round(res_1ph_max['rk0_ohm'][bus],4)) + ' + j' + str(round(res_1ph_max['xk0_ohm'][bus],4))
-                z0_min = str(round(res_1ph_min['rk0_ohm'][bus],4)) + ' + j' + str(round(res_1ph_min['xk0_ohm'][bus],4))
-                node_result['zk_ohm_1ph_max'] = get_field_dict('str', 'Z12 (L-G, max)', 'Ohm', z_max)
-                node_result['zk_ohm_1ph_min'] = get_field_dict('str', 'Z12 (L-G, min)', 'Ohm', z_min)
-                node_result['zk0_ohm_1ph_max'] = get_field_dict('str', 'Z0 (L-G, max)', 'Ohm', z0_max)
-                node_result['zk0_ohm_1ph_min'] = get_field_dict('str', 'Z0 (L-G, min)', 'Ohm', z0_min)
-
-            if basis:
-                node_result['lg_return_path'] = get_field_dict('str', 'L-G return path', '', basis)
-            node_result['ikss_ka_1ph_max'] = get_field_dict(
-                'float', 'Isc (L-G, max)', 'kA', ikss_max, decimal=2)
-            node_result['ikss_ka_1ph_min'] = get_field_dict(
-                'float', 'Isc (L-G, min)', 'kA', ikss_min, decimal=2)
+                self.lg_min_impedances[node] = (nodes[node].z1_min, nodes[node].z0_min, c_min, vn_kv)
 
         # Step 4: faults onto return conductors connected at the source end only
-        self.line_fault_ka = self.return_conductor_faults(res_1ph_max, res_1ph_min, corrections, lv_tol_percent)
+        self.line_fault_ka = self.return_conductor_faults(res_1ph_max, res_1ph_min, corrections, node_vn_kv, lv_tol_percent)
 
         log.info('PandaPowerModel - run_linetoground_sccalc - calculation run')
+        return EarthFaultResult(nodes, corrections, self.return_path, self.line_fault_ka)
 
-    def return_conductor_faults(self, res_1ph_max, res_1ph_min, corrections, lv_tol_percent):
+    def return_conductor_faults(self, res_1ph_max, res_1ph_min, corrections, node_vn_kv, lv_tol_percent):
         """``{line ekey: (max, min)}``: L-G current (kA) of a fault from a
         phase onto the line's own return conductor at its far end, for the
         lines whose return conductor is connected at the source end only.
@@ -1963,13 +1226,11 @@ class PandaPowerModel:
             bus = self.power_nodes.get(node_a)
             if bus is None or bus not in res_1ph_max['ikss_ka'] or node_a not in corrections:
                 continue
-            vn_kv = self.node_results.get(node_a, {}).get('vn_kv', {}).get('value')
+            vn_kv = node_vn_kv[node_a]
             if vn_kv:
                 lines[ekey] = (node_a, node_b, bus, vn_kv)
 
         # Step 2: the corrections of the open-end places
-        node_vn_kv = {node: (self.node_results.get(node, {}).get('vn_kv') or {}).get('value')
-                      for node in corrections}
         places = self.return_path.open_end_corrections(node_vn_kv, {ekey: (a, b) for ekey, (a, b, _bus, _vn)
                                                                      in lines.items()})
         results = dict()
@@ -1987,9 +1248,7 @@ class PandaPowerModel:
             values = []
             for case, res in (('max', res_1ph_max), ('min', res_1ph_min)):
                 c = voltage_factors(vn_kv, lv_tol_percent)[0 if case == 'max' else 1]
-                z_1 = complex(res['rk_ohm'][bus], res['xk_ohm'][bus])
-                z_0 = complex(res['rk0_ohm'][bus], res['xk0_ohm'][bus])
-                z_loop = (2*z_1 + z_0)/3 + places[ekey][case]
+                z_loop = (2*_impedance(res, bus) + _impedance(res, bus, '0'))/3 + places[ekey][case]
                 if math.isnan(abs(z_loop)) or abs(z_loop) == 0:
                     values = None
                     break
@@ -1997,49 +1256,6 @@ class PandaPowerModel:
             if values:
                 results[ekey] = tuple(values)
         return results
-
-    def update_results(self):
-        # Copy node data to element power model
-        for e_code, element in self.base_elements.items():
-
-            if e_code in self.power_elements:
-                # Create/get element dict
-                if e_code in self.element_results:
-                    element_result = self.element_results[e_code]
-                else:
-                    element_result = dict()
-                    self.element_results[e_code] = element_result
-                (elementcode, element_id) = self.power_elements[e_code]
-
-                # Add node related data to elements
-                if element.code in constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES:
-                    if element.code not in constants.TRAFO_ELEMENT_CODES:
-                        lnode = element.get_nodes(str(e_code))[0][0]
-                        gnode = self.node_mapping[lnode]
-                        node_result = self.node_results[gnode]
-                        if 'vn_kv' in node_result:
-                            field = node_result['vn_kv']
-                            element_result['vn_kv'] = copy.deepcopy(field)
-
-            elif element.code == 'element_busbar':
-                # Create/get element dict
-                if e_code in self.element_results:
-                    element_result = self.element_results[e_code]
-                else:
-                    element_result = dict()
-                    self.element_results[e_code] = element_result
-                lnode = element.get_nodes(str(e_code))[0][0]
-                gnode = self.node_mapping[lnode]
-                node_result = self.node_results[gnode]
-                for code, field in node_result.items():
-                    element_result[code] = copy.deepcopy(field)
-
-        # Update element with power model
-        for e_code, element in self.base_elements.items():
-            if e_code in self.element_results:
-                element_result = self.element_results[e_code]
-                element.res_fields = element_result
-        log.info('PandaPowerModel - update_results - results updated')
 
     # Export/Import functions
 

@@ -348,6 +348,7 @@ def restore(project, snapshot):
     project.clear_status()
     project.networkmodel = None
     project.powermodel = None
+    project.results = None
     refresh_derived(project)
 
 

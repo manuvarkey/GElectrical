@@ -191,7 +191,7 @@ def power_graph(project):
 
     # Step 1: nodes
     for gnode in sorted(voltage):
-        kv, results = voltage[gnode], powermodel.node_results.get(gnode, {})
+        kv, results = voltage[gnode], project.results.node_results.get(gnode, {})
         busbars = _busbars(network, gnode)
         graph.add(Item(('n', gnode), 'bus', 'Node %s%s' % (gnode, ' · %s' % busbars if busbars else ''),
                        _bus_lines(kv, results), [('', [('pandapower', 'bus %d' % buses[gnode])]), ('Results', _rows(results))],
@@ -389,7 +389,7 @@ def earth_graph(project):
 
     # Step 2: the nodes
     for node in sorted(nodes):
-        results = powermodel.node_results.get(node, {}) if powermodel is not None else {}
+        results = project.results.node_results.get(node, {}) if powermodel is not None else {}
         busbars, kv = _busbars(network, node), voltage.get(node)
         rise, current = _result(results, 'epr_v'), _result(results, 'i_e_ka')
         shown = {code: results[code] for code in ('ikss_ka_1ph_max', 'ikss_ka_1ph_min', 'lg_return_path', 'epr_v',

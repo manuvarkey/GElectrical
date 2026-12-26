@@ -46,7 +46,7 @@ def test_open_switch_leaves_a_dead_section_at_the_voltage_of_the_network():
     elements['A1-Q3'].fields['closed']['value'] = False
     result = analysis.run_analysis(project)
     assert result.completed
-    network, results = project.networkmodel, project.powermodel.node_results
+    network, results = project.networkmodel, project.results.node_results
     key = next(k for k, e in network.base_elements.items() if e.fields.get('ref', {}).get('value') == 'A1-Q3')
     live, dead = network.element_nodes(key)
     assert results[live]['vn_kv']['value'] == results[dead]['vn_kv']['value'] == 0.4

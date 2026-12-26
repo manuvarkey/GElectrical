@@ -67,7 +67,7 @@ def test_chart_fixtures_up_to_date():
 def test_line_to_line_minimum_fault_and_device_fault_currents(project):
     # pandapower's L-L fault: sqrt 3 / 2 of the three phase fault, minimum
     # case (equal positive and negative sequence impedances); ADR 0059 A2
-    results = project.powermodel.node_results
+    results = project.results.node_results
     checked = 0
     for node_result in results.values():
         if 'ikss_ka_3ph_min' in node_result and node_result['ikss_ka_3ph_min']['value'] > 0:

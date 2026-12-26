@@ -56,7 +56,7 @@ def _board_result(model):
     network = model.networkmodel
     (b2,) = [k for k, e in network.base_elements.items() if e.fields.get('ref', {}).get('value') == 'B2']
     gnode = network.gnode_element_mapping_inverted[b2][0]
-    return model.powermodel.node_results[gnode]
+    return model.results.node_results[gnode]
 
 
 def _complex(text):

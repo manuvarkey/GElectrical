@@ -110,6 +110,7 @@ class ProjectModel:
         self.clear_status()
         self.networkmodel = None
         self.powermodel = None
+        self.results = None  # StudyResults of the power model
         self._analysis = None  # see the analysis property
         # Initialise tab
         self.add_page_vanilla()
@@ -533,6 +534,7 @@ class ProjectModel:
             f_hz = sim_settings['grid_frequency']['value']
             from .pandapower import PandaPowerModel  # lazy: pandapower loads on the first analysis
             self.powermodel = PandaPowerModel(self.networkmodel, self.loadprofiles, f_hz)
+            self.results = self.powermodel.results
             
             if which in ('all', 'lf'):
                 self.powermodel.build_power_model(mode=constants.POWER_MODEL_LINEFAULT)
@@ -564,10 +566,10 @@ class ProjectModel:
         if self.status['power_model']:
             sim_settings = self.get_project_fields(page='Simulation')
             if sim_settings['power_flow_3ph']['value']:
-                self.powermodel.run_powerflow(pf_type, runpp_3ph=True)
+                self.results.add_load_flow(self.powermodel.run_powerflow(pf_type, runpp_3ph=True))
                 log.info('ProjectModel - run_powerflow (3ph) - calculation run')
             else:
-                self.powermodel.run_powerflow(pf_type, runpp_3ph=False)
+                self.results.add_load_flow(self.powermodel.run_powerflow(pf_type, runpp_3ph=False))
                 log.info('ProjectModel - run_powerflow - calculation run')
             self.status['power_analysis'] = True
         else:
@@ -578,10 +580,10 @@ class ProjectModel:
         if self.status['power_model']:
             sim_settings = self.get_project_fields(page='Simulation')
             if sim_settings['power_flow_3ph']['value']:
-                self.powermodel.run_powerflow_timeseries(runpp_3ph=True)
+                self.results.add_time_series(self.powermodel.run_powerflow_timeseries(runpp_3ph=True))
                 log.info('ProjectModel - run_powerflow_timeseries (3ph) - calculation run')
             else:
-                self.powermodel.run_powerflow_timeseries(runpp_3ph=False)
+                self.results.add_time_series(self.powermodel.run_powerflow_timeseries(runpp_3ph=False))
                 log.info('ProjectModel - run_powerflow_timeseries - calculation run')
             self.status['power_analysis'] = True
         else:
@@ -591,10 +593,10 @@ class ProjectModel:
         """Run symmetric short circuit calculation"""
         if self.status['power_model']:
             sim_settings = self.get_project_fields(page='Simulation')
-            self.powermodel.run_sym_sccalc(lv_tol_percent=sim_settings['lv_tol_percent']['value'], 
-                                           r_fault_ohm=sim_settings['r_fault_ohm']['value'], 
-                                           x_fault_ohm=sim_settings['x_fault_ohm']['value'],
-                                           show_impedances=sim_settings['show_impedances']['value'])
+            faults = self.powermodel.run_sym_sccalc(lv_tol_percent=sim_settings['lv_tol_percent']['value'],
+                                                    r_fault_ohm=sim_settings['r_fault_ohm']['value'],
+                                                    x_fault_ohm=sim_settings['x_fault_ohm']['value'])
+            self.results.add_symmetrical_faults(faults, sim_settings['show_impedances']['value'])
             self.status['power_analysis'] = True
             log.info('ProjectModel - run_sym_sccalc - calculation run')
         else:
@@ -605,12 +607,13 @@ class ProjectModel:
         if self.status['power_model']:
             sim_settings = self.get_project_fields(page='Simulation')
             earthing_settings = self.get_project_fields(page='Earthing')
-            self.powermodel.run_linetoground_sccalc(lv_tol_percent=sim_settings['lv_tol_percent']['value'], 
-                                                    r_fault_ohm=sim_settings['r_fault_ohm']['value'], 
-                                                    x_fault_ohm=sim_settings['x_fault_ohm']['value'],
-                                                    show_impedances=sim_settings['show_impedances']['value'],
-                                                    soil_resistivity=earthing_settings['soil_resistivity']['value'],
-                                                    default_earthing_system=earthing_settings['default_earthing_system']['value'])
+            faults = self.powermodel.run_linetoground_sccalc(
+                lv_tol_percent=sim_settings['lv_tol_percent']['value'],
+                r_fault_ohm=sim_settings['r_fault_ohm']['value'],
+                x_fault_ohm=sim_settings['x_fault_ohm']['value'],
+                soil_resistivity=earthing_settings['soil_resistivity']['value'],
+                default_earthing_system=earthing_settings['default_earthing_system']['value'])
+            self.results.add_earth_faults(faults, sim_settings['show_impedances']['value'])
             self.status['power_analysis'] = True
             log.info('ProjectModel - run_linetoground_sccalc - calculation run')
         else:
@@ -649,10 +652,10 @@ class ProjectModel:
             # Step 1: the earthing values first, as they add node results
             # (earth potential rise, IT second fault) that must be copied below
             context = AnalysisContext.of_run(self.networkmodel, self.get_project_fields(full=True), self.powermodel,
-                                             self.powermodel.node_results)
+                                             self.results.node_results)
             context.write_node_results()
-            # Step 2: copy the power model results to the elements
-            self.powermodel.update_results()
+            # Step 2: copy the results of the runs to the elements
+            self.results.copy_to_elements(self.networkmodel)
             # Step 3: earthing results of the elements (system, time limits,
             # IT first fault)
             context.write_earthing_results()
@@ -662,15 +665,15 @@ class ProjectModel:
             self._analysis = context
             # Step 4: tooltips of the results, which the calculations leave
             # out (the inspector shows them on each result row)
-            for node_result in self.powermodel.node_results.values():
+            for node_result in self.results.node_results.values():
                 assign_result_tooltips(node_result)
-            for element in self.powermodel.base_elements.values():
+            for element in self.networkmodel.base_elements.values():
                 assign_result_tooltips(element.res_fields, element.code)
             # Step 5: copy the node results to the node elements
             if update_node_elements and self.status['node_elements']:
                 for (k1, gnode), node_element in self.networkmodel.node_elements.items():
-                    if gnode in self.powermodel.node_results:
-                        node_element.res_fields = copy.deepcopy(self.powermodel.node_results[gnode])
+                    if gnode in self.results.node_results:
+                        node_element.res_fields = copy.deepcopy(self.results.node_results[gnode])
             self.status['power_results'] = True
             log.info('ProjectModel - update_results - results updated')
             self.notify('refresh', redraw=False)

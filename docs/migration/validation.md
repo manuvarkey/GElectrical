@@ -5301,3 +5301,27 @@ Not run: the other browser tests, Storybook, Sphinx, the sidecar bundle, Windows
 the new names do not touch them; one new test of `master` used an old fuse name. `tests/engine`: 1584 passed, 24 xfailed,
 with this test corrected and run again. `tests/services`: 515 passed, 2 skipped. `tests/test_*.py`: 75 passed, baseline
 files unchanged. `npm run check`: all parts pass. Bundled blocks unchanged. Browser tests not run again.
+
+## 2026-12-26: ADR 0087, layers of the analysis (branch `claude/adr-0087-analysis-layers`)
+
+Refactoring only: no result may move. How each step was checked:
+
+- **Reference.** Before the first change, all 21 projects of `sample_files` and `tests/projects` were
+  run with the old code (`cf96e0e`) in six modes: power flow, power flow with diversity and time
+  series, each balanced and unbalanced. Kept for each: every table of the three pandapower networks
+  before and after the runs, all node and element result fields with their order, the messages, the
+  earthing and IT values, and the two network graph pages. Two runs of the old code are identical.
+- **Comparison.** After every step the same is made again and compared **exactly**: 6504 tables and
+  all values, bit for bit, with no tolerance. The files are not in the repository.
+- **Tests.** The whole suite (`tests/`: engine, services, regression baseline, earthing validation),
+  each test file in a process of its own, four at a time.
+
+### Before the first change
+
+2388 passed, 24 expected failures, 2 skipped. `tests/engine/test_registry.py` fails when it is run
+alone (circular import of `elementmodel`), and passes with other tests before it.
+
+### Step 1: results as plain data
+
+Whole suite: 2391 passed, 24 expected failures, 2 skipped. Baseline files unchanged. Comparison with the
+old code: no difference.

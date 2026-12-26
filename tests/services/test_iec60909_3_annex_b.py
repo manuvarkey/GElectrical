@@ -82,7 +82,7 @@ def node_b(tmp_path_factory):
     network = model.networkmodel
     for ekey, element in network.base_elements.items():
         if element.fields.get('ref', {}).get('value') == 'BB':
-            return model.powermodel.node_results[network.gnode_element_mapping_inverted[ekey][0]]
+            return model.results.node_results[network.gnode_element_mapping_inverted[ekey][0]]
     raise AssertionError('busbar BB not found')
 
 

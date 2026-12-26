@@ -456,7 +456,7 @@ class EarthingModel:
                 continue
             factor = element.earth_fault_factor
             for node in zone['nodes']:
-                if 'ikss_ka_1ph_max' in powermodel.node_results.get(node, {}):
+                if 'ikss_ka_1ph_max' in powermodel.results.node_results.get(node, {}):
                     self.hv_side_factors[node] = factor
 
     @staticmethod
