@@ -347,7 +347,7 @@ def restore(project, snapshot):
         drawing_model.update_state_variables()
     project.clear_status()
     project.networkmodel = None
-    project.powermodel = None
+    project.power_networks = None
     project.results = None
     refresh_derived(project)
 

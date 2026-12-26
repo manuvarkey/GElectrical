@@ -152,12 +152,11 @@ def test_armour_at_source_end_clears_a_fault_onto_it(runs):
     """Source end only: a fault onto the armour is a TN loop through it
     (closed form: corrected loop at B3 plus the metallic loop of W2), and
     the 63 A MCB clears it in time"""
-    from gelectrical.model.pandapower import voltage_factors
+    from gelectrical.model.powerengine.shortcircuit import voltage_factors
     model, network, refs, gnode, res, messages = runs['Connected at source end only']
     w2 = network.base_elements[refs['W2']]
-    powermodel = model.powermodel
-    bus = powermodel.power_nodes[gnode('B3')]
-    sc = powermodel.power_model_gf
+    earth_fault = model.power_networks.earth_fault
+    bus, sc = earth_fault.buses[gnode('B3')], earth_fault.net
     # The last pandapower run is the minimum case
     z_1 = complex(sc.res_bus_sc.rk_ohm[bus], sc.res_bus_sc.xk_ohm[bus])
     z_0 = complex(sc.res_bus_sc.rk0_ohm[bus], sc.res_bus_sc.xk0_ohm[bus]) + (

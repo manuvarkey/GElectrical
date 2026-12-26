@@ -36,7 +36,7 @@ import numbers
 
 from ..core import constants
 from ..model import earthnetworks
-from ..model.returnpath import EARTH, PHASE, line_section
+from ..model.zonesolver import EARTH, PHASE, line_section
 from . import earthdiagram, networkchecks, powerdiagram
 from .graphpage import page
 from .powerdiagram import Graph, Item
@@ -181,12 +181,10 @@ def _element_lines(element):
 
 def power_graph(project):
     """:class:`Graph` of the pandapower network of a finished analysis"""
-    network, powermodel = project.networkmodel, project.powermodel
-    net = powermodel.power_model
-    buses, rows = powermodel.loadflow_buses, powermodel.loadflow_rows
+    network, power_network = project.networkmodel, project.power_networks.load_flow
+    buses, rows, voltage = power_network.buses, power_network.rows, power_network.node_voltages
     graph = Graph('Power network', 'The pandapower network of the analysis. Bars are the electrical nodes, numbered as '
                   'on the drawing. Point at a symbol for its data and results; drag to move, scroll to zoom.')
-    voltage = {gnode: float(net.bus.at[bus, 'vn_kv']) for gnode, bus in buses.items() if bus in net.bus.index}
     _voltage_colours(graph, voltage.values())
 
     # Step 1: nodes
@@ -233,8 +231,7 @@ def power_graph(project):
 
 def power_page(project):
     """HTML document of the power network with the pandapower tables"""
-    net = project.powermodel.power_model
-    tables = [(name, net[name]) for name in TABLES if name in net and len(net[name])]
+    tables = project.power_networks.load_flow.tables(TABLES)
     graph = power_graph(project)
     return page(graph, powerdiagram.svg(graph), powerdiagram.legend(graph), networkchecks.power_checks(project),
                 tables, 'pandapower tables')
@@ -325,12 +322,10 @@ def _line_branch(network, ekey, u, w, model):
 
 def _node_voltages(project):
     """``{gnode: kV}`` of the load flow network, else of the drawing"""
-    earthing, powermodel = project.analysis.earthing, project.powermodel
+    earthing = project.analysis.earthing
     voltage = {gnode: earthing.node_voltage(gnode) for gnode in project.networkmodel.global_nodes}
-    if powermodel is not None:
-        net = powermodel.power_model
-        voltage.update({gnode: float(net.bus.at[bus, 'vn_kv'])
-                        for gnode, bus in powermodel.loadflow_buses.items() if bus in net.bus.index})
+    if project.power_networks is not None:
+        voltage.update(project.power_networks.load_flow.node_voltages)
     return voltage
 
 
@@ -366,7 +361,7 @@ def earth_graph(project):
     """:class:`earthdiagram.EarthDiagram` of a finished analysis: what the
     return path model solves, before it merges the points joined without
     impedance"""
-    network, powermodel, earthing = project.networkmodel, project.powermodel, project.analysis.earthing
+    network, earthing = project.networkmodel, project.analysis.earthing
     model = earthing.return_path
     earth, elements = model.earth_model, network.base_elements
     potentials = earthing.network_potentials()
@@ -389,7 +384,7 @@ def earth_graph(project):
 
     # Step 2: the nodes
     for node in sorted(nodes):
-        results = project.results.node_results.get(node, {}) if powermodel is not None else {}
+        results = project.results.node_results.get(node, {}) if project.results is not None else {}
         busbars, kv = _busbars(network, node), voltage.get(node)
         rise, current = _result(results, 'epr_v'), _result(results, 'i_e_ka')
         shown = {code: results[code] for code in ('ikss_ka_1ph_max', 'ikss_ka_1ph_min', 'lg_return_path', 'epr_v',

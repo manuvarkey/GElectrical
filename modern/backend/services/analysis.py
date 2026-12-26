@@ -129,14 +129,13 @@ def _collect(state, project, key_to_uid):
             if uid and element.res_fields and element.code not in constants.DISPLAY_ELEMENT_CODES:
                 state.elements[uid] = dto.result_fields(element.res_fields)
     nodes = []
-    powermodel = project.powermodel
     networkmodel = project.networkmodel
     if networkmodel is not None:
         identities = node_identities(project, networkmodel)
         state.node_keys = {gnode: identity['key'] for gnode, identity in identities.items()}
         state.node_members = {gnode: sorted({uid for uid, _port in identity['members']})
                               for gnode, identity in identities.items()}
-        if powermodel is not None and state.result.completed:
+        if project.results is not None and state.result.completed:
             for gnode, identity in identities.items():
                 if gnode in project.results.node_results:
                     nodes.append(dict(identity, gnode=gnode,

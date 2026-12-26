@@ -32,7 +32,7 @@ def _load_powers(df, profile_factor):
     settings.pf_method = 'Time series'
     analysis.run_analysis(project, settings)
     # Load powers of the last hour; a motor is also a load of the solver, but has no DF
-    model = project.powermodel.power_model
+    model = project.power_networks.load_flow.net
     names = {element.fields['ref']['value'] for element in loads}
     return list(model.res_load['p_mw'][model.load['name'].isin(names)])
 

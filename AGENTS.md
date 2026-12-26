@@ -115,9 +115,10 @@ A06 and A07. Do not start migration milestone work unless the user asks.
   `res_fields`. A new element type needs the class, an entry in
   `elementmodel/registry.py` (grep an existing code such as `element_load`
   for the other touch points), an icon and a mapping in
-  `model/pandapower.py`. Symbol data stays in the class; drawing code is in
+  `model/powerengine/network.py`. Symbol data stays in the class; drawing code is in
   `gelectrical/symbols/`.
-- Use pandapower 3.x APIs; check `model/pandapower.py` before adding calls.
+- Use pandapower 3.x APIs; only `model/powerengine/`
+  may import it; check there before adding calls.
 - `.gepro` files are read and written only through `persistence/gepro.py`.
 - New engine data directories (database, templates, icons, fonts) must be
   added to the sidecar spec `modern/sidecar/gelectrical-backend.spec`, or

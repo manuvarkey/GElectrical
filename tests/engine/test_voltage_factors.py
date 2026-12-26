@@ -1,7 +1,7 @@
 """IEC 60909 voltage factors of the line-to-ground calculation (ADR 0033)
 
 The line-to-ground short circuit current is recalculated in
-``PandaPowerModel.run_linetoground_sccalc`` (earthing resistance). Its
+``EarthFaultStudy`` (corrected Z0). Its
 voltage factors must be the ones pandapower uses for the three-phase
 calculation (IEC 60909-0:2016 Table 1).
 """
@@ -12,7 +12,7 @@ from pandapower.build_bus import _add_c_to_ppc
 from pandapower.pypower.idx_bus import BASE_KV
 from pandapower.pypower.idx_bus_sc import C_MAX, C_MIN
 
-from gelectrical.model.pandapower import voltage_factors
+from gelectrical.model.powerengine.shortcircuit import voltage_factors
 
 VOLTAGES_KV = (0.23, 0.4, 0.415, 0.433, 0.999, 1.0, 3.3, 11, 33, 110)
 

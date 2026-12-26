@@ -344,7 +344,7 @@ def topology(session):
         return sorted(set(names))
 
     # Earth electrode resistance RA seen from each node (ADR 0042)
-    from gelectrical.model.returnpath import ReturnPathModel
+    from gelectrical.model.zonesolver import ReturnPathModel
     settings = project.get_project_fields(full=True)
     r_a = ReturnPathModel(nm, settings['Simulation']['grid_frequency']['value'],
                           settings['Earthing']['soil_resistivity']['value'],
@@ -395,24 +395,6 @@ def topology(session):
 
 # -- pandapower tables ------------------------------------------------------
 
-def _install_build_spy(misc):
-    """Record node/element maps per build mode on the PandaPowerModel instance."""
-    from gelectrical.model import pandapower as ppmodule
-    cls = ppmodule.PandaPowerModel
-    if getattr(cls, '_baseline_spy', False):
-        return
-    original = cls.build_power_model
-
-    def build_power_model(self, mode=misc.POWER_MODEL_POWERFLOW):
-        result = original(self, mode)
-        maps = self.__dict__.setdefault('_baseline_maps', {})
-        maps[mode] = (dict(self.power_nodes_inverted), dict(self.power_elements_inverted))
-        return result
-
-    cls.build_power_model = build_power_model
-    cls._baseline_spy = True
-
-
 def table_state(net, table, bus_keys, element_keys=None):
     df = net[table]
     rows = canonical.dataframe_to_canon(df)
@@ -432,25 +414,21 @@ def table_state(net, table, bus_keys, element_keys=None):
     return rows
 
 
-def bus_key_map(node_inv, keys):
-    return {int(bus): keys.get(gnode, 'gnode:%s' % gnode) for bus, gnode in node_inv.items()}
+def bus_key_map(power_network, keys):
+    return {int(bus): keys.get(gnode, 'gnode:%s' % gnode) for bus, gnode in power_network.nodes.items()}
 
 
 def pp_input_state(session, misc):
-    pm = session.project.powermodel
+    networks = session.project.power_networks
     keys = node_keys(session.project.networkmodel)
-    maps = getattr(pm, '_baseline_maps', {})
-    nets = {'powerflow': (pm.power_model, misc.POWER_MODEL_POWERFLOW),
-            'linefault': (pm.power_model_lf, misc.POWER_MODEL_LINEFAULT),
-            'groundfault': (pm.power_model_gf, misc.POWER_MODEL_GROUNDFAULT)}
     state = {}
-    for name, (net, mode) in nets.items():
-        node_inv, el_inv = maps.get(mode, ({}, {}))
-        bus_keys = bus_key_map(node_inv, keys)
+    for name, network in (('powerflow', networks.load_flow), ('linefault', networks.line_fault),
+                          ('groundfault', networks.earth_fault)):
+        net, bus_keys = network.net, bus_key_map(network, keys)
         tables = {}
         for table in PP_INPUT_TABLES:
             if table in net and len(net[table]):
-                tables[table] = table_state(net, table, bus_keys, el_inv)
+                tables[table] = table_state(net, table, bus_keys, network.ekeys)
         state[name] = {'f_hz': canon(net.f_hz), 'sn_mva': canon(net.sn_mva), 'tables': tables}
     return state
 
@@ -473,29 +451,24 @@ def result_tables(net, bus_keys, prefix='res_', exclude_sc=True):
 
 
 def pf_state(session, misc):
-    pm = session.project.powermodel
-    keys = node_keys(session.project.networkmodel)
-    node_inv, el_inv = getattr(pm, '_baseline_maps', {}).get(misc.POWER_MODEL_POWERFLOW, ({}, {}))
-    bus_keys = bus_key_map(node_inv, keys)
+    network = session.project.power_networks.load_flow
+    net, bus_keys = network.net, bus_key_map(network, node_keys(session.project.networkmodel))
     inputs_after = {}
     for table in PP_INPUTS_AFTER_RUN:
-        if table in pm.power_model and len(pm.power_model[table]):
-            inputs_after[table] = table_state(pm.power_model, table, bus_keys, el_inv)
-    return {'converged': canon(getattr(pm.power_model, 'converged', None)),
-            'results': result_tables(pm.power_model, bus_keys),
+        if table in net and len(net[table]):
+            inputs_after[table] = table_state(net, table, bus_keys, network.ekeys)
+    return {'converged': canon(getattr(net, 'converged', None)),
+            'results': result_tables(net, bus_keys),
             'inputs_after_run': inputs_after}
 
 
 def sc_state(session, misc):
-    pm = session.project.powermodel
+    networks = session.project.power_networks
     keys = node_keys(session.project.networkmodel)
-    maps = getattr(pm, '_baseline_maps', {})
     state = {}
-    for name, net, mode in (('linefault', pm.power_model_lf, misc.POWER_MODEL_LINEFAULT),
-                            ('groundfault', pm.power_model_gf, misc.POWER_MODEL_GROUNDFAULT)):
-        node_inv, _ = maps.get(mode, ({}, {}))
-        state[name] = result_tables(net, bus_key_map(node_inv, keys), prefix='res_', exclude_sc=False)
-        state[name] = {k: v for k, v in state[name].items() if '_sc' in k}
+    for name, network in (('linefault', networks.line_fault), ('groundfault', networks.earth_fault)):
+        tables = result_tables(network.net, bus_key_map(network, keys), prefix='res_', exclude_sc=False)
+        state[name] = {k: v for k, v in tables.items() if '_sc' in k}
     return state
 
 
@@ -743,7 +716,6 @@ def run_mode(session, pf_method, three_phase, extra=None):
 def capture_project(filename, out_dir, legacy):
     os.makedirs(out_dir, exist_ok=True)
     misc = legacy.import_legacy()[1]
-    _install_build_spy(misc)
     summary = {'project': os.path.relpath(filename, ROOT).replace(os.sep, '/'), 'modes': {}}
 
     # 1. Load, canonical model, D8 report, curves

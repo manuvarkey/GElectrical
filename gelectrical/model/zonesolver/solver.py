@@ -586,7 +586,7 @@ class ZoneModel:
         # Step 2: the driving point impedance of each node
         impedance = {rep: 0.0 for rep in ground}
         if x is None:
-            log.warning('returnpath - return_impedances - return layer of nodes %s not solved', sorted(self.nodes)[:5])
+            log.warning('zonesolver - return_impedances - return layer of nodes %s not solved', sorted(self.nodes)[:5])
         else:
             for col, rep in enumerate(unknown):
                 impedance[rep] = float(abs(equations.voltage(x, col, rep)))

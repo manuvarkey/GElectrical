@@ -47,7 +47,7 @@ phase 4 dropped; every earthing rule E-01 to E-27 is in the baseline
 
 Follow-up of the 2026-12-09 refactor (earthing rules split into
 `model/earthingrules.py`, generic graph queries in `NetworkModel`,
-`returnpath.solve_zone` in steps, comment style in `AGENTS.md`). Owner
+`zonesolver` `solve_zone` in steps, comment style in `AGENTS.md`). Owner
 approved all items on 2026-12-10, including S06, which changes results.
 In priority order:
 
@@ -67,7 +67,7 @@ In priority order:
 
 - **Status:** done 2026-12-10 on `feat/earthing-systems`; baseline capture
   byte-identical before and after.
-- **Scope:** `returnpath.earth_zones` built on `NetworkModel.zones` and the
+- **Scope:** `zonesolver.earth_zones` built on `NetworkModel.zones` and the
   graph edges instead of its own pass over the elements. The graph keeps one
   edge per node pair, as for every other topology query; parallel circuits
   use the `parallel` field.
@@ -79,7 +79,7 @@ In priority order:
 - **Status:** done 2026-12-10 on `feat/earthing-systems`; baseline capture
   byte-identical before and after.
 - **Scope:** replace the `ProjectModel.run_*` → `PandaPowerModel.run_*` →
-  `returnpath` → `EarthingModel` round trip of the earth potential rise and
+  `zonesolver` → `EarthingModel` round trip of the earth potential rise and
   the IT second fault with one `EarthingModel` method that reads the L-G
   results of the power model and writes the node results.
 - **Results:** unchanged.
@@ -89,7 +89,7 @@ In priority order:
 - **Status:** done 2026-12-10 on `feat/earthing-systems`; baseline capture
   byte-identical before and after.
 - **Scope:** `EarthingModel.anchors` uses the grid or generator node
-  instead of the graph terminal node, as transformers and `returnpath` do.
+  instead of the graph terminal node, as transformers and `zonesolver` do.
 - **Results:** unchanged (an IT zone without busbars stays not verifiable).
 
 ### S05 Fault protection model of a device

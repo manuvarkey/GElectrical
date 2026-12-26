@@ -124,7 +124,7 @@ def _grid_fault_ka(network, refs, z_re, case='max'):
 
 def _screen_z_ss(network, refs, case):
     """Self impedance of W1's screen with earth return (Ohm)"""
-    from gelectrical.model.returnpath.sections import line_section
+    from gelectrical.model.zonesolver.sections import line_section
     return line_section(network.base_elements[refs['W1']], F, RHO, case).z_ss
 
 
@@ -233,7 +233,7 @@ def test_unsolved_return_path_gives_no_earth_fault_value(tmp_path, monkeypatch):
     alone: Ik min of Q1 is not known, and the rule is not checked."""
     from gelectrical.analysis import pipeline
     from gelectrical.model import earthvoltages
-    from gelectrical.model.returnpath import solver
+    from gelectrical.model.zonesolver import solver
     model = _project(tmp_path)
     monkeypatch.setattr(solver.ZoneModel, 'solve', lambda self: None)
     network, refs, node = _run(model)

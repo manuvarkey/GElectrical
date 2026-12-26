@@ -10,16 +10,16 @@ import pytest
 from gelectrical import analysis, persistence, undo
 from gelectrical.model.project import ProjectModel
 from gelectrical.model.protectionduty import NodeFaults, largest
-from gelectrical.model.returnpath import ReturnPathModel, model, zones
+from gelectrical.model.zonesolver import ReturnPathModel, model, zones
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODEL = os.path.join(ROOT, 'gelectrical', 'model')
 # The modules between the network graph and the rules check. The power model
 # and the project are left out: they put the parts together.
-MODULES = ('topology', 'protectionduty', 'earthnetworks', 'earthvoltages', 'returnpath', 'earthing', 'itfaults', 'hvfaultchecks',
+MODULES = ('topology', 'protectionduty', 'earthnetworks', 'earthvoltages', 'zonesolver', 'earthing', 'itfaults', 'hvfaultchecks',
            'earthingresults', 'shortcircuitdata', 'faultzones', 'letthrough', 'disconnection', 'selectivity',
            'protectionresults', 'analysiscontext', 'earthingrules', 'rulescheck',
-           'returnpath.sections', 'returnpath.solver', 'returnpath.zones', 'returnpath.model')
+           'zonesolver.sections', 'zonesolver.solver', 'zonesolver.zones', 'zonesolver.model')
 
 
 def _imports(name):
@@ -53,12 +53,12 @@ def test_the_calculation_modules_do_not_import_each_other_in_a_circle():
 def test_the_modules_of_the_return_path_build_on_each_other():
     # A section knows no zone, and the solver knows no network (ADR 0065 P3)
     graph = _import_graph()
-    assert set(graph['returnpath']) >= {'returnpath.sections', 'returnpath.solver', 'returnpath.zones',
-                                        'returnpath.model'}
-    assert nx.descendants(graph, 'returnpath.sections') == set()
-    assert nx.descendants(graph, 'returnpath.solver') == {'returnpath.sections'}
-    assert nx.descendants(graph, 'returnpath.zones') == {'returnpath.sections', 'returnpath.solver', 'earthnetworks'}
-    assert 'returnpath' not in nx.descendants(graph, 'returnpath.model')
+    assert set(graph['zonesolver']) >= {'zonesolver.sections', 'zonesolver.solver', 'zonesolver.zones',
+                                        'zonesolver.model'}
+    assert nx.descendants(graph, 'zonesolver.sections') == set()
+    assert nx.descendants(graph, 'zonesolver.solver') == {'zonesolver.sections'}
+    assert nx.descendants(graph, 'zonesolver.zones') == {'zonesolver.sections', 'zonesolver.solver', 'earthnetworks'}
+    assert 'zonesolver' not in nx.descendants(graph, 'zonesolver.model')
 
 
 def test_the_disconnection_rules_do_not_depend_on_selectivity_code():

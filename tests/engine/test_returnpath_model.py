@@ -12,8 +12,8 @@ import pytest
 
 from gelectrical.core import constants
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
-from gelectrical.model import earthvoltages, returnpath
-from gelectrical.model.returnpath import BOND, COUPLED, EARTH, PHASE, ZERO, Section, ZoneEarth, ZoneModel
+from gelectrical.model import earthvoltages, zonesolver
+from gelectrical.model.zonesolver import BOND, COUPLED, EARTH, PHASE, ZERO, Section, ZoneEarth, ZoneModel
 
 from .test_earthing import Net, new, radial, set_v1
 
@@ -25,23 +25,23 @@ PE = 'As an additional core\nin cable/ conduit'
 # The five questions that the return path model answers for a network
 
 def corrections(net, node_vn_kv, system='TN-S'):
-    return returnpath.ReturnPathModel(net.model, F, RHO, system).corrections(node_vn_kv)
+    return zonesolver.ReturnPathModel(net.model, F, RHO, system).corrections(node_vn_kv)
 
 
 def electrode_resistances(net, system='TN-S'):
-    return returnpath.ReturnPathModel(net.model, F, RHO, system).electrode_resistances()
+    return zonesolver.ReturnPathModel(net.model, F, RHO, system).electrode_resistances()
 
 
 def it_second_fault(net, node_vn_kv, it_nodes, system='TN-S'):
-    return returnpath.ReturnPathModel(net.model, F, RHO, system).it_second_fault(node_vn_kv, it_nodes)
+    return zonesolver.ReturnPathModel(net.model, F, RHO, system).it_second_fault(node_vn_kv, it_nodes)
 
 
 def worked_out_systems(net, system='TN-S'):
-    return returnpath.ReturnPathModel(net.model, F, RHO, system).worked_out_systems()
+    return zonesolver.ReturnPathModel(net.model, F, RHO, system).worked_out_systems()
 
 
 def grids_inside_substations(net, system='TN-S'):
-    return returnpath.ReturnPathModel(net.model, F, RHO, system).grids_inside_substations()
+    return zonesolver.ReturnPathModel(net.model, F, RHO, system).grids_inside_substations()
 
 
 def feeder(trafo_system='TN-S', q2_closed=True, r_board=10, r_re=2, **w2):
@@ -62,7 +62,7 @@ FEEDER_KV = {1: 11, 2: 0.4, 3: 0.4, 4: 0.4, 5: 0.4, 6: 0.4}
 
 
 def zones_of(net, nodes=None):
-    return returnpath.earth_zones(net.model, set(net.model.global_nodes) if nodes is None else set(nodes))
+    return zonesolver.earth_zones(net.model, set(net.model.global_nodes) if nodes is None else set(nodes))
 
 
 # Zones
@@ -253,7 +253,7 @@ def test_zone_that_cannot_be_solved_gets_no_value(monkeypatch):
     the reason, and no IT second fault (ADR 0066 section 3; before, an
     estimate 3*RA stood in its place)"""
     net, _k = feeder()
-    equations = returnpath.solver._NodalEquations
+    equations = zonesolver.solver._NodalEquations
     solve = equations.solve
     # Let every solve with more than one injected current per case fail: these
     # are the faults of the actual network. RA has one current per case
@@ -273,10 +273,10 @@ def test_return_layer_fault_takes_no_phase_current():
     0 sees only its own earth: Z_RE = 0.5 Ohm. The phase conductor of the
     line carries nothing (a plain two-layer solve lets the second source
     feed through it)."""
-    from gelectrical.model.returnpath import EARTH, Section
+    from gelectrical.model.zonesolver import EARTH, Section
     nodes = [0, 1]
     line = Section(EARTH, 0.2+0.4j)
-    model = returnpath.ZoneModel(nodes, [(0, 1, line)], returnpath.zone_earth(nodes, {}, {0: 0.5, 1: 0.5}))
+    model = zonesolver.ZoneModel(nodes, [(0, 1, line)], zonesolver.zone_earth(nodes, {}, {0: 0.5, 1: 0.5}))
     solved = model.return_layer_fault(0)
     assert solved.dz[0] == pytest.approx(0.5)
     assert solved.voltages[0] == {0: pytest.approx(0.5), 1: pytest.approx(0)}
@@ -285,10 +285,10 @@ def test_return_layer_fault_takes_no_phase_current():
 def test_return_layer_fault_shares_with_a_return_conductor():
     """Joined by a return conductor instead: Z_RE = 0.5 || (Z_ss + 0.5), and
     the far earth rises by its share"""
-    from gelectrical.model.returnpath import COUPLED, Section
+    from gelectrical.model.zonesolver import COUPLED, Section
     nodes = [0, 1]
     line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
-    model = returnpath.ZoneModel(nodes, [(0, 1, line)], returnpath.zone_earth(nodes, {}, {0: 0.5, 1: 0.5}))
+    model = zonesolver.ZoneModel(nodes, [(0, 1, line)], zonesolver.zone_earth(nodes, {}, {0: 0.5, 1: 0.5}))
     solved = model.return_layer_fault(0)
     z_far = line.z_ss + 0.5
     z_re = 0.5*z_far/(0.5 + z_far)
@@ -300,19 +300,19 @@ def test_return_layer_fault_shares_with_a_return_conductor():
 def test_return_layer_fault_on_an_ideal_earth():
     """An ideal earth at the node takes the whole current at 0 V; the node
     still reports, so that its earth current is the fault current"""
-    from gelectrical.model.returnpath import COUPLED, Section
+    from gelectrical.model.zonesolver import COUPLED, Section
     nodes = [0, 1]
     line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
-    model = returnpath.ZoneModel(nodes, [(0, 1, line)], returnpath.zone_earth(nodes, {1: 2}, {0: 0}))
+    model = zonesolver.ZoneModel(nodes, [(0, 1, line)], zonesolver.zone_earth(nodes, {1: 2}, {0: 0}))
     solved = model.return_layer_fault(0)
     assert solved.dz[0] == 0 and solved.voltages[0] == {0: 0, 1: 0}
 
 
 def test_return_layer_fault_without_earth():
     """A return part with no earth: no place to enter, no result"""
-    from gelectrical.model.returnpath import ZERO_SECTION
+    from gelectrical.model.zonesolver import ZERO_SECTION
     nodes = [0, 1, 2]
-    model = returnpath.ZoneModel(nodes, [(1, 2, ZERO_SECTION)], returnpath.zone_earth(nodes, {}, {0: 0.5}))
+    model = zonesolver.ZoneModel(nodes, [(1, 2, ZERO_SECTION)], zonesolver.zone_earth(nodes, {}, {0: 0.5}))
     assert model.return_layer_fault(2) is None
 
 
@@ -337,12 +337,12 @@ def test_network_currents_balance_and_match_the_earth_potentials():
 def test_network_currents_of_a_return_layer_fault():
     """The current enters at the grid node: the far earth takes its share, and
     both together take all of it, in the same direction as a fault in the zone"""
-    from gelectrical.model.returnpath import COUPLED, Section
+    from gelectrical.model.zonesolver import COUPLED, Section
     nodes = [0, 1]
     line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
-    earth = returnpath.zone_earth(nodes, {}, {0: 0.5, 1: 0.5})
-    solved = returnpath.ZoneModel(nodes, [(0, 1, line)], earth).return_layer_fault(0)
-    from gelectrical.model.returnpath.solver import soil_currents
+    earth = zonesolver.zone_earth(nodes, {}, {0: 0.5, 1: 0.5})
+    solved = zonesolver.ZoneModel(nodes, [(0, 1, line)], earth).return_layer_fault(0)
+    from gelectrical.model.zonesolver.solver import soil_currents
     currents = {uid: -i for uid, i in soil_currents(solved.networks[0], earth).items()}
     assert sum(currents.values()) == pytest.approx(1)
     assert currents['S:1'] == pytest.approx(solved.dz[0]/(line.z_ss + 0.5))

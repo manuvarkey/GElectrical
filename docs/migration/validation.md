@@ -5330,3 +5330,16 @@ old code: no difference.
 
 Whole suite: 2391 passed, 24 expected failures, 2 skipped. Baseline files unchanged. Comparison with the
 old code: no difference.
+
+### Step 3: engine, studies and zone solver
+
+`model/pandapower.py` and `model/generatorfaults.py` are replaced by `model/powerengine/` and
+`model/studies/`, and `model/returnpath/` is now `model/zonesolver/`.
+
+Twelve cases of the regression baseline expect a run to fail, and record the functions that the error
+passed through. Three of these functions have moved. The baseline files are not changed:
+`tools/baseline/compare.py` has a table that names the new place of each old line, and compares it
+exactly.
+
+Whole suite: 2391 passed, 24 expected failures, 2 skipped. Comparison with the old code: no difference,
+after the load flow and fault studies and again after the time series.

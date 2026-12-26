@@ -86,7 +86,7 @@ def refresh_voltages(project):
     elements' ``res_fields``. Changes the project's analysis state, so the
     modern backend calls it on a detached copy."""
     project.setup_base_model(add_node_elements=False)
-    project.build_power_model(which='powerflow')
+    project.build_power_model(which='load_flow')
     project.update_results(update_node_elements=False)
 
 

@@ -91,7 +91,7 @@ GElectrical/
 │   ├── core/                    # fields, units, ids, safe expressions, constants
 │   ├── elementmodel/            # element classes (domain only) + registry
 │   ├── symbols/                 # declarative symbol definitions and geometry
-│   ├── model/                   # project, drawing, network, pandapower, protection, rules
+│   ├── model/                   # project, drawing, network, powerengine (pandapower), zonesolver, studies, results, protection, rules
 │   ├── persistence/             # .gepro format and migrations
 │   ├── reports/                 # report, drawing PDF, spreadsheet exports
 │   ├── analysis/                # analysis pipeline and rules check

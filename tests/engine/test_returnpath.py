@@ -7,9 +7,9 @@ import pytest
 
 from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
-from gelectrical.model import earthnetworks, earthvoltages, returnpath
+from gelectrical.model import earthnetworks, earthvoltages, zonesolver
 from gelectrical.model.networkmodel import NetworkModel
-from gelectrical.model.returnpath import COUPLED, EARTH, PHASE, ZERO, Section, ZoneModel, zone_earth
+from gelectrical.model.zonesolver import COUPLED, EARTH, PHASE, ZERO, Section, ZoneModel, zone_earth
 from gelectrical.elementmodel import registry
 
 F = 50
@@ -86,7 +86,7 @@ def test_two_section_pme_chain_against_hand_solution():
 
 def test_zero_sections_join_nodes():
     # A breaker between two busbars: both electrodes act at one node
-    assert chain([coupled(), returnpath.ZERO_SECTION], [20, 20], 0) == pytest.approx(single_section(10))
+    assert chain([coupled(), zonesolver.ZERO_SECTION], [20, 20], 0) == pytest.approx(single_section(10))
 
 
 def test_phase_sections_join_return_ends():
@@ -137,9 +137,9 @@ def test_iec_cable_section_reproduces_short_circuit_loop():
     x0 = cable.fields['x0g_ohm_per_km']['value']
     z_m = complex((2*r['r'] + r['r0g'])/3, (2*x1 + x0)/3)*0.05/2
     # Without electrodes the solve keeps the metallic loop: Z_cc - 2 Z_cs + Z_ss = Z_m
-    r_e = returnpath.earth_resistance_per_km(F)
-    depth = returnpath.earth_return_depth(RHO, F)
-    z_cc = complex(r['r'] + r_e, returnpath.reactance_per_km(F, depth, 0.7788*math.sqrt(16/math.pi)/1000))*0.05/2
+    r_e = zonesolver.earth_resistance_per_km(F)
+    depth = zonesolver.earth_return_depth(RHO, F)
+    z_cc = complex(r['r'] + r_e, zonesolver.reactance_per_km(F, depth, 0.7788*math.sqrt(16/math.pi)/1000))*0.05/2
     assert z_cc - 2*section.z_cs + section.z_ss == pytest.approx(z_m)
     # Earth coupling: real part of Z_cs is the earth resistance
     assert section.z_cs.real == pytest.approx(r_e*0.05/2)
@@ -194,7 +194,7 @@ def _network(cables, r_grid_board=10, system='Default'):
 
 def test_radial_network_through_corrections():
     net = _network([(1, 2, new('element_line_cable', cpe='None'))])
-    result = returnpath.ReturnPathModel(net, F, RHO).corrections({1: 0.415, 2: 0.415})[2]
+    result = zonesolver.ReturnPathModel(net, F, RHO).corrections({1: 0.415, 2: 0.415})[2]
     assert result['basis'] == earthvoltages.BASIS_MODEL
     assert result['max'] == pytest.approx(3*10)
 
@@ -204,7 +204,7 @@ def test_meshed_network_uses_the_model():
     net = _network([(1, 2, new('element_line_cable', cpe='None')),
                     (1, 3, new('element_line_cable', cpe=pe, cpe_cross_section=16)),
                     (3, 2, new('element_line_cable', cpe=pe, cpe_cross_section=16))])
-    result = returnpath.ReturnPathModel(net, F, RHO).corrections({1: 0.415, 2: 0.415, 3: 0.415})
+    result = zonesolver.ReturnPathModel(net, F, RHO).corrections({1: 0.415, 2: 0.415, 3: 0.415})
     assert result[2]['basis'] == earthvoltages.BASIS_MODEL
     # The PE route returns most of the current: far below 3*RA in series
     assert abs(result[2]['min']) < 3
@@ -214,7 +214,7 @@ def test_mv_nodes_use_the_model():
     # ADR 0038 step 2: MV zones are solved like LV zones (cable without
     # metallic return: RA in series)
     net = _network([(1, 2, new('element_line_cable', cpe='None'))])
-    result = returnpath.ReturnPathModel(net, F, RHO).corrections({1: 11, 2: 11})[2]
+    result = zonesolver.ReturnPathModel(net, F, RHO).corrections({1: 11, 2: 11})[2]
     assert result['basis'] == earthvoltages.BASIS_MODEL and result['max'] == pytest.approx(30)
 
 
@@ -368,40 +368,40 @@ def test_ra_is_the_thevenin_impedance_of_the_return_layer():
     # electrode.
     net = _network([(1, 3, new('element_line_cable', cpe='None')), (3, 2, new('element_line_cable', cpe='None'))],
                    system='TT')
-    r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
+    r_a = zonesolver.ReturnPathModel(net, F, RHO).electrode_resistances()
     assert r_a[1] == 0 and r_a[3] is None and r_a[2] == pytest.approx(10)
     # With a PE from node 3 to the board, node 3 reaches the board electrode
     # through the PE
     cable = new('element_line_cable', cpe=pe, cpe_cross_section=16)
     z_ss = cable.return_path_section(F, RHO, 'min').z_ss
     net = _network([(1, 3, new('element_line_cable', cpe='None')), (3, 2, cable)], system='TT')
-    r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
+    r_a = zonesolver.ReturnPathModel(net, F, RHO).electrode_resistances()
     assert r_a[3] == pytest.approx(abs(10 + z_ss)) and r_a[2] == pytest.approx(10)
     # A second electrode at node 3, 40 Ohm: the board sees it through the PE,
     # so it counts less than in plain parallel
     net.base_elements[('0', 'b3')] = _busbar(net.project.earth_networks, 40)
     net.gnode_element_mapping_inverted[('0', 'b3')] = [3]
     net.build_graph_model()   # the lookups are remembered per graph
-    r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
+    r_a = zonesolver.ReturnPathModel(net, F, RHO).electrode_resistances()
     assert r_a[2] == pytest.approx(abs(1/(1/10 + 1/(40 + z_ss))))
     assert r_a[2] > 1/(1/10 + 1/40)
     # The PE straight from the grid bus starts at the solidly earthed neutral,
     # for a TN and a TT grid alike
     for system in ('TN-S', 'TT'):
         net = _network([(1, 2, cable)], system=system)
-        r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
+        r_a = zonesolver.ReturnPathModel(net, F, RHO).electrode_resistances()
         assert r_a[1] == 0 and r_a[2] == pytest.approx(abs(1/(1/10 + 1/z_ss))), system
 
 
 def test_return_impedances_ignore_parts_without_earth():
     sec = Section(COUPLED, 1+1j, 2+1j, 0.5+0.5j)
     nodes = [0, 1, 2, 3]
-    result = returnpath.ZoneModel(nodes, [(0, 1, sec), (2, 3, Section(ZERO))],
+    result = zonesolver.ZoneModel(nodes, [(0, 1, sec), (2, 3, Section(ZERO))],
                                   zone_earth(nodes, {1: 5}, {})).return_impedances()
     assert result[0] == pytest.approx(abs(5 + sec.z_ss)) and result[1] == pytest.approx(5)
     assert result[2] is None and result[3] is None
     # An ideal earth is 0
-    assert returnpath.ZoneModel([0, 1], [(0, 1, sec)], zone_earth([0, 1], {0: 0}, {})).return_impedances()[0] == 0
+    assert zonesolver.ZoneModel([0, 1], [(0, 1, sec)], zone_earth([0, 1], {0: 0}, {})).return_impedances()[0] == 0
 
 
 def test_return_impedances_leave_out_an_unbonded_neutral():
@@ -409,7 +409,7 @@ def test_return_impedances_leave_out_an_unbonded_neutral():
     # end of a PE: RB is not on the exposed parts
     sec = Section(COUPLED, 1+1j, 2+1j, 0.5+0.5j)
     earth = zone_earth([0, 1], {1: 20}, {0: 3}, {0})
-    result = returnpath.ZoneModel([0, 1], [(0, 1, sec)], earth).return_impedances()
+    result = zonesolver.ZoneModel([0, 1], [(0, 1, sec)], earth).return_impedances()
     assert result[1] == pytest.approx(20) and result[0] == pytest.approx(abs(20 + sec.z_ss))
 
 
@@ -456,7 +456,7 @@ def test_bus_trunking_pe_not_connected_gives_an_earth_return():
     assert bus.return_bonding() is None and bus.earth_return()
     assert bus.return_path_section(F, RHO).kind == EARTH
     # Zero sequence with earth return: Z0 = Z1 + 3*Z_cs (project rho 100, 50 Hz)
-    z_cs = returnpath.earth_coupling_per_km(F, RHO, 260/math.pi)
+    z_cs = zonesolver.earth_coupling_per_km(F, RHO, 260/math.pi)
     assert bus.fields['r0g_ohm_per_km']['value'] == pytest.approx(0.084 + 3*z_cs.real, abs=1e-3)
     assert bus.fields['x0g_ohm_per_km']['value'] == pytest.approx(0.023 + 3*z_cs.imag, abs=1e-3)
     assert bus.metallic_values is None
@@ -548,7 +548,7 @@ def test_generic_line_section_splits_z1_and_z0g():
         assert section.z_loop == pytest.approx(z_loop, rel=1e-9)
     section = line.return_path_section(F, RHO)
     # Phase z = Z1, return z = (Z0g - Z1)/3, each over the earth coupling at D = 100 mm
-    z_cs = returnpath.earth_coupling_per_km(F, RHO, 100)
+    z_cs = zonesolver.earth_coupling_per_km(F, RHO, 100)
     assert section.z_cs == pytest.approx(z_cs*0.5/2, rel=1e-9)
     assert section.z_cc - section.z_cs == pytest.approx(complex(0.2, 0.08)*0.5/2)
     assert section.z_ss - section.z_cs == pytest.approx(complex(0.6/3, 0.22/3)*0.5/2)
@@ -562,7 +562,7 @@ def test_generic_line_return_not_connected_returns_through_earth_from_d():
     line = _line(return_distance_mm=100, return_conductor='Not connected')
     assert line.return_bonding() is None and line.earth_return()
     # Earth return Z0 = Z1 + 3*Z_cs(D), project rho 100 and 50 Hz
-    z_0 = complex(0.2, 0.08) + 3*returnpath.earth_coupling_per_km(F, RHO, 100)
+    z_0 = complex(0.2, 0.08) + 3*zonesolver.earth_coupling_per_km(F, RHO, 100)
     assert _ground_fault_z0(line) == pytest.approx(z_0, rel=1e-12)
     section = line.return_path_section(F, RHO)
     assert section.kind == EARTH
@@ -590,7 +590,7 @@ def test_generic_line_return_at_one_end_keeps_its_metallic_loop():
     line = _line(return_distance_mm=100, return_conductor='Connected at source end only')
     assert line.return_bonding() == 'source'
     assert line.return_path_section(F, RHO).kind == EARTH
-    z_0 = complex(0.2, 0.08) + 3*returnpath.earth_coupling_per_km(F, RHO, 100)
+    z_0 = complex(0.2, 0.08) + 3*zonesolver.earth_coupling_per_km(F, RHO, 100)
     assert _ground_fault_z0(line) == pytest.approx(z_0, rel=1e-12)
     # A fault onto the conductor returns through it: the loop from Z0g
     assert line.metallic_values == pytest.approx((0.2, 0.08, 0.8, 0.3))
@@ -630,7 +630,7 @@ def test_earth_link_puts_two_electrodes_in_parallel_through_its_impedance():
     earth = zone_earth([0, 1], {1: 10}, {0: 5}, {0})
     linked = _with_links(earth, ('E:1', 'X', 2, 20))
     sec = Section(EARTH, Z_CC)
-    assert returnpath.ZoneModel([0, 1], [(0, 1, sec)], linked).return_impedances()[1] == pytest.approx(1/(1/10 + 1/22))
+    assert zonesolver.ZoneModel([0, 1], [(0, 1, sec)], linked).return_impedances()[1] == pytest.approx(1/(1/10 + 1/22))
     # The fault loop: RA || (link + 20) in series with RB
     result = ZoneModel([0, 1], [(0, 1, sec)], linked).solve()
     assert result.dz[1] == pytest.approx(5 + 1/(1/10 + 1/22))
@@ -664,9 +664,9 @@ def test_project_earth_links_join_zones_and_networks():
     ra = net.base_elements[('0', 'b2')].fields['earth_network']['value']
     rung = earthnetworks.add_network(networks, 'Rung', 20)
     net.project.earth_links = {'L1': earthnetworks.link_record(ra, rung, 2, 0)}
-    model = returnpath.analysis_earth_model(net, 'TN-S')
+    model = zonesolver.analysis_earth_model(net, 'TN-S')
     assert rung in model.networks and [(l.a, l.b, l.z) for l in model.links] == [(ra, rung, 2)]
-    r_a = returnpath.ReturnPathModel(net, F, RHO).electrode_resistances()
+    r_a = zonesolver.ReturnPathModel(net, F, RHO).electrode_resistances()
     assert r_a[2] == pytest.approx(1/(1/10 + 1/22))
 
 
@@ -693,22 +693,22 @@ def _grouped(z_circuits, groups):
 
 
 def test_parallel_mutual_uses_the_mean_distance_between_circuits():
-    assert returnpath.parallel_mutual_per_km(F, RHO, 1, 0.3) == 0
-    assert returnpath.parallel_mutual_per_km(F, RHO, 2, 0) == 0
-    assert returnpath.parallel_mutual_per_km(F, RHO, 2, 0.3) == returnpath.earth_coupling_per_km(F, RHO, 300)
+    assert zonesolver.parallel_mutual_per_km(F, RHO, 1, 0.3) == 0
+    assert zonesolver.parallel_mutual_per_km(F, RHO, 2, 0) == 0
+    assert zonesolver.parallel_mutual_per_km(F, RHO, 2, 0.3) == zonesolver.earth_coupling_per_km(F, RHO, 300)
     # Three in a row: distances s, s and 2s, geometric mean 2**(1/3)*s
-    assert returnpath.parallel_mutual_per_km(F, RHO, 3, 0.3) == pytest.approx(
-        returnpath.earth_coupling_per_km(F, RHO, 300*2**(1/3)), rel=1e-12)
+    assert zonesolver.parallel_mutual_per_km(F, RHO, 3, 0.3) == pytest.approx(
+        zonesolver.earth_coupling_per_km(F, RHO, 300*2**(1/3)), rel=1e-12)
 
 
 def test_two_coupled_circuits_match_the_conductors_joined_in_parallel():
     # Two identical circuits (phase, return) coupled through the earth at
     # spacing s: joining the phases and the returns gives Z/2 + Z_m/2
     z = np.array([[Z_CC, Z_CS], [Z_CS, Z_SS]])
-    z_m = returnpath.earth_coupling_per_km(F, RHO, 300)*0.03
+    z_m = zonesolver.earth_coupling_per_km(F, RHO, 300)*0.03
     full = np.block([[z, np.full((2, 2), z_m)], [np.full((2, 2), z_m), z]])
     exact = _grouped(full, [[0, 2], [1, 3]])
-    section = returnpath.with_parallel_mutual(Section(COUPLED, Z_CC/2, Z_SS/2, Z_CS/2), z_m, 2)
+    section = zonesolver.with_parallel_mutual(Section(COUPLED, Z_CC/2, Z_SS/2, Z_CS/2), z_m, 2)
     assert np.array([[section.z_cc, section.z_cs], [section.z_cs, section.z_ss]]) == pytest.approx(exact, rel=1e-12)
 
 
@@ -723,7 +723,7 @@ def test_spacing_changes_the_earth_path_but_not_the_metallic_loop(make):
     spaced = make(parallel=3, circuit_spacing_m=0.2)
     assert spaced.fields['circuit_spacing_m']['status_enable']
     assert alone.circuit_spacing_missing() and not spaced.circuit_spacing_missing()
-    z_m = returnpath.earth_coupling_per_km(F, RHO, 200*2**(1/3))*spaced.fields['length_km']['value']
+    z_m = zonesolver.earth_coupling_per_km(F, RHO, 200*2**(1/3))*spaced.fields['length_km']['value']
     for case in ('max', 'min'):
         a, b = alone.return_path_section(F, RHO, case), spaced.return_path_section(F, RHO, case)
         assert b.kind == COUPLED
@@ -743,7 +743,7 @@ def test_earth_return_of_parallel_circuits_adds_their_coupling(make):
     alone = make(parallel=2)
     spaced = make(parallel=2, circuit_spacing_m=0.2)
     assert spaced.earth_return()
-    z_m = returnpath.earth_coupling_per_km(F, RHO, 200)
+    z_m = zonesolver.earth_coupling_per_km(F, RHO, 200)
     # Each circuit's Z0 for pandapower gains 3*(n-1)*Z_m
     assert _ground_fault_z0(spaced) - _ground_fault_z0(alone) == pytest.approx(3*z_m, rel=1e-6, abs=2e-3)
     # The loop of both circuits gains (n-1)/n*Z_m, and the section follows it

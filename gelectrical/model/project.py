@@ -33,7 +33,7 @@ from ..elementmodel import registry
 from ..elementmodel.tooltips import assign_result_tooltips
 from .drawing import DrawingModel
 from .networkmodel import NetworkModel
-from .returnpath import ReturnPathModel
+from .zonesolver import ReturnPathModel
 from .rulescheck import electrical_rules_check
 from .studyresults import StudyResults
 from .analysiscontext import AnalysisContext
@@ -111,8 +111,8 @@ class ProjectModel:
         self.status = {}
         self.clear_status()
         self.networkmodel = None
-        self.powermodel = None
-        self.results = None  # StudyResults of the runs, made with the power model
+        self.power_networks = None  # PowerNetworks, the networks of the pandapower engine
+        self.results = None  # StudyResults of the runs, made with the networks
         self._analysis = None  # see the analysis property
         # Initialise tab
         self.add_page_vanilla()
@@ -204,7 +204,7 @@ class ProjectModel:
             # Populate voltage levels for breakers
             if self.status['power_results'] == False or self.stack.haschanged():
                 self.setup_base_model(add_node_elements=False)  # Do not generate node elements
-                self.build_power_model(which='powerflow')  # Build element voltages
+                self.build_power_model(which='load_flow')  # Build element voltages
                 self.update_results(update_node_elements=False)  # Update element voltages. Do not overwrite node results.
         return selected_elements
         
@@ -531,24 +531,17 @@ class ProjectModel:
                     log.info('ProjectModel - setup_base_model - node elements added')
         
     def build_power_model(self, which='all'):
+        """Build the pandapower networks: ``which`` is 'all', or 'load_flow'
+        if the faults are not needed (see :class:`PowerNetworks`)"""
         if self.status['net_model']:
             sim_settings = self.get_project_fields(page='Simulation')
             f_hz = sim_settings['grid_frequency']['value']
-            from .pandapower import PandaPowerModel  # lazy: pandapower loads on the first analysis
-            self.powermodel = PandaPowerModel(self.networkmodel, self.loadprofiles, f_hz)
+            from .studies import PowerNetworks  # lazy: pandapower loads on the first analysis
+            self.power_networks = PowerNetworks(self.networkmodel, f_hz, which)
             self.results = StudyResults()
-            
-            if which in ('all', 'lf'):
-                self.powermodel.build_power_model(mode=constants.POWER_MODEL_LINEFAULT)
-            if which in ('all', 'gf'):
-                self.powermodel.build_power_model(mode=constants.POWER_MODEL_GROUNDFAULT)
-            if which in ('all', 'powerflow'):
-                self.powermodel.build_power_model(mode=constants.POWER_MODEL_POWERFLOW)
-            self.results.add_network(self.powermodel.node_voltages, self.powermodel.power_elements)
-
-            if which in ('all', 'lf', 'gf', 'powerflow'):
-                self.status['power_model'] = True
-                log.info('ProjectModel - build_power_model - model generated')
+            self.results.add_network(self.power_networks.load_flow.node_voltages, self.power_networks.load_flow.elements)
+            self.status['power_model'] = True
+            log.info('ProjectModel - build_power_model - model generated')
         else:
             raise RuntimeError('ProjectModel - build_power_model - Network model not built')
         
@@ -556,8 +549,9 @@ class ProjectModel:
         """Run Diagnostics"""
         if self.status['power_model']:
             log.info('ProjectModel - run_diagnostics - running diagnostic...')
-            diagnostic_results, ret_code = self.powermodel.run_diagnostics()
-            self.notify('diagnostics', results=diagnostic_results, select_callback=self.select_networkmodel)
+            from .studies import run_diagnostics
+            messages, ret_code = run_diagnostics(self.power_networks.load_flow)
+            self.notify('diagnostics', results={'Electrical Model': messages}, select_callback=self.select_networkmodel)
             self.status['power_analysis'] = True
             log.info('ProjectModel - run_diagnostics - diagnostic run')
             return ret_code
@@ -567,13 +561,11 @@ class ProjectModel:
     def run_powerflow(self, pf_type):
         """Run power flow"""
         if self.status['power_model']:
-            sim_settings = self.get_project_fields(page='Simulation')
-            if sim_settings['power_flow_3ph']['value']:
-                self.results.add_load_flow(self.powermodel.run_powerflow(pf_type, runpp_3ph=True))
-                log.info('ProjectModel - run_powerflow (3ph) - calculation run')
-            else:
-                self.results.add_load_flow(self.powermodel.run_powerflow(pf_type, runpp_3ph=False))
-                log.info('ProjectModel - run_powerflow - calculation run')
+            from .studies import LoadFlowStudy
+            three_phase = self.get_project_fields(page='Simulation')['power_flow_3ph']['value']
+            study = LoadFlowStudy(self.power_networks.load_flow, three_phase, pf_type == 'Power flow with diversity')
+            self.results.add_load_flow(study.run())
+            log.info('ProjectModel - run_powerflow%s - calculation run', ' (3ph)' if three_phase else '')
             self.status['power_analysis'] = True
         else:
             raise RuntimeError('ProjectModel - run_powerflow - Power model not built')
@@ -581,25 +573,27 @@ class ProjectModel:
     def run_powerflow_timeseries(self):
         """Run power flow"""
         if self.status['power_model']:
-            sim_settings = self.get_project_fields(page='Simulation')
-            if sim_settings['power_flow_3ph']['value']:
-                self.results.add_time_series(self.powermodel.run_powerflow_timeseries(runpp_3ph=True))
-                log.info('ProjectModel - run_powerflow_timeseries (3ph) - calculation run')
-            else:
-                self.results.add_time_series(self.powermodel.run_powerflow_timeseries(runpp_3ph=False))
-                log.info('ProjectModel - run_powerflow_timeseries - calculation run')
+            from .studies import TimeSeriesStudy
+            three_phase = self.get_project_fields(page='Simulation')['power_flow_3ph']['value']
+            study = TimeSeriesStudy(self.power_networks.load_flow, self.loadprofiles, three_phase)
+            self.results.add_time_series(study.run())
+            log.info('ProjectModel - run_powerflow_timeseries%s - calculation run', ' (3ph)' if three_phase else '')
             self.status['power_analysis'] = True
         else:
             raise RuntimeError('ProjectModel - run_powerflow_timeseries - Power model not built')
     
+    @staticmethod
+    def _fault_settings(sim_settings):
+        from .studies import FaultSettings
+        return FaultSettings(**{code: sim_settings[code]['value'] for code in FaultSettings._fields})
+
     def run_sym_sccalc(self):
         """Run symmetric short circuit calculation"""
         if self.status['power_model']:
+            from .studies import SymmetricalFaultStudy
             sim_settings = self.get_project_fields(page='Simulation')
-            faults = self.powermodel.run_sym_sccalc(lv_tol_percent=sim_settings['lv_tol_percent']['value'],
-                                                    r_fault_ohm=sim_settings['r_fault_ohm']['value'],
-                                                    x_fault_ohm=sim_settings['x_fault_ohm']['value'])
-            self.results.add_symmetrical_faults(faults, sim_settings['show_impedances']['value'])
+            study = SymmetricalFaultStudy(self.power_networks.line_fault, self._fault_settings(sim_settings))
+            self.results.add_symmetrical_faults(study.run(), sim_settings['show_impedances']['value'])
             self.status['power_analysis'] = True
             log.info('ProjectModel - run_sym_sccalc - calculation run')
         else:
@@ -608,14 +602,11 @@ class ProjectModel:
     def run_linetoground_sccalc(self):
         """Run line to ground short circuit calculation"""
         if self.status['power_model']:
-            sim_settings = self.get_project_fields(page='Simulation')
-            return_path = ReturnPathModel.of_project(self.networkmodel, self.get_project_fields(full=True))
-            faults = self.powermodel.run_linetoground_sccalc(
-                return_path,
-                lv_tol_percent=sim_settings['lv_tol_percent']['value'],
-                r_fault_ohm=sim_settings['r_fault_ohm']['value'],
-                x_fault_ohm=sim_settings['x_fault_ohm']['value'])
-            self.results.add_earth_faults(faults, sim_settings['show_impedances']['value'])
+            from .studies import EarthFaultStudy
+            settings = self.get_project_fields(full=True)
+            return_path = ReturnPathModel.of_project(self.networkmodel, settings)
+            study = EarthFaultStudy(self.power_networks.earth_fault, self._fault_settings(settings['Simulation']), return_path)
+            self.results.add_earth_faults(study.run(), settings['Simulation']['show_impedances']['value'])
             self.status['power_analysis'] = True
             log.info('ProjectModel - run_linetoground_sccalc - calculation run')
         else:

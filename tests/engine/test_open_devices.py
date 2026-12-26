@@ -4,8 +4,8 @@ import pytest
 
 from gelectrical.core import constants
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
-from gelectrical.model import returnpath
-from gelectrical.model.returnpath import BOND, EARTH, PHASE, Section, ZoneEarth, ZoneModel
+from gelectrical.model import zonesolver
+from gelectrical.model.zonesolver import BOND, EARTH, PHASE, Section, ZoneEarth, ZoneModel
 
 from .test_earthing import Net, new, radial, set_v1
 
@@ -30,7 +30,7 @@ def _network(q2_closed, board_electrode=10):
 
 
 def _zones(net):
-    return returnpath.earth_zones(net.model, set(net.model.global_nodes))
+    return zonesolver.earth_zones(net.model, set(net.model.global_nodes))
 
 
 # Zones and links
@@ -42,7 +42,7 @@ def test_open_device_is_a_bond_between_two_zones():
     dead = next(zone for zone in zones if 6 in zone.nodes)
     assert supplied is not dead and not dead.sources
     assert (4, 5, k['Q2']) in supplied.bonds and (4, 5, k['Q2']) in dead.bonds
-    groups = returnpath.zone_groups(returnpath.analysis_earth_model(net.model, 'TN-S'), zones)
+    groups = zonesolver.zone_groups(zonesolver.analysis_earth_model(net.model, 'TN-S'), zones)
     assert zones.index(dead) in groups[zones.index(supplied)]
 
 
@@ -70,8 +70,8 @@ def test_line_out_of_service_joins_nothing():
 def test_ra_is_the_same_with_the_device_open_or_closed():
     closed, _k = _network(q2_closed=True)
     opened, _k = _network(q2_closed=False)
-    ra_closed = returnpath.ReturnPathModel(closed.model, F, RHO).electrode_resistances()
-    ra_open = returnpath.ReturnPathModel(opened.model, F, RHO).electrode_resistances()
+    ra_closed = zonesolver.ReturnPathModel(closed.model, F, RHO).electrode_resistances()
+    ra_open = zonesolver.ReturnPathModel(opened.model, F, RHO).electrode_resistances()
     for node in (2, 3, 4, 5, 6):
         assert ra_open[node] == pytest.approx(ra_closed[node])
 
@@ -83,9 +83,9 @@ def test_supplied_side_keeps_the_electrode_beyond_the_open_device():
     closed, _k = _network(q2_closed=True)
     opened, _k = _network(q2_closed=False)
     without, _k = _network(q2_closed=False, board_electrode=0)
-    dz_closed = returnpath.ReturnPathModel(closed.model, F, RHO).corrections(NODE_KV)[4]['max']
-    dz_open = returnpath.ReturnPathModel(opened.model, F, RHO).corrections(NODE_KV)[4]['max']
-    dz_without = returnpath.ReturnPathModel(without.model, F, RHO).corrections(NODE_KV)[4]['max']
+    dz_closed = zonesolver.ReturnPathModel(closed.model, F, RHO).corrections(NODE_KV)[4]['max']
+    dz_open = zonesolver.ReturnPathModel(opened.model, F, RHO).corrections(NODE_KV)[4]['max']
+    dz_without = zonesolver.ReturnPathModel(without.model, F, RHO).corrections(NODE_KV)[4]['max']
     assert dz_open == pytest.approx(dz_closed)
     assert abs(dz_open - dz_without) > 1e-6
 
@@ -112,8 +112,8 @@ def test_de_energised_board_receives_the_hv_fault_voltage():
         return net
 
     node_kv = {0: 11, **NODE_KV}
-    transfer_closed = returnpath.ReturnPathModel(network(True).model, F, RHO).corrections(node_kv)[1]['transfer']
-    transfer_open = returnpath.ReturnPathModel(network(False).model, F, RHO).corrections(node_kv)[1]['transfer']
+    transfer_closed = zonesolver.ReturnPathModel(network(True).model, F, RHO).corrections(node_kv)[1]['transfer']
+    transfer_open = zonesolver.ReturnPathModel(network(False).model, F, RHO).corrections(node_kv)[1]['transfer']
     assert 6 in transfer_open and abs(transfer_open[6]) > 0
     assert transfer_open[6] == pytest.approx(transfer_closed[6])
 
@@ -138,5 +138,5 @@ def test_it_second_fault_counts_a_shared_electrode_once():
     nodes = frozenset({0, 1, 2})
     branches = [(0, 1, Section(EARTH, Z_CC)), (0, 2, Section(PHASE, Z_CC))]
     shared = ZoneEarth(nodes, {'X': 10}, ((1, 'X'), (2, 'X')), ())
-    earth = returnpath._solidly_earthed(shared, {0: ['T1']})
+    earth = zonesolver._solidly_earthed(shared, {0: ['T1']})
     assert ZoneModel(nodes, branches, earth).solve().dz[1] == pytest.approx(0, abs=1e-9)

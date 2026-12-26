@@ -12,12 +12,12 @@ import pytest
 from gelectrical import analysis, persistence, undo
 from gelectrical.core import constants
 from gelectrical.design.earthing import layout as layouts
-from gelectrical.model import earthnetworks, returnpath
+from gelectrical.model import earthnetworks, zonesolver
 from gelectrical.model.earthnetworks import BODY, SoilCoupling
 from gelectrical.model.hvfaultchecks import HvFaultStudy
 from gelectrical.model.project import ProjectModel
-from gelectrical.model.returnpath import COUPLED, EARTH, Section, ZoneModel, zone_earth
-from gelectrical.model.returnpath.solver import earth_current, soil_currents
+from gelectrical.model.zonesolver import COUPLED, EARTH, Section, ZoneModel, zone_earth
+from gelectrical.model.zonesolver.solver import earth_current, soil_currents
 
 from .test_returnpath_model import FEEDER_KV, F, RHO, feeder
 
@@ -113,7 +113,7 @@ def test_restricted_to_the_networks_in_use():
 
 def _models(net, system, couplings):
     net.model.project.soil_couplings = lambda: couplings
-    return returnpath.ReturnPathModel(net.model, F, RHO, system)
+    return zonesolver.ReturnPathModel(net.model, F, RHO, system)
 
 
 def test_coupling_joins_zones_but_no_metal():

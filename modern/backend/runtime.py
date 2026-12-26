@@ -36,7 +36,7 @@ QUEUE_SIZE = 256
 # Imported by :meth:`Runtime.warm_up` after start-up. The engine imports these
 # lazily (in the functions that analyse and export), so the backend answers
 # its first requests without them (packaging section 6).
-WARM_UP_MODULES = ('scipy.interpolate', 'networkx', 'pandas', 'gelectrical.model.pandapower',
+WARM_UP_MODULES = ('scipy.interpolate', 'networkx', 'pandas', 'gelectrical.model.studies',
                    'gelectrical.reports.graph')
 
 

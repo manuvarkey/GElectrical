@@ -208,7 +208,7 @@ class ReturnPathModel:
             solved_max = zone_max.return_layer_fault(gnode)
             solved_min = zone_set.model(zone_of[gnode], 'min').return_layer_fault(gnode)
             if solved_max is None or solved_min is None:
-                log.warning('returnpath - grid fault place at node %s not solved', gnode)
+                log.warning('zonesolver - grid fault place at node %s not solved', gnode)
                 results[gnode] = _unsolved_correction()
                 continue
             # Step 3: dz0 = 3*Z_RE, with the earthed nodes for the earth current
@@ -268,7 +268,7 @@ class ReturnPathModel:
                 model = ZoneModel(list(zone.nodes) + [end], sections, earth, phase_joins=((end, far),))
                 entry[case] = model.open_end_correction(end, source_end)
                 if entry[case] is None:
-                    log.warning('returnpath - open end of line %s not solved', ekey)
+                    log.warning('zonesolver - open end of line %s not solved', ekey)
                     break
             else:
                 results[ekey] = entry
@@ -339,7 +339,7 @@ class ReturnPathModel:
             solved = ZoneModel(zone.nodes, zone_min.sections, earth).solve()
             if solved is None:
                 # No result rather than one without the electrodes
-                log.warning('returnpath - it_second_fault - zone of nodes %s not solved', sorted(zone.nodes)[:5])
+                log.warning('zonesolver - it_second_fault - zone of nodes %s not solved', sorted(zone.nodes)[:5])
                 continue
 
             # Step 2: group the nodes by metallic return; a group with a source
@@ -556,7 +556,7 @@ def _zone_corrections(zone_set, index, r_a):
     solved_max = zone_max.solve()
     solved_min = zone_set.model(index, 'min').solve()
     if solved_max is None or solved_min is None:
-        log.warning('returnpath - corrections - zone of nodes %s not solved', sorted(zone.nodes)[:5])
+        log.warning('zonesolver - corrections - zone of nodes %s not solved', sorted(zone.nodes)[:5])
         results.update({g: _unsolved_correction() for g in zone.nodes if g not in no_return})
         return results
 

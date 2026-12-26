@@ -50,6 +50,6 @@ def test_open_switch_leaves_a_dead_section_at_the_voltage_of_the_network():
     key = next(k for k, e in network.base_elements.items() if e.fields.get('ref', {}).get('value') == 'A1-Q3')
     live, dead = network.element_nodes(key)
     assert results[live]['vn_kv']['value'] == results[dead]['vn_kv']['value'] == 0.4
-    net = project.powermodel.power_model
+    net = project.power_networks.load_flow.net
     assert set(net.bus.vn_kv) == {11.0, 0.4}
     assert isinstance(analysis.run_rules_check(project), dict)

@@ -11,8 +11,8 @@ from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthingrules as er
 from gelectrical.model import hvfaultchecks as hv
-from gelectrical.model import earthvoltages, returnpath
-from gelectrical.model.returnpath import BOND, COUPLED, EARTH, ZERO, Section, ZoneModel, zone_earth
+from gelectrical.model import earthvoltages, zonesolver
+from gelectrical.model.zonesolver import BOND, COUPLED, EARTH, ZERO, Section, ZoneModel, zone_earth
 from gelectrical.persistence import migrations
 
 from gelectrical.model import earthnetworks
@@ -531,7 +531,7 @@ def test_zone_fed_by_isolated_neutrals_has_no_earth_fault_current():
     net, k = radial(trafo_system='IT')
     net.model.base_elements[k['T1']].set_text_field_value('neutral_earthing', constants.NEUTRAL_ISOLATED)
     net.build()
-    result = returnpath.ReturnPathModel(net.model, 50, 100).corrections({1: 11, 2: 0.4, 3: 0.4, 4: 0.4})
+    result = zonesolver.ReturnPathModel(net.model, 50, 100).corrections({1: 11, 2: 0.4, 3: 0.4, 4: 0.4})
     for node in (2, 3, 4):
         assert result[node]['no_return'] and result[node]['basis'] == earthvoltages.BASIS_ISOLATED
     assert not result[1]['no_return']  # the HV side has an earthed source

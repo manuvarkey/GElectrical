@@ -206,8 +206,8 @@ def test_power_models_use_project_frequency():
     project.get_project_fields(page='Simulation')['grid_frequency']['value'] = 60
     project.setup_base_model()
     project.build_power_model()
-    model = project.powermodel
-    assert model.power_model.f_hz == model.power_model_lf.f_hz == model.power_model_gf.f_hz == 60
+    networks = project.power_networks
+    assert networks.load_flow.net.f_hz == networks.line_fault.net.f_hz == networks.earth_fault.net.f_hz == 60
 
 
 # M13: resistance at temperature, R_T = R_20 (B + T) / (B + 20)
@@ -392,7 +392,7 @@ def test_new_transformer_rated_and_system_voltage():
 
 def test_lv_buses_take_system_voltage():
     project, trafo = _sample_project(trafo_lv=0.433)
-    net = project.powermodel.power_model
+    net = project.power_networks.load_flow.net
     assert net.trafo.at[0, 'vn_lv_kv'] == 0.433
     lv_bus = net.trafo.at[0, 'lv_bus']
     assert net.bus.at[lv_bus, 'vn_kv'] == 0.415
@@ -402,13 +402,13 @@ def test_lv_buses_take_system_voltage():
 
 def test_voltage_drop_from_zone_origin():
     project, trafo = _sample_project(trafo_lv=0.433)
-    model = project.powermodel
-    net = model.power_model
+    model = project.power_networks.load_flow
+    net = model.net
     lv_bus = net.trafo.at[0, 'lv_bus']
     hv_bus = net.trafo.at[0, 'hv_bus']
-    origins = model.voltage_origins[constants.POWER_MODEL_POWERFLOW]
+    origins = {model.buses[node]: [model.buses[origin] for origin in nodes] for node, nodes in model.voltage_origins.items()}
     checked = 0
-    for bus, node in model.power_nodes_inverted.items():
+    for bus, node in model.nodes.items():
         if 'delv_perc_max' not in project.results.node_results.get(node, {}):
             continue
         origin = origins[bus]
@@ -417,16 +417,16 @@ def test_voltage_drop_from_zone_origin():
         assert project.results.node_results[node]['delv_perc_max']['value'] == pytest.approx(expected, abs=1e-9)
         checked += 1
     assert checked > 5
-    assert project.results.node_results[model.power_nodes_inverted[lv_bus]]['delv_perc_max']['value'] == pytest.approx(0)
+    assert project.results.node_results[model.nodes[lv_bus]]['delv_perc_max']['value'] == pytest.approx(0)
 
 
 def test_voltage_drop_from_zone_origin_three_phase():
     project, trafo = _sample_project(trafo_lv=0.433, three_phase=True)
-    model = project.powermodel
-    res = model.power_model.res_bus_3ph
-    origins = model.voltage_origins[constants.POWER_MODEL_POWERFLOW]
+    model = project.power_networks.load_flow
+    res = model.net.res_bus_3ph
+    origins = {model.buses[node]: [model.buses[origin] for origin in nodes] for node, nodes in model.voltage_origins.items()}
     checked = 0
-    for bus, node in model.power_nodes_inverted.items():
+    for bus, node in model.nodes.items():
         result = project.results.node_results.get(node, {})
         if 'delv_perc_a' not in result:
             continue
@@ -463,7 +463,7 @@ def test_transformer3w_buses_take_system_voltages():
     project, trafo = _trafo3w_project()
     mv_sys, lv_sys = trafo.fields['vn_mv_sys_kv']['value'], trafo.fields['vn_lv_sys_kv']['value']
     project, trafo = _trafo3w_project(vn_mv_kv=mv_sys*1.05, vn_lv_kv=lv_sys*1.05)
-    net = project.powermodel.power_model
+    net = project.power_networks.load_flow.net
     assert net.trafo3w.at[0, 'vn_mv_kv'] == pytest.approx(mv_sys*1.05)
     assert net.trafo3w.at[0, 'vn_lv_kv'] == pytest.approx(lv_sys*1.05)
     assert net.bus.at[net.trafo3w.at[0, 'mv_bus'], 'vn_kv'] == pytest.approx(mv_sys)

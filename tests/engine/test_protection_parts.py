@@ -15,7 +15,7 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import protectionresults
 from gelectrical.model.disconnection import Disconnection
 from gelectrical.model.earthing import EarthingModel
-from gelectrical.model.returnpath import ReturnPathModel
+from gelectrical.model.zonesolver import ReturnPathModel
 from gelectrical.model.earthselectivity import EarthSelectivity
 from gelectrical.model.faultzones import FaultZones
 from gelectrical.model.letthrough import LetThrough

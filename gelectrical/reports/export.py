@@ -59,7 +59,7 @@ def export_earth_network(project, filename, call_at_exit=None):
         call_at_exit()
 
 def export_json(project, filename, call_at_exit=None):
-    project.powermodel.export_json(filename)
+    project.power_networks.load_flow.write_json(filename)
     if call_at_exit:
         call_at_exit()
     

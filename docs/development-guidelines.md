@@ -80,7 +80,7 @@ import no transport. EngineeringUI imports nothing from `modern/` or
 
 - Treat ~600 lines per module and ~80 lines per function as review triggers
   (GEstimator rule), not targets. The legacy files `line.py`,
-  `pandapower.py`, `switch.py` and `project.py` already exceed
+  `switch.py` and `project.py` already exceed
   this; do not add unrelated responsibilities to them.
 - Extract a named helper, component or composable before growing a shell file
   (`App.vue`, service routers).

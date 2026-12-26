@@ -68,12 +68,37 @@ def _without_gtk_warnings(data):
     return data
 
 
+# Functions that moved after the baseline was recorded (ADR 0087): each old line
+# of a traceback -> the lines that must be in its place. Everything else in the
+# traceback is still compared as recorded.
+_OLD_RUNS = '<ROOT>/gelectrical/model/pandapower.py:'
+MOVED_FRAMES = {
+    _OLD_RUNS + 'run_powerflow': ['<ROOT>/gelectrical/model/studies/loadflow.py:run',
+                                  '<ROOT>/gelectrical/model/powerengine/loadflow.py:run_load_flow'],
+    _OLD_RUNS + 'run_powerflow_timeseries': ['<ROOT>/gelectrical/model/studies/timeseries.py:run',
+                                             '<ROOT>/gelectrical/model/powerengine/timeseries.py:run_time_series'],
+    _OLD_RUNS + 'run_linetoground_sccalc': ['<ROOT>/gelectrical/model/studies/faults.py:run',
+                                            '<ROOT>/gelectrical/model/powerengine/shortcircuit.py:run_short_circuit'],
+}
+
+
+def _with_moved_frames(data):
+    """Expected status data with the present place of the functions that moved"""
+    if isinstance(data, dict):
+        return {key: _with_moved_frames(value) for key, value in data.items()}
+    if isinstance(data, list):
+        return [new for item in data
+                for new in (MOVED_FRAMES.get(item, [item]) if isinstance(item, str) else [_with_moved_frames(item)])]
+    return data
+
+
 def compare_project(actual_dir, expected_dir, compare_drawings=True, headless=False,
                     pixel_fraction=None, wording=None):
     """Return (failures, notes) for one project folder.
 
     ``headless`` (capture with the headless engine): GTK-only warnings are
-    removed from the expected status files. Tolerances are unchanged.
+    removed from the expected status files, and functions that moved are
+    looked for in their present place. Tolerances are unchanged.
     With ``compare_drawings`` False the raster difference is reported as a
     note, not checked. ``pixel_fraction`` overrides the raster limit
     (default ``canonical.DRAWING_PIXEL_FRACTION``); only the headless Cairo
@@ -96,7 +121,7 @@ def compare_project(actual_dir, expected_dir, compare_drawings=True, headless=Fa
         if name.endswith('.json'):
             expected = canonical.read_json(b)
             if headless and name == 'status.json':
-                expected = _without_gtk_warnings(expected)
+                expected = _with_moved_frames(_without_gtk_warnings(expected))
             words = [] if wording is not None else None
             diffs = canonical.compare(canonical.read_json(a), expected, name, wording=words)
             failures.extend('%s: %s' % (rel, d) for d in diffs)

@@ -13,7 +13,7 @@ from gelectrical.model import earthnetworks
 from gelectrical.model import rulescheck
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.itfaults import ItFaults
-from gelectrical.model.returnpath import ReturnPathModel
+from gelectrical.model.zonesolver import ReturnPathModel
 from gelectrical.model.networkmodel import NetworkModel, add_element_edge
 from gelectrical.elementmodel import registry
 

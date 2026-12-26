@@ -4,9 +4,9 @@ import pytest
 
 from gelectrical.core import constants
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
-from gelectrical.model import returnpath
+from gelectrical.model import zonesolver
 from gelectrical.model.earthnetworks import BODY, NEUTRAL, build_earth_model, electrode_entries
-from gelectrical.model.returnpath import EARTH, PHASE, Section, ZoneEarth, ZoneModel, node_earths, zone_earth
+from gelectrical.model.zonesolver import EARTH, PHASE, Section, ZoneEarth, ZoneModel, node_earths, zone_earth
 
 from gelectrical.model import earthingrules as er
 
@@ -71,9 +71,9 @@ def test_three_winding_transformer_has_one_network_per_winding():
 def test_shared_re_joins_the_hv_and_lv_zones():
     net, k = _with_re()
     net.build()
-    model = returnpath.analysis_earth_model(net.model, 'TN-S')
-    zones = returnpath.earth_zones(net.model, set(net.model.global_nodes))
-    groups = returnpath.zone_groups(model, zones)
+    model = zonesolver.analysis_earth_model(net.model, 'TN-S')
+    zones = zonesolver.earth_zones(net.model, set(net.model.global_nodes))
+    groups = zonesolver.zone_groups(model, zones)
     hv = next(i for i, zone in enumerate(zones) if 1 in zone.nodes)
     lv = next(i for i, zone in enumerate(zones) if 2 in zone.nodes)
     assert sorted(groups[hv]) == sorted([hv, lv])
@@ -84,9 +84,9 @@ def test_shared_re_joins_the_hv_and_lv_zones():
 def test_zones_not_joined(r_e, values):
     net, k = _with_re(r_e, **values)
     net.build()
-    model = returnpath.analysis_earth_model(net.model, 'TN-S')
-    zones = returnpath.earth_zones(net.model, set(net.model.global_nodes))
-    groups = returnpath.zone_groups(model, zones)
+    model = zonesolver.analysis_earth_model(net.model, 'TN-S')
+    zones = zonesolver.earth_zones(net.model, set(net.model.global_nodes))
+    groups = zonesolver.zone_groups(model, zones)
     assert all(len(members) == 1 for members in groups.values())
 
 
@@ -107,13 +107,13 @@ def test_parallel_transformers_both_count():
     net, k = _parallel_transformers()
     # Both transformers are on the network graph (backlog C23)
     assert len([1 for _u, _v, d in net.model.graph.edges(data=True) if d['code'] == 'element_transformer']) == 2
-    model = returnpath.analysis_earth_model(net.model, 'TN-S')
-    zones = returnpath.earth_zones(net.model, set(net.model.global_nodes))
+    model = zonesolver.analysis_earth_model(net.model, 'TN-S')
+    zones = zonesolver.earth_zones(net.model, set(net.model.global_nodes))
     lv = next(i for i, zone in enumerate(zones) if 2 in zone.nodes)
     assert sorted(zones[lv].sources[2]) == sorted([k['T1'], k['T2']])
     # Both neutrals on their RE: RE1 || RE2 at the LV node; both REs join the HV and LV zones
-    groups = returnpath.zone_groups(model, zones)
-    earth = returnpath.ReturnPathModel(net.model, 50, 100).zone_set().model(lv, 'min').earth
+    groups = zonesolver.zone_groups(model, zones)
+    earth = zonesolver.ReturnPathModel(net.model, 50, 100).zone_set().model(lv, 'min').earth
     _electrodes, sources, unbonded = node_earths(earth)
     assert sources[2] == pytest.approx(1) and not unbonded
     assert len(groups[lv]) == 2
@@ -123,7 +123,7 @@ def test_parallel_cables_both_carry_return_current():
     net, k = radial(trafo_system='TN-S')
     w2 = net.add(new('element_line_cable', ref='W2'), 3, 4)
     net.build()
-    zones = returnpath.earth_zones(net.model, set(net.model.global_nodes))
+    zones = zonesolver.earth_zones(net.model, set(net.model.global_nodes))
     zone = next(zone for zone in zones if 3 in zone.nodes)
     assert {ekey for _u, _w, ekey in zone.branches} >= {k['W1'], w2}
 
@@ -133,14 +133,14 @@ def test_element_out_of_service_drops_all_its_earthing():
     gen = new('element_generator', ref='GEN1', re_earth=constants.EARTH_ELECTRODE, re_ohm=4)
     g1 = net.add(gen, 2)
     net.build()
-    assert any(c.ekey == g1 for c in returnpath.analysis_earth_model(net.model, 'TN-S').connections)
+    assert any(c.ekey == g1 for c in zonesolver.analysis_earth_model(net.model, 'TN-S').connections)
     gen.set_text_field_value('in_service', False)
-    assert not any(c.ekey == g1 for c in returnpath.analysis_earth_model(net.model, 'TN-S').connections)
-    assert all(g1 not in ekeys for ekeys in electrode_entries(returnpath.analysis_earth_model(net.model, 'TN-S')).values())
+    assert not any(c.ekey == g1 for c in zonesolver.analysis_earth_model(net.model, 'TN-S').connections)
+    assert all(g1 not in ekeys for ekeys in electrode_entries(zonesolver.analysis_earth_model(net.model, 'TN-S')).values())
     # Lines too: a cable out of service is no branch
     net.model.base_elements[k['W1']].set_text_field_value('in_service', False)
     assert all(k['W1'] not in {e for _u, _w, e in zone.branches}
-               for zone in returnpath.earth_zones(net.model, set(net.model.global_nodes)))
+               for zone in zonesolver.earth_zones(net.model, set(net.model.global_nodes)))
 
 
 def test_electrode_entries_count_each_network_once():
@@ -195,7 +195,7 @@ def test_changeover_switch_joins_the_terminal_of_its_position():
     net.build()
 
     def branches():
-        zones = returnpath.earth_zones(net.model, set(net.model.global_nodes))
+        zones = zonesolver.earth_zones(net.model, set(net.model.global_nodes))
         return {(u, w) for zone in zones for u, w, ekey in zone.branches if ekey == kc}
 
     assert branches() == {(2, 5)}

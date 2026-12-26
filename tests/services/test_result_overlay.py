@@ -117,8 +117,8 @@ def test_power_graph_rows_are_those_of_pandapower(runtime, name):
     earth_faults = name not in ('cov_impedance', 'cov_trafo3w')
     project = analyse(runtime, os.path.join(ROOT, 'tests', 'projects', name + '.gepro'), rules=False,
                       sc_gf=earth_faults).project
-    net = project.powermodel.power_model
-    buses, rows = project.powermodel.loadflow_buses, project.powermodel.loadflow_rows
+    power_network = project.power_networks.load_flow
+    net, buses, rows = power_network.net, power_network.buses, power_network.rows
     assert sorted(buses.values()) == sorted(net.bus.index)
     count = 0
     for ekey, entries in rows.items():
