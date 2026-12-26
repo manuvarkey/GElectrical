@@ -5131,9 +5131,7 @@ ADR of the blocks has the number 0085 now, as 0078 was taken.
   the frame out now. It was tried with 7 % narrower and 8 % wider text; the old test fails with the
   latter. The library and the program did not change.
 
-## 2026-12-25 — Equipment library: sources, harmonics, new equipment, user items (ADR 0085)
-
-## 2026-12-26 — Equipment library: sources, new equipment, user items (ADR 0085)
+## 2026-12-26 — Equipment library: sources, new equipment, user items (ADR 0088)
 
 - **Results of stored projects**: none moved. `tests/test_baseline*.py`: 75 passed, baseline files unchanged. Inputs for
   harmonic currents and a rule for them were built and removed again before this run (owner: no new fields).

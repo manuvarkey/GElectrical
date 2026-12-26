@@ -95,7 +95,7 @@ methods existed from M4 (`library.*`, `loadprofiles.*`,
     folder; *Open* copies the path to the clipboard and opens it (legacy
     path field behaviour, C10). Library files there replace bundled files of
     the same name (`paths.open_library`, also for `load_profiles.csv`). *Changed by
-    [ADR 0085](0085-equipment-library-sources-and-user-items.md)
+    [ADR 0088](0088-equipment-library-sources-and-user-items.md)
     D6: they add to the bundled items.*
 11. **Number input keeps a full selection.** EngineeringUI's number input
     swaps the formatted text for the raw value on focus. When the whole

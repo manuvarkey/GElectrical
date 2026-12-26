@@ -1,4 +1,4 @@
-# 0085. Equipment library: sources, new equipment and user items
+# 0088. Equipment library: sources, new equipment and user items
 
 - Status: **Proposed** (2026-12-25), built on `claude/ecstatic-turing-ejk4ca`. No baseline change
 - Date: 2026-12-25
@@ -70,6 +70,9 @@ a user item names are searched in the user library, then in the bundled one.
 - The voltage angles below a transformer loaded or added from now on differ by 60° from those of
   before. Voltages, currents and losses are the same. A stored transformer keeps 30°. It must not
   run in parallel with a new one of 330°: set the same phase shift on both.
+- The bundled blocks ([ADR 0085](0085-reusable-blocks.md)) were built again. The 13 motor blocks have the higher
+  currents; the breaker is one size up at 11, 22, 45 and 55 kW and the cable at 22, 45 and 55 kW. The 10
+  transformer blocks have 330° and the tap range +5 to -10 % of IS 1180.
 - A user library that holds a full copy of an old bundled file still covers the corrected rows. Such
   copies should be cut down to the user's own items.
 
