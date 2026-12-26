@@ -206,7 +206,7 @@ export function profileAxes(options?: GraphOptions | null): ProfileAxes {
   const y = options?.y_limits ?? [0, 1.5, 0.05];
   return {
     x: { label: "Time", unit: "h", range: [x[0] ?? 0, x[1] ?? 23] },
-    y: { label: "Diversity factor", unit: "", range: [y[0] ?? 0, y[1] ?? 1.5] },
+    y: { label: "Multiplier of rated power", unit: "", range: [y[0] ?? 0, y[1] ?? 1.5] },
     xStep: x[2] ?? 1,
     yStep: y[2] ?? 0.05,
   };

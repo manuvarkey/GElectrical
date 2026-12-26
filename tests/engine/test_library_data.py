@@ -16,7 +16,7 @@ import pytest
 
 import gelectrical.model.project  # noqa: F401  (import order: elementmodel first is circular)
 from gelectrical.core import paths
-from gelectrical.core.database import (METADATA_COLUMNS, parse_bool, parse_data_reference, parse_number, validate_database_item)
+from gelectrical.core.database import (LOAD_PROFILE_BASIS, METADATA_COLUMNS, parse_bool, parse_data_reference, parse_number, validate_database_item)
 from gelectrical.core.fields import loadprofile_blank_fields, new_project_settings
 from gelectrical.elementmodel import registry
 
@@ -133,6 +133,17 @@ def test_load_profile_file_matches_the_tables():
     with open(load_profiles.TARGET, encoding='utf-8') as fileobj:
         current = fileobj.read()
     assert load_profiles.library_text(current) == current
+
+
+def test_every_load_profile_has_a_basis():
+    """What 1.0 stands for. A basis that needs care is part of the name, which goes into the project"""
+    marks = {'Running hours': 'running hours)', 'Peak demand': 'of peak)'}
+    for row in rows_of('load_profiles.csv'):
+        assert row['basis'] in LOAD_PROFILE_BASIS, where(row)
+        for basis, mark in marks.items():
+            assert row['item_name'].endswith(mark) == (row['basis'] == basis), where(row)
+        if row['basis'] == 'Peak demand':
+            assert max(float(row[str(hour)]) for hour in range(24)) == 1, where(row)
 
 
 @pytest.mark.parametrize('filename', FILES)

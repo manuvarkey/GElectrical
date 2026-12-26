@@ -48,7 +48,7 @@ CATEGORIES = {
         'Overhead 10 to 110kV - pandapower', 'Overhead 220 to 380kV - pandapower'],
     'line_busbar.csv': ['Al - Legrand MR', 'Al - Legrand SCP (PE1)', 'Cu - Legrand MR', 'Cu - Legrand SCP (PE1)'],
     'line_custom.csv': ['ACSR - IS 398-2'],
-    'load_profiles.csv': ['NREL', 'ECSBC 2024', 'IIIT Delhi', 'Solar', 'Miscellaneous'],
+    'load_profiles.csv': ['NREL', 'NREL Stock (US)', 'ECSBC 2024', 'IIIT Delhi', 'Solar', 'Miscellaneous'],
     'motor.csv': ['IE1', 'IE2', 'IE3', 'IE4', 'IE4 - ABB M3BP'],
     'motor1ph.csv': ['CSIR - IS 996', 'CSCR - IS 996'],
     'transformer.csv': [

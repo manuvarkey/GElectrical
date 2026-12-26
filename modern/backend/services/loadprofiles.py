@@ -10,7 +10,7 @@ import math
 import numbers
 
 from gelectrical.core import constants
-from gelectrical.core.database import load_library, validate_database_item
+from gelectrical.core.database import LOAD_PROFILE_BASIS, load_library, validate_database_item
 from gelectrical.core.fields import loadprofile_blank_fields
 from gelectrical.core.paths import open_library
 
@@ -70,8 +70,8 @@ def set_profiles(ctx, profiles):
 @query('loadprofiles.library')
 def library(ctx):
     """Load profiles of the equipment library (``load_profiles.csv``, with
-    those of the user library) as ``[{category, item, profile: [title, graphs]}]``, in the
-    form the legacy editor adds them"""
+    those of the user library) as ``[{category, item, profile: [title, graphs], basis, basis_help, source}]``. ``profile`` has the
+    form the legacy editor adds; ``basis`` says what the value 1.0 stands for (empty when not known)"""
     path = open_library('load_profiles.csv')
     if not path:
         return []
@@ -91,7 +91,9 @@ def library(ctx):
                 continue
             xval = list(range(0, 24))
             yval = [item.get(str(x), 0) for x in xval]
-            out.append({'category': category, 'item': name,
+            basis = values.get('basis') or ''
+            out.append({'category': category, 'item': name, 'basis': basis,
+                        'basis_help': LOAD_PROFILE_BASIS.get(basis, ''), 'source': values.get('source') or '',
                         'profile': [title, [{'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': subtitle,
                                              'xval': xval, 'yval': yval}]]})
     return json_safe(out)
