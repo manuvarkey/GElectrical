@@ -152,6 +152,11 @@ downstream inherits them. They are worked out in Python from the topology.
   starts with *ABC* again.
 - Going downstream a circuit can only lose phases: *ABC* to *A* or *A-B* is allowed, *A* to *B* or back
   to *ABC* is not.
+- Only closed devices pass the phases on. Behind a **changeover switch** the circuit takes the phases of the
+  selected way, so a main supply on *A* and a backup on *B* are allowed. The phases are set on the two
+  incoming circuits. The changeover and everything behind it stay on *Inherit*, and the loads on *As
+  circuit*, so that they follow the switch. A load with a fixed phase fails the check when the other way
+  is selected. As today, an analysis covers the selected way only.
 - Behind a single-phase transformer (D6) there is a two-wire circuit of its own. Loads there use *As circuit*.
 
 **Load.** *As circuit* takes the phases of the circuit, so they are entered once. Any other option must
@@ -171,8 +176,9 @@ having chosen it. The balanced load flow runs, as it does not use the phase.
 **Rules.** Loading and voltage drop use the phases of the circuit. New rules, numbered when built:
 
 - a load, motor or generator does not fit the phases of its circuit, or its phase is open (fail)
-- a device or line does not fit the phases of the circuit above it, or is fed from two circuits with
-  different phases (fail)
+- a device or line does not fit the phases of the circuit above it (fail)
+- two circuits with different phases are connected together through closed devices (fail). This is a
+  short circuit between phases
 - a *1ph* cable, or a device with poles SP, SPN or DP, on an *ABC* circuit (warning)
 
 **Results.** Ik3 is not shown on a single-phase circuit. Ik2 is shown only on a phase to phase one.
