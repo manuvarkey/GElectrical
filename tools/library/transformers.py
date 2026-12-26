@@ -16,8 +16,8 @@ Conventions of all rows:
 
 * The zero sequence impedance of a Dyn transformer is taken equal to the
   positive sequence impedance, as in the older rows (ADR 0036).
-* The phase shift is 30 degrees, as in the older rows, so that transformers of
-  the library can run in parallel. Dyn11 is 330 degrees (-30) in pandapower.
+* The Dyn transformers of the sources are Dyn11. pandapower counts the shift
+  clockwise (the LV side lags by it), so Dyn11 is 330 degrees.
 * Tap positions count on the HV side: position +1 is one step more HV voltage.
 * Where the source gives no no-load current, it is set to its active part
   P0/Sn, the smallest value that fits the no-load loss.
@@ -32,7 +32,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 TARGET = os.path.join(HERE, '..', '..', 'gelectrical', 'database', 'transformer.csv')
 
-DEFAULTS = {'vn_lv_kv': 0.433, 'vn_lv_sys_kv': 0.415, 'shift_degree': 30, 'vector_group': 'Dyn', 'mag0_percent': 10,
+DEFAULTS = {'vn_lv_kv': 0.433, 'vn_lv_sys_kv': 0.415, 'shift_degree': 330, 'vector_group': 'Dyn', 'mag0_percent': 10,
             'mag0_rx': 0, 'si0_hv_partial': 0.1, 'tap_side': 'hv', 'tap_min': 0, 'tap_max': 0, 'tap_pos': 0,
             'tap_step_percent': 2.5, 'oltc': False, 'k_factor_rated': 1, 'inrush_ratio': '',
             'leakage_ma': '', 'name': ''}

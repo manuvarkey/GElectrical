@@ -5133,22 +5133,17 @@ ADR of the blocks has the number 0085 now, as 0078 was taken.
 
 ## 2026-12-25 — Equipment library: sources, harmonics, new equipment, user items (ADR 0085)
 
-Built on `fix/library-duplicates-small-motors`, with master up to ADR 0082 merged in.
+## 2026-12-26 — Equipment library: sources, new equipment, user items (ADR 0085)
 
-- **Results of stored projects**: none moved. All 21 baseline projects were captured. The only differences are the new
-  input fields `harmonics`, `k_factor_rated` and `pec_r_percent` in `model.json`, `d8.json`, `undo.json` and
-  `report.txt`, and rule T-04 in the rule list of the report. Waits for the owner (regression baseline §6.1).
-- **Library values**: the power factor of the 156 motor rows changed, so an IS 12615 motor loaded again draws its
-  standard full-load current. The 143 former transformer rows keep their values.
-- Engine, schematic and earthing 1625 passed, 24 xfailed. Services and MCP 355 passed, 2 skipped, 3 failed; baseline 55 passed,
-  20 failed. All 23 failures are the fields above.
-- App: type check, Vitest 85 passed. Browser tests: 43 passed, 2 failed (`labels.spec.ts`, fonts of the container, as before).
-- EngineeringUI 162 tests passed; its Storybook browser tests did not start (Chromium of this version is missing in the
-  container). The package has no change.
+- **Results of stored projects**: none moved. `tests/test_baseline*.py`: 75 passed, baseline files unchanged. Inputs for
+  harmonic currents and a rule for them were built and removed again before this run (owner: no new fields).
+- **Library values**: the power factor of the 156 former motor rows changed, so an IS 12615 motor loaded again draws its
+  standard full-load current. The former Dyn transformer rows and a new transformer have 330° in place of 30°; checked
+  in pandapower: 30° makes the LV side lag by 30° (Dyn1), 330° makes it lead by 30° (Dyn11).
+- Two equal 1 MVA transformers in parallel with 500 kVA: both 25 % loaded with 330° on both, about 2000 % with 30° on one
+  and 330° on the other.
+- `tests/engine`, schematic and earthing validation 1737 passed, 24 xfailed; services and MCP 372 passed, 2 skipped.
+- App, on 2026-12-25 before the last rebase: type check, Vitest 85 passed; browser tests 43 passed, 2 failed
+  (`labels.spec.ts`, fonts of the container, as before).
 
-Not run: Storybook build, the sidecar bundle (`gelectrical/database` is bundled as a folder), Windows, the packaged app.
-
-**Rebased onto `master` with the generator library** (`42911e33`, 2026-12-25; the ADR was 0084 before): engine,
-schematic and earthing 1761 passed, 24 xfailed; services and MCP 369 passed, 2 skipped, 3 failed; baseline 55 passed,
-20 failed. The failures are again only the three new input fields and rule T-04 in the report. The browser and app
-tests were not run again.
+Not run: Storybook, the sidecar bundle (`gelectrical/database` is bundled as a folder), Windows, the packaged app.

@@ -45,6 +45,23 @@ def test_tap_range_and_neutral_tap_of_every_row():
             assert row['tap_side'] == 'hv' and float(row['k_factor_rated']) >= 1
 
 
+def test_dyn11_leads_by_30_degrees():
+    """pandapower counts the phase shift clockwise, so Dyn11 is 330 degrees. Its
+    own standard types are Dyn5"""
+    element, data = items()
+    shifts = {(category == 'Standard Types', row['shift_degree']) for category, rows in data.items()
+              for row in rows.values() if row['vector_group'] == 'Dyn'}
+    assert shifts == {(True, '150'), (False, '330')}
+    # A new transformer has the same shift: the LV voltage leads by 30 degrees
+    ((_kind, _nodes, model),) = element.get_power_model('T')
+    net = pp.create_empty_network()
+    hv, lv = pp.create_bus(net, model['vn_hv_kv']), pp.create_bus(net, model['vn_lv_kv'])
+    pp.create_ext_grid(net, hv)
+    pp.create_transformer_from_parameters(net, hv, lv, **{k: v for k, v in model.items() if k != 'oltc'})
+    pp.runpp(net, calculate_voltage_angles=True)
+    assert net.res_bus.va_degree[lv] == pytest.approx(30, abs=0.5)
+
+
 def test_medical_bank_behaves_as_one_unit_on_each_phase():
     """The rows stand for three single-phase units: one unit at its rated
     load is loaded to about 100 %, and a short circuit at its terminals gives

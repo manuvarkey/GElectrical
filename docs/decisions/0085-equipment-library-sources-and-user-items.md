@@ -42,6 +42,9 @@ them (owner, 2026-12-26: no new fields on the elements). The user checks this by
 
 - IS 1180 (Part 1) Amendment 4 (2021) moved the loss levels: its level 1 is the former level 2. The
   new rows are categories of their own, and the former rows stay.
+- All Dyn rows, former ones included, and the default of a new transformer have a phase shift of
+  330° in place of 30° (owner, 2026-12-26). The sources ask for Dyn11, and pandapower counts the
+  shift clockwise: 30° was Dyn1. The pandapower standard types stay Dyn5 (150°).
 - Medical isolating transformers are single-phase and pandapower has no such element. The rows are
   a bank of three, one on each phase, with the rating of the bank.
 
@@ -64,9 +67,12 @@ a user item names are searched in the user library, then in the bundled one.
 - Stored projects do not change: an element keeps its values until a library item is loaded again.
 - Motors loaded from now on draw more current. Example IE3, 4 pole: 2.2 kW 15.6 % more, 7.5 kW
   6.8 %, 75 kW 3.7 %, 0.37 kW 47 %.
+- The voltage angles below a transformer loaded or added from now on differ by 60° from those of
+  before. Voltages, currents and losses are the same. A stored transformer keeps 30°. It must not
+  run in parallel with a new one of 330°: set the same phase shift on both.
 - A user library that holds a full copy of an old bundled file still covers the corrected rows. Such
   copies should be cut down to the user's own items.
 
 ## Verification
 
-See the [validation log](../migration/validation.md), 2026-12-25.
+See the [validation log](../migration/validation.md), 2026-12-25 and 2026-12-26.
