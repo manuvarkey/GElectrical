@@ -1,4 +1,4 @@
-# Weekday schedules of building types that the US DOE prototype and reference models add to the older rows,
+# Weekday schedules of building types and two corrected lighting rows, US DOE prototype and reference models,
 # from ashrae_90_1.schedules.json of openstudio-standards 0.8.7 (NREL)
 name;schedule;0;1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16;17;18;19;20;21;22;23
 Laboratory - Building - Light;Lab_LIGHT_SCH;0.20;0.20;0.20;0.20;0.20;0.30;0.50;0.90;0.90;0.90;0.90;0.80;0.90;0.90;0.90;0.90;0.90;0.50;0.50;0.30;0.30;0.20;0.20;0.20
@@ -14,3 +14,5 @@ Courthouse - Judges Chamber - Light;Courthouse JUDGES_CHAMBER_LIGHT_SCH;0.05;0.0
 Courthouse - Building - Equipment;Courthouse BLDG_EQUIP_SCH;0.32;0.32;0.32;0.32;0.32;0.32;0.38;0.38;0.86;0.86;0.86;0.86;0.77;0.86;0.86;0.86;0.86;0.48;0.38;0.38;0.38;0.38;0.38;0.38
 Courthouse - Building - Elevator;Courthouse BLDG ELEVATORS;0.05;0.05;0.05;0.05;0.10;0.20;0.40;0.50;0.50;0.35;0.15;0.15;0.15;0.15;0.15;0.15;0.35;0.50;0.50;0.40;0.40;0.30;0.20;0.10
 Courthouse - Building - HVAC;Courthouse HVACOperationSched;0.00;0.00;0.00;0.00;0.00;0.00;1.00;1.00;1.00;1.00;1.00;1.00;1.00;1.00;1.00;1.00;1.00;1.00;1.00;1.00;1.00;1.00;0.00;0.00
+Supermarket - Building - Light;SuperMarket Bldg Light;0.05;0.05;0.05;0.05;0.05;0.6;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.6;0.05
+Warehouse - Building - Light;Warehouse Bldg Light;0.1;0.1;0.1;0.1;0.1;0.1;0.1;0.4;0.7;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.9;0.3;0.1;0.1;0.1;0.1;0.1;0.1
