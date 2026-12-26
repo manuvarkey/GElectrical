@@ -5296,3 +5296,8 @@ The rows *Supermarket - Building - Light* and *Warehouse - Building - Light* tak
   Library dialog checked by eye in both themes.
 
 Not run: the other browser tests, Storybook, Sphinx, the sidecar bundle, Windows, the packaged app.
+
+**Rebased onto `master`** (`a213252`, 2026-12-26). The selectivity tables of the makers find a device by its curve file, so
+the new names do not touch them; one new test of `master` used an old fuse name. `tests/engine`: 1584 passed, 24 xfailed,
+with this test corrected and run again. `tests/services`: 515 passed, 2 skipped. `tests/test_*.py`: 75 passed, baseline
+files unchanged. `npm run check`: all parts pass. Bundled blocks unchanged. Browser tests not run again.

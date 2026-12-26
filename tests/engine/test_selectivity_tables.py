@@ -245,7 +245,7 @@ def test_computed_is_is_not_above_the_tables(monkeypatch):
 def test_library_item_keeps_the_name_of_its_curve_file():
     breaker = _library_pick('element_circuitbreaker', MCB, '32A, C Curve')
     assert breaker.fields['pcurve_l']['value']['library'] == 'mcb_legrand/params_c.json'
-    fuse = _library_pick('element_fuse', 'gG fuse - DIN - HN - L&T', '100A, gG-DIN-HN')
+    fuse = _library_pick('element_fuse', 'gG fuse - L&T HN', '100A, gG, HN')
     assert fuse.line_protection_model.library == 'fuse_lnt/100_1.csv'
     assert ProtectionModel.new_from_data(breaker.fields['pcurve_l']['value']).library == 'mcb_legrand/params_c.json'
     # Only the line protection has it, and other curves keep their stored form
