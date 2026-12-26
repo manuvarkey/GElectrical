@@ -60,11 +60,12 @@ sources do not give. The axis of the profile charts is now *Multiplier of rated 
 
 ### D6. NREL Stock (US)
 
-12 profiles (owner, 2026-12-26) from ComStock 2025 release 3 and ResStock 2025 release 1, built by
+11 profiles (owner, 2026-12-26) from ComStock 2025 release 3 and ResStock 2025 release 1, built by
 `tools/library/stock_profiles.py`: homes (light, equipment, cooking, hot water, EV charging,
 cooling), cooling of offices and shops, refrigeration of supermarkets. Loads other than cooling
 have almost the same shape in all states, so they are one mean of four states. Cooling is of the
-26 weekdays with the most cooling. All are by peak: the data has the capacity of the cooling
+26 weekdays with the most cooling, for hot-dry and hot-humid places. Homes have one row for both,
+because the two differ by 0.05 at most in one hour (owner). All are by peak: the data has the capacity of the cooling
 equipment, but not its rated electrical power for all of it.
 
 ## Consequences
