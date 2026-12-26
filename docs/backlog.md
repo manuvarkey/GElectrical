@@ -32,8 +32,8 @@ phase 4 dropped; every earthing rule E-01 to E-27 is in the baseline
 | C21 | HV share of an LV earth fault through two transformer stages: chart marker only | Low |
 | C71 | Selectivity for an L-L fault across a Dyn transformer | Low |
 | C73 | Earth fault curve used for an L-L Ik min in the same circuit | Low |
-| C25 option B | Separate neutral as a layer of the return path model ([ADR 0086](decisions/0086-multiphase-zone-solver.md), proposed) | Low |
-| C31 | Own loop impedance per source in multi-source zones ([ADR 0086](decisions/0086-multiphase-zone-solver.md) D3, proposed) | Low |
+| C25 option B | Separate neutral as a layer of the return path model ([ADR 0086](decisions/0086-multiphase-zone-solver.md), accepted in direction) | Low |
+| C31 | Own loop impedance per source in multi-source zones ([ADR 0086](decisions/0086-multiphase-zone-solver.md) D3, accepted in direction) | Low |
 | C33 | Overhead earth wire earthed at every tower | Low |
 
 1. C07 three-winding transformer zero sequence (also E07 *Also open*).
@@ -373,6 +373,7 @@ Each changes engineering results or adds a model, so each needs an ADR.
 | C100 | Sustained fault current of a generator for the minimum case: X''d holds for the first cycles only, so slow trips may be judged too well | [ADR 0084](decisions/0084-generator-earth-faults-and-neutral-impedance.md) | **Open** |
 | C101 | A transformer with an *Isolated* neutral beside an earthed source still counts its zero sequence impedance in pandapower, so the L-G current may be too high | Found by reading the code with [ADR 0084](decisions/0084-generator-earth-faults-and-neutral-impedance.md), not tested | **Open** |
 | C102 | DG set library, sets without a published alternator sheet: Kirloskar with a *Kirloskar Green* alternator (KG models), 1010 kVA (LSA 49.3 L11) and 125 kVA with UCI274V, and any 11 kV set; Cummins 40 and 58.5 kVA (S2L1D), 62.5 kVA (UCI224V), 140 to 250 kVA (S3L1D), 750 kVA (HCI634W), 910 and 1010 kVA (HCI634Y, HC6Y), 1250 kVA (HCK6Z), 2250 kVA prime at 415 V (PI734H), 3.3 and 6.6 kV. Stamford alternators without a sheet for winding 311 (S2L1D, S3L1D, UCI274D). Ask Stamford to confirm X'd and X''d of S1L2-N, and the corrected X0 of S5L1D-E4, S6L1D-E4 and HCI544C to F | [ADR 0084](decisions/0084-generator-earth-faults-and-neutral-impedance.md) D7 | **Open**, needs data sheets from the makers |
+| C110 | *Shift Degree*, *Vector Group* and the HV and LV symbols of a transformer are separate inputs, and nothing checks that they agree. Two library rows have a shift of 0 and no vector group, so the element keeps its own one (Dyn on a new element). Proposed: a warning in the diagnostics when the shift does not fit the vector group, no change of stored values | [ADR 0087](decisions/0087-analysis-layers.md) (C103 to C109 are taken on the equipment library branch) | **Open** |
 
 ## Q. Quality foundations
 

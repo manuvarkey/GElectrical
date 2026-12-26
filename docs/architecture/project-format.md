@@ -132,7 +132,11 @@ missing keys keep defaults. This is the de facto migration mechanism.
    element keeps a loader that maps it to a replacement with documented semantics.
 5. Field codes and value semantics are permanent. A changed meaning requires a
    new field code plus migration.
-6. Unknown element codes or fields are preserved on round trip where possible
+6. Migration and backward compatibility code lives only in the loader
+   (`gelectrical/persistence/`), which `ProjectModel.set_model` calls (owner,
+   2026-12-26). Elements, solvers, rules, services and UI know only the current
+   form: no version checks and no stand-ins for old fields there.
+7. Unknown element codes or fields are preserved on round trip where possible
    and reported, never silently dropped.
 
 ### 4.1 Migrations (current)

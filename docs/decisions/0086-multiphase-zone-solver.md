@@ -1,7 +1,7 @@
 # 0086. Multiphase zone solver beside pandapower, and single-phase circuits
 
-- Status: **Proposed** (2026-12-26). Not built. Parts of it change results, so they need the owner's
-  approval, with values before and after (section *Results that move*)
+- Status: **Accepted in direction** (owner, 2026-12-26). Not built. The results that move
+  (section *Results that move*) still need the owner's approval, with values before and after
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
   backlog C25 (option B), C31, C36, C98, C99, C07;
@@ -61,8 +61,10 @@ No second engine is shipped. OpenDSS is used in tests only (*Verification*).
 ### D2. What a zone contains
 
 - **Lines.** A line gives a matrix of the self and mutual impedances of its conductors, for hot and
-  cold conductors. The return path data gives phase, PE and their coupling. The neutral follows from
-  the zero sequence data in use today: Z_n = (Z0n - Z1)/3 plus the coupling.
+  cold conductors (ADR 0087 D3). The return path data gives phase, PE and their coupling. The neutral
+  depends on the line type:
+  - Cables of known construction: directly from the cross-section, material and temperature of the neutral.
+  - Generic lines and bus trunking, whose data sheets give Z0n: Z_n = (Z0n - Z1)/3 plus the coupling.
 - **PEN.** One conductor, with N and PE joined at both of its ends.
 - **Line without a neutral.** It has no neutral conductor. The present stand-in value of 10000 Ω/km is not used.
 - **Switching devices.** *Poles* decides, as in ADR 0053. An open device still joins the neutral,
@@ -75,7 +77,7 @@ No second engine is shipped. OpenDSS is used in tests only (*Verification*).
 - **Coupling between N and PE.** The cable data does not give it. It is taken equal to the coupling
   between phase and PE. The report states this assumption. It has no effect with one N-PE bond.
 
-Missing neutral data (Z0n not above Z1) gives *Not checked*, never an assumed value.
+Missing neutral data (on a line that gives Z0n: Z0n not above Z1) gives *Not checked*, never an assumed value.
 
 ### D3. Faults
 
@@ -146,8 +148,8 @@ everything downstream inherits it. It is worked out in Python from the topology.
   - a load, motor or generator does not fit the phases of its circuit (fail)
   - a *1ph* cable, or a device with poles SP, SPN or DP, on a circuit without *Circuit phases* (warning)
 - **Results.** Ik3 is not shown on a single-phase circuit. Ik2 is shown only on a two phase one.
-- **Old files.** Every element starts as *Inherit*, which gives *ABC*. No result moves until the user
-  sets the phases.
+- **Old files.** *Inherit* is the default of the field, also for new elements, and gives *ABC*. So old
+  files need no migration, and no result moves until the user sets the phases.
 
 ### D6. Single-phase transformer
 
@@ -163,7 +165,8 @@ solver holds it as an element between the conductors of the two sides, so no sep
   here is settled against the standard before stage 5.
 
 Library transformers entered as a bank of three (branch `claude/ecstatic-turing-ejk4ca`) move to this
-element. It is loaded per unit, so an overloaded unit can no longer be hidden by the bank.
+element. It is loaded per unit, so an overloaded unit can no longer be hidden by the bank. A bank that
+is already in a project stays an ordinary three phase transformer, without special code for it.
 
 ## How each run works
 
@@ -233,6 +236,25 @@ board. Grid 11 kV, 500 MVA, R/X 0.1. Transformer 250 kVA Dyn, 4 %, 1.2 % resisti
 1000 kVA with the same percentages, an earth resistance of 2 Ω and in the load flow 50 + j20,
 100 + j40 and 150 + j60 kVA at its busbar. The board has a second N-PE bond in the cases with two sources.
 
+## Fields of the elements
+
+The present fields stay, with their codes and meanings. ADR 0087 D3 changes how the solvers read them.
+This ADR adds:
+
+| Element | Field | Stage |
+| --- | --- | --- |
+| Lines, switching devices | *Circuit phases* | 1 |
+| Load 1ph, Motor 1ph, Static generator 1ph | *A-B*, *B-C*, *C-A* in *Phase* | 1 |
+| Busbar | *N and PE joined here* | 3 |
+| Single-phase transformer | New element | 5 |
+
+The default of each new field gives the present behaviour, so none of them needs a migration. If one is
+needed after all, it is written in the loader only (`persistence/migrations.py`). The solvers, studies
+and rules never test for old data.
+
+A three phase motor has no neutral conductor, but the load flow holds it as a star load with neutral. This
+makes no difference with balanced voltages. Stage 4 settles it for unbalanced ones.
+
 ## Alternatives considered
 
 - **Neutral layer on the present model, one pass after pandapower.** The first version of this ADR.
@@ -292,21 +314,19 @@ Stage 1 comes first, as it corrects a wrong pass. It uses only pandapower.
   network. The cause is to be found before stage 4.
 - **Hand calculations.** L-N and L-PE loops, second bond, neutral voltage, first and second fault of a
   10 kVA isolating transformer with both primary connections.
-- **OpenDSS in the test environment only** (`dss-python`). The package is compiled and only on PyPI, so
-  the rule in `AGENTS.md` needs an exception for tests. Settings that gave wrong values in the
+- **OpenDSS in the test environment only** (`dss-python`). The package is compiled and only on PyPI
+  (exception accepted, see the answers below). Settings that gave wrong values in the
   prototype: base frequency 50 Hz, `x=0` on every resistor, `ppm_antifloat=0` on isolated networks.
 - **To be tested first in stage 4:** a transformer between two solved zones, time and convergence of a
   24 hour series, and loads near the voltage limit.
 - **New test projects.** A board with N and PE joined, two different transformers on one busbar, a
   reduced neutral, single-phase circuits on different phases, a medical IT system.
 
-## Questions for the owner
+## Answers of the owner (2026-12-26)
 
-To be answered before the stage named.
-
-1. **Stage 1. Existing projects with single-phase loads on circuits without *Circuit phases*.** Proposed:
-   keep the balanced run, and add a warning that names these loads. The alternative, an automatic
-   unbalanced run, corrects them at once but moves results in existing projects.
-2. **Stage 1. Two phase circuits (A-B)** already here, or with the transformer? Proposed: stage 1, as
-   pandapower takes the load as it is.
-3. **Stage 2. OpenDSS in the test environment:** is the exception for a compiled PyPI package accepted?
+1. **Existing projects with single-phase loads on circuits without *Circuit phases*:** they keep the
+   balanced run, with a warning that names these loads.
+2. **Two phase circuits (A-B)** are part of stage 1.
+3. **OpenDSS in the test environment** is accepted, as an exception to the rule on PyPI packages. It is
+   never shipped. The rule in `AGENTS.md` is changed when the package is added (stage 2).
+4. **Backward compatibility** is handled in the loader only.

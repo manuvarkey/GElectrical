@@ -56,7 +56,10 @@ A06 and A07. Do not start migration milestone work unless the user asks.
    `with group(self, "...")`. A service command is one transaction, one undo
    entry, one revision and one change event (`Session.execute`).
 5. **Old `.gepro` files must keep loading.** Element codes and field codes are
-   permanent; a changed meaning needs a new code plus a migration. Follow the
+   permanent; a changed meaning needs a new code plus a migration. Migration and
+   backward compatibility code lives only in the loader
+   (`gelectrical/persistence/`); elements, solvers, rules, services and UI know
+   only the current form, so they stay simple. Follow the
    [compatibility policy](docs/architecture/project-format.md#4-compatibility-policy-current).
 6. **Headless engine.** Engine code (`gelectrical/`) must not import GTK,
    Tauri, MCP, transport or `modern` code (headless Cairo is allowed), so it
