@@ -238,9 +238,6 @@ Each rule has an ID by group: L lines, T transformers, P protection and selectiv
 * - T-03
   - Transformer inrush current coordination with upstream breaker
   - Checks whether the upstream breaker/ fuse element of tranformers do not operate during transformer startup. This is considered satisfied if the starting curve of the transformer is lying below the breaker operating curve.
-* - T-04
-  - Transformer can carry the harmonic currents of its loads
-  - Checked where a load below the transformer has *Harmonic currents* filled in. The harmonic currents add eddy losses in the windings. For a transformer with a K-factor rating the K-factor of the load must not exceed the rating (UL 1561). For other transformers the permissible current is reduced as in IEEE C57.110, which needs the *Winding eddy loss* of the transformer; without it the rule is not checked.
 ```
 
 ### Rules for Motors

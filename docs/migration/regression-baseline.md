@@ -125,17 +125,7 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-**Pending, waits for the owner**: the new inputs of
-[ADR 0085](../decisions/0085-equipment-library-sources-harmonics-and-user-items.md). Structure
-only, no value, result, rule outcome or curve moves:
-
-| File | Change |
-| --- | --- |
-| `model.json` | Loads and motors: field `harmonics` (empty). Two-winding transformers: `k_factor_rated` (1) and `pec_r_percent` (0) |
-| `d8.json`, `undo.json` | Counts of fields |
-| `report.txt` | Rows of these fields; rule T-04 in the list of rules |
-
-The last applied one, [ADR 0084](../decisions/0084-generator-earth-faults-and-neutral-impedance.md)
+**None pending.** The last applied one, [ADR 0084](../decisions/0084-generator-earth-faults-and-neutral-impedance.md)
 (generators in the L-G fault), was approved by the owner and applied on 2026-12-25. The values before
 and after are in the ADR. No load flow, three phase or L-L value moves:
 

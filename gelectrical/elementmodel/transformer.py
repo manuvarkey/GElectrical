@@ -137,9 +137,6 @@ Creates a two-winding transformer.
                        'vector_group':  self.get_field_dict('str', 'Vector Group', '', 'Dyn', selection_list=['Dyn','Yyn','Yzn','YNyn']),
                        'pfe_kw':        self.get_field_dict('float', 'Pfe', 'kW', 1),
                        'i0_percent':    self.get_field_dict('float', 'I0', '%', 2),
-                       # Harmonic currents (ADR 0085): 1 = no K-factor rating, eddy loss 0 = not known
-                       'k_factor_rated': self.get_field_dict('float', 'K-factor rating', '', 1),
-                       'pec_r_percent': self.get_field_dict('float', 'Winding eddy loss PEC-R', '% of I²R', 0),
                        'dcurve': self.get_field_dict('data', 'Damage curve', '', None,
                                                                     alter_structure=True,
                                                                     status_inactivate=True),

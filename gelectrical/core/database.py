@@ -127,10 +127,11 @@ def load_library(data_path):
 
 # Columns that inform the reader and are not fields of an element: where the
 # values of the row come from (standard and table, or maker, catalogue and
-# edition), and data of isolating transformers that no calculation uses: the
-# largest inrush current (times the rated current) and leakage current (mA).
+# edition), and data of transformers that no calculation uses: the K-factor
+# rating (UL 1561, 1 = none), and of isolating transformers the largest inrush
+# current (times the rated current) and the leakage current (mA).
 # Shown with the item, never applied to the element.
-METADATA_COLUMNS = ('source', 'inrush_ratio', 'leakage_ma')
+METADATA_COLUMNS = ('source', 'k_factor_rated', 'inrush_ratio', 'leakage_ma')
 
 TRUE_TEXTS = ('true', 'yes', '1')
 FALSE_TEXTS = ('false', 'no', '0', '')

@@ -139,7 +139,7 @@ class Rule:
       only where it is true.
     * ``inputs``: ``{name: Each(...)}``, the elements each input runs over.
       The check is made for every combination of their elements.
-    * ``check``: expression over the inputs (and ``sr``, ``ss``, ``g``, ``p``, ``h``)
+    * ``check``: expression over the inputs (and ``sr``, ``ss``, ``g``, ``p``)
       that is true when the element passes.
     * ``if_none_found``: what happens when an input finds no element:
       :data:`FAIL` (the rule fails) or ``'pass'`` (it passes).

@@ -34,7 +34,7 @@ TARGET = os.path.join(HERE, '..', '..', 'gelectrical', 'database', 'transformer.
 
 DEFAULTS = {'vn_lv_kv': 0.433, 'vn_lv_sys_kv': 0.415, 'shift_degree': 30, 'vector_group': 'Dyn', 'mag0_percent': 10,
             'mag0_rx': 0, 'si0_hv_partial': 0.1, 'tap_side': 'hv', 'tap_min': 0, 'tap_max': 0, 'tap_pos': 0,
-            'tap_step_percent': 2.5, 'oltc': False, 'k_factor_rated': 1, 'pec_r_percent': 0, 'inrush_ratio': '',
+            'tap_step_percent': 2.5, 'oltc': False, 'k_factor_rated': 1, 'inrush_ratio': '',
             'leakage_ma': '', 'name': ''}
 NO_I0 = ', no-load current not given: set to its active part'
 

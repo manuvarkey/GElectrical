@@ -1,16 +1,13 @@
-# 0085. Equipment library: sources, harmonics of loads and user items
+# 0085. Equipment library: sources, new equipment and user items
 
-- Status: **Proposed** (2026-12-25), built on `claude/ecstatic-turing-ejk4ca`. The baseline update
-  waits for the owner
+- Status: **Proposed** (2026-12-25), built on `claude/ecstatic-turing-ejk4ca`. No baseline change
 - Date: 2026-12-25
-- Related: [regression baseline §6.1](../migration/regression-baseline.md#61-pending-baseline-update-current),
-  backlog C103 to C109
+- Related: backlog C103 to C110
 
 ## Context
 
 A review of `gelectrical/database/` found motor currents below those of the standard, values
-without a source, failed conversions that became 0 silently, and missing equipment. Loads had no
-harmonic currents, so a transformer that feeds drives or computers was checked at its full rating.
+without a source, failed conversions that became 0 silently, and missing equipment.
 A user library file replaced the bundled file, so one own cable hid all bundled cables.
 
 ## Decision
@@ -25,7 +22,7 @@ that builds the rows are in `tools/library/motors.py`. IS 12615 has no full-load
 ### D2. Every row states its source
 
 The column `source` names the standard and table, or the maker and edition. Rows of unknown origin
-say so. `source`, `inrush_ratio` and `leakage_ma` are shown with the item and never applied to an
+say so. `source`, `k_factor_rated`, `inrush_ratio` and `leakage_ma` are shown with the item and never applied to an
 element (`METADATA_COLUMNS`). A value that could not be checked is left out.
 The generator library ([ADR 0084](0084-generator-earth-faults-and-neutral-impedance.md)) has its sources in
 `source/generator.csv` and `source/generator_alternators.csv` instead.
@@ -35,20 +32,11 @@ The generator library ([ADR 0084](0084-generator-earth-faults-and-neutral-impeda
 `bool` cells are read as text (`bool('False')` was True). Cells that cannot be read are logged as
 errors. `tests/engine/test_library_data.py` checks every row of every file.
 
-### D4. Harmonic currents and the K-factor
+### D4. K-factor is information only
 
-- Loads have *Harmonic currents* (`harmonics`, text such as `5:32 7:9` in percent of the
-  fundamental). Empty is a linear load, the default.
-- Two-winding transformers have *K-factor rating* (`k_factor_rated`, default 1) and *Winding eddy
-  loss PEC-R* (`pec_r_percent`, default 0 = not known).
-- Rule T-04: K = Σ(Ih/I)²h² of the loads below the transformer. With a K-factor rating, K must not
-  exceed the rating (UL 1561). Otherwise the current must stay below
-  √((1 + PEC-R)/(1 + F_HL·PEC-R)) of the rated current (IEEE C57.110). Without PEC-R the rule is
-  not checked; no typical value is assumed.
-- Harmonic currents of the loads are added in phase, which overstates K. Loads count with rated
-  power and demand factor. Parallel transformers share by rating. Zero sequence orders do not pass
-  a delta winding.
-- Harmonics do not enter the load flow: voltages, losses and currents are those of the fundamental.
+The name and the column `k_factor_rated` of the K-rated transformers give the K-factor (UL 1561).
+Elements have no input for harmonic currents of loads or for the K-factor, and no rule compares
+them (owner, 2026-12-26: no new fields on the elements). The user checks this by hand; backlog C110.
 
 ### D5. Transformer rows
 
@@ -66,9 +54,8 @@ a user item names are searched in the user library, then in the bundled one.
 ## Alternatives considered
 
 - One typical power factor for all motors: gives currents up to a third below the standard.
-- A default PEC-R (5 % is often quoted): not a value of the transformer; the rule would pass or fail
-  on a guess.
-- Harmonic load flow: needs impedances over frequency that no element has.
+- Inputs for harmonic currents of loads and the K-factor of transformers, with a rule after
+  IEEE C57.110. Built and removed again: the owner wants no new fields.
 - Merging single values of a user item into the bundled item: the result would be equipment that
   nobody makes.
 

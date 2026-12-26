@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright 2026 Manu Varkey
 
-"""Build the load spectra (``load.csv``), the detuned capacitor banks
-(``capacitor.csv``), and the rows of ``cb.csv`` and ``cable_iec.csv`` that come
+"""Build the detuned capacitor banks (``capacitor.csv``) and the rows of ``cb.csv`` and ``cable_iec.csv`` that come
 from standards or one catalogue table.
 
 Usage::
@@ -21,52 +20,6 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATABASE = os.path.join(HERE, '..', '..', 'gelectrical', 'database')
-
-# -- harmonic currents of loads --------------------------------------------------------
-
-SIEMENS = 'Siemens, Harmonics in power systems: causes, effects and control (white paper), Table 4.1'
-ABB = 'ABB Technical guide No. 6, Guide to harmonics with AC drives (3AFE64292714 REV F), typical harmonic current components'
-GRADY = 'W. M. Grady, Understanding Power System Harmonics (April 2012), Appendix A1, '
-VFD = 'Harmonic currents - drives (VFD), three phase'
-RECTIFIER = 'Harmonic currents - thyristor rectifiers (UPS, DC supplies), three phase'
-SINGLE = 'Harmonic currents - electronic loads, single phase'
-SIEMENS_ORDERS = (5, 7, 11, 13, 17, 19, 23, 25)
-ABB_ORDERS = SIEMENS_ORDERS[:6]
-# (name, category, orders, percent of the fundamental current, source)
-SPECTRA = (
-    ('6-pulse, no reactor (Siemens)', VFD, SIEMENS_ORDERS, (80, 58, 18, 10, 7, 6, 5, 2.5), SIEMENS),
-    ('6-pulse, 2 to 3 % reactor (Siemens)', VFD, SIEMENS_ORDERS, (40, 15, 5, 4, 4, 3, 2, 2), SIEMENS),
-    ('6-pulse, 5 % reactor (Siemens)', VFD, SIEMENS_ORDERS, (32, 9, 4, 3, 3, 2, 1.5, 1), SIEMENS),
-    ('12-pulse (Siemens)', VFD, SIEMENS_ORDERS, (3.7, 1.2, 6.9, 3.2, 0.3, 0.2, 1.4, 1.3), SIEMENS),
-    ('18-pulse (Siemens)', VFD, SIEMENS_ORDERS, (0.6, 0.8, 0.5, 0.4, 3, 2.2, 0.5, 0.3), SIEMENS),
-    ('Active front end (Siemens)', VFD, SIEMENS_ORDERS, (0.9, 0.9, 0.2, 0.2, 0.2, 0.1, 0.1, 0.1), SIEMENS),
-    ('6-pulse, no choke (ABB)', VFD, ABB_ORDERS, (63, 54, 10, 6.1, 6.7, 4.8), ABB),
-    ('6-pulse, with choke (ABB)', VFD, ABB_ORDERS, (30, 12, 8.9, 5.6, 4.4, 4.1), ABB),
-    ('12-pulse, polycon transformer (ABB)', VFD, ABB_ORDERS, (11, 5.8, 6.2, 4.7, 1.7, 1.4), ABB),
-    ('12-pulse, double wound transformer (ABB)', VFD, ABB_ORDERS, (3.6, 2.6, 7.5, 5.2, 1.2, 1.3), ABB),
-    # Ideal rectifiers: harmonic h is 1/h of the fundamental
-    ('6-pulse rectifier, smooth DC current (ideal)', RECTIFIER, [h for h in range(5, 50) if h % 6 in (1, 5)], None,
-     GRADY + 'idealized six-pulse current-source spectrum (100 %/h)'),
-    ('12-pulse rectifier, smooth DC current (ideal)', RECTIFIER, [h for h in range(11, 50) if h % 12 in (1, 11)], None,
-     GRADY + 'idealized twelve-pulse current-source spectrum (100 %/h)'),
-    ('Computer power supply (SMPS), no power factor correction', SINGLE, range(3, 50, 2),
-     (88.9, 73.6, 54.4, 35.6, 19, 7.4, 1, 2.8, 3.2, 2.4, 1.9, 1.8, 1.9, 2, 1.6, 1, 0.8, 1.2, 1.5, 1.3, 0.7, 0.5, 0.7, 0.8),
-     GRADY + 'spectral data for Figure 2.1, 120 V PC current'),
-    ('LED lamp, no power factor correction', SINGLE, range(2, 16),
-     (6.67, 86.25, 6.18, 64.36, 7.89, 44.59, 6.67, 37.18, 1.62, 36.37, 3.17, 34.49, 5.37, 31.73),
-     'Ramljak and Tokic, Harmonic emission of LED lighting, AIMS Energy 8(1) 2020, Table 11 (one measured lamp, orders 2 to 15 only)'),
-)
-
-
-def load_rows():
-    rows = []
-    for name, category, orders, values, source in SPECTRA:
-        values = values or [round(100/h, 2) for h in orders]
-        assert len(values) == len(orders)
-        rows.append({'item_name': name, 'item_category': category,
-                     'harmonics': ' '.join('%d:%g' % pair for pair in zip(orders, values)), 'source': source})
-    return rows
-
 
 # -- capacitor banks with detuned reactor ----------------------------------------------
 
@@ -203,7 +156,7 @@ def with_kept_rows(filename, built):
 
 def files():
     """``{path below the database folder: text}``"""
-    out = {'load.csv': to_text(load_rows()), 'capacitor.csv': to_text(capacitor_rows()),
+    out = {'capacitor.csv': to_text(capacitor_rows()),
            'cb.csv': with_kept_rows('cb.csv', residual_rows() + relay_rows()),
            'cable_iec.csv': with_kept_rows('cable_iec.csv', cable_rows())}
     for code, values in IDMT.items():
