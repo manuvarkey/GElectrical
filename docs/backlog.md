@@ -32,8 +32,8 @@ phase 4 dropped; every earthing rule E-01 to E-27 is in the baseline
 | C21 | HV share of an LV earth fault through two transformer stages: chart marker only | Low |
 | C71 | Selectivity for an L-L fault across a Dyn transformer | Low |
 | C73 | Earth fault curve used for an L-L Ik min in the same circuit | Low |
-| C25 option B | Separate neutral as a layer of the return path model ([ADR 0086](decisions/0086-neutral-layer-and-single-phase-circuits.md), proposed) | Low |
-| C31 | Own loop impedance per source in multi-source zones | Low |
+| C25 option B | Separate neutral as a layer of the return path model ([ADR 0086](decisions/0086-multiphase-zone-solver.md), proposed) | Low |
+| C31 | Own loop impedance per source in multi-source zones ([ADR 0086](decisions/0086-multiphase-zone-solver.md) D3, proposed) | Low |
 | C33 | Overhead earth wire earthed at every tower | Low |
 
 1. C07 three-winding transformer zero sequence (also E07 *Also open*).

@@ -95,7 +95,8 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0082](0082-touch-voltage-basis-of-rule-e-14.md) | Touch voltage basis of each earth network for rule E-14: UE, the earthing layout, or stated measures | **Proposed** (2026-12-25), not built |
 | [0083](0083-report-tab-and-separate-exports.md) | Report tab with preview and settings, one export command for each output, no export in the analysis run | Accepted (owner, 2026-12-24), built |
 | [0084](0084-generator-earth-faults-and-neutral-impedance.md) | Generator earth faults: X0 and R0 inputs, neutral impedance, one earthed neutral in a synchronised group, library of DG sets and alternators | Accepted, built (2026-12-25) |
-| [0086](0086-neutral-layer-and-single-phase-circuits.md) | Neutral layer in the return path model, phase to neutral fault, single-phase circuits and transformer | Proposed (2026-12-25) |
+| [0086](0086-multiphase-zone-solver.md) | Multiphase zone solver (L1, L2, L3, N, PE, earth) beside pandapower; single-phase circuits and transformer | Proposed (2026-12-26) |
+| [0087](0087-analysis-layers.md) | Layers of the analysis: elements, engines, studies and results | Proposed (2026-12-26) |
 
 ## Template
 

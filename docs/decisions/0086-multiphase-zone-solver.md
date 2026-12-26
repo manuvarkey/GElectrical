@@ -1,0 +1,312 @@
+# 0086. Multiphase zone solver beside pandapower, and single-phase circuits
+
+- Status: **Proposed** (2026-12-26). Not built. Parts of it change results, so they need the owner's
+  approval, with values before and after (section *Results that move*)
+- Date: 2026-12-26
+- Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
+  backlog C25 (option B), C31, C36, C98, C99, C07;
+  [ADR 0038](0038-earth-fault-return-path-and-epr.md) (return path model),
+  [ADR 0039](0039-it-second-fault.md) (IT second fault),
+  [ADR 0040](0040-neutral-current-and-overload.md) (neutral current),
+  [ADR 0053](0053-neutral-of-changeovers-and-four-pole-devices.md) (neutral of changeovers),
+  [ADR 0066](0066-fault-places-and-grid-earthing.md) (fault places),
+  [ADR 0084](0084-generator-earth-faults-and-neutral-impedance.md) (generator earth faults)
+
+## Context
+
+pandapower calculates in sequence components. Its unbalanced load flow (`runpp_3ph`) takes
+different loads on each phase, from phase to neutral or from phase to phase. It has no neutral, PE or
+earth conductor of its own: all return current flows through one path, given by Z0.
+
+The return path model (ADR 0038) fills this gap for earth faults, with a phase layer and a return
+layer. Five things are still missing.
+
+1. **The neutral as a conductor of its own.** Where N and PE are joined at more than one point, a
+   fault also returns through the neutral, and load current flows in the PE. Neither is calculated.
+2. **The phase to neutral fault.** On a circuit with a small neutral it can be the smallest fault,
+   which decides the disconnection time.
+3. **The voltage between N and PE.**
+4. **Single-phase circuits.** The *1ph* cable type, the poles of a device and the phase of a load are
+   separate inputs, and nothing says that a circuit has one phase. The balanced load flow (the
+   default) spreads a single-phase load over three phases, so an overloaded cable can pass rule L-02
+   and too much voltage drop can pass V-01. Three phase and L-L fault currents are shown on two-wire
+   circuits, where they cannot occur.
+5. **Single-phase transformers**, also for medical IT systems (IEC 60364-7-710).
+
+Sample project `voltage_test.gepro`, cable W4 with a 10 kVA load on phase A:
+
+| | Balanced (default) | Unbalanced |
+| --- | --- | --- |
+| Loading | 17.5 % | 53.8 % |
+| Voltage drop at the load | 0.47 % | 2.93 % |
+
+## Decision
+
+### D1. The return path solver grows into a multiphase zone solver
+
+pandapower stays the main engine. The solver of the return path model gets the conductors L1, L2, L3, N
+and PE, with earth as the reference. It replaces the present solver, so there are still two solvers,
+not three. It solves one zone at a time. A zone is the network between transformers, as today.
+
+| Study | pandapower | Zone solver |
+| --- | --- | --- |
+| Balanced load flow | Everything | Nothing |
+| Unbalanced load flow | Grid, HV network, transformers, and every zone where its model holds (D4) | N and PE in every zone. The whole zone where pandapower's model does not hold |
+| Three phase and L-L fault | Everything | Nothing |
+| L-PE and L-N fault | Z1 and Z0 with the factors of IEC 60909, motors and generators included | Correction for the real N, PE and earth paths (D3) |
+| Circuits behind a single-phase transformer | Nothing | Everything (D6) |
+
+No second engine is shipped. OpenDSS is used in tests only (*Verification*).
+
+### D2. What a zone contains
+
+- **Lines.** A line gives a matrix of the self and mutual impedances of its conductors, for hot and
+  cold conductors. The return path data gives phase, PE and their coupling. The neutral follows from
+  the zero sequence data in use today: Z_n = (Z0n - Z1)/3 plus the coupling.
+- **PEN.** One conductor, with N and PE joined at both of its ends.
+- **Line without a neutral.** It has no neutral conductor. The present stand-in value of 10000 Ω/km is not used.
+- **Switching devices.** *Poles* decides, as in ADR 0053. An open device still joins the neutral,
+  unless it switches the neutral (SPN, DP, TPN, FP).
+- **Sources.** A source is a voltage behind Z1 and Z0, from pandapower (D4). Its star point is on the
+  neutral. It is joined to the PE where neutral and exposed parts share an earth network, as today.
+- **N-PE bond at a board.** New busbar field *N and PE joined here*, default *No*. A TN-C-S busbar
+  fed by a PEN is joined without it.
+- **Earth networks**, their resistances and their coupling through the soil stay as they are.
+- **Coupling between N and PE.** The cable data does not give it. It is taken equal to the coupling
+  between phase and PE. The report states this assumption. It has no effect with one N-PE bond.
+
+Missing neutral data (Z0n not above Z1) gives *Not checked*, never an assumed value.
+
+### D3. Faults
+
+1. pandapower runs as today, for the largest fault (cold conductors) and the smallest (hot ones).
+2. The zone solver works out the loop impedance at each node twice: with the real conductors, and with
+   the path that pandapower assumes. The difference dZ corrects pandapower's loop:
+   Ik1 = c·Un/sqrt(3) / |(2·Z1 + Z0)/3 + dZ|.
+3. This is done for L-PE and for L-N, from the same pandapower run.
+4. The zone solver also gives the share of N, PE and earth, and the touch voltages.
+
+**Each source has its own Z1 and Z0 in both loops.** The present model takes the sources as ideal,
+which is wrong where a fault divides between them (C31). With their own impedances the correction is
+exact in the test below.
+
+Motors stay in pandapower's Z1 and are left out of dZ, as today.
+
+The L-N fault is a new result, *Isc (L-N, max)* and *Isc (L-N, min)*. It is not a fault to earth, so
+touch voltage and the earthing rules do not use it.
+
+- **Disconnection of a single-phase circuit** (P-01, P-02): the smaller of L-N and L-PE. For a two
+  phase circuit also L-L.
+- **Breaking capacity** (P-03): the largest fault that can occur on the circuit.
+
+The IT second fault keeps its method and values (ADR 0039), solved with the new solver.
+
+### D4. Unbalanced load flow
+
+**Step 1.** `runpp_3ph` solves the whole network, as today.
+
+**Step 2.** For each zone, pandapower's model holds if all of its return current stays in one path:
+
+- one N-PE bond in the zone, or several that no neutral conductor joins
+- no interrupted neutral
+- no single-phase transformer
+
+Loads from phase to neutral, loads from phase to phase and single-phase circuits all fit this. Here pandapower's
+voltages and currents are kept, and the zone solver only adds N and PE, in one pass.
+
+**Step 3.** Every other zone is solved by the zone solver, and pandapower sees it as a load:
+
+1. pandapower gives the voltage V at the source, and the zone solver gave the current I in the last
+   pass (0 at first).
+2. The zone is solved with the source voltage E = V + Z·I behind the impedance Z of the source.
+3. The power of each phase at the source goes to pandapower as an unbalanced load, in place of the
+   lines and loads of the zone.
+4. Repeat until voltages and currents of two passes agree.
+
+**Pass E and Z, not the voltage alone.** The voltage alone works for one source. With two transformers
+on one busbar it did not converge.
+
+A transformer that is fed from such a zone and feeds another one is a load of the first zone. This
+case is not tested yet.
+
+New results: *I PE* of a line, *U N-PE* and *U PE* of a node. *IN* of a line and rule L-07 take the
+value of the zone solver. With one bond it is the same as today.
+
+**No convergence** is reported for the zone, and its results are *Not checked*.
+
+### D5. Phases of a circuit
+
+New field *Circuit phases* on lines and switching devices: *Inherit* (default), *ABC*, *A-N*, *B-N*,
+*C-N*, *A-B*, *B-C*, *C-A*. The user sets it once, where the circuit leaves the three phase board, and
+everything downstream inherits it. It is worked out in Python from the topology.
+
+- **Loads.** The load phase must be one of the circuit. Loads with one phase also get *A-B*, *B-C* and
+  *C-A*. pandapower takes these as a delta load, which the unbalanced load already uses.
+- **Rules.** Loading and voltage drop use the phases of the circuit. New rules, numbered when built:
+  - a load, motor or generator does not fit the phases of its circuit (fail)
+  - a *1ph* cable, or a device with poles SP, SPN or DP, on a circuit without *Circuit phases* (warning)
+- **Results.** Ik3 is not shown on a single-phase circuit. Ik2 is shown only on a two phase one.
+- **Old files.** Every element starts as *Inherit*, which gives *ABC*. No result moves until the user
+  sets the phases.
+
+### D6. Single-phase transformer
+
+New element with the nameplate data of one unit and *Primary connection*: phase to neutral (default)
+or phase to phase. Its output is a two-wire network, earthed at one pole or isolated (IT). The zone
+solver holds it as an element between the conductors of the two sides, so no separate method is needed.
+
+- **Load flow.** Part of step 3 of D4.
+- **Faults.** The source impedance is the L-N or L-L loop at the primary, from D3.
+- **Medical IT.** Fault between the poles, first fault from the leakage capacitance of the healthy
+  pole, and second fault through the PE. Without a capacitance the first fault is *Not checked*, not 0.
+- **Correction factor K_T.** IEC 60909-0 gives it for three phase transformers. Whether it applies
+  here is settled against the standard before stage 5.
+
+Library transformers entered as a bank of three (branch `claude/ecstatic-turing-ejk4ca`) move to this
+element. It is loaded per unit, so an overloaded unit can no longer be hidden by the bank.
+
+## How each run works
+
+The order stays: diagnostics, load flow, symmetrical fault, earth fault, results, rules.
+
+| Run | pandapower | Zone solver |
+| --- | --- | --- |
+| Power flow, balanced | One load flow | Nothing |
+| Power flow, unbalanced | One load flow, and one more for each pass of D4 step 3 | Once per zone, or once per pass |
+| With diversity | As above, with negative loads at the busbars | The negative loads count in the neutral too, so N is reduced like the phases |
+| Time series | As above, for each hour | The network does not change, so its equations are prepared once. Each hour starts from the result of the last one |
+| Symmetrical fault | Three phase max and min, peak, L-L min | Nothing. Results that cannot occur are hidden (D5) |
+| Earth fault | L-G max and min | D3 and D6 |
+
+- **Balanced or unbalanced.** If a circuit has *Circuit phases* with one or two phases, the load flow
+  runs unbalanced, and a message says so. Otherwise the project setting applies.
+- **Unbalanced run not possible.** pandapower cannot do it with generators, impedances, extended wards
+  or three-winding transformers (C36). Until that is solved the balanced run is used, and L-02, V-01
+  and L-07 of single-phase circuits are *Not checked*. Nothing falls back silently.
+- **Time series.** L-07 uses the phase and neutral current of the same hour. Today the two maxima
+  can come from different hours.
+
+## Evidence
+
+Prototype of 2026-12-26, not in the repository. The input data is at the end of this section, so that the
+cases can be built again as tests.
+
+**The solver itself.** One feeder with five conductors, against OpenDSS: neutral and PE currents,
+voltages, an interrupted neutral, an isolating transformer with both primary connections, and L-L, L-N
+and L-PE faults. They agree to the four decimals printed, faults within 0.02 A.
+
+**Load flow with one source.** Transformer in pandapower and feeder in the zone solver (D4 step 3),
+against all in one network:
+
+| Case | Neutral | PE | Largest voltage difference |
+| --- | --- | --- | --- |
+| One N-PE bond | 69.2 A | 0 A | 0.009 V |
+| N-PE bond at both ends | 45.6 A | 23.3 A | 0.009 V |
+| Interrupted neutral, voltages 129, 285 and 339 V | 0 A | 0 A | 0.010 V |
+
+The first two settled after two passes, the third after three.
+
+**Load flow with two sources.** 250 kVA and 1000 kVA transformers on one zone, joined by 30 m of cable
+or by a closed coupler:
+
+| Passed to the zone | Result |
+| --- | --- |
+| Voltage only | Did not converge in either case |
+| Voltage behind Z1 and Z0 | Change of 0.002 V in the third pass. 0.004 V from the full network |
+
+**Faults with two sources.** Same two transformers, bond at the board, fault at the board:
+
+| Case | Fault | pandapower alone | Correction, ideal sources (today) | Correction, own Z1 and Z0 | Exact |
+| --- | --- | --- | --- | --- | --- |
+| 30 m between the sources | L-PE | 1530 A | 2562 A (-1.15 %) | 2591 A | 2591 A |
+| | L-N | 2184 A | 2581 A (-0.40 %) | 2591 A | 2591 A |
+| 300 m between the sources | L-PE | 1484 A | 2407 A (+0.04 %) | 2406 A | 2406 A |
+
+**The present return path model** agrees with OpenDSS within 0.008 % (Ik1 max) at 91 nodes in 9 test and
+sample projects, in zones with one source and no motors. With motors the difference is up to 0.21 %.
+Both got the same impedances, so this checks the network solution, not the input data.
+
+**Input data of the cases.** 415 V, 50 Hz. Feeder of 150 m with the impedances in Ω/km: self
+0.369 + j0.882 (phases and N) and 0.689 + j0.882 (PE), between any two 0.049 + j0.800. Loads
+20 + j6, 8 + j3 and 2 + j0.5 kVA on A, B and C, as constant impedances for the interrupted neutral. Earth resistance 1 Ω at the source and 10 Ω at the
+board. Grid 11 kV, 500 MVA, R/X 0.1. Transformer 250 kVA Dyn, 4 %, 1.2 % resistive. The second one is
+1000 kVA with the same percentages, an earth resistance of 2 Ω and in the load flow 50 + j20,
+100 + j40 and 150 + j60 kVA at its busbar. The board has a second N-PE bond in the cases with two sources.
+
+## Alternatives considered
+
+- **Neutral layer on the present model, one pass after pandapower.** The first version of this ADR.
+  Rejected: not exact with several bonds, no interrupted neutral, and single-phase transformers need
+  a method of their own. The zone solver covers all of them with one set of equations.
+- **Own multiphase solver for the whole network.** Works in the prototype. Rejected: it needs its own
+  model of every element, tap changers, generator control and the IEC 60909 factors.
+- **OpenDSS as a second engine.** Rejected. For earth faults it gives the numbers we have. It needs
+  IEC 60909 factors, a converter for each element and a compiled package.
+- **Zone solver for every zone in the unbalanced load flow.** One path instead of two. Rejected for
+  now, as it moves values of existing projects within the solver tolerance and gives nothing new there.
+- **Balanced load flow with a factor of three for single-phase circuits.** Rejected. It is wrong
+  upstream, where circuits of different phases add up.
+
+## Consequences
+
+### Results that move
+
+| Change | Projects | Stage |
+| --- | --- | --- |
+| Loading, voltage drop and rules of single-phase circuits | Only after *Circuit phases* is set | 1 |
+| L-PE fault, UE and shares where a neutral joins two N-PE bonds. Closes C25 option B | Three-pole changeover or open device between two earthed sources (E-27 lists them) | 3 |
+| L-PE fault, UE and shares where several sources feed one zone. Closes C31 | Parallel transformers, generator sets | 3 |
+| Load flow of the same zones, L-07 in a time series | Unbalanced load flow only | 4 |
+
+New fields and results also change the baseline files, without moving a value.
+
+### Limits
+
+- **Three-winding transformers.** The earth fault run still stops there (C07).
+- **Generators in the unbalanced load flow** (C98, C99). The zone solver can hold a generator as a source
+  behind its impedances, but its power and voltage control need a design of their own. Not tested.
+- **Interrupted neutral.** The solver can calculate it. A study for it, with its input and rules, is not
+  part of this ADR. Constant power loads may then have no solution.
+- **Zero sequence data.** The neutral is only as good as Z0n of the cable data.
+- **Rule E-27** stays. Two bonds joined by a neutral remain poor practice, though they are now calculated.
+
+## Stages
+
+ADR 0087 is built first. Each stage is merged on its own, with its tests and baseline update.
+
+| Stage | Content | Results of existing projects |
+| --- | --- | --- |
+| 1 | D5: circuit phases, load phases, rules, choice of the load flow | Do not move |
+| 2 | D1 and D2: the solver with L1, L2, L3, N and PE, giving the present earth fault results | Do not move |
+| 3 | D3: neutral in the L-PE fault, L-N fault, own impedance of each source | Move, see above |
+| 4 | D4: N and PE in the load flow, zones solved with pandapower in turns | Move, see above |
+| 5 | D6: single-phase transformer, medical IT | Do not move |
+
+Stage 1 comes first, as it corrects a wrong pass. It uses only pandapower.
+
+## Verification
+
+- **Unchanged results.** The baseline must pass with its present tolerances in stages 1, 2 and 5.
+- **Cross-check in every unbalanced run of the tests.** In a zone where pandapower's model holds, D4
+  step 3 must give pandapower's result. Prototype: up to 0.13 % in voltage with a model of the whole
+  network. The cause is to be found before stage 4.
+- **Hand calculations.** L-N and L-PE loops, second bond, neutral voltage, first and second fault of a
+  10 kVA isolating transformer with both primary connections.
+- **OpenDSS in the test environment only** (`dss-python`). The package is compiled and only on PyPI, so
+  the rule in `AGENTS.md` needs an exception for tests. Settings that gave wrong values in the
+  prototype: base frequency 50 Hz, `x=0` on every resistor, `ppm_antifloat=0` on isolated networks.
+- **To be tested first in stage 4:** a transformer between two solved zones, time and convergence of a
+  24 hour series, and loads near the voltage limit.
+- **New test projects.** A board with N and PE joined, two different transformers on one busbar, a
+  reduced neutral, single-phase circuits on different phases, a medical IT system.
+
+## Questions for the owner
+
+To be answered before the stage named.
+
+1. **Stage 1. Existing projects with single-phase loads on circuits without *Circuit phases*.** Proposed:
+   keep the balanced run, and add a warning that names these loads. The alternative, an automatic
+   unbalanced run, corrects them at once but moves results in existing projects.
+2. **Stage 1. Two phase circuits (A-B)** already here, or with the transformer? Proposed: stage 1, as
+   pandapower takes the load as it is.
+3. **Stage 2. OpenDSS in the test environment:** is the exception for a compiled PyPI package accepted?
