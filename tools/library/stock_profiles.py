@@ -43,8 +43,8 @@ OFFICE, RETAIL, GROCERY = ('mediumoffice',), ('retailstandalone',), ('grocery',)
 
 # Name, data set, building types, end use, states
 PROFILES = (
-    ('Home - Building - Cooling (hot-dry)', RESSTOCK, HOMES, 'cooling', DRY),
-    ('Home - Building - Cooling (hot-humid)', RESSTOCK, HOMES, 'cooling', HUMID),
+    # Dry and humid places differ by 0.05 at most in homes: one row for both
+    ('Home - Building - Cooling (hot climate)', RESSTOCK, HOMES, 'cooling', ALL),
     ('Home - Building - EV Charging', RESSTOCK, HOMES, 'ev_charging', ALL),
     ('Home - Building - Equipment', RESSTOCK, HOMES, 'plug_loads', ALL),
     ('Home - Building - Hot Water', RESSTOCK, HOMES, 'hot_water', ALL),
