@@ -7,7 +7,10 @@
   focus restore). Enter applies (outside multi-line fields and buttons),
   Escape cancels; both are blocked while busy. A `resizable` dialog has a
   size grip at its lower right corner and reports the size the user drags
-  it to (`resize`), so the host can keep it.
+  it to (`resize`), so the host can keep it. A `modeless` dialog has no
+  backdrop and no focus trap: the page behind it stays usable (for example
+  a graph that follows what the user changes), and it can be moved by its
+  title bar.
 -->
 <template>
   <QDialog
@@ -16,6 +19,7 @@
     :aria-describedby="$slots.description ? `${uid}-description` : undefined"
     no-backdrop-dismiss
     no-esc-dismiss
+    :seamless="modeless"
     :transition-duration="120"
     @update:model-value="update"
     @keydown="keydown"
@@ -25,10 +29,14 @@
     <QCard
       ref="card"
       class="eui-dialog"
-      :class="{ 'eui-dialog--resizable': resizable }"
-      :style="{ width: `${width}px`, height: height ? `${height}px` : undefined }"
+      :class="{ 'eui-dialog--resizable': resizable, 'eui-dialog--modeless': modeless }"
+      :style="{
+        width: `${size?.[0] ?? width}px`,
+        height: size ? `${size[1]}px` : height ? `${height}px` : undefined,
+        transform: offset[0] || offset[1] ? `translate(${offset[0]}px, ${offset[1]}px)` : undefined,
+      }"
     >
-      <header class="eui-dialog__header">
+      <header class="eui-dialog__header" @pointerdown="startMove">
         <h2 :id="`${uid}-title`" class="eui-dialog__title">{{ title }}</h2>
         <button
           type="button"
@@ -93,6 +101,8 @@ export interface EuiDialogProps {
   height?: number;
   /** The user can drag the lower right corner to resize the dialog. */
   resizable?: boolean;
+  /** No backdrop or focus trap, so the page stays usable; the title bar moves the dialog. */
+  modeless?: boolean;
 }
 
 const props = withDefaults(defineProps<EuiDialogProps>(), {
@@ -104,6 +114,7 @@ const props = withDefaults(defineProps<EuiDialogProps>(), {
   width: 480,
   height: undefined,
   resizable: false,
+  modeless: false,
 });
 const emit = defineEmits<{
   "update:modelValue": [value: boolean];
@@ -146,6 +157,48 @@ function observe(element: HTMLElement | undefined) {
     });
     observer.observe(observed);
   }
+}
+
+// Moving a modeless dialog by its title bar: `offset` is added to the centred
+// place, and starts again at the centre each time the dialog opens.
+const offset = ref<[number, number]>([0, 0]);
+// Size the user resized the dialog to (null: the size of the props). The
+// browser keeps a resized size in the inline style, which Vue writes again on
+// each change of the style (a move), so it is kept here too.
+const size = ref<[number, number] | null>(null);
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (!open) return;
+    offset.value = [0, 0];
+    size.value = null;
+  },
+);
+
+function startMove(event: PointerEvent) {
+  if (!props.modeless || event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
+  const header = event.currentTarget as HTMLElement;
+  const element = card.value?.$el as HTMLElement | undefined;
+  if (props.resizable && element) size.value = [element.offsetWidth, element.offsetHeight];
+  const [startX, startY] = [event.clientX - offset.value[0], event.clientY - offset.value[1]];
+  header.setPointerCapture(event.pointerId);
+  // Keep the title bar on the screen, so the dialog can always be moved back
+  const [limitX, limitY] = [window.innerWidth / 2, window.innerHeight / 2];
+  const move = (next: PointerEvent) => {
+    offset.value = [
+      Math.max(-limitX, Math.min(limitX, next.clientX - startX)),
+      Math.max(-limitY, Math.min(limitY, next.clientY - startY)),
+    ];
+  };
+  const stop = () => {
+    header.removeEventListener("pointermove", move);
+    header.removeEventListener("pointerup", stop);
+    header.removeEventListener("pointercancel", stop);
+  };
+  header.addEventListener("pointermove", move);
+  header.addEventListener("pointerup", stop);
+  header.addEventListener("pointercancel", stop);
+  event.preventDefault();
 }
 
 watch(
@@ -213,6 +266,10 @@ function keydown(event: KeyboardEvent) {
   gap: var(--eui-space-4);
   padding: var(--eui-space-4) var(--eui-space-4) var(--eui-space-4) var(--eui-space-6);
   border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
+}
+.eui-dialog--modeless .eui-dialog__header {
+  cursor: move;
+  user-select: none;
 }
 .eui-dialog__title {
   flex: 1;

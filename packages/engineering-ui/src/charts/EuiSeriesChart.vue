@@ -67,7 +67,7 @@ import { useBoxZoom } from "./useBoxZoom";
 import { onLegendToggle, withHidden } from "./useLegendToggle";
 import { usePicker } from "./usePicker";
 import { handleZoomKey, resetZoom, wheelNavigate, zoomBy } from "./zoom";
-import type { EuiAxisSpec, EuiSeries } from "./types";
+import type { EuiAxisSpec, EuiSeries, EuiXMark, EuiXSpan } from "./types";
 
 export interface EuiSeriesChartProps {
   series: EuiSeries[];
@@ -91,6 +91,12 @@ export interface EuiSeriesChartProps {
   compact?: boolean;
   /** Points per series above which LTTB sampling and progressive rendering start. */
   largeThreshold?: number;
+  /** Markers at the data points of short series. */
+  symbols?: boolean;
+  /** Vertical lines at places of x, named in the read-out. */
+  marks?: EuiXMark[];
+  /** Shaded ranges of x with their names. */
+  spans?: EuiXSpan[];
 }
 
 const props = withDefaults(defineProps<EuiSeriesChartProps>(), {
@@ -105,6 +111,9 @@ const props = withDefaults(defineProps<EuiSeriesChartProps>(), {
   picker: true,
   compact: false,
   largeThreshold: 2000,
+  symbols: true,
+  marks: () => [],
+  spans: () => [],
 });
 /** Ids of series that are not drawn (v-model:hidden); a click on a legend entry changes it. */
 const hidden = defineModel<string[]>("hidden", { default: () => [] });
@@ -140,12 +149,20 @@ const option = computed(() =>
     picker: props.picker,
     hidden: hidden.value,
     largeThreshold: props.largeThreshold,
+    symbols: props.symbols,
+    marks: props.marks,
+    spans: props.spans,
   }),
 );
 
 const { pick, attach } = usePicker(
   (x) =>
-    seriesReadout(props.series, theme.value, { x: props.x, y: props.y, step: props.step, hidden: hidden.value }, x),
+    seriesReadout(
+      props.series,
+      theme.value,
+      { x: props.x, y: props.y, step: props.step, hidden: hidden.value, marks: props.marks, spans: props.spans },
+      x,
+    ),
   () => props.picker,
 );
 
@@ -205,6 +222,9 @@ function exportDocument(width?: number, height?: number): string {
     picker: false,
     hidden: hidden.value,
     largeThreshold: props.largeThreshold,
+    symbols: props.symbols,
+    marks: props.marks,
+    spans: props.spans,
   });
   return renderSvg({ ...exported, backgroundColor: exportTheme.background }, w, h);
 }

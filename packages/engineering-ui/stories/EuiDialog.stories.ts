@@ -58,6 +58,8 @@ export const ValidationError: Story = {
   }),
 };
 export const Narrow: Story = { args: { width: 280 } };
+/** No backdrop: the page stays usable, and the title bar moves the dialog. */
+export const Modeless: Story = { args: { modeless: true, resizable: true, width: 420 } };
 
 export const Keyboard: Story = {
   play: async ({ args }) => {

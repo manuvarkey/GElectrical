@@ -44,14 +44,14 @@ packages/engineering-ui/
 ├── src/
 │   ├── theme/              # tokens.css, quasar-bridge.css, controls.css, useTheme()
 │   ├── icons/              # EuiIcon + local SVG icon set (24-unit grid)
-│   ├── controls/           # EuiNumberInput (units), EuiChoiceCards (picture cards), EuiDropdowns
-│   ├── dialogs/            # EuiDialog, EuiSettingsLayout (page rail, search, changed filter)
+│   ├── controls/           # EuiNumberInput (units), EuiChoiceCards (picture cards), EuiDropdowns, EuiVerdict (check result line)
+│   ├── dialogs/            # EuiDialog (modal, or modeless and moved by its title bar), EuiSettingsLayout (page rail, search, changed filter)
 │   ├── navigation/         # EuiHeaderBar, EuiApplicationMenu, EuiRibbon (commands, choice menus with a switcher and an add style, status read-out panels with detail lines), EuiCommandPalette, EuiDocumentRail
 │   ├── workspace/          # EuiWorkspace (panels/splitters), EuiStatusBar, EuiNotifications
 │   ├── datagrid/           # EuiDataGrid (Tabulator adapter), cell navigation helpers
 │   ├── inspectors/         # EuiPropertyInspector (schema-driven; image fields, defaults and reset), EuiResultList, EuiMessageList
 │   ├── charts/             # EuiChart (ECharts adapter), EuiLogLogPlot, EuiStackedLogPlot, EuiCurveEditor, EuiSeriesChart
-│   ├── drawing/            # viewport (zoom/pan), grid, snapping, selection, SVG symbol sprite
+│   ├── drawing/            # viewport (zoom/pan), grid, snapping, selection, SVG symbol sprite; space/ (EuiSpaceView: 3D view with camera, ground, grid, axes and host layers)
 │   ├── composables/        # useShortcuts, useResizeObserver, useFocusTrap, useKeyboardList
 │   └── index.ts            # root export: theme + icons + types only
 ├── .storybook/

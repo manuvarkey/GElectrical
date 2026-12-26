@@ -158,6 +158,26 @@ export interface EuiSeries {
   id: string;
   label: string;
   points: EuiPoint[];
+  /** "reference": a thin dashed line in a muted colour, such as a limit (default "curve"). */
+  role?: "curve" | "reference";
+}
+
+/** Vertical line at one place of x, such as the place of an object along a distance axis. */
+export interface EuiXMark {
+  id: string;
+  /** Shown in the read-out of the point picker near the line. */
+  label: string;
+  value: number;
+  /** Colour of the line; a muted colour if none. */
+  color?: string;
+}
+
+/** Shaded range of x over the whole height of the plot, with its label at the top. */
+export interface EuiXSpan {
+  id: string;
+  label: string;
+  from: number;
+  to: number;
 }
 
 /** Colours read from the theme tokens. */

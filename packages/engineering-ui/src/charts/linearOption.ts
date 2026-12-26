@@ -6,7 +6,7 @@ import { axisCaption, formatEngineering } from "./format";
 import { chartTitle, INSIDE, insideLegend, legendState, pickerLabel } from "./optionParts";
 import { readoutHeader, readoutLine, valueAt } from "./pick";
 import { withAlpha } from "./theme";
-import type { EuiAxisSpec, EuiChartTheme, EuiLegendPosition, EuiPoint, EuiSeries } from "./types";
+import type { EuiAxisSpec, EuiChartTheme, EuiLegendPosition, EuiPoint, EuiSeries, EuiXMark, EuiXSpan } from "./types";
 
 function valueAxis(spec: EuiAxisSpec, theme: EuiChartTheme, position: "x" | "y", interval?: number) {
   return {
@@ -142,6 +142,12 @@ export interface EuiSeriesChartOptions {
   largeThreshold?: number;
   /** Chart width in pixels: long titles wrap to it (exports). */
   width?: number;
+  /** Markers at the data points of short series (default on). */
+  symbols?: boolean;
+  /** Vertical lines at places of x. */
+  marks?: readonly EuiXMark[];
+  /** Shaded ranges of x. */
+  spans?: readonly EuiXSpan[];
 }
 
 /**
@@ -151,7 +157,7 @@ export interface EuiSeriesChartOptions {
 export function seriesReadout(
   series: EuiSeries[],
   theme: EuiChartTheme,
-  options: Pick<EuiSeriesChartOptions, "x" | "y" | "step" | "hidden">,
+  options: Pick<EuiSeriesChartOptions, "x" | "y" | "step" | "hidden" | "marks" | "spans">,
   x: number,
 ): string {
   if (!Number.isFinite(x)) return "";
@@ -162,7 +168,14 @@ export function seriesReadout(
       ? ""
       : readoutLine(theme.palette[index % theme.palette.length]!, item.label, formatEngineering(value, options.y.unit));
   });
-  return readoutHeader(axisCaption(options.x.label, ""), formatEngineering(x, options.x.unit)) + lines.join("");
+  // Marks within 1 % of the axis of x, and spans that hold x, by name
+  const near = (options.x.range[1] - options.x.range[0]) / 100;
+  const places = [
+    ...(options.spans ?? []).filter((span) => span.from <= x && x <= span.to),
+    ...(options.marks ?? []).filter((mark) => Math.abs(mark.value - x) <= near),
+  ].map((item) => item.label);
+  const at = places.length ? readoutLine(theme.textMuted, [...new Set(places)].join(", "), "") : "";
+  return readoutHeader(axisCaption(options.x.label, ""), formatEngineering(x, options.x.unit)) + lines.join("") + at;
 }
 
 /** Result time series; large series use LTTB sampling and progressive rendering. */
@@ -229,22 +242,88 @@ export function buildSeriesOption(
           { ...INSIDE, xAxisIndex: 0, filterMode: "none" },
         ]
       : undefined,
-    series: series.map((item) => {
-      const large = item.points.length > threshold;
-      return {
-        type: "line" as const,
-        id: item.id,
-        name: item.label,
-        data: item.points,
-        step: step ? ("end" as const) : false,
-        showSymbol: !large && item.points.length <= 96,
-        symbolSize: 5,
-        sampling: large ? ("lttb" as const) : undefined,
-        progressive: large ? 4000 : undefined,
-        progressiveThreshold: large ? threshold : undefined,
-        lineStyle: { width: large ? 1 : 2 },
-        emphasis: { disabled: large },
-      };
-    }),
+    series: [
+      ...series.map((item) => {
+        const large = item.points.length > threshold;
+        const reference = item.role === "reference";
+        return {
+          type: "line" as const,
+          id: item.id,
+          name: item.label,
+          data: item.points,
+          step: step ? ("end" as const) : false,
+          showSymbol: !reference && (options.symbols ?? true) && !large && item.points.length <= 96,
+          symbolSize: 5,
+          sampling: large ? ("lttb" as const) : undefined,
+          progressive: large ? 4000 : undefined,
+          progressiveThreshold: large ? threshold : undefined,
+          lineStyle: reference ? { width: 1, type: "dashed" as const } : { width: large ? 1 : 2 },
+          emphasis: { disabled: large || reference },
+        };
+      }),
+      ...placesSeries(options, theme),
+    ],
   } as EuiChartOption;
+}
+
+/**
+ * Marks and spans along x, carried by one series without data, so that they
+ * are neither in the legend nor in the read-out. Each mark has its label
+ * written along the top of its line, in its colour; labels that would overlap
+ * are hidden (the read-out still names them). A span has thin dashed lines at
+ * its two ends, so that spans side by side stay apart, and its label at the top.
+ */
+function placesSeries(options: EuiSeriesChartOptions, theme: EuiChartTheme) {
+  const marks = options.marks ?? [];
+  const spans = options.spans ?? [];
+  if (!marks.length && !spans.length) return [];
+  const edge = { color: theme.textMuted, width: 1, type: "dashed" as const, opacity: 0.6 };
+  const edges = [...new Set(spans.flatMap((span) => [span.from, span.to]))].map((value) => ({
+    xAxis: value,
+    lineStyle: edge,
+    label: { show: false },
+  }));
+  return [
+    {
+      type: "line" as const,
+      id: "__places",
+      data: [],
+      silent: true,
+      labelLayout: { hideOverlap: true },
+      markLine: {
+        silent: true,
+        symbol: "none",
+        animation: false,
+        data: [
+          ...edges,
+          ...marks.map((mark) => {
+            const color = mark.color ?? theme.textMuted;
+            // Left of the line, but right of it near the start of the axis, where the axis would cut it
+            const [low, high] = options.x.range;
+            const nearStart = mark.value - low < 0.08 * (high - low);
+            return {
+              xAxis: mark.value,
+              lineStyle: { color, width: 1, type: "solid" as const, opacity: 0.8 },
+              label: {
+                show: true,
+                position: nearStart ? ("insideEndBottom" as const) : ("insideEndTop" as const),
+                formatter: mark.label,
+                color,
+                fontFamily: theme.fontFamily,
+                fontSize: theme.fontSize - 1,
+                distance: 3,
+              },
+            };
+          }),
+        ],
+      },
+      markArea: {
+        silent: true,
+        animation: false,
+        itemStyle: { color: theme.textMuted, opacity: 0.1 },
+        label: { color: theme.textMuted, fontSize: theme.fontSize - 1, position: "insideTop" as const },
+        data: spans.map((span) => [{ xAxis: span.from, name: span.label }, { xAxis: span.to }]),
+      },
+    },
+  ];
 }

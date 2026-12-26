@@ -6,3 +6,5 @@ export type { EuiDropdownsProps } from "./EuiDropdowns.vue";
 export { formatNumber, parsePlainNumber, rawNumberText } from "./numberText";
 export { default as EuiChoiceCards } from "./EuiChoiceCards.vue";
 export type { EuiChoiceCardsProps, EuiChoiceOption } from "./EuiChoiceCards.vue";
+export { default as EuiVerdict } from "./EuiVerdict.vue";
+export type { EuiVerdictProps, EuiVerdictStatus } from "./EuiVerdict.vue";

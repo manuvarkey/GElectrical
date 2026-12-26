@@ -224,6 +224,64 @@ describe("linear options", () => {
   });
 });
 
+describe("series chart places along x", () => {
+  const axes = {
+    x: { label: "Distance", unit: "m", range: [0, 20] as [number, number] },
+    y: { label: "Voltage", unit: "V", range: [0, 100] as [number, number] },
+  };
+  const series = [
+    {
+      id: "u",
+      label: "Voltage",
+      points: [
+        [0, 10],
+        [10, 50],
+        [20, 30],
+      ] as [number, number][],
+    },
+    {
+      id: "limit",
+      label: "Limit",
+      role: "reference" as const,
+      points: [
+        [0, 40],
+        [20, 40],
+      ] as [number, number][],
+    },
+  ];
+
+  it("draws reference lines dashed, labelled marks and edged spans without legend entries, and no markers when asked", () => {
+    const option = buildSeriesOption(series, theme, {
+      ...axes,
+      symbols: false,
+      marks: [{ id: "rod", label: "Rod 1", value: 5, color: "#123456" }],
+      spans: [{ id: "b", label: "Building", from: 8, to: 12 }],
+    }) as Record<string, any>;
+    expect(option.series[0].showSymbol).toBe(false);
+    expect(option.series[1]).toMatchObject({ showSymbol: false, lineStyle: { type: "dashed", width: 1 } });
+    const places = option.series[2];
+    expect(places.data).toEqual([]);
+    // The two ends of the span (dashed, no label), then the mark with its label in its colour
+    expect(places.markLine.data.map((item: any) => item.xAxis)).toEqual([8, 12, 5]);
+    expect(places.markLine.data[0]).toMatchObject({ lineStyle: { type: "dashed" }, label: { show: false } });
+    expect(places.markLine.data[2].lineStyle.color).toBe("#123456");
+    expect(places.markLine.data[2].label).toMatchObject({ show: true, formatter: "Rod 1", color: "#123456" });
+    expect(places.labelLayout).toEqual({ hideOverlap: true });
+    expect(places.markArea.data).toEqual([[{ xAxis: 8, name: "Building" }, { xAxis: 12 }]]);
+  });
+
+  it("names the marks near the pointer and the spans that hold it in the read-out", () => {
+    const options = {
+      ...axes,
+      marks: [{ id: "rod", label: "Rod 1", value: 5 }],
+      spans: [{ id: "b", label: "Building", from: 8, to: 12 }],
+    };
+    expect(seriesReadout(series, theme, options, 5.1)).toContain("Rod 1");
+    expect(seriesReadout(series, theme, options, 9)).toContain("Building");
+    expect(seriesReadout(series, theme, options, 15)).not.toMatch(/Rod 1|Building/);
+  });
+});
+
 describe("chart layout and point picker", () => {
   const axes = {
     x: { label: "Time", unit: "h", range: [0, 23] as [number, number] },

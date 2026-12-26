@@ -117,6 +117,13 @@ export const iconPaths = {
     circle(12, 4.5, 2) + " M12 6.5v6 M12 12.5 7 19 M12 12.5l5 6.5",
     "M4 21h5 M15 21h5 M10.5 21h.01 M13.5 21h.01",
   ],
+  // Voltages along a line from A to B on the plan.
+  "voltage-profile": ["M4 20h16 M4 18v4 M20 18v4", "M4 14c4 0 4-9 8-9s4 9 8 9"],
+  // Current from a buried rod into the soil, as for the current density of the electrodes.
+  "current-density": [
+    "M3 5h18 M12 5v13",
+    "M9.5 10H5 M6.5 8.5 5 10l1.5 1.5 M14.5 10H19 M17.5 8.5 19 10l-1.5 1.5 M9.5 15H5 M6.5 13.5 5 15l1.5 1.5 M14.5 15H19 M17.5 13.5 19 15l-1.5 1.5",
+  ],
   "contour-lines": [
     "M4 14c0-5 4-9 9-9s7 3 7 7-3 8-8 8-8-2-8-6Z",
     "M9 13.5c0-2 1.6-3.8 4-3.8s2.8 1.4 2.8 2.8-1.2 3-3.2 3S9 15 9 13.5Z",

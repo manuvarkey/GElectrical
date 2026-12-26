@@ -26,3 +26,4 @@ export {
   updateSelection,
   type EuiBoxMode,
 } from "./selection";
+export * from "./space";

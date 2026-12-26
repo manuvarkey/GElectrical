@@ -52,4 +52,34 @@ describe("EuiDialog", () => {
     expect(busy.wrapper.emitted("apply")).toBeUndefined();
     busy.wrapper.unmount();
   });
+
+  it("is modeless when asked: no modal flag, and the title bar moves it", async () => {
+    const { dialog, wrapper } = await open({ modeless: true });
+    expect(dialog.getAttribute("aria-modal")).toBe("false");
+    const card = dialog.querySelector<HTMLElement>(".eui-dialog")!;
+    const header = card.querySelector<HTMLElement>(".eui-dialog__header")!;
+    header.setPointerCapture = () => {};
+    header.dispatchEvent(new PointerEvent("pointerdown", { button: 0, clientX: 100, clientY: 100, bubbles: true }));
+    header.dispatchEvent(new PointerEvent("pointermove", { clientX: 130, clientY: 80, bubbles: true }));
+    header.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    await nextTick();
+    expect(card.style.transform).toBe("translate(30px, -20px)");
+    wrapper.unmount();
+  });
+
+  it("keeps the size a resizable dialog was resized to when it is moved", async () => {
+    const { dialog, wrapper } = await open({ modeless: true, resizable: true, width: 400, height: 300 });
+    const card = dialog.querySelector<HTMLElement>(".eui-dialog")!;
+    const header = card.querySelector<HTMLElement>(".eui-dialog__header")!;
+    header.setPointerCapture = () => {};
+    // The user dragged the size grip: the browser sets the inline size
+    Object.defineProperty(card, "offsetWidth", { value: 610, configurable: true });
+    Object.defineProperty(card, "offsetHeight", { value: 455, configurable: true });
+    header.dispatchEvent(new PointerEvent("pointerdown", { button: 0, clientX: 100, clientY: 100, bubbles: true }));
+    header.dispatchEvent(new PointerEvent("pointermove", { clientX: 140, clientY: 100, bubbles: true }));
+    header.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    await nextTick();
+    expect([card.style.width, card.style.height]).toEqual(["610px", "455px"]);
+    wrapper.unmount();
+  });
 });
