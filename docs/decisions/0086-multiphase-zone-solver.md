@@ -138,18 +138,51 @@ value of the zone solver. With one bond it is the same as today.
 
 ### D5. Phases of a circuit
 
-New field *Circuit phases* on lines and switching devices: *Inherit* (default), *ABC*, *A-N*, *B-N*,
-*C-N*, *A-B*, *B-C*, *C-A*. The user sets it once, where the circuit leaves the three phase board, and
-everything downstream inherits it. It is worked out in Python from the topology.
+One letter means phase to neutral, two letters mean phase to phase. The tooltips say so.
 
-- **Loads.** The load phase must be one of the circuit. Loads with one phase also get *A-B*, *B-C* and
-  *C-A*. pandapower takes these as a delta load, which the unbalanced load already uses.
-- **Rules.** Loading and voltage drop use the phases of the circuit. New rules, numbered when built:
-  - a load, motor or generator does not fit the phases of its circuit (fail)
-  - a *1ph* cable, or a device with poles SP, SPN or DP, on a circuit without *Circuit phases* (warning)
-- **Results.** Ik3 is not shown on a single-phase circuit. Ik2 is shown only on a two phase one.
-- **Old files.** *Inherit* is the default of the field, also for new elements, and gives *ABC*. So old
-  files need no migration, and no result moves until the user sets the phases.
+| Field | Elements | Options | Default |
+| --- | --- | --- | --- |
+| *Circuit phases* (new) | Lines, switching devices | *Inherit*, *ABC*, *A*, *B*, *C*, *A-B*, *B-C*, *C-A* | *Inherit* |
+| *Phase* (extended) | Load 1ph, Motor 1ph, Static generator 1ph | *As circuit*, *A*, *B*, *C*, *A-B*, *B-C*, *C-A* | *As circuit* |
+
+**Circuit.** The user sets the phases once, at the first device or cable of the circuit. Everything
+downstream inherits them. They are worked out in Python from the topology.
+
+- *Inherit* gives *ABC* where nothing upstream sets the phases. The output of a three phase transformer
+  starts with *ABC* again.
+- Going downstream a circuit can only lose phases: *ABC* to *A* or *A-B* is allowed, *A* to *B* or back
+  to *ABC* is not.
+- Behind a single-phase transformer (D6) there is a two-wire circuit of its own. Loads there use *As circuit*.
+
+**Load.** *As circuit* takes the phases of the circuit, so they are entered once. Any other option must
+be part of the circuit. pandapower takes a phase to phase load as a delta load.
+
+*As circuit* on an *ABC* circuit leaves the phase open. The load then fails the check below, and the unbalanced
+load flow does not run. No phase is assumed. Until now a new load was on phase A without anyone
+having chosen it. The balanced load flow runs, as it does not use the phase.
+
+| Example | Setting | Phases |
+| --- | --- | --- |
+| Three phase board | none | ABC |
+| Breaker SPN | *A* | A |
+| Cable 1ph | *Inherit* | A |
+| Load 1ph | *As circuit* | A |
+
+**Rules.** Loading and voltage drop use the phases of the circuit. New rules, numbered when built:
+
+- a load, motor or generator does not fit the phases of its circuit, or its phase is open (fail)
+- a device or line does not fit the phases of the circuit above it, or is fed from two circuits with
+  different phases (fail)
+- a *1ph* cable, or a device with poles SP, SPN or DP, on an *ABC* circuit (warning)
+
+**Results.** Ik3 is not shown on a single-phase circuit. Ik2 is shown only on a phase to phase one.
+
+**Old files.** Lines and devices get *Inherit*, which gives *ABC*. Loads keep their stored *A*, *B* or *C*,
+with the same meaning. No result moves until the user sets the phases. The default of *Phase* changes, so
+a stored load without this field gets *A* in the loader (`migrate_element_defaults`, as for other changed
+defaults).
+
+A circuit of two phases and neutral is not covered. It can be added as further options.
 
 ### D6. Single-phase transformer
 
@@ -244,13 +277,13 @@ This ADR adds:
 | Element | Field | Stage |
 | --- | --- | --- |
 | Lines, switching devices | *Circuit phases* | 1 |
-| Load 1ph, Motor 1ph, Static generator 1ph | *A-B*, *B-C*, *C-A* in *Phase* | 1 |
+| Load 1ph, Motor 1ph, Static generator 1ph | *As circuit*, *A-B*, *B-C*, *C-A* in *Phase* | 1 |
 | Busbar | *N and PE joined here* | 3 |
 | Single-phase transformer | New element | 5 |
 
-The default of each new field gives the present behaviour, so none of them needs a migration. If one is
-needed after all, it is written in the loader only (`persistence/migrations.py`). The solvers, studies
-and rules never test for old data.
+The default of each new field gives the present behaviour, so none of them needs a migration. Only the changed
+default of *Phase* needs an entry in the loader (D5). Compatibility code is written there only
+(`persistence/migrations.py`). The solvers, studies and rules never test for old data.
 
 A three phase motor has no neutral conductor, but the load flow holds it as a star load with neutral. This
 makes no difference with balanced voltages. Stage 4 settles it for unbalanced ones.
@@ -330,3 +363,4 @@ Stage 1 comes first, as it corrects a wrong pass. It uses only pandapower.
 3. **OpenDSS in the test environment** is accepted, as an exception to the rule on PyPI packages. It is
    never shipped. The rule in `AGENTS.md` is changed when the package is added (stage 2).
 4. **Backward compatibility** is handled in the loader only.
+5. **Names of the phases:** *A*, *B*, *C* stay for phase to neutral. *As circuit* is added for loads (D5).
