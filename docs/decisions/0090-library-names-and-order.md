@@ -1,6 +1,6 @@
 # 0090. Equipment library: names, order and load profiles
 
-- Status: Proposed (built, waits for the owner's review). Two library load profiles corrected, no other value changes
+- Status: Accepted (owner, 2026-12-26), built. Two library load profiles corrected, no other value changes
 - Date: 2026-12-26
 - Related: [ADR 0088](0088-equipment-library-sources-and-user-items.md), backlog C109
 
