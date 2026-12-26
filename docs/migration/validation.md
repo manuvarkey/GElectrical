@@ -5126,3 +5126,7 @@ ADR of the blocks has the number 0085 now, as 0078 was taken.
 - `tests/test_baseline*.py`: 75 passed. `tests/engine`: 1415 passed, 24 xfailed. `tests/services`:
   510 passed, 2 skipped (first and last block of each kind). Type check, app unit tests (98) and
   `blocks.spec.ts` passed. The other end-to-end files were not run again.
+- After the merge `test_bundled_files_are_those_of_the_script` failed on Windows in CI: the frame of a
+  board is 972 pt wide there and 966 pt in the file, as the fonts differ. The test leaves the size of
+  the frame out now. It was tried with 7 % narrower and 8 % wider text; the old test fails with the
+  latter. The library and the program did not change.

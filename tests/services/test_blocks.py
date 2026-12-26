@@ -243,15 +243,24 @@ def test_variants_of_the_user_follow_the_file_pattern(runtime, user_library):
 
 # The bundled library -----------------------------------------------------
 
+def _drawn(path):
+    """A block file without the size of its assembly frame, which follows the
+    width of the labels: it differs by a few points with the fonts of the computer"""
+    with open(path, encoding='utf-8') as fileobj:
+        data = json.load(fileobj)
+    for model in data['content']['elements']:
+        if model['code'] == 'element_assembly':
+            del model['element_rect_width'], model['element_rect_height']
+    return data
+
+
 def test_bundled_files_are_those_of_the_script(tmp_path):
     """The files are up to date: ``pixi run build-blocks`` changes nothing"""
     assert build_blocks.build(str(tmp_path / 'new')) == len(BUNDLED_IDS)
     folder = blocks.folder('bundled')
     assert sorted(os.listdir(folder)) == sorted(i + '.json' for i in BUNDLED_IDS)
     for name in os.listdir(folder):
-        with open(os.path.join(folder, name), encoding='utf-8') as old, \
-                open(tmp_path / 'new' / name, encoding='utf-8') as new:
-            assert json.load(old) == json.load(new), name
+        assert _drawn(os.path.join(folder, name)) == _drawn(tmp_path / 'new' / name), name
 
 
 def test_bundled_list(runtime):
