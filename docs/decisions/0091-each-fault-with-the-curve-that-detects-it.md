@@ -154,6 +154,9 @@ currents smaller by the ratio of the cross-sections. The app rates the neutral i
 less than the cross-section does. Generic lines and bus trunking give no size of the neutral. It follows from Rn = (R0n - R)/3, with the
 neutral of the material of the phases. A device faster than 0.1 s with let-through data is compared by its I²t, as in L-04.
 
+Many lines of the library have no short-time current rating (k S). L-09 is then *Not checked* and names it, unless the fault does not
+have to be cleared (the last two rows). A fault above Iz that is never cleared fails.
+
 ### L-04 and L-09
 
 | | L-04 | L-09 |

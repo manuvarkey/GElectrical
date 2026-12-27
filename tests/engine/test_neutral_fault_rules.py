@@ -11,6 +11,7 @@ import pytest
 from gelectrical.core.fields import get_field_dict
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.protectionduty import LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NodeFaults
+from gelectrical.model.ruleinfo import MissingData
 from gelectrical.model.rulescheck import rules_check
 
 from .test_protection_parts import MCB, feeder, parts
@@ -195,6 +196,24 @@ def test_a_line_without_a_rated_current():
         clearing_s = max(net.model.base_elements[k['Q1']].line_protection_model.get_time(100))
         assert 5.29 < clearing_s < 400
         assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+
+
+@pytest.mark.parametrize('i_n, i_z, ln_min, verdict', [
+    (16, 20, 0.1, 'not checked'),    # cleared in seconds
+    (16, 20, 1, 'not checked'),      # cleared at once
+    (16, 20, 0.018, 'passed'),       # carried without a time limit
+    (16, 20, 0.022, 'passed'),       # left to the overload protection
+    (32, 20, 0.034, 'failed'),       # above the rated current and never cleared
+    (32, 0, 0.034, 'not checked')])  # no rated current either
+def test_a_line_without_a_short_time_current_rating(i_n, i_z, ln_min, verdict):
+    # As the NAYY cables of the library
+    net, k, nodes = circuit('A', ln_min=ln_min, Q1=i_n)
+    cable(net, k, i_z=i_z, i_sc=0)
+    assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+    if verdict == 'not checked':
+        with pytest.raises(MissingData) as error:
+            heating(net, k, nodes)
+        assert error.value.reason == 'short-time current rating of W1'
 
 
 RCBO = dict(type='LV breakers', subtype='RCBO', prot_curve_type='C Curve')

@@ -5555,3 +5555,7 @@ The 23 projects of the section above, at full precision, balanced and unbalanced
 
 Not run: the sidecar build and `sidecar-smoke`, checks on Windows, the Sphinx build. The clauses 434.5.2, 435.1 and 431.2 of
 IEC 60364-4-43 were not compared with the text of the standard.
+
+**Correction after review.** L-09 ended in a program error for a line without a short-time current rating. It is now *Not checked* and names
+the rating. All 23 projects at full precision: no value and no verdict moves. Engine tests 1883 pass, 24 expected failures. Service
+and baseline tests: the same results as above. Frontend checks were not run again, as nothing there changed.

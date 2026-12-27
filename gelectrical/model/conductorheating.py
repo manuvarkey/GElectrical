@@ -139,6 +139,13 @@ class ConductorHeating:
         in_a = result_value(device.fields, 'In')
         if i_a <= 1.45*rated_a and in_a and in_a*i_a <= rated_a*fault.seen_by(device):
             return clearing_s or NO_TRIP_TIME, math.inf
+        # Many lines of the library have no short-time current rating. How long the
+        # conductors withstand the fault is then not known. Only a fault above the rated
+        # current that is never cleared is known to overheat them.
+        if not line.fields['phase_sc_current_rating']['value']:
+            if clearing_s is None and rated_a:
+                return math.inf, NO_TRIP_TIME
+            raise MissingData('short-time current rating of %s' % line.fields['ref']['value'])
         withstand_s = line.withstand_time(i_a, size)
         if withstand_s > ADIABATIC_TIME and not rated_a and not (clearing_s and clearing_s <= withstand_s):
             raise MissingData('current rating of %s' % line.fields['ref']['value'])
