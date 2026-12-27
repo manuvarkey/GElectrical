@@ -206,6 +206,20 @@
      ]
     ]
    ]
+  ],
+  [
+   "V-05 Phase of the load is set and is part of its circuit\nElements: X2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       4
+      ]
+     ]
+    ]
+   ]
   ]
  ],
  "Electrical Rules Check - Warnings": [

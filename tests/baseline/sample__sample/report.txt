@@ -180,13 +180,13 @@ Rules check
 | 13
 | 12
 | Warnings
-| 1
+| 2
 | 3
 | Not checked
 | 0
 | 0
 | Passed
-| 21
+| 22
 | 17
 Rules check
 Overview
@@ -197,13 +197,13 @@ Overview
 | 13
 | 12
 | Warnings
-| 1
+| 2
 | 3
 | Not checked
 | 0
 | 0
 | Passed
-| 21
+| 22
 | 17
 Failed
 These checks are not met.
@@ -273,6 +273,10 @@ These checks are not met. Please review them.
 | Partial selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
 | A1-Q2, A1-Q3, A1-Q4
+| V-08
+| Circuit phases are set for a 1ph cable or a device with one or two poles
+|
+| A1-Q4
 Passed
 | Rule
 | Check
@@ -342,6 +346,10 @@ Passed
 | Three phase load connected to three phase line
 |
 | M1, X1
+| V-05
+| Phase of the load is set and is part of its circuit
+|
+| X2
 | E-02
 | Sources of a zone have the same earthing system
 | IEC 60364-1 312.2
@@ -665,33 +673,36 @@ A1-Q1 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | ACB
-| 7
+| 8
 | Line trip unit
 | Thermal Magnetic
-| 8
+| 9
 | Ground trip unit
 | None
-| 9
+| 10
 | Poles
 | TPN
-| 10
+| 11
 | Un
 | 0.415 kV
-| 11
+| 12
 | In
 | 630 A
-| 12
+| 13
 | Isc
 | 100.0 kA
-| 13
+| 14
 | Line Protection
 |
 Thermal protection
@@ -716,10 +727,10 @@ Tm tol (+) : 0 %
 Tm tol (-) : 0 %
 Tm tol fixed (+) : 0 s
 Tm tol fixed (-) : 0.019 s
-| 14
+| 15
 | Circuit type
 | Auto
-| 15
+| 16
 | Drawout type ?
 | No
 A1-Q2 - Circuit Breaker
@@ -736,33 +747,36 @@ A1-Q2 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | MCCB
-| 7
+| 8
 | Line trip unit
 | Thermal Magnetic
-| 8
+| 9
 | Ground trip unit
 | None
-| 9
+| 10
 | Poles
 | TPN
-| 10
+| 11
 | Un
 | 0.415 kV
-| 11
+| 12
 | In
 | 63 A
-| 12
+| 13
 | Isc
 | 25.0 kA
-| 13
+| 14
 | Line Protection
 |
 Thermal protection
@@ -787,10 +801,10 @@ Tm tol (+) : 0 %
 Tm tol (-) : 0 %
 Tm tol fixed (+) : 0 s
 Tm tol fixed (-) : 0.019 s
-| 14
+| 15
 | Circuit type
 | Auto
-| 15
+| 16
 | Drawout type ?
 | No
 A1-Q3 - Circuit Breaker
@@ -807,33 +821,36 @@ A1-Q3 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | MCCB
-| 7
+| 8
 | Line trip unit
 | Thermal Magnetic
-| 8
+| 9
 | Ground trip unit
 | None
-| 9
+| 10
 | Poles
 | TPN
-| 10
+| 11
 | Un
 | 0.415 kV
-| 11
+| 12
 | In
 | 63 A
-| 12
+| 13
 | Isc
 | 25.0 kA
-| 13
+| 14
 | Line Protection
 |
 Thermal protection
@@ -858,10 +875,10 @@ Tm tol (+) : 0 %
 Tm tol (-) : 0 %
 Tm tol fixed (+) : 0 s
 Tm tol fixed (-) : 0.019 s
-| 14
+| 15
 | Circuit type
 | Auto
-| 15
+| 16
 | Drawout type ?
 | No
 A1-Q4 - Circuit Breaker
@@ -878,33 +895,36 @@ A1-Q4 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | MCCB
-| 7
+| 8
 | Line trip unit
 | Thermal Magnetic
-| 8
+| 9
 | Ground trip unit
 | None
-| 9
+| 10
 | Poles
 | DP
-| 10
+| 11
 | Un
 | 0.415 kV
-| 11
+| 12
 | In
 | 63 A
-| 12
+| 13
 | Isc
 | 25.0 kA
-| 13
+| 14
 | Line Protection
 |
 Thermal protection
@@ -929,10 +949,10 @@ Tm tol (+) : 0 %
 Tm tol (-) : 0 %
 Tm tol fixed (+) : 0 s
 Tm tol fixed (-) : 0.019 s
-| 14
+| 15
 | Circuit type
 | Auto
-| 15
+| 16
 | Drawout type ?
 | No
 A2 - Assembly
@@ -983,9 +1003,12 @@ A2-K1 - Contactor
 | Closed ?
 | Yes
 | 8
+| Circuit phases
+| Inherit
+| 9
 | Custom ?
 | No
-| 9
+| 10
 | Trip unit ?
 | No
 A2-Q1 - Circuit Breaker
@@ -1002,30 +1025,33 @@ A2-Q1 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | MPCB
-| 7
+| 8
 | Line trip unit
 | Class 10A
-| 8
+| 9
 | Poles
 | TPN
-| 9
+| 10
 | Un
 | 0.415 kV
-| 10
+| 11
 | In
 | 20.0 A
-| 11
+| 12
 | Isc
 | 10 kA
-| 12
+| 13
 | Line Protection
 |
 Thermal protection
@@ -1033,10 +1059,10 @@ Ir : 1 xIn
 Tmin : 0.1 s
 Instantaneous protection
 Enable instantaneous protection : No
-| 13
+| 14
 | Circuit type
 | Auto
-| 14
+| 15
 | Drawout type ?
 | No
 G1 - External Grid
@@ -1159,36 +1185,39 @@ Q1 - Fuse
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | Yes
-| 5
+| 6
 | Type
 | MV HRC
-| 6
+| 7
 | Sub Type
 | None
-| 7
+| 8
 | Line trip unit
 | None
-| 8
+| 9
 | Poles
 | TP
-| 9
+| 10
 | Un
 | 0.415 kV
-| 10
+| 11
 | In
 | 80.0 A
-| 11
+| 12
 | Isc
 | 63.0 kA
-| 12
+| 13
 | Line Protection
 |
-| 13
+| 14
 | Circuit type
 | Auto
-| 14
+| 15
 | Switch Disconnector ?
 | Yes
 T1 - Transformer
@@ -1321,80 +1350,83 @@ W1 - Line (Custom Geometry)
 | Length
 | 1 km
 | 6
+| Circuit phases
+| Inherit
+| 7
 | Conductor material
 | Aluminium
-| 7
+| 8
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 8
+| 9
 | R
 | 0.442 Ohm/km
-| 9
+| 10
 | X
 | 0.322 Ohm/km
-| 10
+| 11
 | C
 | 11.431 nF/km
-| 11
+| 12
 | R0n
 | 10000 Ohm/km
-| 12
+| 13
 | X0n
 | 10000 Ohm/km
-| 13
+| 14
 | R0g
 | 0.59 Ohm/km
-| 14
+| 15
 | X0g
 | 1.653 Ohm/km
-| 15
+| 16
 | Ti
 | 70 degC
-| 16
+| 17
 | Tf
 | 250 degC
-| 17
+| 18
 | Iz
 | 0.3 kA
-| 18
+| 19
 | Isc phase (1s)
 | 8.145 kA
-| 19
+| 20
 | Isc cpe (1s)
 | 0.0 kA
-| 20
+| 21
 | DF
 | 1
-| 21
+| 22
 | Damage curve
 |
 |
 | Geometry
 |
-| 22
+| 23
 | Line type
 |
 [img]
 OH Line -
 3 phase with earth return
 Triangular arrangement
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 80.0 sq.mm.
-| 24
+| 25
 | Conductor Diameter
 | 12.27 mm
-| 25
+| 26
 | D1
 | 0.9 m
-| 26
+| 27
 | D2
 | 0.6 m
-| 27
+| 28
 | Earth resistivity
 | 100 Ohm.m
 W2 - LV Cable (IEC)
@@ -1420,127 +1452,130 @@ W2 - LV Cable (IEC)
 | Length
 | 0.3 km
 | 7
+| Circuit phases
+| Inherit
+| 8
 | Conductor material
 | Aluminium
-| 8
+| 9
 | Insulation
 | XLPE/EPR
-| 9
+| 10
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 10
+| 11
 | R
 | 0.314 Ohm/km
-| 11
+| 12
 | X
 | 0.08 Ohm/km
-| 12
+| 13
 | C
 | 290.0 nF/km
-| 13
+| 14
 | R0n
 | 1.931 Ohm/km
-| 14
+| 15
 | X0n
 | 0.371 Ohm/km
-| 15
+| 16
 | R0g
 | 6.825 Ohm/km
-| 16
+| 17
 | X0g
 | 0.74 Ohm/km
-| 17
+| 18
 | Ti
 | 90 degC
-| 18
+| 19
 | Tf
 | 250 degC
-| 19
+| 20
 | Iz
 | 0.197 kA
-| 20
+| 21
 | Isc phase (1s)
 | 11.346 kA
-| 21
+| 22
 | Isc cpe (1s)
 | 4.283 kA
-| 22
+| 23
 | DF
 | 0.75
-| 23
+| 24
 | Damage curve
 |
 |
 | Line sizing
 |
-| 24
+| 25
 | Phase nominal
 cross-sectional area
 | 120.0 sq.mm.
-| 25
+| 26
 | 3rd harmonic content
 of line current
 | 0 %
-| 26
+| 27
 | Neutral cross-sectional area
 | 0.583 xSph
-| 27
+| 28
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 28
+| 29
 | CPE Conductor
 | Cable armour
-| 29
+| 30
 | Return conductor
 | Connected at both ends
-| 30
+| 31
 | Armour material
 | Steel
-| 31
+| 32
 | Armour nominal
 cross-sectional area
 | 92.0 sq.mm.
-| 32
+| 33
 | Isc armour (1s)
 | 4.283 kA
 |
 | Installation
 |
-| 33
+| 34
 | Laying type
 |
 [img]
 Reference method D2 -
 Multi-core cable
 in the ground
-| 34
+| 35
 | Laying arrangement
 | Cables touching
-| 35
+| 36
 | # of cables in group
 | 2
-| 36
+| 37
 | # of layers
 | 1
-| 37
+| 38
 | Ground temperature
 | 20 degC
-| 38
+| 39
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 39
+| 40
 | Calculated DFs
 | Ca=1, Cg=0.75, Ci=1, Ch=1
-| 40
+| 41
 | Additional DF
 | 1
-| 41
+| 42
 | Earth resistivity
 | 100 Ohm.m (project value)
 W3 - LV Cable (IEC)
@@ -1566,127 +1601,130 @@ W3 - LV Cable (IEC)
 | Length
 | 0.3 km
 | 7
+| Circuit phases
+| Inherit
+| 8
 | Conductor material
 | Aluminium
-| 8
+| 9
 | Insulation
 | XLPE/EPR
-| 9
+| 10
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 10
+| 11
 | R
 | 0.314 Ohm/km
-| 11
+| 12
 | X
 | 0.08 Ohm/km
-| 12
+| 13
 | C
 | 290.0 nF/km
-| 13
+| 14
 | R0n
 | 1.931 Ohm/km
-| 14
+| 15
 | X0n
 | 0.371 Ohm/km
-| 15
+| 16
 | R0g
 | 6.825 Ohm/km
-| 16
+| 17
 | X0g
 | 0.74 Ohm/km
-| 17
+| 18
 | Ti
 | 90 degC
-| 18
+| 19
 | Tf
 | 250 degC
-| 19
+| 20
 | Iz
 | 0.174 kA
-| 20
+| 21
 | Isc phase (1s)
 | 11.346 kA
-| 21
+| 22
 | Isc cpe (1s)
 | 4.283 kA
-| 22
+| 23
 | DF
 | 1
-| 23
+| 24
 | Damage curve
 |
 |
 | Line sizing
 |
-| 24
+| 25
 | Phase nominal
 cross-sectional area
 | 120.0 sq.mm.
-| 25
+| 26
 | 3rd harmonic content
 of line current
 | 0 %
-| 26
+| 27
 | Neutral cross-sectional area
 | 0.583 xSph
-| 27
+| 28
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 28
+| 29
 | CPE Conductor
 | Cable armour
-| 29
+| 30
 | Return conductor
 | Connected at both ends
-| 30
+| 31
 | Armour material
 | Steel
-| 31
+| 32
 | Armour nominal
 cross-sectional area
 | 92.0 sq.mm.
-| 32
+| 33
 | Isc armour (1s)
 | 4.283 kA
 |
 | Installation
 |
-| 33
+| 34
 | Laying type
 |
 [img]
 Reference method D1 -
 Multi-core cable in ducts
 in the ground
-| 34
+| 35
 | Laying arrangement
 | Ducts touching
-| 35
+| 36
 | # of cables in group
 | 1
-| 36
+| 37
 | # of layers
 | 1
-| 37
+| 38
 | Ground temperature
 | 20 degC
-| 38
+| 39
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 39
+| 40
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 40
+| 41
 | Additional DF
 | 1
-| 41
+| 42
 | Earth resistivity
 | 100 Ohm.m (project value)
 W4 - LV Cable (IEC)
@@ -1712,127 +1750,130 @@ W4 - LV Cable (IEC)
 | Length
 | 0.05 km
 | 7
+| Circuit phases
+| Inherit
+| 8
 | Conductor material
 | Aluminium
-| 8
+| 9
 | Insulation
 | XLPE/EPR
-| 9
+| 10
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 10
+| 11
 | R
 | 0.314 Ohm/km
-| 11
+| 12
 | X
 | 0.08 Ohm/km
-| 12
+| 13
 | C
 | 290.0 nF/km
-| 13
+| 14
 | R0n
 | 1.931 Ohm/km
-| 14
+| 15
 | X0n
 | 0.371 Ohm/km
-| 15
+| 16
 | R0g
 | 6.825 Ohm/km
-| 16
+| 17
 | X0g
 | 0.74 Ohm/km
-| 17
+| 18
 | Ti
 | 90 degC
-| 18
+| 19
 | Tf
 | 250 degC
-| 19
+| 20
 | Iz
 | 0.197 kA
-| 20
+| 21
 | Isc phase (1s)
 | 11.346 kA
-| 21
+| 22
 | Isc cpe (1s)
 | 4.283 kA
-| 22
+| 23
 | DF
 | 0.75
-| 23
+| 24
 | Damage curve
 |
 |
 | Line sizing
 |
-| 24
+| 25
 | Phase nominal
 cross-sectional area
 | 120.0 sq.mm.
-| 25
+| 26
 | 3rd harmonic content
 of line current
 | 0 %
-| 26
+| 27
 | Neutral cross-sectional area
 | 0.583 xSph
-| 27
+| 28
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 28
+| 29
 | CPE Conductor
 | Cable armour
-| 29
+| 30
 | Return conductor
 | Connected at both ends
-| 30
+| 31
 | Armour material
 | Steel
-| 31
+| 32
 | Armour nominal
 cross-sectional area
 | 92.0 sq.mm.
-| 32
+| 33
 | Isc armour (1s)
 | 4.283 kA
 |
 | Installation
 |
-| 33
+| 34
 | Laying type
 |
 [img]
 Reference method D2 -
 Multi-core cable
 in the ground
-| 34
+| 35
 | Laying arrangement
 | Cables touching
-| 35
+| 36
 | # of cables in group
 | 2
-| 36
+| 37
 | # of layers
 | 1
-| 37
+| 38
 | Ground temperature
 | 20 degC
-| 38
+| 39
 | Soil thermal resistivity
 | 2.5 K·m/W
-| 39
+| 40
 | Calculated DFs
 | Ca=1, Cg=0.75, Ci=1, Ch=1
-| 40
+| 41
 | Additional DF
 | 1
-| 41
+| 42
 | Earth resistivity
 | 100 Ohm.m (project value)
 W5 - Bus Trunking
@@ -1852,81 +1893,84 @@ W5 - Bus Trunking
 | Length
 | 0.015 km
 | 5
+| Circuit phases
+| Inherit
+| 6
 | Conductor material
 | Aluminium
-| 6
+| 7
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 7
+| 8
 | R
 | 0.068 Ohm/km
-| 8
+| 9
 | X
 | 0.017 Ohm/km
-| 9
+| 10
 | R0n
 | 0.239 Ohm/km
-| 10
+| 11
 | X0n
 | 0.068 Ohm/km
-| 11
+| 12
 | R0g
 | 0.443 Ohm/km
-| 12
+| 13
 | X0g
 | 0.266 Ohm/km
-| 13
+| 14
 | Temperature of R values
 | 40.0 degC
-| 14
+| 15
 | Ti
 | 70 degC
-| 15
+| 16
 | Tf
 | 155 degC
-| 16
+| 17
 | Iz
 | 1.0 kA
-| 17
+| 18
 | DF
 | 1
-| 18
+| 19
 | Damage curve
 |
 |
 | Additional parameters
 |
-| 19
+| 20
 | Rn
 | 0.057 Ohm/km
-| 20
+| 21
 | Xn
 | 0.017 Ohm/km
-| 21
+| 22
 | CPE Conductor
 | Separate (PE, armour or screens)
-| 22
+| 23
 | Rpe
 | 0.125 Ohm/km
-| 23
+| 24
 | Xp-pe
 | 0.1 Ohm/km
-| 24
+| 25
 | Icw (1s)
 | 30.0 kA
-| 25
+| 26
 | Ipk
 | 66.0 kA
-| 26
+| 27
 | Icw PE (1s)
 | 0 kA
-| 27
+| 28
 | Width W
 | 0 mm
-| 28
+| 29
 | Height H
 | 0 mm
 X1 - Load 3ph
@@ -2603,7 +2647,7 @@ Protection devices
 | 18.97
 | 12.92
 | Partial
-| P-05
+| P-05, V-08
 | A2-K1
 | AC-3
 | TP

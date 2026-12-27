@@ -5382,8 +5382,9 @@ Not run: frontend checks (no change there), the packaged application and its sid
 The 21 projects of the regression baseline were captured with the old and the new code and compared file by
 file: 704 files are byte for byte the same, among them all results, node results, pandapower tables, curves
 and drawings. The files that differ, and why, are in
-[regression baseline §6.1](regression-baseline.md#61-pending-baseline-update-current). The baseline is not
-changed: the owner decides.
+[regression baseline §6.1](regression-baseline.md#61-pending-baseline-update-current). The owner approved
+the update on 2026-12-27, and it is applied: 112 files. The only numbers that differ in them are counts of
+fields (`added` in `d8.json`, `differences_vs_initial` in `undo.json`).
 
 ### Hand calculations
 

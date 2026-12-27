@@ -1010,37 +1010,40 @@ Q1 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | MCB
-| 7
+| 8
 | Line trip unit
 | C Curve
-| 8
+| 9
 | Poles
 | TPN
-| 9
+| 10
 | Un
 | 0.415 kV
-| 10
+| 11
 | In
 | 63.0 A
-| 11
+| 12
 | Isc
 | 10 kA
-| 12
+| 13
 | Line Protection
 |
 Instantaneous trip time (max) : 0.01 s
-| 13
+| 14
 | Circuit type
 | Auto
-| 14
+| 15
 | Drawout type ?
 | No
 Q2 - Circuit Breaker
@@ -1057,46 +1060,49 @@ Q2 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | RCBO
-| 7
+| 8
 | Line trip unit
 | C Curve
-| 8
+| 9
 | Ground trip unit
 | Instantaneous
-| 9
+| 10
 | Poles
 | TPN
-| 10
+| 11
 | Un
 | 0.415 kV
-| 11
+| 12
 | In
 | 16.0 A
-| 12
+| 13
 | Isc
 | 10 kA
-| 13
+| 14
 | Line Protection
 |
 Instantaneous trip time (max) : 0.01 s
-| 14
+| 15
 | I0
 | 0.03 A
-| 15
+| 16
 | Ground Protection
 |
-| 16
+| 17
 | Circuit type
 | Auto
-| 17
+| 18
 | Drawout type ?
 | No
 Q3 - Circuit Breaker
@@ -1113,46 +1119,49 @@ Q3 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | RCBO
-| 7
+| 8
 | Line trip unit
 | C Curve
-| 8
+| 9
 | Ground trip unit
 | Instantaneous
-| 9
+| 10
 | Poles
 | TPN
-| 10
+| 11
 | Un
 | 0.415 kV
-| 11
+| 12
 | In
 | 63.0 A
-| 12
+| 13
 | Isc
 | 10 kA
-| 13
+| 14
 | Line Protection
 |
 Instantaneous trip time (max) : 0.01 s
-| 14
+| 15
 | I0
 | 0.3 A
-| 15
+| 16
 | Ground Protection
 |
-| 16
+| 17
 | Circuit type
 | Auto
-| 17
+| 18
 | Drawout type ?
 | No
 Q4 - Circuit Breaker
@@ -1169,37 +1178,40 @@ Q4 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | MCB
-| 7
+| 8
 | Line trip unit
 | C Curve
-| 8
+| 9
 | Poles
 | TPN
-| 9
+| 10
 | Un
 | 0.415 kV
-| 10
+| 11
 | In
 | 16.0 A
-| 11
+| 12
 | Isc
 | 10 kA
-| 12
+| 13
 | Line Protection
 |
 Instantaneous trip time (max) : 0.01 s
-| 13
+| 14
 | Circuit type
 | Auto
-| 14
+| 15
 | Drawout type ?
 | No
 Q5 - Circuit Breaker
@@ -1216,37 +1228,40 @@ Q5 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | MCB
-| 7
+| 8
 | Line trip unit
 | C Curve
-| 8
+| 9
 | Poles
 | TPN
-| 9
+| 10
 | Un
 | 0.415 kV
-| 10
+| 11
 | In
 | 63.0 A
-| 11
+| 12
 | Isc
 | 10 kA
-| 12
+| 13
 | Line Protection
 |
 Instantaneous trip time (max) : 0.01 s
-| 13
+| 14
 | Circuit type
 | Auto
-| 14
+| 15
 | Drawout type ?
 | No
 Q6 - Circuit Breaker
@@ -1263,46 +1278,49 @@ Q6 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | RCBO
-| 7
+| 8
 | Line trip unit
 | C Curve
-| 8
+| 9
 | Ground trip unit
 | Instantaneous
-| 9
+| 10
 | Poles
 | TPN
-| 10
+| 11
 | Un
 | 0.415 kV
-| 11
+| 12
 | In
 | 16.0 A
-| 12
+| 13
 | Isc
 | 10 kA
-| 13
+| 14
 | Line Protection
 |
 Instantaneous trip time (max) : 0.01 s
-| 14
+| 15
 | I0
 | 0.03 A
-| 15
+| 16
 | Ground Protection
 |
-| 16
+| 17
 | Circuit type
 | Auto
-| 17
+| 18
 | Drawout type ?
 | No
 Q7 - Circuit Breaker
@@ -1319,37 +1337,40 @@ Q7 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | MCB
-| 7
+| 8
 | Line trip unit
 | C Curve
-| 8
+| 9
 | Poles
 | TPN
-| 9
+| 10
 | Un
 | 0.415 kV
-| 10
+| 11
 | In
 | 32.0 A
-| 11
+| 12
 | Isc
 | 10 kA
-| 12
+| 13
 | Line Protection
 |
 Instantaneous trip time (max) : 0.01 s
-| 13
+| 14
 | Circuit type
 | Auto
-| 14
+| 15
 | Drawout type ?
 | No
 Q8 - Circuit Breaker
@@ -1366,37 +1387,40 @@ Q8 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | MCB
-| 7
+| 8
 | Line trip unit
 | C Curve
-| 8
+| 9
 | Poles
 | TPN
-| 9
+| 10
 | Un
 | 0.415 kV
-| 10
+| 11
 | In
 | 16.0 A
-| 11
+| 12
 | Isc
 | 10 kA
-| 12
+| 13
 | Line Protection
 |
 Instantaneous trip time (max) : 0.01 s
-| 13
+| 14
 | Circuit type
 | Auto
-| 14
+| 15
 | Drawout type ?
 | No
 Q9 - Circuit Breaker
@@ -1413,37 +1437,40 @@ Q9 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | MCB
-| 7
+| 8
 | Line trip unit
 | C Curve
-| 8
+| 9
 | Poles
 | TPN
-| 9
+| 10
 | Un
 | 0.415 kV
-| 10
+| 11
 | In
 | 32.0 A
-| 11
+| 12
 | Isc
 | 10 kA
-| 12
+| 13
 | Line Protection
 |
 Instantaneous trip time (max) : 0.01 s
-| 13
+| 14
 | Circuit type
 | Auto
-| 14
+| 15
 | Drawout type ?
 | No
 T1 - Transformer
@@ -1686,90 +1713,93 @@ W1 - Line (Custom Geometry)
 | Length
 | 2.0 km
 | 6
+| Circuit phases
+| Inherit
+| 7
 | Conductor material
 | Copper
-| 7
+| 8
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 8
+| 9
 | R
 | 0.092 Ohm/km
-| 9
+| 10
 | X
 | 0.115 Ohm/km
-| 10
+| 11
 | C
 | 168.518 nF/km
-| 11
+| 12
 | R0n
 | 10000 Ohm/km
-| 12
+| 13
 | X0n
 | 10000 Ohm/km
-| 13
+| 14
 | R0g
 | 0.979 Ohm/km
-| 14
+| 15
 | X0g
 | 0.068 Ohm/km
-| 15
+| 16
 | Ti
 | 70 degC
-| 16
+| 17
 | Tf
 | 200 degC
-| 17
+| 18
 | Iz
 | 0.1 kA
-| 18
+| 19
 | Isc phase (1s)
 | 32.294 kA
-| 19
+| 20
 | Isc cpe (1s)
 | 9.622 kA
-| 20
+| 21
 | DF
 | 1
-| 21
+| 22
 | Damage curve
 |
 |
 | Geometry
 |
-| 22
+| 23
 | Line type
 |
 [img]
 UG cable -
 1 core with screen
 Trefoil
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 240.0 sq.mm.
-| 24
+| 25
 | D
 | 0.045 m
-| 25
+| 26
 | Conductor Diameter
 | 18.4 mm
-| 26
+| 27
 | Return conductor
 | Connected at both ends
-| 27
+| 28
 | Screen material
 | Copper
-| 28
+| 29
 | Screen nominal
 cross-sectional area
 | 25.0 sq.mm.
-| 29
+| 30
 | Screen mean diameter
 | 42.0 mm
-| 30
+| 31
 | Earth resistivity
 | 100 Ohm.m (project value)
 W2 - LV Cable (IEC)
@@ -1792,124 +1822,127 @@ W2 - LV Cable (IEC)
 | Length
 | 0.03 km
 | 6
+| Circuit phases
+| Inherit
+| 7
 | Conductor material
 | Copper
-| 7
+| 8
 | Insulation
 | PVC
-| 8
+| 9
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 9
+| 10
 | R
 | 1.385 Ohm/km
-| 10
+| 11
 | X
 | 0.1 Ohm/km
-| 11
+| 12
 | C
 | 0 nF/km
-| 12
+| 13
 | R0n
 | 5.539 Ohm/km
-| 13
+| 14
 | X0n
 | 0.4 Ohm/km
-| 14
+| 15
 | R0g
 | 1.533 Ohm/km
-| 15
+| 16
 | X0g
 | 2.2 Ohm/km
-| 16
+| 17
 | Ti
 | 70 degC
-| 17
+| 18
 | Tf
 | 160 degC
-| 18
+| 19
 | Iz
 | 0.056 kA
-| 19
+| 20
 | Isc phase (1s)
 | 1.837 kA
-| 20
+| 21
 | Isc cpe (1s)
 | 2.251 kA
-| 21
+| 22
 | DF
 | 1
-| 22
+| 23
 | Damage curve
 |
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 16.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Cable armour
-| 28
+| 29
 | Return conductor
 | Connected at source end only
-| 29
+| 30
 | Armour material
 | Steel
-| 30
+| 31
 | Armour nominal
 cross-sectional area
 | 44.0 sq.mm.
-| 31
+| 32
 | Isc armour (1s)
 | 2.251 kA
 |
 | Installation
 |
-| 32
+| 33
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 33
+| 34
 | Laying arrangement
 | Bunched
-| 34
+| 35
 | # of cables in group
 | 1
-| 35
+| 36
 | # of layers
 | 1
-| 36
+| 37
 | Ambient temperature
 | 30 degC
-| 37
+| 38
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 38
+| 39
 | Additional DF
 | 1
-| 39
+| 40
 | Earth resistivity
 | 100 Ohm.m (project value)
 W3 - LV Cable (IEC)
@@ -1932,124 +1965,127 @@ W3 - LV Cable (IEC)
 | Length
 | 0.03 km
 | 6
+| Circuit phases
+| Inherit
+| 7
 | Conductor material
 | Copper
-| 7
+| 8
 | Insulation
 | PVC
-| 8
+| 9
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 9
+| 10
 | R
 | 1.385 Ohm/km
-| 10
+| 11
 | X
 | 0.1 Ohm/km
-| 11
+| 12
 | C
 | 0 nF/km
-| 12
+| 13
 | R0n
 | 5.539 Ohm/km
-| 13
+| 14
 | X0n
 | 0.4 Ohm/km
-| 14
+| 15
 | R0g
 | 1.533 Ohm/km
-| 15
+| 16
 | X0g
 | 2.2 Ohm/km
-| 16
+| 17
 | Ti
 | 70 degC
-| 17
+| 18
 | Tf
 | 160 degC
-| 18
+| 19
 | Iz
 | 0.056 kA
-| 19
+| 20
 | Isc phase (1s)
 | 1.837 kA
-| 20
+| 21
 | Isc cpe (1s)
 | 2.251 kA
-| 21
+| 22
 | DF
 | 1
-| 22
+| 23
 | Damage curve
 |
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 16.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Cable armour
-| 28
+| 29
 | Return conductor
 | Connected at load end only
-| 29
+| 30
 | Armour material
 | Steel
-| 30
+| 31
 | Armour nominal
 cross-sectional area
 | 44.0 sq.mm.
-| 31
+| 32
 | Isc armour (1s)
 | 2.251 kA
 |
 | Installation
 |
-| 32
+| 33
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 33
+| 34
 | Laying arrangement
 | Bunched
-| 34
+| 35
 | # of cables in group
 | 1
-| 35
+| 36
 | # of layers
 | 1
-| 36
+| 37
 | Ambient temperature
 | 30 degC
-| 37
+| 38
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 38
+| 39
 | Additional DF
 | 1
-| 39
+| 40
 | Earth resistivity
 | 100 Ohm.m (project value)
 W4 - LV Cable (IEC)
@@ -2072,124 +2108,127 @@ W4 - LV Cable (IEC)
 | Length
 | 0.03 km
 | 6
+| Circuit phases
+| Inherit
+| 7
 | Conductor material
 | Copper
-| 7
+| 8
 | Insulation
 | PVC
-| 8
+| 9
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 9
+| 10
 | R
 | 1.385 Ohm/km
-| 10
+| 11
 | X
 | 0.1 Ohm/km
-| 11
+| 12
 | C
 | 0 nF/km
-| 12
+| 13
 | R0n
 | 5.539 Ohm/km
-| 13
+| 14
 | X0n
 | 0.4 Ohm/km
-| 14
+| 15
 | R0g
 | 14.066 Ohm/km
-| 15
+| 16
 | X0g
 | 0.7 Ohm/km
-| 16
+| 17
 | Ti
 | 70 degC
-| 17
+| 18
 | Tf
 | 160 degC
-| 18
+| 19
 | Iz
 | 0.056 kA
-| 19
+| 20
 | Isc phase (1s)
 | 1.837 kA
-| 20
+| 21
 | Isc cpe (1s)
 | 2.251 kA
-| 21
+| 22
 | DF
 | 1
-| 22
+| 23
 | Damage curve
 |
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 16.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Cable armour
-| 28
+| 29
 | Return conductor
 | Connected at both ends
-| 29
+| 30
 | Armour material
 | Steel
-| 30
+| 31
 | Armour nominal
 cross-sectional area
 | 44.0 sq.mm.
-| 31
+| 32
 | Isc armour (1s)
 | 2.251 kA
 |
 | Installation
 |
-| 32
+| 33
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 33
+| 34
 | Laying arrangement
 | Bunched
-| 34
+| 35
 | # of cables in group
 | 1
-| 35
+| 36
 | # of layers
 | 1
-| 36
+| 37
 | Ambient temperature
 | 30 degC
-| 37
+| 38
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 38
+| 39
 | Additional DF
 | 1
-| 39
+| 40
 | Earth resistivity
 | 100 Ohm.m (project value)
 W5 - LV Cable (IEC)
@@ -2212,111 +2251,114 @@ W5 - LV Cable (IEC)
 | Length
 | 0.03 km
 | 6
+| Circuit phases
+| Inherit
+| 7
 | Conductor material
 | Copper
-| 7
+| 8
 | Insulation
 | PVC
-| 8
+| 9
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 9
+| 10
 | R
 | 2.216 Ohm/km
-| 10
+| 11
 | X
 | 0.1 Ohm/km
-| 11
+| 12
 | C
 | 0 nF/km
-| 12
+| 13
 | R0n
 | 8.863 Ohm/km
-| 13
+| 14
 | X0n
 | 0.4 Ohm/km
-| 14
+| 15
 | R0g
 | 2.364 Ohm/km
-| 15
+| 16
 | X0g
 | 2.2 Ohm/km
-| 16
+| 17
 | Ti
 | 70 degC
-| 17
+| 18
 | Tf
 | 160 degC
-| 18
+| 19
 | Iz
 | 0.042 kA
-| 19
+| 20
 | Isc phase (1s)
 | 1.148 kA
-| 20
+| 21
 | Isc cpe (1s)
 | 0.0 kA
-| 21
+| 22
 | DF
 | 1
-| 22
+| 23
 | Damage curve
 |
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 10.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | None
 |
 | Installation
 |
-| 28
+| 29
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 29
+| 30
 | Laying arrangement
 | Bunched
-| 30
+| 31
 | # of cables in group
 | 1
-| 31
+| 32
 | # of layers
 | 1
-| 32
+| 33
 | Ambient temperature
 | 30 degC
-| 33
+| 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 34
+| 35
 | Additional DF
 | 1
-| 35
+| 36
 | Earth resistivity
 | 100 Ohm.m (project value)
 W8 - Line (Custom Geometry)
@@ -2339,90 +2381,93 @@ W8 - Line (Custom Geometry)
 | Length
 | 1.0 km
 | 6
+| Circuit phases
+| Inherit
+| 7
 | Conductor material
 | Copper
-| 7
+| 8
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 8
+| 9
 | R
 | 0.092 Ohm/km
-| 9
+| 10
 | X
 | 0.115 Ohm/km
-| 10
+| 11
 | C
 | 168.518 nF/km
-| 11
+| 12
 | R0n
 | 10000 Ohm/km
-| 12
+| 13
 | X0n
 | 10000 Ohm/km
-| 13
+| 14
 | R0g
 | 0.979 Ohm/km
-| 14
+| 15
 | X0g
 | 0.068 Ohm/km
-| 15
+| 16
 | Ti
 | 70 degC
-| 16
+| 17
 | Tf
 | 200 degC
-| 17
+| 18
 | Iz
 | 0.1 kA
-| 18
+| 19
 | Isc phase (1s)
 | 32.294 kA
-| 19
+| 20
 | Isc cpe (1s)
 | 9.622 kA
-| 20
+| 21
 | DF
 | 1
-| 21
+| 22
 | Damage curve
 |
 |
 | Geometry
 |
-| 22
+| 23
 | Line type
 |
 [img]
 UG cable -
 1 core with screen
 Trefoil
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 240.0 sq.mm.
-| 24
+| 25
 | D
 | 0.045 m
-| 25
+| 26
 | Conductor Diameter
 | 18.4 mm
-| 26
+| 27
 | Return conductor
 | Connected at both ends
-| 27
+| 28
 | Screen material
 | Copper
-| 28
+| 29
 | Screen nominal
 cross-sectional area
 | 25.0 sq.mm.
-| 29
+| 30
 | Screen mean diameter
 | 42.0 mm
-| 30
+| 31
 | Earth resistivity
 | 100 Ohm.m (project value)
 W9 - LV Cable (IEC)
@@ -2445,125 +2490,128 @@ W9 - LV Cable (IEC)
 | Length
 | 0.03 km
 | 6
+| Circuit phases
+| Inherit
+| 7
 | Conductor material
 | Copper
-| 7
+| 8
 | Insulation
 | PVC
-| 8
+| 9
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 9
+| 10
 | R
 | 2.216 Ohm/km
-| 10
+| 11
 | X
 | 0.1 Ohm/km
-| 11
+| 12
 | C
 | 0 nF/km
-| 12
+| 13
 | R0n
 | 8.863 Ohm/km
-| 13
+| 14
 | X0n
 | 0.4 Ohm/km
-| 14
+| 15
 | R0g
 | 8.863 Ohm/km
-| 15
+| 16
 | X0g
 | 0.4 Ohm/km
-| 16
+| 17
 | Ti
 | 70 degC
-| 17
+| 18
 | Tf
 | 160 degC
-| 18
+| 19
 | Iz
 | 0.042 kA
-| 19
+| 20
 | Isc phase (1s)
 | 1.148 kA
-| 20
+| 21
 | Isc cpe (1s)
 | 1.148 kA
-| 21
+| 22
 | DF
 | 1
-| 22
+| 23
 | Damage curve
 |
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 10.0 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | As an additional core
 in cable/ conduit
-| 28
+| 29
 | Return conductor
 | Connected at both ends
-| 29
+| 30
 | CPE material
 | Copper
-| 30
+| 31
 | CPE insulation
 | PVC
-| 31
+| 32
 | CPE nominal
 cross-sectional area
 | 10.0 sq.mm.
 |
 | Installation
 |
-| 32
+| 33
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 33
+| 34
 | Laying arrangement
 | Bunched
-| 34
+| 35
 | # of cables in group
 | 1
-| 35
+| 36
 | # of layers
 | 1
-| 36
+| 37
 | Ambient temperature
 | 30 degC
-| 37
+| 38
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 38
+| 39
 | Additional DF
 | 1
-| 39
+| 40
 | Earth resistivity
 | 100 Ohm.m (project value)
 X1 - Load 3ph

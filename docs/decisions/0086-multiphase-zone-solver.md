@@ -1,7 +1,7 @@
 # 0086. Multiphase zone solver beside pandapower, and single-phase circuits
 
-- Status: **Accepted in direction** (owner, 2026-12-26). Stage 1 is built, see *As built: stage 1*, and waits
-  for the owner's approval of the baseline update. Stages 2 to 5 are not built. The results that move
+- Status: **Accepted in direction** (owner, 2026-12-26). Stage 1 is built, see *As built: stage 1*
+  (baseline update approved by the owner, 2026-12-27). Stages 2 to 5 are not built. The results that move
   (section *Results that move*) still need the owner's approval, with values before and after
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);

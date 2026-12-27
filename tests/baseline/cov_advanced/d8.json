@@ -1,6 +1,18 @@
 {
  "added": [
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/fault_clear_time",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/3/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/5/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/6/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/8/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/10/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/12/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/14/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/16/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/17/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/19/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/21/fields/circuit_phases",
   "/proj_fields/Rules Check/check_earthing",
   "/proj_fields/Rules Check/check_lines",
   "/proj_fields/Rules Check/check_protection",
@@ -31,7 +43,7 @@
   }
  ],
  "counts": {
-  "added": 7,
+  "added": 19,
   "changed": 4,
   "removed": 27
  },

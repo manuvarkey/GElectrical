@@ -599,37 +599,40 @@ Q4 - Circuit Breaker
 | Closed ?
 | Yes
 | 4
+| Circuit phases
+| Inherit
+| 5
 | Custom ?
 | No
-| 5
+| 6
 | Type
 | LV breakers
-| 6
+| 7
 | Sub Type
 | MCB
-| 7
+| 8
 | Line trip unit
 | C Curve
-| 8
+| 9
 | Poles
 | TPN
-| 9
+| 10
 | Un
 | 0.415 kV
-| 10
+| 11
 | In
 | 6 A
-| 11
+| 12
 | Isc
 | 10 kA
-| 12
+| 13
 | Line Protection
 |
 Instantaneous trip time (max) : 0.01 s
-| 13
+| 14
 | Circuit type
 | Auto
-| 14
+| 15
 | Drawout type ?
 | No
 T1 - Transformer
@@ -762,138 +765,8 @@ W1 - LV Cable (IEC)
 | Length
 | 0.0001 km
 | 6
-| Conductor material
-| Copper
-| 7
-| Insulation
-| PVC
-| 8
-| In Service ?
-| Yes
-|
-| Parameters
-|
-| 9
-| R
-| 0.886 Ohm/km
-| 10
-| X
-| 0.1 Ohm/km
-| 11
-| C
-| 0 nF/km
-| 12
-| R0n
-| 3.545 Ohm/km
-| 13
-| X0n
-| 0.4 Ohm/km
-| 14
-| R0g
-| 3.545 Ohm/km
-| 15
-| X0g
-| 0.4 Ohm/km
-| 16
-| Ti
-| 70 degC
-| 17
-| Tf
-| 160 degC
-| 18
-| Iz
-| 0.073 kA
-| 19
-| Isc phase (1s)
-| 2.871 kA
-| 20
-| Isc cpe (1s)
-| 2.871 kA
-| 21
-| DF
-| 1
-| 22
-| Damage curve
-|
-|
-| Line sizing
-|
-| 23
-| Phase nominal
-cross-sectional area
-| 25 sq.mm.
-| 24
-| 3rd harmonic content
-of line current
-| 0 %
-| 25
-| Neutral cross-sectional area
-| 1 xSph
-| 26
-| Type
-| 3ph
-|
-| CPE sizing
-|
-| 27
-| CPE Conductor
-| Neutral
-| 28
-| Return conductor
-| Connected at both ends
-|
-| Installation
-|
-| 29
-| Laying type
-|
-[img]
-Reference method A1 -
-Insulated conductors in conduit
-in a thermally insulated wall
-| 30
-| Laying arrangement
-| Bunched
-| 31
-| # of cables in group
-| 1
-| 32
-| # of layers
-| 1
-| 33
-| Ambient temperature
-| 30 degC
-| 34
-| Calculated DFs
-| Ca=1, Cg=1, Ci=1, Ch=1
-| 35
-| Additional DF
-| 1
-| 36
-| Earth resistivity
-| 100 Ohm.m (project value)
-W2 - LV Cable (IEC)
-| Sl.No.
-| Description
-| Value
-| 1
-| Reference
-| W2
-| 2
-| Name
-|
-| 3
-| Designation
-|
-| 4
-| # Parallel Lines
-| 4
-| 5
-| Spacing between parallel circuits
-| 0 m
-| 6
-| Length
-| 2.5 km
+| Circuit phases
+| Inherit
 | 7
 | Conductor material
 | Copper
@@ -1005,6 +878,142 @@ in a thermally insulated wall
 | 37
 | Earth resistivity
 | 100 Ohm.m (project value)
+W2 - LV Cable (IEC)
+| Sl.No.
+| Description
+| Value
+| 1
+| Reference
+| W2
+| 2
+| Name
+|
+| 3
+| Designation
+|
+| 4
+| # Parallel Lines
+| 4
+| 5
+| Spacing between parallel circuits
+| 0 m
+| 6
+| Length
+| 2.5 km
+| 7
+| Circuit phases
+| Inherit
+| 8
+| Conductor material
+| Copper
+| 9
+| Insulation
+| PVC
+| 10
+| In Service ?
+| Yes
+|
+| Parameters
+|
+| 11
+| R
+| 0.886 Ohm/km
+| 12
+| X
+| 0.1 Ohm/km
+| 13
+| C
+| 0 nF/km
+| 14
+| R0n
+| 3.545 Ohm/km
+| 15
+| X0n
+| 0.4 Ohm/km
+| 16
+| R0g
+| 3.545 Ohm/km
+| 17
+| X0g
+| 0.4 Ohm/km
+| 18
+| Ti
+| 70 degC
+| 19
+| Tf
+| 160 degC
+| 20
+| Iz
+| 0.073 kA
+| 21
+| Isc phase (1s)
+| 2.871 kA
+| 22
+| Isc cpe (1s)
+| 2.871 kA
+| 23
+| DF
+| 1
+| 24
+| Damage curve
+|
+|
+| Line sizing
+|
+| 25
+| Phase nominal
+cross-sectional area
+| 25 sq.mm.
+| 26
+| 3rd harmonic content
+of line current
+| 0 %
+| 27
+| Neutral cross-sectional area
+| 1 xSph
+| 28
+| Type
+| 3ph
+|
+| CPE sizing
+|
+| 29
+| CPE Conductor
+| Neutral
+| 30
+| Return conductor
+| Connected at both ends
+|
+| Installation
+|
+| 31
+| Laying type
+|
+[img]
+Reference method A1 -
+Insulated conductors in conduit
+in a thermally insulated wall
+| 32
+| Laying arrangement
+| Bunched
+| 33
+| # of cables in group
+| 1
+| 34
+| # of layers
+| 1
+| 35
+| Ambient temperature
+| 30 degC
+| 36
+| Calculated DFs
+| Ca=1, Cg=1, Ci=1, Ch=1
+| 37
+| Additional DF
+| 1
+| 38
+| Earth resistivity
+| 100 Ohm.m (project value)
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1025,114 +1034,117 @@ W3 - LV Cable (IEC)
 | Length
 | 0.1 km
 | 6
+| Circuit phases
+| Inherit
+| 7
 | Conductor material
 | Copper
-| 7
+| 8
 | Insulation
 | PVC
-| 8
+| 9
 | In Service ?
 | Yes
 |
 | Parameters
 |
-| 9
+| 10
 | R
 | 0.886 Ohm/km
-| 10
+| 11
 | X
 | 0.1 Ohm/km
-| 11
+| 12
 | C
 | 0 nF/km
-| 12
+| 13
 | R0n
 | 3.545 Ohm/km
-| 13
+| 14
 | X0n
 | 0.4 Ohm/km
-| 14
+| 15
 | R0g
 | 3.545 Ohm/km
-| 15
+| 16
 | X0g
 | 0.4 Ohm/km
-| 16
+| 17
 | Ti
 | 70 degC
-| 17
+| 18
 | Tf
 | 160 degC
-| 18
+| 19
 | Iz
 | 0.073 kA
-| 19
+| 20
 | Isc phase (1s)
 | 2.871 kA
-| 20
+| 21
 | Isc cpe (1s)
 | 2.871 kA
-| 21
+| 22
 | DF
 | 1
-| 22
+| 23
 | Damage curve
 |
 |
 | Line sizing
 |
-| 23
+| 24
 | Phase nominal
 cross-sectional area
 | 25 sq.mm.
-| 24
+| 25
 | 3rd harmonic content
 of line current
 | 0 %
-| 25
+| 26
 | Neutral cross-sectional area
 | 1 xSph
-| 26
+| 27
 | Type
 | 3ph
 |
 | CPE sizing
 |
-| 27
+| 28
 | CPE Conductor
 | Neutral
-| 28
+| 29
 | Return conductor
 | Connected at both ends
 |
 | Installation
 |
-| 29
+| 30
 | Laying type
 |
 [img]
 Reference method A1 -
 Insulated conductors in conduit
 in a thermally insulated wall
-| 30
+| 31
 | Laying arrangement
 | Bunched
-| 31
+| 32
 | # of cables in group
 | 1
-| 32
+| 33
 | # of layers
 | 1
-| 33
+| 34
 | Ambient temperature
 | 30 degC
-| 34
+| 35
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
-| 35
+| 36
 | Additional DF
 | 1
-| 36
+| 37
 | Earth resistivity
 | 100 Ohm.m (project value)
 X1 - Load 3ph

@@ -1,11 +1,23 @@
 {
  "added": [
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/return_network",
+  "/pages/proj_drawing_page_0.json/1/elements/1/fields/circuit_phases",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/fault_clear_time",
+  "/pages/proj_drawing_page_0.json/1/elements/3/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/4/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/6/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/10/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/13/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/16/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/17/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/18/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/19/fields/circuit_phases",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/cpe",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/r_temp_degree",
+  "/pages/proj_drawing_page_1.json/1/elements/3/fields/circuit_phases",
   "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/parameters/i_i_on/7/False",
   "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/parameters/i_i_on/7/True",
+  "/pages/proj_drawing_page_1.json/1/elements/5/fields/circuit_phases",
   "/proj_fields/Rules Check/check_earthing",
   "/proj_fields/Rules Check/check_lines",
   "/proj_fields/Rules Check/check_protection",
@@ -21,7 +33,7 @@
   }
  ],
  "counts": {
-  "added": 12,
+  "added": 24,
   "changed": 1,
   "removed": 34
  },

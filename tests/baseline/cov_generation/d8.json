@@ -5,6 +5,14 @@
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/rn_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/x0_pu",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/xn_ohm",
+  "/pages/proj_drawing_page_0.json/1/elements/5/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/6/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/8/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/9/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/11/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/12/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/14/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/15/fields/circuit_phases",
   "/proj_fields/Rules Check/check_earthing",
   "/proj_fields/Rules Check/check_lines",
   "/proj_fields/Rules Check/check_protection",
@@ -14,7 +22,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 11,
+  "added": 19,
   "changed": 0,
   "removed": 19
  },

@@ -2270,6 +2270,31 @@
        "unit": "kV",
        "value": 0.415
       },
+      "circuit_phases": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit phases",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "ABC",
+        "A",
+        "B",
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
+      },
       "circuit_type": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -4454,6 +4479,31 @@
        "unit": "nF/km",
        "value": 11.431
       },
+      "circuit_phases": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit phases",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "ABC",
+        "A",
+        "B",
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
+      },
       "circuit_spacing_m": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -5300,6 +5350,31 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_phases": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit phases",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "ABC",
+        "A",
+        "B",
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
       },
       "circuit_type": {
        "alter_structure": false,
@@ -6799,6 +6874,31 @@
        "unit": "nF/km",
        "value": 290.0
       },
+      "circuit_phases": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit phases",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "ABC",
+        "A",
+        "B",
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
+      },
       "circuit_spacing_m": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -8162,6 +8262,31 @@
        "type": "float",
        "unit": "nF/km",
        "value": 290.0
+      },
+      "circuit_phases": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit phases",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "ABC",
+        "A",
+        "B",
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
       },
       "circuit_spacing_m": {
        "alter_structure": true,
@@ -9686,6 +9811,31 @@
        "unit": "nF/km",
        "value": 290.0
       },
+      "circuit_phases": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit phases",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "ABC",
+        "A",
+        "B",
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
+      },
       "circuit_spacing_m": {
        "alter_structure": true,
        "alter_values_dict": {},
@@ -11005,9 +11155,13 @@
        "max_chars": null,
        "selection_image_list": null,
        "selection_list": [
+        "As circuit",
         "A",
         "B",
-        "C"
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
        ],
        "status_enable": true,
        "status_floating": false,
@@ -11183,6 +11337,31 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_phases": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit phases",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "ABC",
+        "A",
+        "B",
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
       },
       "circuit_type": {
        "alter_structure": false,
@@ -12431,6 +12610,31 @@
        "unit": "kV",
        "value": 0.415
       },
+      "circuit_phases": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit phases",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "ABC",
+        "A",
+        "B",
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
+      },
       "circuit_type": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -13678,6 +13882,31 @@
        "unit": "kV",
        "value": 0.415
       },
+      "circuit_phases": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit phases",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "ABC",
+        "A",
+        "B",
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
+      },
       "circuit_type": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -14886,6 +15115,31 @@
        "type": "float",
        "unit": "nF/km",
        "value": 0
+      },
+      "circuit_phases": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit phases",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "ABC",
+        "A",
+        "B",
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
       },
       "circuit_spacing_m": {
        "alter_structure": true,
@@ -16106,6 +16360,31 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_phases": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit phases",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "ABC",
+        "A",
+        "B",
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
       },
       "circuit_type": {
        "alter_structure": false,
@@ -17642,6 +17921,31 @@
        "type": "float",
        "unit": "kV",
        "value": 0.415
+      },
+      "circuit_phases": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Circuit phases",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": [
+        "Inherit",
+        "ABC",
+        "A",
+        "B",
+        "C",
+        "A-B",
+        "B-C",
+        "C-A"
+       ],
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "str",
+       "unit": "",
+       "value": "Inherit"
       },
       "closed": {
        "alter_structure": false,

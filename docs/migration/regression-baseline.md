@@ -125,9 +125,11 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-**Pending, waits for the owner's approval:** [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 1
-(circuit phases, 2026-12-27). No calculated value moves: every other file, with all results, node results,
-pandapower tables, curves and drawings, is byte for byte the same.
+No update is pending.
+
+The last applied one, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 1 (circuit phases), was
+approved by the owner and applied on 2026-12-27. No calculated value moves: every other file, with all results,
+node results, pandapower tables, curves and drawings, is the same.
 
 | File | Change |
 | --- | --- |
@@ -136,7 +138,7 @@ pandapower tables, curves and drawings, is byte for byte the same.
 | `rules.json`, 42 files of 8 projects | New rule V-05 in *Passed*; new warning V-08 at devices with one or two poles without *Circuit phases*. No entry of another rule changes |
 | `report.txt` of 13 projects | The new field and the numbers of the rows below it; V-05 and V-08; the message that single phase loads are divided over three phases in a balanced run |
 
-The last applied one, [ADR 0084](../decisions/0084-generator-earth-faults-and-neutral-impedance.md)
+The one before, [ADR 0084](../decisions/0084-generator-earth-faults-and-neutral-impedance.md)
 (generators in the L-G fault), was approved by the owner and applied on 2026-12-25. The values before
 and after are in the ADR. No load flow, three phase or L-L value moves:
 

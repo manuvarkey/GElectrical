@@ -662,6 +662,20 @@
      ]
     ]
    ]
+  ],
+  [
+   "V-05 Phase of the load is set and is part of its circuit\nElements: X2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       15
+      ]
+     ]
+    ]
+   ]
   ]
  ],
  "Electrical Rules Check - Warnings": [
@@ -685,6 +699,23 @@
       [
        0,
        17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "V-08 Circuit phases are set for a 1ph cable or a device with one or two poles\nElements: A1-Q4",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       18
       ]
      ]
     ]
