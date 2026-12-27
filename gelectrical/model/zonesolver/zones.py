@@ -39,7 +39,7 @@ from dataclasses import dataclass, field, replace
 from networkx.utils import UnionFind
 
 from ...core import constants
-from ...core.equipment import (BOND_SECTION, CONDUCTORS, COUPLED, EARTH, L1, N, NO_NEUTRAL, OPEN_NEUTRAL_SECTION,
+from ...core.equipment import (BOND_SECTION, CONDUCTORS, COUPLED, L1, N, NO_NEUTRAL, OPEN_NEUTRAL_SECTION,
                                OWN_NEUTRAL, PE, PEN_NEUTRAL, PHASE, UNKNOWN_NEUTRAL, ZERO_SECTION, BusbarData, GeneratorData,
                                GridData, SwitchData, Transformer3wData, TransformerData)
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model
@@ -195,6 +195,19 @@ def zone_groups(model, zones):
     return {i: members for members in result.values() for i in members}
 
 
+def _returns_side_by_side(section):
+    """A line without the distance D (PHASE) with its PE as a conductor of its own,
+    coupled with the phases and the neutral as if all lay far from the earth. Its
+    loops from phase to PE and from phase to neutral stay the same. Only
+    to test whether a result depends on D, never for a result."""
+    if section.neutral != OWN_NEUTRAL:
+        return section
+    z_1, z_pe = section.z_cc - section.z_pp, section.z_pp
+    z_n = section.z_nn + section.z_pp - 2*section.z_cn
+    m = 10j*abs(section.z_cc)
+    return replace(section, kind=COUPLED, z_cc=z_1 + m, z_pp=m, z_cn=m, z_cs=m, z_ns=m, z_nn=z_n + m, z_ss=z_pe + m)
+
+
 class ZoneSet:
     """The zones of a network for one set of nodes, with their sections and
     earth connections.
@@ -326,7 +339,7 @@ class ZoneSet:
         * a line without the distance to its return conductor (PHASE). It has the
           impedance of the whole loop, but not how it is shared between the phase and
           the return conductor. That is enough until the neutral and the PE share a
-          current, so it is worked out with only one of the two."""
+          current, so it is worked out with another way of sharing it."""
         model = self.model(index, case)
         everywhere = [*self.sections(index, case), *model.earth.sections]
         # Step 1: the variants of the zone
@@ -335,11 +348,12 @@ class ZoneSet:
         if unknown:
             variants.append(model.changed(neutral_joins=unknown))
         if any(sec.kind == PHASE and sec.neutral == OWN_NEUTRAL for _u, _w, sec in everywhere) and model.neutral_takes_part():
-            def one_return(sections):
-                change = {'neutral': NO_NEUTRAL} if conductor == PE else {'kind': EARTH}
-                return [(u, w, replace(sec, **change) if sec.kind == PHASE else sec) for u, w, sec in sections]
-            variants.append(model.changed(sections=one_return(model.sections),
-                                          earth=replace(model.earth, sections=tuple(one_return(model.earth.sections)))))
+            def otherwise(sections):
+                # Line to earth: the PE alone. To the neutral: N and PE side by side
+                change = (lambda sec: replace(sec, neutral=NO_NEUTRAL)) if conductor == PE else _returns_side_by_side
+                return [(u, w, change(sec) if sec.kind == PHASE else sec) for u, w, sec in sections]
+            variants.append(model.changed(sections=otherwise(model.sections),
+                                          earth=replace(model.earth, sections=tuple(otherwise(model.earth.sections)))))
         if not variants:
             return set()
 
