@@ -5559,3 +5559,31 @@ IEC 60364-4-43 were not compared with the text of the standard.
 **Correction after review.** L-09 ended in a program error for a line without a short-time current rating. It is now *Not checked* and names
 the rating. All 23 projects at full precision: no value and no verdict moves. Engine tests 1883 pass, 24 expected failures. Service
 and baseline tests: the same results as above. Frontend checks were not run again, as nothing there changed.
+
+## 2026-12-27: line checks, C120, C121 and C122 (branch `claude/line-checks-c120-c122`)
+
+[ADR 0092](../decisions/0092-line-checks-rccb-neutral-and-missing-rating.md). The baseline is not accepted: the verdicts await the owner's
+approval.
+
+### Results before and after
+
+The same 23 projects, at full precision, balanced and unbalanced, against `fafa711`:
+
+| Commit | What moves |
+| --- | --- |
+| C120 | L-04 of `neutral_faults` W5: failed to not checked |
+| C121 | L-09 of `neutral_faults` W4: passed to not checked. The caption of L-09 |
+| C122 | Nothing |
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 1910 pass, 24 expected failures |
+| Service tests and `test_baseline_wording.py` | 510 pass, 2 skipped, 14 fail: the same tests as in the section above, which compare with the baseline |
+| Baseline tests (`tests/test_baseline.py`) | 52 pass, 15 projects differ: the same as in the section above |
+| `npm run check`, `npm run build-storybook` | Pass (327 and 95 tests), with the Chromium of the container |
+| End to end (`npm run e2e`) | 46 pass. Two of `labels.spec.ts` fail because of the fonts of the container, as before. Run before the check of L-05 was written in a simpler form |
+
+Not run: the sidecar build and `sidecar-smoke`, checks on Windows, the Sphinx build. Clause 431.2 of IEC 60364-4-43 was not compared with
+the text of the standard.
