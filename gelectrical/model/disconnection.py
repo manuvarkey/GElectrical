@@ -192,7 +192,9 @@ class Disconnection:
             # The device is on the other side of a transformer: also the current that
             # flows at the device
             fault = 'L-G fault %.3f kA (%.3f kA at %s)' % (duty.fault.i_ka, duty.fault.seen_by(devices[dkey])/1000, duty.ref)
-        elif duty.fault.i_ka <= (self.fault_zones.ik_min(dkey) or 0):
+        elif duty.fault.i_ka <= (self.fault_zones.ik_min(dkey) or 0)*(1 + 1e-9):
+            # Next to a source L-G and L-N are equal but for the rounding of the
+            # computer, which must not decide the text
             fault = 'Ik min %.3f kA' % duty.fault.i_ka
         else:
             # Ik min of the device is a fault between live conductors

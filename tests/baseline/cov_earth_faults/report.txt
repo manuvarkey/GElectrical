@@ -10414,7 +10414,7 @@ W2 - LV Cable (IEC)
 | 0.01 s
 | 13
 | Disconnection time from
-| L-G fault 1.296 kA, cleared by Q2
+| Ik min 1.296 kA, cleared by Q2
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -10786,7 +10786,7 @@ X2 - Load 3ph
 | 0.01 s
 | 8
 | Disconnection time from
-| L-G fault 1.296 kA, cleared by Q3
+| Ik min 1.296 kA, cleared by Q3
 X3 - Load 3ph
 | Sl.No.
 | Description

@@ -6100,7 +6100,7 @@ W7 - LV Cable (IEC)
 | 0.01 s
 | 13
 | Disconnection time from
-| L-G fault 0.524 kA, cleared by Q8
+| Ik min 0.524 kA, cleared by Q8
 – : the calculation gave no result.
 X1 - Load 3ph
 | Sl.No.
@@ -6257,4 +6257,4 @@ X6 - Load 3ph
 | 0.01 s
 | 8
 | Disconnection time from
-| L-G fault 0.524 kA, cleared by Q8
+| Ik min 0.524 kA, cleared by Q8

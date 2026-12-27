@@ -5531,9 +5531,10 @@ Not run: the sidecar build and `sidecar-smoke`, checks on Windows, the Sphinx bu
 
 ## 2026-12-27: faults between live conductors, and small faults, C118 and C119 (branch `claude/protection-gaps-c116-c118`)
 
-[ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md), parts 3 and 4. The baseline is not accepted: the values and
-verdicts of part 3 await the owner's approval.
-The owner approved the values on 2026-12-27, and the baseline was updated after the checks below.
+[ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md), parts 3 and 4. The owner
+approved the values on 2026-12-27, and the baseline was updated after the checks below. The first run on Windows then
+showed that rounding decided the text of *Disconnection time from* where L-N and L-G are equal. The two are now compared with
+a tolerance of 1e-9, and 24 stored texts went back to *Ik min*. No value or verdict moved.
 
 ### Results before and after
 

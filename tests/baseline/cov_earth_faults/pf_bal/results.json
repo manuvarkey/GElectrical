@@ -229,7 +229,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "L-G fault 1.296 kA, cleared by Q2"
+   "value": "Ik min 1.296 kA, cleared by Q2"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -862,7 +862,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "L-G fault 1.296 kA, cleared by Q3"
+   "value": "Ik min 1.296 kA, cleared by Q3"
   },
   "disc_time_limit": {
    "alter_structure": false,
