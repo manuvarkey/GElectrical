@@ -29,7 +29,7 @@ import math
 import numpy as np
 
 from ...core.equipment import PE, N
-from ..powerengine import loadflow, zoneexchange
+from ..powerengine import loadflow, powerbalance, zoneexchange
 from ..studyresults import NOTE_NO_DATA, NOTE_NOT_CONVERGED, NOTE_OPEN_NEUTRAL, UnsolvedZones
 
 log = logging.getLogger(__name__)
@@ -78,7 +78,7 @@ class UnbalancedLoadFlow:
             # Not before the first run, as the diversity of the busbars adds rows
             without_neutral = self.return_path.low_voltage_nodes() - self.return_path.neutral_nodes()
             self.taken_out = zoneexchange.take_out(self.power_network, without_neutral)
-        loadflow.run_unbalanced(self.power_network)
+        self._run_pandapower()
         if self.zones is None:
             self._find_zones()
         self.failures, self.failed = {}, set()
@@ -88,7 +88,7 @@ class UnbalancedLoadFlow:
             if self.failed:
                 # The other networks are not connected to those without a result
                 self.border.reset(self.failed)
-                loadflow.run_unbalanced(self.power_network)
+                self._run_pandapower()
         nodes, elements = loadflow.results(self.power_network, True)
         zoneexchange.add_powers(self.power_network, self.taken_out, elements)
         if self.failed:
@@ -97,6 +97,11 @@ class UnbalancedLoadFlow:
             elements = {ekey: flow for ekey, flow in elements.items() if not self.failed & set(network.element_nodes(ekey))}
         self._add_return_conductors(loads, nodes, elements)
         return nodes, elements
+
+    def _run_pandapower(self):
+        """One run of pandapower, which has to contain the power of every element"""
+        loadflow.run_unbalanced(self.power_network)
+        powerbalance.check_power(self.power_network)
 
     def _loads(self):
         """All loads as the zone solver has them"""
@@ -185,7 +190,7 @@ class UnbalancedLoadFlow:
                 return
             border.correct(voltages, outside, zone_voltages, taken)
             try:
-                loadflow.run_unbalanced(self.power_network)
+                self._run_pandapower()
             except loadflow.NotConverged:
                 break
         for group in self.zones.solved:

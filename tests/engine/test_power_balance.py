@@ -1,0 +1,219 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The unbalanced load flow has the power of every element (backlog C124). pandapower leaves out
+what it does not know without a message, so each type of element is checked here by hand, and
+against the balanced run, in networks solved by pandapower alone and in zones solved in turns."""
+
+import cmath
+import math
+
+import numpy as np
+import pytest
+from dss import DSS
+
+from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
+from gelectrical.core import constants
+from gelectrical.elementmodel import busbar, generator, load, shunt, ward
+from gelectrical.elementmodel.registry import ELEMENT_MODELS
+from gelectrical.model.powerengine import loadflow, zoneexchange
+from gelectrical.model.powerengine.powerbalance import PowerLeftOut, check_power
+from gelectrical.model.studies import LoadFlowStudy, PowerNetworks, TimeSeriesStudy
+from gelectrical.model.zonesolver import ReturnPathModel, ZoneSet
+
+from .test_circuit_phases import key, make, network, source, wire
+
+E_V = 415/math.sqrt(3)
+Z_PHASE, Z_NEUTRAL = 0.1 + 0.02j, 0.15 + 0.03j
+
+# Element, its values and the power (kVA) that it takes from phase A, B and C, or from
+# A-B, B-C and C-A ('delta')
+MOTOR = 15*(1 + 0.75j)       # 15 kW at cos phi 0.8
+ELEMENTS = {
+    'load': (load.Load, {'sn_kva': 20, 'cos_phi': 0.8}, 'wye', [20*(0.8 + 0.6j)/3]*3),
+    'load with a demand factor': (load.Load, {'sn_kva': 20, 'cos_phi': 0.8, 'scaling': 0.5}, 'wye', [10*(0.8 + 0.6j)/3]*3),
+    'asymmetric load, star': (load.AsymmetricLoad, {'p_a_kw': 6, 'p_b_kw': 3, 'q_a_kvar': 2}, 'wye', [6 + 2j, 3, 0]),
+    'asymmetric load, delta': (load.AsymmetricLoad, {'p_a_kw': 6, 'p_b_kw': 3, 'q_a_kvar': 2, 'type': 'delta'}, 'delta',
+                               [6 + 2j, 3, 0]),
+    'single phase load': (load.SinglePhaseLoad, {'sn_kva': 5, 'cos_phi': 0.8, 'phase': 'B'}, 'wye', [0, 4 + 3j, 0]),
+    'single phase load between two phases': (load.SinglePhaseLoad, {'sn_kva': 5, 'cos_phi': 0.8, 'phase': 'B-C'}, 'delta',
+                                             [0, 4 + 3j, 0]),
+    'motor': (load.Motor3ph, {'p_kw': 17, 'efficiency': 85, 'cos_phi': 0.8}, 'delta', [20*(1 + 0.75j)/3]*3),
+    'single phase motor': (load.Motor1ph, {'p_kw': 3.4, 'efficiency': 85, 'cos_phi': 0.8, 'phase': 'C'}, 'wye', [0, 0, 4 + 3j]),
+    'asynchronous motor': (generator.Motor, {'p_kw': 15, 'cos_phi': 0.8}, 'delta', [MOTOR/3]*3),
+    'static generator': (generator.StaticGenerator, {'p_mw': 0.012, 'q_mvar': 0.003}, 'wye', [-4 - 1j]*3),
+    'single phase static generator': (generator.SinglePhaseStaticGenerator, {'p_kw': 4, 'q_kvar': 1, 'phase': 'A'}, 'wye',
+                                      [-4 - 1j, 0, 0]),
+    'shunt': (shunt.Shunt, {'p_kw': 9, 'q_kvar': 3}, 'impedance', [3 + 1j]*3),
+    'capacitor': (shunt.ShuntCapacitor, {'p_kw': 0, 'q_kvar': -12}, 'impedance', [-4j]*3),
+}
+BALANCED = [name for name, (_class, _values, _kind, s) in ELEMENTS.items() if len(set(s)) == 1]
+
+
+def by_hand(kind, powers, z_phase=Z_PHASE, z_neutral=Z_NEUTRAL):
+    """``(currents of the phases, voltages of the phases to the neutral at the load)`` behind a line of
+    three phases and a neutral at a stiff source"""
+    turn = cmath.exp(-2j*math.pi/3)
+    e = E_V*np.array([1, turn, turn**2])
+    s = np.array(powers, dtype=complex)*1e3
+    u = e
+    for _ in range(300):
+        if kind == 'delta':
+            branch = np.conj(s/(u - np.roll(u, -1)))
+            i = branch - np.roll(branch, 1)
+        else:
+            i = np.conj(s/u) if kind == 'wye' else np.conj(s)/E_V**2*u
+        u = e - z_phase*i - z_neutral*i.sum()
+    return i, u
+
+
+def line(**values):
+    return wire('W1', r=Z_PHASE.real, x=Z_PHASE.imag, rn=Z_NEUTRAL.real, xn=Z_NEUTRAL.imag, **values)
+
+
+def element(name, **values):
+    cls, given, _kind, _powers = ELEMENTS[name]
+    made = make(cls, ref='X1', **given, **values)
+    if hasattr(made, 'calculate_parameters'):
+        made.calculate_parameters()     # the rated power of a motor follows from its other values
+    return made
+
+
+def run(net, three_phase=True, diversity=False):
+    power = PowerNetworks(net, 50, 'load_flow').load_flow
+    return LoadFlowStudy(power, ReturnPathModel(net, 50, 100), three_phase, diversity).run()
+
+
+def line_flow(result, net, ref='W1'):
+    """Power (kVA) into the line, in total"""
+    values = result.elements[key(net, ref)].values
+    names = [('p_%s_from_mw' % c, 'q_%s_from_mvar' % c) for c in 'abc'] if result.three_phase else [('p_from_mw', 'q_from_mvar')]
+    return sum(complex(values[p], values[q]) for p, q in names)*1e3
+
+
+def test_every_element_that_takes_power_is_checked_here():
+    checked = {cls.code for cls, *_rest in ELEMENTS.values()}
+    # A ward and an extended ward are not possible in an unbalanced run (below, and backlog C36)
+    assert set(constants.CIRCUIT_LOAD_CODES) - checked == {'element_ward', 'element_xward'}
+
+
+@pytest.mark.parametrize('in_turns', [False, True])
+@pytest.mark.parametrize('name', ELEMENTS)
+def test_the_line_has_the_current_of_the_element(monkeypatch, name, in_turns):
+    if in_turns:
+        monkeypatch.setattr(ZoneSet, 'neutral_shares_current', lambda *_args: True)
+    net = network((source(), 1), (line(), 1, 2), (element(name), 2))
+    result = run(net)
+    _cls, _values, kind, powers = ELEMENTS[name]
+    i, u = by_hand(kind, powers)
+    values = result.elements[key(net, 'W1')].values
+    assert [values['i_%s_ka' % c]*1e3 for c in 'abc'] == pytest.approx(abs(i), rel=1e-5, abs=2e-3)
+    assert [result.nodes[2]['vm_%s_pu' % c] for c in 'abc'] == pytest.approx(abs(u)/E_V, abs=1e-6)
+    # Into the line: the power of the element and the losses
+    losses = (abs(i)**2).sum()*Z_PHASE + abs(i.sum())**2*Z_NEUTRAL
+    taken = sum(powers) if kind != 'impedance' else powers[0]*(abs(u)**2).sum()/E_V**2
+    assert abs(line_flow(result, net) - (taken + losses/1e3)) < 1e-3
+
+
+@pytest.mark.parametrize('name', BALANCED)
+def test_a_balanced_element_gives_the_same_in_both_runs(name):
+    net = network((source(), 1), (line(), 1, 2), (element(name), 2))
+    balanced, unbalanced = run(net, False), run(net, True)
+    assert abs(line_flow(unbalanced, net) - line_flow(balanced, net)) < 1e-5
+    assert abs(line_flow(balanced, net)) > 1
+    for gnode, values in balanced.nodes.items():
+        assert [unbalanced.nodes[gnode]['vm_%s_pu' % c] for c in 'abc'] == pytest.approx([values['vm_pu']]*3, abs=1e-8)
+
+
+# The older motor element (C124)
+
+def test_asynchronous_motor_with_diversity_and_out_of_service():
+    # The diversity factor of a busbar holds for the loads below it. This motor is not one of them, balanced or not
+    board = make(busbar.BusBar, ref='B1', DF=0.5)
+    net = network((source(), 1), (line(), 1, 2), (board, 2), (element('asynchronous motor'), 2),
+                  (make(load.Load, ref='X2', sn_kva=10, cos_phi=0.8), 2))
+    balanced, unbalanced = run(net, False, True), run(net, True, True)
+    i, _u = by_hand('delta', [(MOTOR + 4 + 3j)/3]*3)
+    for result in (balanced, unbalanced):
+        assert abs(line_flow(result, net) - (MOTOR + 4 + 3j + 3*abs(i[0])**2*Z_PHASE/1e3)) < 1e-3
+    off = network((source(), 1), (line(), 1, 2), (element('asynchronous motor', in_service=False), 2))
+    assert abs(line_flow(run(off), off)) < 1e-6
+
+
+def test_asynchronous_motor_in_a_time_series():
+    net = network((source(), 1), (line(), 1, 2), (element('asynchronous motor'), 2))
+    profile = constants.default_load_profile()
+    hourly = {}
+    for three_phase in (False, True):
+        power = PowerNetworks(net, 50, 'load_flow').load_flow
+        study = TimeSeriesStudy(power, ReturnPathModel(net, 50, 100), profile, three_phase)
+        factors, values = study.load_factors()[key(net, 'X1')], study.run().elements[key(net, 'W1')].values
+        hourly[three_phase] = values['loading_percent']
+        assert len(factors) == 24 and max(factors) > 0
+        for factor, loading in zip(factors, hourly[three_phase]):
+            i, _u = by_hand('delta', [MOTOR*factor/3]*3)
+            assert loading/100*(50*0.8) == pytest.approx(abs(i[0]), rel=1e-5)     # the line carries 50 A x 0.8
+    assert hourly[True] == pytest.approx(hourly[False], rel=1e-6)
+
+
+def test_asynchronous_motor_beside_a_single_phase_load_against_opendss():
+    # The voltages at the motor are not balanced. It takes no current from the neutral
+    net = network((source(), 1), (line(), 1, 2), (element('asynchronous motor'), 2),
+                  (make(load.SinglePhaseLoad, ref='X2', phase='A', sn_kva=8, cos_phi=0.8), 2))
+    result = run(net)
+
+    def command(text):
+        DSS.Text.Command = text
+        assert not DSS.Error.Description, (text, DSS.Error.Description)
+
+    z = (Z_PHASE + Z_NEUTRAL, Z_NEUTRAL)     # the neutral is the return path: own and mutual part
+    rows = ['(%s)' % ' | '.join(' '.join(str(getattr(z[a != b], part)) for b in range(3)) for a in range(3)) for part in ('real', 'imag')]
+    for text in ('Clear', 'Set DefaultBaseFrequency=50',
+                 'New Circuit.c bus1=s phases=3 basekv=0.415 pu=1 Z1=[1e-7, 1e-6] Z0=[1e-7, 1e-6] basefreq=50',
+                 'New Line.w bus1=s bus2=b phases=3 rmatrix=%s xmatrix=%s cmatrix=(0 | 0 0 | 0 0 0) length=1 basefreq=50' % tuple(rows),
+                 'New Load.m bus1=b phases=3 conn=delta kv=0.415 kw=15 kvar=11.25 model=1 vminpu=0.01 vmaxpu=10',
+                 'New Load.x bus1=b.1 phases=1 kv=%r kw=6.4 kvar=4.8 model=1 vminpu=0.01 vmaxpu=10' % (E_V/1e3),
+                 'Set voltagebases=[0.415]', 'CalcVoltageBases', 'Set tolerance=1e-8', 'Set maxiterations=300', 'Solve'):
+        command(text)
+    assert DSS.ActiveCircuit.Solution.Converged
+    DSS.ActiveCircuit.SetActiveBus('b')
+    voltages = DSS.ActiveCircuit.ActiveBus.Voltages
+    expected = [abs(complex(*voltages[2*k:2*k + 2])) for k in range(3)]
+    assert [result.nodes[2]['vm_%s_pu' % c]*E_V for c in 'abc'] == pytest.approx(expected, abs=1e-3)
+    DSS.ActiveCircuit.SetActiveElement('Line.w')
+    currents = DSS.ActiveCircuit.ActiveCktElement.Currents
+    expected = [abs(complex(*currents[2*k:2*k + 2])) for k in range(3)]
+    values = result.elements[key(net, 'W1')].values
+    assert [values['i_%s_ka' % c]*1e3 for c in 'abc'] == pytest.approx(expected, abs=2e-3)
+
+
+# What is left out is said
+
+@pytest.mark.parametrize('values', [{'ps_mw': 0.01}, {'pz_mw': 0.01, 'qz_mvar': 0.005}])
+@pytest.mark.parametrize('gnode', [1, 2])
+def test_a_ward_stops_the_unbalanced_run_with_its_name(gnode, values):
+    net = network((source(), 1), (line(), 1, 2), (make(ward.Ward, ref='X7', **values), gnode))
+    with pytest.raises(PowerLeftOut, match='cannot calculate these elements: X7'):
+        run(net)
+
+
+def test_an_element_that_pandapower_leaves_out_stops_the_run(monkeypatch):
+    # The state before the correction of C124: the motor keeps its own type
+    monkeypatch.setattr(zoneexchange, 'set_connections', lambda *_args: None)
+    net = network((source(), 1), (line(), 1, 2), (element('asynchronous motor'), 2))
+    with pytest.raises(PowerLeftOut, match='cannot calculate these elements: X1'):
+        run(net)
+
+
+def test_a_power_that_does_not_arrive_in_the_result_stops_the_run():
+    # Whatever the reason: the check compares the result with the elements
+    net = network((source(), 1), (line(), 1, 2), (element('load'), 2))
+    power = PowerNetworks(net, 50, 'load_flow').load_flow
+    loadflow.run_unbalanced(power)
+    check_power(power)
+    power.net.load['p_mw'] *= 1.001     # 16 W
+    with pytest.raises(PowerLeftOut, match='0.016 kVA'):
+        check_power(power)
+
+
+def test_the_motor_cannot_be_placed_in_a_project():
+    # It is kept in the engine only (ADR 0051), so no project had the error
+    assert generator.Motor.code not in ELEMENT_MODELS

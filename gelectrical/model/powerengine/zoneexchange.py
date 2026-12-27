@@ -36,9 +36,9 @@ import math
 
 import numpy as np
 import pandapower as pp
-from networkx.utils import UnionFind
 
 from ...core.equipment import PHASES, GridData, Load, N, SourceData, TransformerData
+from .loadflow import joined_buses
 
 NAME = 'zone solver'  # of the loads at the border nodes
 PAIRS = tuple(zip(PHASES, (*PHASES[1:], PHASES[0])))  # A-B, B-C, C-A as pandapower has them
@@ -52,14 +52,36 @@ def _complex_power(row, p, q):
     return (_by_phase(row, p) + 1j*_by_phase(row, q))*1e6
 
 
+def phase_voltages(net, bus):
+    """Voltage of a bus in the last unbalanced run"""
+    row = net.res_bus_3ph.loc[bus]
+    return (_by_phase(row, 'vm_%s_pu')*np.exp(1j*np.radians(_by_phase(row, 'va_%s_degree')))
+            * net.bus.at[bus, 'vn_kv']*1e3/math.sqrt(3))
+
+
+def phase_currents(load, voltage):
+    """Currents that a :class:`Load` draws from the three phases at the ``voltage`` of its node"""
+    a, b = PHASES.index(load.a), None if load.b == N else PHASES.index(load.b)
+    u = voltage[a] - (0 if b is None else voltage[b])
+    current = np.conj(load.s_va/u) if load.constant_power else np.conj(load.s_va)/load.u_v**2*u
+    currents = np.zeros(3, dtype=complex)
+    currents[a] = current
+    if b is not None:
+        currents[b] = -current
+    return currents
+
+
 def set_connections(power_network, neutral_nodes):
     """Loads and static generators of three equal phases that have no neutral
     conductor take no zero sequence current: they are connected between the phases.
     That is so for motors, and for all at a node that is not in ``neutral_nodes``.
-    With balanced voltages it is the same as from phase to neutral."""
+    With balanced voltages it is the same as from phase to neutral.
+
+    The older motor element is a static generator of the type *motor*, for the short
+    circuit. An unbalanced load flow leaves out all types but star and delta."""
     net = power_network.net
     for table in ('load', 'sgen'):
-        for row in net[table].index[net[table].type == 'wye']:
+        for row in net[table].index[net[table].type.isin(('wye', 'motor'))]:
             motor = power_network.is_motor((table, row))
             if motor or power_network.nodes[net[table].at[row, 'bus']] not in neutral_nodes:
                 net[table].at[row, 'type'] = 'delta'
@@ -95,10 +117,11 @@ def add_powers(power_network, rows, elements):
 
 def network_loads(power_network, only=None):
     """``[Load]``: the loads, static generators and shunts of the network, as its tables
-    have them now, or the loads of the rows ``only`` ``[(table, row)]``. The order stays
-    the same for each hour of a time series.
+    have them now without those of :class:`ZoneBorder`, or the loads of the rows ``only``
+    ``[(table, row)]``. The order stays the same for each hour of a time series.
 
-    Rows of another type are left out, as pandapower leaves them out."""
+    Rows that are neither in star nor in delta are left out, as pandapower leaves them out.
+    :func:`powerbalance.check_power` makes sure that there are none with a power."""
     net = power_network.net
     loads = []
 
@@ -111,8 +134,8 @@ def network_loads(power_network, only=None):
 
     for table, sign in (('load', 1), ('sgen', -1), ('asymmetric_load', 1), ('asymmetric_sgen', -1)):
         for row in net[table].itertuples():
-            wanted = row.in_service if only is None else (table, row.Index) in only
-            if row.name == NAME or not wanted or row.type not in ('wye', 'delta'):
+            wanted = row.in_service and row.name != NAME if only is None else (table, row.Index) in only
+            if not wanted or row.type not in ('wye', 'delta'):
                 continue
             values = row._asdict()
             powers = (_complex_power(values, 'p_%s_mw', 'q_%s_mvar') if table.startswith('asymmetric')
@@ -163,10 +186,7 @@ class ZoneBorder:
                     self.terminals.append((node, power_network.ekeys[table, row], table, row, side))
 
         # Step 2: nodes that closed switches join are one border node
-        joined = UnionFind(net.bus.index)
-        for row in net.switch.itertuples():
-            if row.closed and row.et == 'b':
-                joined.union(row.bus, row.element)
+        joined = joined_buses(net)
         buses = {node: joined[power_network.buses[node]] for node, *_rest in self.terminals}
         found = list(dict.fromkeys(buses.values()))
         self.index = {node: found.index(bus) for node, bus in buses.items()}
@@ -253,13 +273,8 @@ class ZoneBorder:
                     taken[border] += np.conj(power/voltages[border])
         for load in loads:
             if load.node in self.nodes:
-                border, a = self.nodes[load.node], PHASES.index(load.a)
-                b = None if load.b == N else PHASES.index(load.b)
-                u = voltages[border, a] - (0 if b is None else voltages[border, b])
-                current = np.conj(load.s_va/u) if load.constant_power else np.conj(load.s_va)/load.u_v**2*u
-                taken[border, a] += current
-                if b is not None:
-                    taken[border, b] -= current
+                border = self.nodes[load.node]
+                taken[border] += phase_currents(load, voltages[border])
 
         # Step 3: the grids give what the transformers do not
         for border, key in grids.items():
@@ -299,11 +314,8 @@ def line_current_sums(power_network, ekeys):
         values, line = net.res_line_3ph.loc[row], net.line.loc[row]
         total = 0
         for end, sign in (('from', 1), ('to', -1)):
-            bus = net.res_bus_3ph.loc[line[end + '_bus']]
-            voltage = (_by_phase(bus, 'vm_%s_pu')*np.exp(1j*np.radians(_by_phase(bus, 'va_%s_degree')))
-                       * net.bus.at[line[end + '_bus'], 'vn_kv']*1e3/math.sqrt(3))
             power = _complex_power(values, 'p_%s_' + end + '_mw', 'q_%s_' + end + '_mvar')
-            total += sign*np.conj(power/voltage).sum()/2
+            total += sign*np.conj(power/phase_voltages(net, line[end + '_bus'])).sum()/2
         result[ekey] = total
     return result
 

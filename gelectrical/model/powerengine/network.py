@@ -28,7 +28,7 @@ from dataclasses import replace
 
 import pandapower as pp
 
-from ...core.equipment import MotorData
+from ...core.equipment import CurrentSourceMotorData, MotorData
 from .translation import translate
 
 log = logging.getLogger(__name__)
@@ -88,7 +88,7 @@ class PowerNetwork:
 
     def is_motor(self, row):
         """True if the row ``(table, index)`` is a three phase motor"""
-        return isinstance(self.equipment.get(row), MotorData)
+        return isinstance(self.equipment.get(row), (MotorData, CurrentSourceMotorData))
 
     def line_limit_ka(self, ekey):
         """Current (kA) of a line at 100 % loading, all parallel circuits"""

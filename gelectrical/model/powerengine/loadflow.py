@@ -31,6 +31,7 @@ from contextlib import contextmanager
 
 import networkx as nx
 import pandapower as pp
+from networkx.utils import UnionFind
 from pandapower import control, topology
 
 NotConverged = pp.LoadflowNotConverged
@@ -98,6 +99,15 @@ def unbalanced_obstacles(power_network):
     return [('an unbalanced load flow is not possible with these elements', unsupported),
             ('an unbalanced load flow is not possible with the vector group of these transformers',
              ekeys('trafo', groups))]
+
+
+def joined_buses(net):
+    """``{bus: one bus of its node}``: closed switches join buses to one node"""
+    joined = UnionFind(net.bus.index)
+    for row in net.switch.itertuples():
+        if row.closed and row.et == 'b':
+            joined.union(row.bus, row.element)
+    return joined
 
 
 def _only_source_nodes(net):

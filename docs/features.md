@@ -88,7 +88,7 @@ This module allows various analysis functions to be run for simulating the behav
   - Runs diagnostics on the electrical scheme to identify common issues that may affect simulations.
 * - 2
   - Unbalanced (three-phase) power flow
-  - Calculates each phase, so unbalanced and single-phase elements can be used. Generators, impedances, inductances, XWard equivalents and 3-winding transformers are not supported, Ward equivalents are left out and an OLTC is not simulated: the analysis dialog lists what to check by hand.
+  - Calculates each phase, so unbalanced and single-phase elements can be used. Generators, impedances, inductances, XWard equivalents and 3-winding transformers are not supported, a Ward equivalent stops the calculation with a message that names it, and an OLTC is not simulated: the analysis dialog lists what to check by hand.
   - Used without this option too when a circuit has one or two phases, see [Single-phase circuits](single_phase_circuits).
 * - 3
   - Run power flow

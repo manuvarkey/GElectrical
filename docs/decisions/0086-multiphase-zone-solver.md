@@ -3,7 +3,8 @@
 - Status: **Accepted in direction** (owner, 2026-12-26). Stage 1 is built, see *As built: stage 1*
   (baseline update approved by the owner, 2026-12-27). Stage 2 is built and moves no result, see *As built: stage 2*.
   Stage 3 is built, see *As built: stage 3*. Its values before and after were approved by the owner (2026-12-27).
-  Stage 4 is built, see *As built: stage 4*; its values were approved by the owner (2026-12-27). Stage 5 is not built
+  Stage 4 is built, see *As built: stage 4*; its values were approved by the owner (2026-12-27).
+  C124 is corrected, see *As built: correction of the asynchronous motor*. Stage 5 is not built
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
   backlog C25 (option B), C31, C36, C98, C99, C07;
@@ -680,6 +681,46 @@ The owner accepted it as a regression project (2026-12-27).
 ### Found on the way, not corrected here
 
 Backlog C123 to C127. C112 stays as it is.
+
+## As built: correction of the asynchronous motor (C124, 2026-12-27)
+
+**What was wrong.** `runpp_3ph` of pandapower 3.5.6 collects the power of the loads and static generators of the types *wye* and *delta* only
+(`pf/runpp_3ph.py`, `_get_elements`), and leaves out any other type without a message. The element *Asynchronous Motor*
+(`element_async_motor`) is a static generator of the type *motor*, which the short circuit needs. Its power still stood in the result table of the
+element, but no line had its current. The zone solver has the same filter, so zones solved in turns lacked it too.
+
+**No project was affected.** This element is not registered (ADR 0051, decision 3): it is not in the palette, and a file that contains it
+cannot be opened. The two motors of the load group are loads and were right.
+
+**Decision.**
+
+- The motor is connected in delta in an unbalanced run, as the other three phase motors. In the short circuit it stays as it is.
+- After each unbalanced run of pandapower, `powerengine/powerbalance.py` compares the power from the grids with the power of the elements, as entered, and the
+  losses. If they differ, the load flow stops with an error and shows no results. An element that is left out is named.
+- Allowed difference: 1e-7 MVA for each node (pandapower stops at 3e-8 MVA for each) and 1e-6 of all the power that is added up, for rounding.
+  In the existing projects the largest difference is 4.5e-8 MVA.
+- `tests/engine/test_power_balance.py` checks each type of element by hand, solved by pandapower alone and in turns, and against the balanced run. It fails if
+  a type of element is added without such a check.
+
+**Other elements and tables:**
+
+| Element | Unbalanced run |
+| --- | --- |
+| Loads, both motors of the load group, static generators, shunts, capacitors | Right |
+| Ward equivalent | pandapower has only the impedance part of it. The run stopped with an internal error, as there is no result table for it. Now the message names the element. An element that is out of service still gives the internal error (C36) |
+| Generator, XWard, impedance, inductance, 3-winding transformer | As before (C36, C99) |
+| Element at the node of the grid | Its power is missing in the result of the grid only (C123) |
+
+**Diversity and time series.** A time series scales the motor with its load profile, balanced and unbalanced alike. The diversity factor of a
+busbar does not hold for this motor, as it is not one of the loads that the factor counts. This is the same in both runs and was not changed.
+
+| Compared with | Difference |
+| --- | --- |
+| Balanced run, 15 kW, cos phi 0.8, behind a line | Power below 1e-5 kVA, voltage below 1e-8 pu. Before: no current |
+| By hand, also in turns, with 24 hours | Current below 1e-5 of itself |
+| OpenDSS, beside a load of 8 kVA on phase A | Voltage below 1 mV, current below 2 mA |
+
+**Results of existing projects.** All 24 projects of the comparison, balanced and unbalanced, load flow, with diversity and time series: no value and no verdict moves.
 
 ## Verification
 
