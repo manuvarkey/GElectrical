@@ -5502,6 +5502,6 @@ No rule changes from passed to failed or from failed to passed. Everything else 
 | Baseline tests (`tests/test_baseline.py`) | 20 projects differ, for the new field, the new results and the moved values above. Not accepted |
 | Service tests | 496 pass, 2 skipped. 20 compare with the same baseline and differ for the same reasons: 16 `test_analysis_baseline.py`, 3 `test_analysis_reports.py`, 1 `test_mcp.py` |
 | Frontend: `npm run check`, `npm run build-storybook` | Pass (327 and 95 tests) |
-| End to end (`npm run e2e`) | @@E2E@@ |
+| End to end (`npm run e2e`) | 46 pass. Two of `labels.spec.ts` fail because of the fonts of the container, as before |
 
 Not run: the sidecar build and `sidecar-smoke`, and the checks on Windows.

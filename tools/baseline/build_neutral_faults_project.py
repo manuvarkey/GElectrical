@@ -52,13 +52,13 @@ def one_phase(b, at, number, area=2.5, length_km=0.03, protection=None, **line):
 def build(runtime):
     b = PeBuilder(runtime)
     # Two transformers on one grid, with a cable between their boards
-    _, (_g1, bh) = b.chain((96, 40), [('element_grid', dict(ref='G1')),
-                                      ('element_busbar', dict(ref='BH', n_btm=2, width=40))])
+    _, (_g1, bh) = b.chain((176, 40), [('element_grid', dict(ref='G1')),
+                                      ('element_busbar', dict(ref='BH', n_btm=2, width=32))])
     _, (_t1, b1) = b.chain(b.bottom(bh, 0), [
         ('element_transformer', dict(ref='T1', sn_mva=1.0, earthing_system='TN-S', re_earth='Electrode', re_ohm=5)),
-        ('element_busbar', dict(ref='B1', n_btm=3, width=24))])
+        ('element_busbar', dict(ref='B1', n_btm=3, width=12))])
     end, _ = b.chain(b.bottom(bh, 1), [('element_transformer', dict(ref='T2', sn_mva=0.25, earthing_system='TN-S', re_earth='Electrode', re_ohm=10))])
-    b2 = b.insert('element_busbar', (end[0], end[1] + 96), 0, ref='B2', n_top=2, n_btm=1, width=24)
+    b2 = b.insert('element_busbar', (end[0], end[1] + 96), 0, ref='B2', n_top=2, n_btm=1, width=12)
     tops = top_ports(b, b2)
     tie, _ = b.chain(b.bottom(b1, 2), [cable('W1', 70, cpe=PE_CORE)])
     wire(b, tie, tops[0])
@@ -74,19 +74,19 @@ def build(runtime):
     one_phase(b, b.bottom(b2), 5, protection=[mcb('Q5', 16, poles='SPN', circuit_phases='A'),
                                               rcd('Q6', 'RCCB', 0.03, 40, poles='SPN')])
     # TT: the largest fault of a circuit next to the transformer is L-N
-    b4 = source_column(b, 560, 'G2', 'T3', 'B4', {'earthing_system': 'TT', 're_earth': 'Electrode', 're_ohm': 10,
+    b4 = source_column(b, 624, 'G2', 'T3', 'B4', {'earthing_system': 'TT', 're_earth': 'Electrode', 're_ohm': 10,
                                                   'sn_mva': 1.0}, {})
     b.chain(b.bottom(b4, 0), [mcb('Q7', 32, poles='TPN'), cable('W7', 6, cpe='None'), ('element_load', dict(ref='X7'))])
     one_phase(b, b.bottom(b4, 1), 8, cpe='None')
     # IT with a neutral
-    b5 = source_column(b, 800, 'G3', 'T4', 'B5', {'earthing_system': 'IT', 'neutral_earthing': 'Isolated',
+    b5 = source_column(b, 816, 'G3', 'T4', 'B5', {'earthing_system': 'IT', 'neutral_earthing': 'Isolated',
                                                   'neutral_distributed': True, 'imd_provided': True}, {})
     b.chain(b.bottom(b5, 0), [mcb('Q9', 32, poles='TPN'), cable('W9', 6, cpe=PE_CORE), ('element_load', dict(ref='X9'))])
     one_phase(b, b.bottom(b5, 1), 10)
     # Transformer in parallel with a generator
-    end, _ = b.chain((1040, 40), [('element_grid', dict(ref='G4')),
+    end, _ = b.chain((1008, 40), [('element_grid', dict(ref='G4')),
                                   ('element_transformer', dict(ref='T5', earthing_system='TN-S'))])
-    b6 = b.insert('element_busbar', (end[0], end[1] + 64), 0, ref='B6', n_top=2, n_btm=1, width=24)
+    b6 = b.insert('element_busbar', (end[0], end[1] + 64), 0, ref='B6', n_top=2, n_btm=1, width=12)
     tops = top_ports(b, b6)
     wire(b, end, tops[0])
     b.insert('element_generator', tops[1], 0, ref='G5', earthing_system='TN-S')
