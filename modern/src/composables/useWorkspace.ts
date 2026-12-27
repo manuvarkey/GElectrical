@@ -794,13 +794,26 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
    * Undo and redo report the step taken, like the legacy infobar (A18). The
    * legacy "Nothing to undo" is not shown: the commands are disabled then.
    */
+  let step: Promise<void> = Promise.resolve();
+  /** Undo and redo that are still running. A command waits for them, as it must name the revision they give. */
+  const settled = () => step;
+
+  /** Runs one step of undo or redo. The reply gives the revision, as the `changed` event can come later. */
+  async function takeStep(doc: ProjectDocument, call: () => Promise<{ revision?: number }>) {
+    const reply = call().then(({ revision }) => {
+      if (revision && revision > doc.state.revision) doc.state = { ...doc.state, revision };
+    });
+    step = reply.catch(() => undefined);
+    await reply;
+  }
+
   async function undo() {
     const doc = active.value;
     if (!doc) return;
     const { can_undo, undo_text } = doc.state.history;
     if (!can_undo) return;
     try {
-      await client.undo(doc.id);
+      await takeStep(doc, () => client.undo(doc.id));
       notify({ tone: "info", title: undo_text || "Undo" });
     } catch (error) {
       report(error, "Undo failed");
@@ -813,7 +826,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     const { can_redo, redo_text } = doc.state.history;
     if (!can_redo) return;
     try {
-      await client.redo(doc.id);
+      await takeStep(doc, () => client.redo(doc.id));
       notify({ tone: "info", title: redo_text || "Redo" });
     } catch (error) {
       report(error, "Redo failed");
@@ -862,6 +875,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     exportNetworkJson,
     exportGraph,
     undo,
+    settled,
     redo,
     refreshActive,
     refreshRecent,

@@ -444,6 +444,31 @@ describe("App shell", () => {
     expect(notices(wrapper)).toContain("Undo Move element(s)");
   });
 
+  it("holds a command back until a running undo has given its revision", async () => {
+    const transport = new FakeTransport();
+    transport.states.set("main", projectState("main", null, true));
+    const { wrapper } = await mountApp(transport);
+    // The reply of undo comes late, and the event with the new revision not at all
+    let reply = (_: unknown) => {};
+    const answer = transport.request.bind(transport);
+    vi.spyOn(transport, "request").mockImplementation(((method: string, ...rest: [never, never]) =>
+      method === "history.undo" ? new Promise((resolve) => (reply = resolve)) : answer(method, ...rest)) as never);
+    const at = { button: 0, clientX: 5, clientY: 5 };
+    await wrapper.get('[data-id="load-1"]').trigger("pointerdown", at);
+    await wrapper.get('[data-testid="schematic"]').trigger("pointerup", at);
+    await flushPromises();
+    await wrapper.get('[data-command="undo"]').trigger("click");
+    const input = wrapper.get('[data-field="sn_kva"] input');
+    await input.setValue("125");
+    await input.trigger("keydown", { key: "Enter" });
+    await flushPromises();
+    const edits = () => transport.calls.filter((c) => c.method === "drawing.set_fields");
+    expect(edits()).toHaveLength(0);
+    reply({ revision: 7 });
+    await flushPromises();
+    expect(edits().map((c) => c.params?.if_revision)).toEqual([7]);
+  });
+
   it("asks before closing a document with unsaved changes", async () => {
     const transport = new FakeTransport();
     transport.states.set("main", projectState("main", "/projects/plant.gepro", true));

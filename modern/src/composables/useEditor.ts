@@ -108,6 +108,7 @@ export function createEditor(workspace: Workspace, notify: (notice: Notice) => v
   ): Promise<CommandResult<T> | null> {
     const doc = active.value;
     if (!doc) return null;
+    await workspace.settled();
     try {
       const result = await client.command<T>(doc.id, method, params, doc.state.revision);
       if (result.revision > doc.state.revision) doc.state = { ...doc.state, revision: result.revision };

@@ -174,8 +174,8 @@ export class BackendClient {
     return this.request<CommandResult<T>>(method, sent, session);
   }
 
-  undo = (session: string) => this.request<unknown>("history.undo", {}, session);
-  redo = (session: string) => this.request<unknown>("history.redo", {}, session);
+  undo = (session: string) => this.request<{ revision?: number }>("history.undo", {}, session);
+  redo = (session: string) => this.request<{ revision?: number }>("history.redo", {}, session);
 
   // analysis and exports (jobs) -----------------------------------------------
   analysisSettings = (session: string) => this.request<AnalysisDialogSettings>("analysis.settings", {}, session);

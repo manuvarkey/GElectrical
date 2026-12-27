@@ -137,6 +137,9 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       const present = new Set([...(detail?.electrodes ?? []), ...(detail?.outlines ?? [])].map((item) => item.uid));
       selection.value = selection.value.filter((item) => present.has(item));
       copied.value = copied.value.filter((item) => present.has(item));
+      // The items of a copy that is not put down yet can have moved, for example by undo
+      const start = tool.value.mode === "move" && tool.value.copy ? firstPoint(tool.value.uids) : undefined;
+      if (start) setTool({ ...(tool.value as Extract<typeof tool.value, { mode: "move" }>), start });
     } catch (error) {
       if (mine === token) failed(error, "Could not show the earthing design");
     }
@@ -408,21 +411,20 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     cancel();
   }
 
+  /** The point of the first of these items, by which a copy of them is put down. */
+  function firstPoint(uids: string[]): PlanPoint | undefined {
+    const electrode = layout.value?.electrodes.find((e) => uids.includes(e.uid));
+    if (!electrode) return layout.value?.outlines.find((o) => uids.includes(o.uid))?.points[0];
+    const line = electrode.shape.lines[0];
+    return line ? [line[0], line[1]] : [electrode.shape.plates[0]![0]![0], electrode.shape.plates[0]![0]![1]];
+  }
+
   function paste() {
-    if (!copied.value.length || !layout.value) return;
+    const start = firstPoint(copied.value);
+    if (!start) return;
     space.value = false;
-    const points = [
-      ...layout.value.electrodes
-        .filter((e) => copied.value.includes(e.uid))
-        .map((e): PlanPoint => {
-          const line = e.shape.lines[0];
-          return line ? [line[0], line[1]] : [e.shape.plates[0]![0]![0], e.shape.plates[0]![0]![1]];
-        }),
-      ...layout.value.outlines.filter((o) => copied.value.includes(o.uid)).map((o) => o.points[0]!),
-    ];
-    if (!points.length) return;
     selection.value = [];
-    tool.value = { mode: "move", uids: [...copied.value], start: points[0]!, copy: true };
+    tool.value = { mode: "move", uids: [...copied.value], start, copy: true };
     plan.value?.focus();
   }
 
