@@ -65,7 +65,8 @@ jobs:
             "https://github.com/Kozea/WeasyPrint/releases/download/v${WEASYPRINT_VERSION}/weasyprint-windows-onedir.zip"
           sha256sum "$RUNNER_TEMP/weasyprint.zip"
           mkdir -p "$RUNNER_TEMP/weasyprint"
-          unzip -q "$RUNNER_TEMP/weasyprint.zip" -d "$RUNNER_TEMP/weasyprint"
+          # The Windows runner has no unzip any more
+          pwsh -NoProfile -Command 'Expand-Archive -Path "$env:RUNNER_TEMP/weasyprint.zip" -DestinationPath "$env:RUNNER_TEMP/weasyprint"'
 
       - name: Build the sidecar (Linux)
         if: runner.os == 'Linux'
