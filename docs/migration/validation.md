@@ -5505,3 +5505,27 @@ No rule changes from passed to failed or from failed to passed. Everything else 
 | End to end (`npm run e2e`) | 46 pass. Two of `labels.spec.ts` fail because of the fonts of the container, as before |
 
 Not run: the sidecar build and `sidecar-smoke`, and the checks on Windows.
+
+## 2026-12-27: faults with the curve that detects them, C116 and C117 (branch `claude/protection-gaps-c116-c118`)
+
+[ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md), parts 1 and 2. Awaiting owner approval. Part 3 (C118) is a
+proposal only.
+
+### Results before and after
+
+All 21 sample and test projects, `tests/circuit_phases` and `tests/neutral_faults` at full precision
+(`tools/baseline/full_precision.py`), balanced and unbalanced, after each commit: no value and no verdict moves (1e-9 relative).
+The cases where a verdict changes are worked out by hand in the ADR and were run on the code before and after.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 1863 pass, 24 expected failures |
+| Service tests and `test_baseline_wording.py` | 524 pass, 2 skipped |
+| Baseline tests (`tests/test_baseline.py`) | 67 pass. No file of the baseline changes |
+| HV line currents and L-N fault behind a Dyn transformer in TN, TT and IT | Agree with symmetrical components, IEC 60909-0 by hand and OpenDSS (values in the ADR) |
+| `npm run check`, `npm run build-storybook` | Pass (327 and 95 tests), with the Chromium of the container |
+| End to end (`npm run e2e`) | 46 pass. Two of `labels.spec.ts` fail because of the fonts of the container, as before |
+
+Not run: the sidecar build and `sidecar-smoke`, checks on Windows, the Sphinx build.
