@@ -133,7 +133,8 @@ Two elements that are connected through a closed switche are fused in the power 
         
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
-        return (SwitchData(name=self.fields['ref']['value'], closed=self.fields['closed']['value']),)
+        return (SwitchData(name=self.fields['ref']['value'], closed=self.fields['closed']['value'],
+                           poles=self.fields['poles']['value'] if 'poles' in self.fields else None),)
 
 
 class ProtectionDevice(Switch):
@@ -1126,5 +1127,5 @@ Choose the arrangement before placing: one supply above and two circuits below (
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         position = self.fields['position']['value']
-        return tuple(SwitchData(name=self.fields['ref']['value'], closed=position == way, terminals=(0, way))
-                     for way in (1, 2))
+        return tuple(SwitchData(name=self.fields['ref']['value'], closed=position == way, terminals=(0, way),
+                                poles=self.fields['poles']['value']) for way in (1, 2))

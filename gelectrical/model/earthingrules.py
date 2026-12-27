@@ -39,6 +39,7 @@ import functools
 import logging
 
 from ..core import constants
+from ..core.equipment import NEUTRAL_SWITCHING_POLES
 from ..core.expressions import ExpressionError
 from .earthnetworks import electrode_entries, neutral_isolated, neutral_without_network
 from .protectionduty import is_rcd
@@ -47,7 +48,6 @@ from .topology import switched_nodes
 
 log = logging.getLogger(__name__)
 
-PEN_SWITCHING_POLES = ('SPN', 'DP', 'TPN', 'FP')
 PEN_MIN_MM2 = {'Copper': 10, 'Aluminium': 16}  # IEC 60364-5-54 543.4.1
 ADDITIONAL_PROTECTION_LIMIT_A = 32  # IEC 60364-4-41 411.3.3
 ADDITIONAL_PROTECTION_IDN_A = 0.03
@@ -121,7 +121,7 @@ RULES = (
     Rule('E-27', E27, 'IEC 60364-4-44 444.4.7', (*constants.SWITCH_ELEMENT_CODES, 'element_co_switch'),
          when='g.joins_bonded_sources',
          inputs={'poles': Each(SELF, 'e.f.poles')},
-         check='poles in %r' % (PEN_SWITCHING_POLES,), level=WARNING),
+         check='poles in %r' % (NEUTRAL_SWITCHING_POLES,), level=WARNING),
     # TN-C
     Rule('E-04', E04, 'IEC 60364-5-54 543.4.1', constants.LINE_ELEMENT_CODES,
          when="g.system == 'TN-C' and e.f.cpe == 'Neutral' and e.f.conductor_material in %r"
@@ -132,7 +132,7 @@ RULES = (
     Rule('E-05', E05, 'IEC 60364-4-46 461.2', constants.SWITCH_ELEMENT_CODES,
          when="g.system == 'TN-C' and e.f.poles is not None",
          inputs={'poles': Each(SELF, 'e.f.poles')},
-         check='poles not in %r' % (PEN_SWITCHING_POLES,)),
+         check='poles not in %r' % (NEUTRAL_SWITCHING_POLES,)),
     Rule('E-06', E06, _IEC_41 + '411.4.5', ['element_circuitbreaker'], when="g.system == 'TN-C' and g.is_rcd",
          check='False'),
     # TT

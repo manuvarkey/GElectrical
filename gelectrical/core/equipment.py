@@ -28,12 +28,18 @@ They hold physical values only, no words or conventions of a solver, and know
 neither elements, networks nor solvers. The translation to pandapower is in
 :mod:`gelectrical.model.powerengine.translation`.
 
-The second part describes a line or switching device on the return path of an
-earth fault (:class:`Section`), with the formulas that work out the impedances
-of a line with the earth as a conductor (Carson, IEC 60909-3; ADR 0038)."""
+The second part describes the conductors of a line or switching device
+(:class:`Section`: phases, neutral and protective conductor; ADR 0086), with the
+formulas that work out the impedances of a line with the earth as a conductor
+(Carson, IEC 60909-3; ADR 0038)."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+
+import numpy as np
+
+# Poles of a switching device that switch the neutral (ADR 0053)
+NEUTRAL_SWITCHING_POLES = ('SPN', 'DP', 'TPN', 'FP')
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -52,9 +58,17 @@ class BusbarData(Equipment):
 
 @dataclass(frozen=True, kw_only=True)
 class SwitchData(Equipment):
-    """A switching device, or one way of a changeover switch"""
+    """A switching device, or one way of a changeover switch. ``poles`` as entered
+    (SP, SPN, DP, TP, TPN, FP), None for a device without this input"""
     closed: bool
+    poles: str = None
     terminals: tuple = (0, 1)
+
+    @property
+    def switches_neutral(self):
+        """True if the neutral is interrupted when the device is open. Any other
+        device leaves the neutral joined (ADR 0053)."""
+        return self.poles in NEUTRAL_SWITCHING_POLES
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -293,14 +307,47 @@ class ExtendedWardData(WardData):
     vm_pu: float
 
 
-# Return path of an earth fault ----------------------------------------------
+# What the two solvers tell each other about a zone (ADR 0087 D5)
+
+@dataclass(frozen=True, kw_only=True)
+class SourceData:
+    """A source of a zone: a voltage behind the impedances ``z1`` and ``z0``
+    (Ohm). ``e_v`` is the voltage from the neutral point to L1 (complex, V); L2
+    and L3 follow it by 120 and 240 degrees."""
+    z1: complex
+    z0: complex
+    e_v: complex = 0j
+
+
+@dataclass(frozen=True, kw_only=True)
+class ZoneLoad:
+    """The power that a zone takes from a source, for the phases L1, L2 and L3"""
+    p_mw: tuple
+    q_mvar: tuple
+
+
+# Conductors of a line or switching device ------------------------------------
+
+L1, L2, L3, N, PE = 'L1', 'L2', 'L3', 'N', 'PE'
+PHASES = (L1, L2, L3)
+CONDUCTORS = (*PHASES, N, PE)
 
 # Section kinds (explained in gelectrical.model.zonesolver)
 COUPLED = 'coupled'   # metallic return with conductor data
 PHASE = 'phase'       # metallic return without data: loop Z_m, return ends joined
 EARTH = 'earth'       # no metallic return: loop with earth return
-ZERO = 'zero'         # closed switching device: both layers joined
-BOND = 'bond'         # open switching device: return layers joined, phases open
+ZERO = 'zero'         # closed switching device: all conductors joined
+BOND = 'bond'         # open switching device: PE joined, phases open
+
+# Neutral of a section
+NO_NEUTRAL = 'none'            # there is none, or the open device switches it
+OWN_NEUTRAL = 'own'            # a conductor of its own
+PEN_NEUTRAL = 'pen'            # the protective conductor is also the neutral
+UNKNOWN_NEUTRAL = 'unknown'    # there is one, but its data gives no impedance
+
+# R0n and X0n (Ohm/km) from which a line has no neutral. The line data uses this
+# value for "none", as pandapower needs a number
+OPEN_ZERO_SEQUENCE = 10000
 
 
 # Carson earth terms (IEC 60909-3), per km
@@ -322,12 +369,27 @@ def reactance_per_km(f_hz, depth_m, distance_m):
 
 @dataclass
 class Section:
-    """One line or switching device on the return path. Impedances are in
-    Ohm for the whole section, parallel circuits included."""
+    """The conductors of one line or switching device. Impedances are in Ohm for
+    the whole section, parallel circuits included.
+
+    The three phases are alike, so a few values give the whole matrix:
+
+    * ``z_cc``: a phase conductor, ``z_pp``: between two phases,
+    * ``z_ss``: the protective conductor, ``z_cs``: between it and a phase,
+    * ``z_nn``: the neutral, ``z_cn``: between it and a phase, ``z_ns``: between
+      it and the protective conductor.
+
+    Each includes the earth return, as a conductor and the earth form its loop.
+    ``neutral`` says what the neutral is (OWN_NEUTRAL and so on)."""
     kind: str = ZERO
     z_cc: complex = 0j
     z_ss: complex = 0j
     z_cs: complex = 0j
+    z_pp: complex = 0j
+    neutral: str = NO_NEUTRAL
+    z_nn: complex = 0j
+    z_cn: complex = 0j
+    z_ns: complex = 0j
 
     @property
     def metallic(self):
@@ -341,9 +403,65 @@ class Section:
             return self.z_cc - 2*self.z_cs + self.z_ss
         return self.z_cc
 
+    @property
+    def conductors(self):
+        """The conductors with an impedance. A PEN counts as the PE."""
+        if self.kind in (ZERO, BOND):
+            return ()
+        neutral = (N,) if self.neutral == OWN_NEUTRAL else ()
+        return (*PHASES, *neutral, *((PE,) if self.kind == COUPLED else ()))
 
-ZERO_SECTION = Section(ZERO)
-BOND_SECTION = Section(BOND)
+    @property
+    def joined(self):
+        """The conductors that join both ends without an impedance"""
+        neutral = (N,) if self.neutral == OWN_NEUTRAL else ()
+        return {ZERO: (*PHASES, *neutral, PE), BOND: (*neutral, PE), PHASE: (PE,)}.get(self.kind, ())
+
+    def matrix(self, conductors):
+        """Impedance matrix (Ohm) of ``conductors``, a part of
+        :attr:`conductors`. The others carry no current."""
+        return np.array([[self._impedance(a, b) for b in conductors] for a in conductors], dtype=complex)
+
+    def _impedance(self, a, b):
+        if a == b:
+            return {N: self.z_nn, PE: self.z_ss}.get(a, self.z_cc)
+        if N in (a, b):
+            return self.z_ns if PE in (a, b) else self.z_cn
+        return self.z_cs if PE in (a, b) else self.z_pp
+
+
+ZERO_SECTION = Section(ZERO, neutral=OWN_NEUTRAL)
+BOND_SECTION = Section(BOND, neutral=OWN_NEUTRAL)           # the neutral runs through
+OPEN_NEUTRAL_SECTION = Section(BOND, neutral=NO_NEUTRAL)    # the device switches the neutral
+
+
+def with_phases_and_neutral(section, z_1, z_0n, pen=False, z_cn=None):
+    """``section`` with the coupling between its phases and with its neutral
+    (ADR 0086 D2). ``z_1`` and ``z_0n`` (Ohm, whole section) are Z1 and the zero
+    sequence impedance with the current coming back in the neutral, None for a
+    line without a neutral. ``pen``: the neutral is the protective conductor.
+    ``z_cn`` is the coupling of the neutral with a phase.
+
+    Everything follows from the definitions of Z1 and Z0:
+
+    * Z1 = Z_cc - Z_pp gives the coupling between the phases.
+    * Z0n = 3*(Z_cc - 2*Z_cn + Z_nn) - 2*Z1 gives the neutral. Without ``z_cn``
+      the neutral lies at the same distance from the phases as they do from each
+      other, Z_cn = Z_pp. Then Z_nn = (Z0n - Z1)/3 + Z_cn.
+
+    No line data gives the coupling of the neutral with the protective conductor.
+    It is taken equal to that of a phase. It has no effect where N and PE are
+    joined at one point only."""
+    section = replace(section, z_pp=section.z_cc - z_1)
+    if pen:
+        return replace(section, neutral=PEN_NEUTRAL)
+    if z_0n is None:
+        return section
+    if z_0n.real <= z_1.real:
+        return replace(section, neutral=UNKNOWN_NEUTRAL)
+    z_cn = section.z_pp if z_cn is None else z_cn
+    return replace(section, neutral=OWN_NEUTRAL, z_cn=z_cn, z_ns=section.z_cs if section.kind == COUPLED else z_cn,
+                   z_nn=(z_0n - z_1)/3 - section.z_pp + 2*z_cn)
 
 
 def section_from_loop(z_m_per_km, r_ph_per_km, s_ph_mm2, d_cs_mm, length_km, parallel, f_hz, rho_ohm_m):

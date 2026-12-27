@@ -92,5 +92,6 @@ The modules of the package, each using only the ones above it:
 
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model  # noqa: F401
 from .model import (WORKED_TN, WORKED_TT, ReturnPathModel, _solidly_earthed, metallic_groups)  # noqa: F401
-from .solver import ZoneEarth, ZoneModel, ZoneSolution, node_earths, zone_earth  # noqa: F401
+from .solver import (FAULT_LOOP_CONDUCTORS, Load, ZoneEarth, ZoneFaults, ZoneModel, ZoneSolution, ZoneState,  # noqa: F401
+                     node_earths, zone_earth)
 from .zones import Zone, ZoneSet, analysis_earth_model, earth_zones, line_section, zone_groups  # noqa: F401

@@ -500,7 +500,35 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         return self.fields['return_distance_mm']['value'] > 0 and r_0 - r_1 > 0
 
     def return_path_section(self, f_hz, rho_ohm_m, case='max', connected=False):
-        """Return path section of the generic line (ADR 0038, ADR 0047
+        """All conductors of the line (:class:`Section`) for the largest fault
+        current ('max', cold conductors) or the smallest ('min', hot ones).
+
+        The phase and the protective conductor are those of
+        :meth:`phase_and_return_section`, which says what ``connected`` is. Z1 and
+        Z0n add the coupling between the phases and the neutral (ADR 0086 D2),
+        with the values and decimals that pandapower gets."""
+        section = self.phase_and_return_section(f_hz, rho_ohm_m, case, connected)
+        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        scale = self.fields['length_km']['value']/self.parallel_circuits()
+        r = self.sc_resistances()
+        z_1 = complex(r['r']*k_t, self.fields['x_ohm_per_km']['value'])*scale
+        z_0n = complex(r['r0n']*k_t, self.fields['x0n_ohm_per_km']['value'])*scale if self.has_neutral() else None
+        # A PEN that is not connected at both ends is no protective conductor
+        pen = self.has_pen() and section.kind != EARTH
+        return equipment.with_phases_and_neutral(section, z_1, z_0n, pen, self.neutral_coupling(f_hz, rho_ohm_m))
+
+    def has_neutral(self):
+        """False for a line without a neutral: its data gives R0n as 10000
+        Ohm/km or more"""
+        return self.fields['r0n_ohm_per_km']['value'] < equipment.OPEN_ZERO_SEQUENCE
+
+    def neutral_coupling(self, f_hz, rho_ohm_m):
+        """Coupling (Ohm, whole line) of the neutral with a phase, or None: the
+        neutral is as far from the phases as they are from each other"""
+        return None
+
+    def phase_and_return_section(self, f_hz, rho_ohm_m, case='max', connected=False):
+        """Phase and return conductor of the generic line (ADR 0038, ADR 0047
         section 2e).
 
         * Without return conductor data (D = 0): a metallic return without
@@ -1081,8 +1109,8 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         """Resistances at 20 degC computed by calculate_parameters"""
         return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}
 
-    def return_path_section(self, f_hz, rho_ohm_m, case='max', connected=False):
-        """Return path section of the cable (ADR 0038 section 4).
+    def phase_and_return_section(self, f_hz, rho_ohm_m, case='max', connected=False):
+        """Phase and return conductor of the cable (ADR 0038 section 4).
 
         Without a CPE the cable has no metallic return (EARTH). Otherwise it is
         COUPLED: the metallic loop is the short circuit loop (2*Z1 + Z0)/3,
@@ -1666,8 +1694,8 @@ Use this element for overhead lines where parameters of the line are not known b
         """Resistances at 20 degC computed by calculate_parameters"""
         return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}
 
-    def return_path_section(self, f_hz, rho_ohm_m, case='max', connected=False):
-        """Return path section of the line (ADR 0038, 0043).
+    def phase_and_return_section(self, f_hz, rho_ohm_m, case='max', connected=False):
+        """Phase and return conductor of the line (ADR 0038, 0043).
 
         * EARTH (earth return only): the earth return geometries, overhead
           lines with CPE *None (earth return)*, and cables whose armour or
@@ -1729,6 +1757,17 @@ Use this element for overhead lines where parameters of the line are not known b
         (PEN)* (rule E-21)"""
         code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
         return code in (3, 4, 5) and self.fields['cpe']['value'] == constants.OH_CPE_PEN
+
+    def neutral_coupling(self, f_hz, rho_ohm_m):
+        """Coupling (Ohm, whole line) of the neutral of an overhead line with a
+        phase, from their distance"""
+        code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
+        if code not in (3, 4, 5):
+            return None
+        n = self.parallel_circuits()
+        z_cn = earth_coupling_per_km(f_hz, self.soil_resistivity(rho_ohm_m), self.neutral_distance()*1000)
+        z_mutual = self.parallel_mutual_per_km(f_hz, rho_ohm_m)
+        return (z_cn + (n - 1)*z_mutual)/n*self.fields['length_km']['value']
 
     def neutral_distance(self):
         """Geometric mean distance (m) from the phases to the neutral of the
@@ -2105,8 +2144,8 @@ Creates a bus trunking element with known parameters.
         is not connected at both ends (ADR 0043, 0046)"""
         return self.return_bonding() != 'both'
 
-    def return_path_section(self, f_hz, rho_ohm_m, case='max', connected=False):
-        """Return path section of the bus trunking (ADR 0047 section 2d).
+    def phase_and_return_section(self, f_hz, rho_ohm_m, case='max', connected=False):
+        """Phase and return conductor of the bus trunking (ADR 0047 section 2d).
 
         * Without the outside dimensions: PHASE, as before (the loop between
           the phase nodes, the return ends joined).

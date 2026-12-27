@@ -132,12 +132,12 @@ def _random_zone(seed):
     body = [(rnd.choice(nodes + attached), uid) for uid in ('E', 'F', 'I') if rnd.random() < 0.5]
     if rnd.random() < 0.5:
         body.append((0, 'S'))
-    branches = [('a', 'b', z())] if rnd.random() < 0.7 else []
-    joins = [('b', 'c')] if rnd.random() < 0.5 else []
-    joins += [(rnd.choice(nodes), 'a')] if rnd.random() < 0.7 else []
+    attached_sections = [('a', 'b', Section(COUPLED, z(), z()))] if rnd.random() < 0.7 else []
+    attached_sections += [('b', 'c', Section(BOND))] if rnd.random() < 0.5 else []
+    attached_sections += [(rnd.choice(nodes), 'a', Section(BOND))] if rnd.random() < 0.7 else []
     links = [('L', rnd.choice(('E', 'F')), z())] if rnd.random() < 0.5 else []
-    earth = ZoneEarth(frozenset(nodes), networks, tuple(body), ((0, 'S'),), frozenset(attached), tuple(branches),
-                      tuple(joins), tuple(links))
+    earth = ZoneEarth(frozenset(nodes), networks, tuple(body), ((0, 'S'),), frozenset(attached),
+                      tuple(attached_sections), tuple(links))
     return nodes, sections, earth
 
 

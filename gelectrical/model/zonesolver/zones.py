@@ -28,7 +28,7 @@
   A fault in one zone raises the voltage of the protective conductors in the
   others.
 * When one zone of a group is solved, the others are *attached* to it. They
-  take part with their return layer only (the protective conductors), as their
+  take part with their protective conductors and neutrals only, as their
   phase conductors carry no current for this fault.
 
 :class:`ZoneSet` holds the zones of a network for one set of nodes and gathers
@@ -39,18 +39,26 @@ from dataclasses import dataclass, field
 from networkx.utils import UnionFind
 
 from ...core import constants
-from ...core.equipment import BOND_SECTION, COUPLED, EARTH, ZERO_SECTION
+from ...core.equipment import (BOND_SECTION, COUPLED, N, OPEN_NEUTRAL_SECTION, PE, PEN_NEUTRAL, ZERO_SECTION,
+                               SwitchData)
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model
-from .solver import ZoneEarth, ZoneModel, network_key
+from .solver import FAULT_LOOP_CONDUCTORS, ZoneEarth, ZoneModel, network_key
 
 
 def line_section(element, f_hz, rho_ohm_m, case):
-    """Return path section of a two-node element in its closed position:
+    """Conductors (:class:`Section`) of a two-node element in its closed position:
     lines describe their own, everything else (switching devices) joins
-    both layers"""
+    all conductors"""
     if element.code in constants.LINE_ELEMENT_CODES and hasattr(element, 'return_path_section'):
         return element.return_path_section(f_hz, rho_ohm_m, case)
     return ZERO_SECTION
+
+
+def open_section(element):
+    """Conductors of an open switching device: its PE is joined, and its neutral
+    too unless its poles switch it (ADR 0048, 0053)"""
+    switched = any(isinstance(data, SwitchData) and data.switches_neutral for data in element.equipment())
+    return OPEN_NEUTRAL_SECTION if switched else BOND_SECTION
 
 
 # Zones of the network
@@ -186,13 +194,20 @@ class ZoneSet:
     of the zones in its group]}`` (:func:`zone_groups`). The methods take the
     index of a zone in this list, and the case: 'max' for the largest fault
     current (cold conductors) or 'min' for the smallest (hot conductors). Each
-    answer is worked out when it is first asked for, and then kept."""
+    answer is worked out when it is first asked for, and then kept.
 
-    def __init__(self, network, earth_model, nodes, f_hz, rho_ohm_m):
+    ``conductors`` are those that take part (:data:`~.solver.FAULT_LOOP_CONDUCTORS`
+    for the present results). ``sources`` is ``{(gnode, ekey): SourceData}`` with
+    the voltage and impedances of the sources. A source that is not in it is
+    ideal, as all of them are in the present results (until ADR 0086 stage 3)."""
+
+    def __init__(self, network, earth_model, nodes, f_hz, rho_ohm_m, conductors=FAULT_LOOP_CONDUCTORS, sources=None):
         self.network = network
         self.earth_model = earth_model
         self.f_hz = f_hz
         self.rho_ohm_m = rho_ohm_m
+        self.conductors = conductors
+        self.sources = sources or {}
         self.zones = earth_zones(network, nodes)
         self.groups = zone_groups(earth_model, self.zones)
         self._sections = {}  # (zone index, case) -> sections
@@ -200,86 +215,87 @@ class ZoneSet:
 
     def sections(self, index, case):
         """``[(u, w, Section)]`` of the branches of a zone, with the open
-        switching devices inside it as BOND sections"""
+        switching devices inside it"""
         key = (index, case)
         if key not in self._sections:
             zone = self.zones[index]
             sections = [(u, w, line_section(self.network.base_elements[ekey], self.f_hz, self.rho_ohm_m, case))
                         for u, w, ekey in zone.branches]
-            self._sections[key] = sections + [(u, w, BOND_SECTION) for u, w, _ekey in zone.inner_bonds()]
+            self._sections[key] = sections + [(u, w, open_section(self.network.base_elements[ekey]))
+                                              for u, w, ekey in zone.inner_bonds()]
         return self._sections[key]
 
     def model(self, index, case):
         """The :class:`ZoneModel` of a zone, with its own earth networks and the
-        return layers of the other zones of its group attached"""
+        protective conductors of the other zones of its group attached"""
         key = (index, case)
         if key not in self._models:
-            self._models[key] = ZoneModel(self.zones[index].nodes, self.sections(index, case), self._earth(index, case))
+            zone = self.zones[index]
+            sources = {node: [self.sources.get((node, ekey)) for ekey in ekeys] for node, ekeys in zone.sources.items()}
+            self._models[key] = ZoneModel(zone.nodes, self.sections(index, case), self._earth(index, case),
+                                          conductors=self.conductors, sources=sources)
         return self._models[key]
 
     def _earth(self, index, case):
-        """:class:`ZoneEarth` of a zone: its own earth networks, and the return
-        layers of the other zones of its group.
+        """:class:`ZoneEarth` of a zone: its own earth networks, and the protective
+        conductors and neutrals of the other zones of its group.
 
-        In an attached zone only the return layer counts: the exposed-parts
-        connections, and the neutrals of bonded source nodes (whose phase and
-        return nodes are joined). A grid's connections are left out there, as
+        A grid's connections are left out in an attached zone, as
         the neutral of the supply network is earthed at its own source and not
         here (C20)."""
         model = self.earth_model
         zone = self.zones[index]
         body, neutral = _own_connections(model, zone)
-        keep, branches, joins, attached_body = self._attached_layers(index, body, neutral, case)
-        body = body + attached_body
+        keep, sections, attached_body, attached_neutral = self._attached_conductors(index, body, neutral, case)
+        body, neutral = body + attached_body, neutral + attached_neutral
         # An earth link can lead on to a network that no node here is connected
         # to. It takes a part of the earth current too, so it is added. So is a
         # network coupled through the soil: it is raised by the fault
         uids = model.linked_networks({uid for _node, uid in body + neutral}, coupled=True)
         links = tuple((link.a, link.b, link.z) for link in model.links if link.a in uids and link.b in uids)
         return ZoneEarth(frozenset(zone.nodes), {uid: model.resistance(uid) for uid in sorted(uids)}, tuple(body),
-                         tuple(neutral), keep, branches, joins, links, tuple(model.couplings_between(uids)))
+                         tuple(neutral), keep, sections, links, tuple(model.couplings_between(uids)))
 
-    def _attached_layers(self, index, zone_body, zone_neutral, case):
-        """``(nodes, branches, joins, body)`` of the return layers of the zones
-        attached to zone ``index`` (see :meth:`_earth`):
+    def _attached_conductors(self, index, zone_body, zone_neutral, case):
+        """``(nodes, sections, body, neutral)`` of the zones attached to zone
+        ``index`` (see :meth:`_earth`):
 
         * ``nodes``: the attached nodes that have a connection to the zone,
-        * ``branches``: ``(a, b, Z)`` of their return conductors (Ohm),
-        * ``joins``: ``(a, b)`` of the nodes joined without impedance. One of the
-          two may be a node of the zone itself, where an open switching device is
-          between it and an attached zone,
-        * ``body``: ``(node, network)`` of their connections to earth networks.
+        * ``sections``: ``(a, b, Section)`` of the lines and switching devices
+          between them. One of the two may be a node of the zone itself, where an
+          open switching device is between it and an attached zone,
+        * ``body``: ``(node, network)`` of their connections to earth networks,
+        * ``neutral``: the same of their source neutrals. Empty where the neutral
+          does not take part.
 
         ``zone_body`` are the same connections of the zone itself, ``zone_neutral``
         those of its source neutrals."""
         model, zones, zone = self.earth_model, self.zones, self.zones[index]
         members = [i for i in self.groups.get(index, [index]) if i != index]
-        empty = (frozenset(), (), (), [])
+        empty = (frozenset(), (), [], [])
         if not members:
             return empty
         zone_nodes = set(zone.nodes)
         member_nodes = {node for i in members for node in zones[i].nodes}
         member_sources = {node: keys for i in members for node, keys in zones[i].sources.items()}
+        conductors = [c for c in (N, PE) if c in self.conductors]
 
-        # Step 1: return conductors of the attached zones, and the open
-        # switching devices between the zones (their PE runs through)
-        branches, joins = [], []
-        for i in members:
-            for u, w, sec in self.sections(i, case):
-                if sec.kind == COUPLED and sec.z_ss:
-                    branches.append((u, w, sec.z_ss))
-                elif sec.kind != EARTH:
-                    joins.append((u, w))
+        # Step 1: lines and devices of the attached zones, and the open
+        # switching devices between the zones (their PE runs through). A return
+        # conductor without impedance (a line of no length) joins its ends
+        sections = [(u, w, BOND_SECTION if sec.kind == COUPLED and not sec.z_ss else sec)
+                    for i in members for u, w, sec in self.sections(i, case)]
         # Which zone each node of the group is in (-1: the zone being solved).
-        # A device inside one zone is already a BOND section of that zone.
+        # A device inside one zone is already a section of that zone.
         zone_of = {node: i for i in members for node in zones[i].nodes}
         zone_of.update({node: -1 for node in zone_nodes})
-        bonds = {(u, w) for z in [zone, *(zones[i] for i in members)] for u, w, _ekey in z.bonds}
-        joins += sorted(((u, w) for u, w in bonds if u in zone_of and w in zone_of and zone_of[u] != zone_of[w]),
-                        key=str)
+        bonds = {bond for z in [zone, *(zones[i] for i in members)] for bond in z.bonds}
+        sections += [(u, w, open_section(self.network.base_elements[ekey])) for u, w, ekey in sorted(bonds, key=str)
+                     if u in zone_of and w in zone_of and zone_of[u] != zone_of[w]]
 
-        # Step 2: their earth connections on the return layer: the exposed
-        # parts, and the neutrals of bonded source nodes (grids excluded)
+        # Step 2: their earth connections: the exposed parts, and the neutrals of
+        # the sources (grids excluded). The neutral of a bonded source is on the
+        # PE too
         connections = [c for c in model.connections if c.gnode in member_nodes and not c.local]
         body_uids = {}
         for c in connections:
@@ -289,33 +305,38 @@ class ZoneSet:
         bonded = {c.gnode for c in neutrals if c.network in body_uids.get(c.gnode, ())}
         body = [(c.gnode, c.network) for c in connections if c.kind == BODY]
         body += [(c.gnode, c.network) for c in neutrals if c.gnode in bonded]
+        neutral = [(c.gnode, c.network) for c in neutrals] if N in conductors else []
 
         # Step 3: keep the attached parts that reach the zone being solved,
-        # through return conductors or non-ideal networks; the others carry no
+        # through conductors or non-ideal networks; the others carry no
         # current for its faults
-        parts = UnionFind()
-        for a, b in joins:
-            parts.union(a, b)
-        for a, b, _z in branches:
-            parts.union(a, b)
-        for node, uid in body + list(zone_body):
-            if not model.networks[uid].ideal:
-                parts.union(node, network_key(uid))
+        parts = UnionFind([(c, node) for node in zone_nodes for c in (N, PE)])
+        for u, w, sec in sections:
+            for c in conductors:
+                if c in sec.joined or c in sec.conductors:
+                    parts.union((c, u), (c, w))
+            if sec.neutral == PEN_NEUTRAL and N in conductors:
+                parts.union((N, u), (PE, u))
+        for c, connected in ((PE, body + list(zone_body)), (N, neutral)):
+            for node, uid in connected:
+                if not model.networks[uid].ideal:
+                    parts.union((c, node), network_key(uid))
         for link in model.links:
             if not (model.networks[link.a].ideal or model.networks[link.b].ideal):
                 parts.union(network_key(link.a), network_key(link.b))
-        # A soil coupling passes on a voltage too, also from a neutral's network
+        # The neutral of the zone itself reaches them through its network, where the
+        # neutrals take part. A soil coupling passes on a voltage in any case
         coupled = model.coupled_networks()
         for node, uid in zone_neutral:
-            if uid in coupled:
-                parts.union(node, network_key(uid))
+            if uid in coupled or (N in conductors and not model.networks[uid].ideal):
+                parts.union((N, node), network_key(uid))
         for coupling in model.couplings:
             parts.union(*(network_key(uid) for uid in coupling.networks))
-        roots = {parts[node] for node in zone_nodes if node in parts.parents}
-        keep = frozenset(node for node in member_nodes if node in parts.parents and parts[node] in roots)
+        roots = {parts[(c, node)] for node in zone_nodes for c in (N, PE)}
+        keep = frozenset(node for node in member_nodes for c in conductors
+                         if (c, node) in parts.parents and parts[(c, node)] in roots)
         if not keep:
             return empty
         reached = keep | zone_nodes
-        return (keep, tuple(b for b in branches if b[0] in keep and b[1] in keep),
-                tuple(j for j in joins if j[0] in reached and j[1] in reached),
-                [(node, uid) for node, uid in body if node in keep])
+        return (keep, tuple(s for s in sections if s[0] in reached and s[1] in reached),
+                [(node, uid) for node, uid in body if node in keep], [(node, uid) for node, uid in neutral if node in keep])
