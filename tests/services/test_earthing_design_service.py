@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+import threading
 import zipfile
 from types import SimpleNamespace
 
@@ -12,7 +13,7 @@ import pytest
 from conftest import RADIAL, ROOT, SAMPLE, wait_job
 from gelectrical.core import constants
 from gelectrical.core.standards import permissible_touch_voltage
-from gelectrical.design.earthing import layout as layouts, permissible
+from gelectrical.design.earthing import layout as layouts, permissible, solver
 from gelectrical.vendor import earthing as library
 from modern.backend.protocol import ServiceError
 
@@ -605,10 +606,21 @@ def test_input_errors(runtime, site):
     assert state['status'] == 'failed' and 'touch at x = 5.00 m' in state['error']['message']
 
 
-def test_change_during_the_calculation(runtime, site):
+def test_change_during_the_calculation(runtime, site, monkeypatch):
     """A result of an earlier geometry is not written"""
+    # The calculation is held until the edit is made, so that the edit always comes in between
+    started, edited, solve = threading.Event(), threading.Event(), solver.solve
+
+    def held(*args):
+        started.set()
+        assert edited.wait(60)
+        return solve(*args)
+
+    monkeypatch.setattr(solver, 'solve', held)
     job = runtime.call('earthing_design.solve', {'layout': site['uid']})
+    assert started.wait(60)
     runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'values': {'soil': 'Own value', 'rho': 50}})
+    edited.set()
     state = wait_job(runtime, job['job'])
     assert state['result']['applied'] is False
     assert _layout(runtime, site['uid'])['result'] is None
