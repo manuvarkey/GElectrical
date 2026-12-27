@@ -2,7 +2,8 @@
 
 - Status: **Accepted in direction** (owner, 2026-12-26). Stage 1 is built, see *As built: stage 1*
   (baseline update approved by the owner, 2026-12-27). Stage 2 is built and moves no result, see *As built: stage 2*.
-  Stage 3 is built, see *As built: stage 3*. Its values before and after were approved by the owner (2026-12-27). Stages 4 and 5 are not built
+  Stage 3 is built, see *As built: stage 3*. Its values before and after were approved by the owner (2026-12-27).
+  Stage 4 is built, see *As built: stage 4*; its values wait for the approval of the owner. Stage 5 is not built
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
   backlog C25 (option B), C31, C36, C98, C99, C07;
@@ -551,6 +552,127 @@ The L-N fault next to a Dyn transformer is larger than Ik3: 1.015 times with a g
 ### Found on the way, not corrected here
 
 Backlog C116, C117 and C118. The owner decided to correct them before stage 4 (2026-12-27).
+
+## As built: stage 4 (2026-12-27)
+
+`studies/unbalanced.py` runs pandapower and the zone solver, `powerengine/zoneexchange.py` holds what they tell each
+other, `zonesolver/loadflow.py` the load flow of a zone. Only the unbalanced load flow changes. The balanced one gives the same
+values as before.
+
+### Findings on the open questions
+
+**1. The 0.13 % between the prototype and pandapower.** `runpp_3ph` takes the grid as an ideal source in the positive
+sequence. The impedance of the grid counts in the negative and zero sequence only. The prototype had it in all three.
+
+| Model of the source (30 m feeder, loads of 25 % and 10 % of the transformer on A and B) | Difference in voltage |
+| --- | --- |
+| Z1, Z2 and Z0 as pandapower has them | 0.0000 % |
+| Z0 without the magnetising branch of the transformer | 0.007 to 0.011 % |
+| Grid in all sequences, as in the prototype | 0.026 % (500 MVA, 250 kVA) to 0.52 % (50 MVA, 630 kVA) |
+
+The exchange as built has no model of the source of its own: E = V + Z·I takes V and I from pandapower. The result does not
+depend on Z, which only sets the number of passes. So the difference is gone. With all LV zones of the existing projects solved in turns, although
+pandapower's model holds there, voltages agree within 2e-7 pu, and loading within 1.4e-4 %.
+
+**2. A transformer between two solved zones** works. `tests/neutral_currents` has one of 63 kVA, 690/400 V, with a second N-PE bond
+on both sides. The three networks there need 3 passes. OpenDSS, which solves each whole network at once, gives the same
+phase voltages within 0.02 V and the same U N-PE and U PE within 5 mV.
+
+**3. A 24 hour series.** Each hour starts from the state of the hour before.
+
+| Case | Time |
+| --- | --- |
+| All existing projects that run unbalanced, sum | 20.6 s before, 24.4 s after |
+| `tests/neutral_currents`, the same loads each hour | 3 s, 1 run of pandapower for each hour after the first |
+| The same with random loads of 0 to 150 % | 7 to 10 s, 4 runs for each hour |
+
+Every hour converged, and is the same as a single run within 0.4 mV and 0.4 mA.
+
+**4. Loads near the voltage limit.** One load at the end of a feeder has a largest power in closed form. The zone solver gives
+the exact voltage up to 99.9 % of it, and no solution at 100.1 %. In `tests/neutral_currents` all loads can be 8 times as large (lowest
+voltage 0.71 pu, 10 runs). At 9 times pandapower finds no solution in its first run, and the load flow stops with an error, as before.
+*Limit:* that first run has the model of pandapower also in the zones that it does not cover. Close to the voltage limit it
+can fail where the real zone still has a solution. That gives an error and never a wrong value.
+
+**5. Three phase motors** take no zero sequence current, so they are connected in delta in the unbalanced load flow. The same holds for every
+three phase load and static generator that no neutral reaches. With balanced voltages this is the same as star. What moves
+in the existing projects is below 0.02 % of loading (next section).
+
+### How it differs from D4
+
+1. **The zone stays in pandapower.** D4 replaces its lines and loads by one load. Instead they stay, and an added load at each border
+   node carries the difference of the currents. So a transformer below the zone stays supplied, and the first run is a good start.
+2. **Loads from phase to neutral that no neutral reaches** are taken out of pandapower, which finds no solution with them (its zero
+   sequence has no way back there). The zone solver has them.
+3. **Open neutral: not calculated.** Loads that share a star point without any way back have no usable solution with constant power.
+   With three equal loads the voltage of the star point is not defined, and two different voltages solve the equations for slightly unequal
+   ones. With two loads the larger one would get the higher voltage, the opposite of what a resistance does. The network has no
+   results, and a message names the loads. Question 1 below.
+4. **What has no result:** all that lines, closed switches and transformers join to the zone, as it gets a wrong current from it. Other networks keep
+   their results. The rules are *Not checked*, with the reason.
+5. **Data that a line lacks** (impedance of the neutral, distance between phase and PE): the zone is solved at both limits of the data. A value is shown only
+   if both agree.
+6. **IN** is shown only for a line with a neutral or PEN, and up to 1 kV. Before, the sum of the phase currents was shown for all
+   lines.
+7. **U N-PE and U PE** are shown up to 1 kV, where a neutral reaches the node, and where the PE reaches an earth.
+8. **Losses** of a line in a zone solved in turns are those of all its conductors, N and PE included, divided over the phases by the square of their
+   currents.
+9. **L-07 in a time series** compares IN and the third harmonic of the same hour. Before, it took the largest of each over the day.
+
+### Results of existing projects
+
+All 21 projects, `tests/circuit_phases` and `tests/neutral_faults` at full precision: load flow, with diversity and time series, each
+balanced and unbalanced, with all rules. No zone of these projects is solved in turns. Balanced runs: nothing moves (a circuit of one phase makes `circuit_phases`
+run unbalanced, and it gets the new results). Unbalanced:
+
+| Change | Project, element | Result | Before | After | Reason |
+| --- | --- | --- | --- | --- | --- |
+| Motor in delta | `sample`, nodes 3 to 14 | Voltage drop, each phase | e.g. 0.42035 % (A, node 9) | 0.41799 % | No zero sequence current in the motor |
+| | same | Voltage unbalance | 0.20618 % (node 9) | 0.20596 % | same |
+| | nodes 4, 8, 9 | Voltage | 0.9599, 0.9897 pu | 0.9600, 0.9898 pu | same |
+| | W5 | I, IN | 0.2654, 0.1065 kA | 0.2653, 0.1064 kA | same |
+| | W2 | Pc entering | 0.0028 MW | 0.0029 MW | same |
+| | W2 | Loading before rounding | | up to 0.017 % less or more | same |
+| Three phase load or generator without a neutral in delta | `cov_static_generation`, node 6 and next to it | Voltage drop | 0.03945 % | 0.03942 % | same |
+| | same | Voltage unbalance | 0.04861 % | 0.04863 % | same |
+| | `cov_radial_lv` | All load flow results | none, no convergence | calculated | pandapower finds no solution for a motor in star on a cable without a neutral |
+| IN | `sample` W1, 2 lines of `kerala_inspectorate_sample`, 2 of `cov_earth_cases` | IN | 0 | none | MV line, or no neutral conductor |
+| | `cov_earth_faults` (2), `cov_multisheet` (2), `cov_earthing` (1), `cov_generation` (4), `edge__islanded` (1) | IN | not a number | none | No supply or no result there |
+
+New results, no value before: *I PE* (0 in all of them, as no zone has a second bond), *U PE* (0) and *U N-PE* (up to 0.17 V in `sample`,
+3.89 V in `voltage_test`, 0.68 V in `cov_radial_lv`, 4.32 V in `circuit_phases`).
+
+**Rules that change:** only `cov_radial_lv`, unbalanced, which has results now: L-02 and L-03 of W1 to W6, T-01 of T1 and V-01 of its six loads from
+*Not checked* to passed, and L-07 of W1, W5 and W6 from not applying to passed. No rule changes from passed to failed or from failed to
+passed.
+
+**Baseline.** 19 projects differ in `tests/test_baseline.py`: the values above, the new results, the type of the connection in the stored input
+tables, and for `cov_impedance`, `cov_trafo3w`, `cov_xward` and `cov_advanced` the length of the stored error text of a run that failed before too. The chart
+fixture `result-series.json` moves in two points by the last digit (motor of `sample`). Both wait for the approval of the owner.
+
+### New test project `tests/neutral_currents`
+
+Before, the unbalanced load flow of this project did not converge, so the project had no load flow results.
+
+| Element | Result | After |
+| --- | --- | --- |
+| W2, second bond at B2 | IN / I PE | 13.2 / 8.5 A, together the 21.7 A that the phases do not balance |
+| B2 | U PE | 0.59 V |
+| W10, between two transformers | IN / I PE | 7.2 / 3.9 A |
+| W21 and W24, on both sides of a transformer | IN / I PE | 7.7 / 4.9 A and 11.8 / 7.6 A |
+| B30, B31, no neutral at B31 | all | Not calculated, X32, X33 and X34 named |
+
+It is not a regression project until the owner accepts a baseline for it.
+
+### Questions for the owner
+
+1. **Open neutral.** Loads without a way back give no result. *Proposal:* a study for it with the loads as impedances at their rated voltage,
+   the usual model for a broken neutral. It shows which loads get too much voltage. It is not in the load flow now, as it changes what a load is.
+2. **The values above** for the baseline.
+
+### Found on the way, not corrected here
+
+Backlog C123 to C127. C112 stays as it is.
 
 ## Verification
 
