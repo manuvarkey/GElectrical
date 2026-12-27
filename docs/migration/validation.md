@@ -5643,3 +5643,33 @@ rules (balanced and unbalanced), and the raw values of the load flow, the load f
 `test_change_during_the_calculation` no longer depends on timing: the calculation is held until the edit is made.
 
 Not run: checks on Windows, `cargo check` (nothing changed there), the app in a browser by hand.
+
+## 2026-12-27: power of every element in the unbalanced load flow, and L-09 up to 1.45 Iz, C124, C123 and L-09 (branch `claude/c124-async-motor-and-l09`)
+
+Linux, pandapower 3.5.6. Compared with `master` at `11c7b8f`.
+
+### Results before and after
+
+`tools/baseline/full_precision.py`: 24 projects, balanced and unbalanced apart, load flow, load flow with diversity and time series.
+
+| Part | Balanced | Unbalanced |
+| --- | --- | --- |
+| C124, asynchronous motor and the check of the power | Nothing moves | Nothing moves. No project has this motor, and the app cannot load a file with it |
+| C123, power of the grid | Nothing moves | The power of the grid in `cov_static_generation`, `edge__many_sheets` and `edge__missing_loadprofile`. Values in [ADR 0086](../decisions/0086-multiphase-zone-solver.md), *As built: power of the grid* |
+| L-09 | Nothing moves | Nothing moves |
+
+No verdict of a rule moves. `cov_advanced`, `cov_impedance`, `cov_trafo3w` and `cov_xward` have no unbalanced result, before and after.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 2014 pass, 24 expected failures |
+| Service tests | 518 pass, 2 skipped |
+| Schematic, earthing validation, circuit phases, neutral faults | 217 pass |
+| Baseline tests | 71 pass, **7 projects differ**. Three have the powers of the grid above. In `cov_advanced`, `cov_impedance`, `cov_trafo3w` and `cov_xward` only the stored error text of the failed unbalanced run differs, by one line that names a new function. The baseline is not updated: the owner approves the values first |
+| Asynchronous motor against OpenDSS | Agrees (`tests/engine/test_power_balance.py`) |
+| Time for one unbalanced run of `sample` | 54 ms, before 45 ms (each hour of a time series) |
+| Sphinx build | Builds, with the error of backlog C127 |
+
+Not run: `npm` checks and end to end tests (no text or fixture there changes), sidecar build, `cargo check`, checks on Windows, the app by hand.
