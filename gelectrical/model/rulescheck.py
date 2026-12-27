@@ -191,7 +191,7 @@ RULES_POLICY = FIELD_POLICY.extend(
                 CircuitView: circuit_view_attribute,
                 NodeFaultView: node_fault_view_attribute,
                 disconnection.DeviceView: disconnection.device_view_attribute,
-                conductorheating.HeatingView: conductorheating.heating_view_attribute,
+                conductorheating.OvercurrentView: conductorheating.overcurrent_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
                 letthrough.LetThroughView: letthrough.let_through_view_attribute},
     methods={ProtectionModel: ('contains', 'get_current', 'get_time')})
@@ -319,7 +319,10 @@ CIRCUIT_CODES = (*constants.LINE_ELEMENT_CODES, *constants.SWITCH_ELEMENT_CODES,
                  *constants.TRAFO_ELEMENT_CODES)
 
 # The electrical rules (ADR 0061, ADR 0065 P5); the earthing rules are in
-# earthingrules.RULES
+# earthingrules.RULES.
+# The rules that read the line curve of a device (L-04, L-09, T-02, T-03, V-02, V-03) use
+# the nearest device with overcurrent protection. They pass over an RCCB, which has
+# no line curve (backlog C120). Rules for faults to earth use the clearing device.
 ELECTRICAL_RULES = (
     # LINES
     # L-01: the cable size and installation method have a published rating (IS
@@ -359,8 +362,8 @@ ELECTRICAL_RULES = (
     Rule('L-04', 'Line protection by upstream breaker', _IEC_43 + '433.1, 434.5.2', constants.LINE_ELEMENT_CODES,
          inputs={'line': Each(SELF, {'curve': 'e.damage_model.linestring_upper_log',
                                      'rating_a': 'e.f.max_i_ka * e.f.df * e.f.parallel * 1000'}),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'rated_a': 'e.f.In',
-                                                  'to_line': 'd.to_line', 'lg_share': 'd.lg_share'}),
+                 'device': Each(OVERCURRENT_DEVICE, {'curve': 'd.line_curve', 'rated_a': 'e.f.In',
+                                                     'to_line': 'd.to_line', 'lg_share': 'd.lg_share'}),
                  # Fault at the origin of the line: largest current
                  'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_max)*1000',
                                                'single_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_single_max)*1000'})},
@@ -435,8 +438,8 @@ ELECTRICAL_RULES = (
     Rule('T-02', 'Transformer protection by upstream breaker', 'IEC 60076-5; IEEE C57.109', ['element_transformer'],
          inputs={'transformer': Each(SELF, {'damage_curve': 'e.damage_model.linestring_upper_log',
                                             'rated_a': 'e.f.sn_mva*1000/(3**0.5*e.f.vn_lv_kv)'}),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_lv': 'd.to_lv',
-                                                  'lg_share': 'd.lg_share'}),
+                 'device': Each(OVERCURRENT_DEVICE, {'curve': 'd.line_curve', 'to_lv': 'd.to_lv',
+                                                     'lg_share': 'd.lg_share'}),
                  'fault': Each(DOWNSTREAM_NODE, {'ik3_max_a': 'e.r.ikss_ka_3ph_max*1000',
                                                  'single_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_single_max)*1000'}),
                  'neutral_known': Each(DOWNSTREAM_NODE, 'n.neutral_known')},
@@ -448,7 +451,7 @@ ELECTRICAL_RULES = (
     # T-03: the inrush current of the transformer does not trip the HV device
     Rule('T-03', 'Transformer inrush current coordination with upstream breaker', None, ['element_transformer'],
          inputs={'transformer': Each(SELF, {'inrush_curve': 'e.damage_model.linestring_lower_log'}),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_lv': 'd.to_lv'})},
+                 'device': Each(OVERCURRENT_DEVICE, {'curve': 'd.line_curve', 'to_lv': 'd.to_lv'})},
          check="device.curve.contains(transformer.inrush_curve, curve='lower', direction='left', scale=device.to_lv)"),
 
     # PROTECTION AND SELECTIVITY
@@ -502,8 +505,8 @@ ELECTRICAL_RULES = (
     # phase that the device sees through a transformer, as in L-04
     Rule('V-02', 'Motor protection by upstream breaker', 'IEC 60947-4-1', constants.MOTOR_ELEMENT_CODES,
          inputs={'motor_curve': Each(SELF, 'e.damage_model.linestring_upper_log'),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_line': 'd.to_line',
-                                                  'lg_share': 'd.lg_share'}),
+                 'device': Each(OVERCURRENT_DEVICE, {'curve': 'd.line_curve', 'to_line': 'd.to_line',
+                                                     'lg_share': 'd.lg_share'}),
                  'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_max)*1000',
                                                'single_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_single_max)*1000'})},
          check="device.curve.contains(motor_curve, curve='upper', direction='right', i_max=fault.ik_max_a, "
@@ -514,7 +517,7 @@ ELECTRICAL_RULES = (
     Rule('V-03', 'Motor inrush current coordination with upstream breaker', 'IEC 60947-4-1',
          constants.MOTOR_ELEMENT_CODES,
          inputs={'motor_curve': Each(SELF, 'e.damage_model.linestring_lower_log'),
-                 'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_line': 'd.to_line'})},
+                 'device': Each(OVERCURRENT_DEVICE, {'curve': 'd.line_curve', 'to_line': 'd.to_line'})},
          check="device.curve.contains(motor_curve, curve='lower', direction='left', scale=device.to_line)"),
     # V-04: a three phase load is fed through a three phase device. Without a
     # device above, there is nothing to check and the rule passes.
@@ -712,7 +715,8 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
                 if each.over == CLEARING_DEVICE:
                     variables['d'] = disconnection.DeviceView(context.disconnection, eid, key)
                 elif each.over == OVERCURRENT_DEVICE:
-                    variables['d'] = conductorheating.HeatingView(context.conductor_heating, eid, key)
+                    variables['d'] = conductorheating.OvercurrentView(context.conductor_heating, context.disconnection,
+                                                                      eid, key)
                 elif each.over in (UPSTREAM_NODE, DOWNSTREAM_NODE):
                     variables['n'] = NodeFaultView(found_element, each.over)
                 values.append(read_values(each.values, variables, each, found_element))

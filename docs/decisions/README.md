@@ -103,6 +103,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0089](0089-earthing-design-display.md) | Earthing design: muted outlines with symbols, plain outlines, lighter map colours, touch voltage of outlines without the map, current density as a result, results panel in sections, voltages along a line | Accepted (2026-12-26), built |
 | [0090](0090-library-names-and-order.md) | Equipment library: names that start with the rating, one order, load profiles of ECSBC 2024, solar profiles by climate, basis of load profiles, US building stock | Accepted (2026-12-26), built |
 | [0091](0091-each-fault-with-the-curve-that-detects-it.md) | Each type of fault is checked with the curve that detects it: P-01 and P-02 for faults to earth; L-09 for the heating of the conductors by L-L and L-N; L-N in the transformer rules | Parts 1 and 2 accepted (owner, 2026-12-27); parts 3 and 4 built, values of part 3 await approval |
+| [0092](0092-line-checks-rccb-neutral-and-missing-rating.md) | Line checks: breaker above an RCCB, largest L-N with a reduced neutral, missing short-time current rating | Built, awaiting owner approval |
 
 ## Template
 

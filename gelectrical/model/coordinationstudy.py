@@ -38,7 +38,7 @@ from .networkselectivity import FAULT_3PH, FAULT_ANY, FAULT_LG
 from .selectivity import (METHOD_CURVES, METHOD_ENERGY, METHOD_PEAK, NOT_PROVEN, RESULT_NONE, RESULT_PARTIAL,
                           RESULT_TOTAL, SEVERITY, combine, curve_currents, instantaneous_pickup, split_range)
 from .shortcircuitdata import device_sc_data
-from .topology import CLEARING, LINE_CURVE
+from .topology import CLEARING, LINE_CURVE, OVERCURRENT
 
 GROUP_SELECTIVITY = 'selectivity'
 GROUP_EARTH = 'earth'
@@ -136,7 +136,8 @@ def study(context, ekeys, sim_settings, rules_settings):
 
 def protection_path(network, ekey, selectivity=None):
     """Keys of the elements to study together with ``ekey``, from the supply to
-    the loads (ADR 0075 D8): the nearest devices above that clear a fault on it,
+    the loads (ADR 0075 D8): the nearest devices above that clear a fault on it (for
+    an RCCB also the device with overcurrent protection above it),
     the element, the next device below, and the lines, transformers and motors
     between them.
 
@@ -152,7 +153,7 @@ def protection_path(network, ekey, selectivity=None):
 
     # Step 1: up to the devices that clear a fault here
     path = []
-    for device in sorted(topology.devices_above(ekey, CLEARING)):
+    for device in [*sorted(topology.devices_above(ekey, OVERCURRENT)), *sorted(topology.devices_above(ekey, CLEARING))]:
         path += [device, *topology.elements_between(device, ekey)]
     path.append(ekey)
     # Step 2: down to the next device. Switches without a trip curve are passed
@@ -383,11 +384,13 @@ def _margins(name, values, limit):
 
 def _protection_checks(context, ekey, chosen, verdicts):
     """The checks of a line, transformer or motor with each chosen device that
-    clears a fault on it"""
+    clears a fault on it. These are the devices the rules take: an RCCB only where no
+    device with overcurrent protection lies above it."""
     network = context.network
     element = network.base_elements[ekey]
     checks = []
-    for device_key in sorted(network.topology.devices_above(ekey, CLEARING)):
+    topology = network.topology
+    for device_key in sorted(topology.devices_above(ekey, OVERCURRENT) or topology.devices_above(ekey, CLEARING)):
         if device_key not in chosen:
             continue
         if element.code == 'element_transformer3w':

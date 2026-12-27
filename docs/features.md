@@ -253,7 +253,7 @@ Each rule has an ID by group: L lines, T transformers, P protection and selectiv
   - Checks whether the maximum line loss (as a percentage of power transmitted) is within the limit specified in `Project Settings` -> `Rules Check`.
 * - L-04
   - Line protection by upstream breaker
-  - Checks whether all lines are protected satifactorily by upstream breaker/ fuse elements. A line is considered as protected if the damage curve of the line is lying above the breaker operating curve upto the maximum fault current at the origin (upstream node) of the line.
+  - Checks whether all lines are protected satifactorily by upstream breaker/ fuse elements. An RCCB has no overcurrent protection, so the breaker or fuse above it counts, here and in the rules for transformers and motors. A line is considered as protected if the damage curve of the line is lying above the breaker operating curve upto the maximum fault current at the origin (upstream node) of the line.
 * - P-01
   - Automatic disconnection of line within the permitted time
   - Checks whether the upstream breaker or fuse disconnects the smallest earth fault (L-G) in the circuit within the *Disconnection time limit* of the line. The rule does not apply where the devices are not meant to clear an earth fault, for example at the first fault of an IT system.

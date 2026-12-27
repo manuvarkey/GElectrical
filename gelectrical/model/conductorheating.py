@@ -40,12 +40,13 @@ L-04 differs: it compares the whole trip curve with the damage curve of the phas
 conductors, up to the largest fault at the origin of the line. It knows neither
 the smallest fault that can occur nor the neutral.
 
-Rule expressions read these values as ``d`` (:class:`HeatingView`).
+Rule expressions read these values as ``d`` (:class:`OvercurrentView`).
 """
 
 import math
 
 from ..core.expressions import ExpressionError
+from .disconnection import DEVICE_VALUES, DeviceView
 from .protectionduty import (LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, curve_clearing_time, fault_of, largest,
                              node_faults, result_value)
 from .ruleinfo import MissingData, NoCurve
@@ -166,15 +167,20 @@ class ConductorHeating:
 
 # Rule expressions (``d``)
 
-class HeatingView:
-    """The faults between the live conductors of a line as one device above it clears
-    them. Rule expressions read these values as ``d`` in ``overcurrent_device`` arguments."""
+class OvercurrentView(DeviceView):
+    """The faults of an element as one device with overcurrent protection above it sees
+    them: the values of :class:`disconnection.DeviceView`, and for a line how the
+    faults between its live conductors heat it. Rule expressions read these values as
+    ``d`` in ``overcurrent_device`` arguments."""
 
-    def __init__(self, heating, ekey, device_key):
-        self._times = lambda: heating.times(ekey, device_key)
+    def __init__(self, heating, disconnection, ekey, device_key):
+        DeviceView.__init__(self, disconnection, ekey, device_key)
+        self.heating = heating
 
     def get(self, name):
-        return HEATING_VALUES[name](self._times())
+        if name in HEATING_VALUES:
+            return HEATING_VALUES[name](self.heating.times(self.ekey, self.device_key))
+        return DeviceView.get(self, name)
 
 
 HEATING_VALUES = {
@@ -185,8 +191,8 @@ HEATING_VALUES = {
 }
 
 
-def heating_view_attribute(obj, name):
-    """Attribute resolver of :class:`HeatingView` for rule expressions"""
-    if name in HEATING_VALUES:
+def overcurrent_view_attribute(obj, name):
+    """Attribute resolver of :class:`OvercurrentView` for rule expressions"""
+    if name in HEATING_VALUES or name in DEVICE_VALUES:
         return obj.get(name)
     raise ExpressionError('Unknown device value %r' % name)

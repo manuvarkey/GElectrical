@@ -38,8 +38,8 @@ kappa × sqrt 2 × Ik (ADR 0059 addendum A1). kappa is the peak factor of the
 fault at the node.
 
 The let-through must come from the device that really clears the fault. This
-is the nearest breaker or fuse, or contactor with a relay
-(``topology.CLEARING``). If its trip curve is missing, no value is given; the
+is the nearest breaker or fuse, or contactor with a relay. An RCCB is passed over, as
+it does not clear a short circuit (``topology.OVERCURRENT``). If its trip curve is missing, no value is given; the
 value of a device further up would be wrong. Selectivity is different: it
 compares two trip curves, so it looks for the nearest device that has one
 (ADR 0065, F2).
@@ -99,7 +99,7 @@ class LetThrough:
         # Step 1: the device that clears a fault on this line. The line
         # protection rule uses the same one.
         topology = self.network.topology
-        devices = topology.devices_above(ekey, CLEARING)
+        devices = topology.devices_above(ekey, OVERCURRENT)
         # With several devices in parallel it is not known how the fault
         # current divides between them, so no let-through can be read
         if len(devices) != 1:
@@ -143,8 +143,9 @@ class LetThrough:
             out['curve_i_max'] = max(currents)
 
         # Step 4: the protective conductor, in the same way for the largest L-G
-        # fault. The device clears it with its earth fault curve if it has one.
-        fault_model = device_model(device)
+        # fault. The device clears it with its earth fault curve if it has one. Below an
+        # RCCB this value is left out: the RCCB clears the fault, and L-05 takes its time.
+        fault_model = device_model(device) if device_key in topology.devices_above(ekey, CLEARING) else None
         t = curve_clearing_time(fault_model, ik1*1000) if ik1 > 0 and fault_model is not None else None
         if sc.has_i2t and t is not None and t < CURVE_TIME_LIMIT and sc.i2t_limited(ik1) is not None:
             out['i2t_pe'] = sc.i2t_limited(ik1)
@@ -190,7 +191,7 @@ class LetThrough:
         withstand = (element.fields['phase_sc_current_rating']['value']*1000*parallel)**2
         if prospective_i2t(ik) <= withstand*(1 + 1e-9) or (self.values(ekey) or {}).get('i2t_phase') is not None:
             return None
-        devices = topology.devices_above(ekey, CLEARING)
+        devices = topology.devices_above(ekey, OVERCURRENT)
         refs = ', '.join(sorted(device.fields['ref']['value'] for device in devices.values()))
         # Say why maker's data would not be used, where it would not
         if len(devices) > 1:
