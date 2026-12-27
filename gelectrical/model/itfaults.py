@@ -36,6 +36,7 @@
 
 import functools
 import math
+from dataclasses import replace
 
 from ..core import constants
 from .protectionduty import LINE_EARTH, LINE_LINE, NodeFaults, carried_to, fault_of
@@ -227,4 +228,7 @@ class ItFaults:
             raise MissingData(NO_EARTH)
         i_ka = min(min(f['i_ka'], f['i_sym_min_ka'] or f['i_ka']) for f in faults)
         phases = LINE_EARTH if any(f['by_neutral'] for f in faults) else LINE_LINE
-        return carried_to(self.network.topology, fault_of(phases, i_ka, faults[0]['vn_kv']), nodes, device_key)
+        # Both faults are to earth, mostly in two circuits. Each circuit then carries the
+        # current of one phase, which an earth fault release detects
+        fault = replace(fault_of(phases, i_ka, faults[0]['vn_kv']), earth_fault=True)
+        return carried_to(self.network.topology, fault, nodes, device_key)

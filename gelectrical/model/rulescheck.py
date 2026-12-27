@@ -418,11 +418,11 @@ ELECTRICAL_RULES = (
     # P-01, P-02: the clearing device trips within the time limit of the circuit
     # (IEC 60364-4-41 Table 41.1, ADR 0037). In IT zones rules E-17 and E-18
     # check the disconnection instead (g.second_fault).
-    # The fault is Ik min of the device (ADR 0059 addendum A2): the lowest fault
-    # in the circuit it protects, L-L or L-G as the earthing allows and L-N on a
-    # circuit of phase and neutral (ADR 0086), or the fault
-    # onto a return conductor connected at the source end only, where it is
-    # lower (ADR 0046). If a transformer lies between the device and the
+    # The device must clear the lowest fault of each type in the circuit it
+    # protects (ADR 0059 addendum A2, ADR 0091): L-L, L-G as the earthing allows
+    # and L-N on a circuit of phase and neutral (ADR 0086). The fault onto a
+    # return conductor connected at the source end only counts as L-G where it is
+    # lower (ADR 0046). The worst of them is compared. If a transformer lies between the device and the
     # circuit, the fault current is converted to what flows at the device. Both
     # currents come from Disconnection.trip_values: trip_a trips the device
     # within the limit, fault_a is the fault current at the device.

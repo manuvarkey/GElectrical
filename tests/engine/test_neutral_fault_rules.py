@@ -123,9 +123,63 @@ def test_an_rccb_leaves_this_fault_to_the_breaker_above():
         assert [fault.to_neutral for fault in faults[k['Q2']]] == [False]
         assert [fault.to_neutral for fault in faults[k['Q1']]] == [True]
         assert rule_result(net, nodes, 'P-01', 'W1', k) == verdict
-    # Without the neutral in the fault the RCCB clears it alone
-    net, k, nodes = circuit('A-B', middle=middle, Q1=100)
-    assert set(parts(net, nodes).faults(k['W1'])) == {k['Q2']}
+
+
+# Faults between phases and to earth, each with the curve that detects it (backlog C116)
+
+RCBO = dict(type='LV breakers', subtype='RCBO', prot_curve_type='C Curve')
+
+
+@pytest.mark.parametrize('phases', ['A-B', 'ABC'])
+def test_an_earth_fault_release_does_not_clear_a_fault_between_phases(phases):
+    """By hand: C16 trips at once above 10 x 16 = 160 A, and its residual current part at
+    30 mA. A fault between phases of 100 A needs the thermal release (seconds), one of
+    200 A does not. The fault to earth of 50 A trips the residual current part."""
+    for ll_min, verdict in ((0.1, 'failed'), (0.2, 'passed')):
+        net, k, nodes = circuit(phases, lg_min=0.05)
+        device = net.model.base_elements[k['Q1']]
+        for code, value in dict(RCBO, In=16, I0=0.03).items():
+            device.set_text_field_value(code, value)
+        device.calculate_parameters()
+        assert device.ground_protection_model is not None
+        for node in nodes.values():
+            node['ikss_ka_2ph_min'] = {'value': ll_min}
+        data = parts(net, nodes, SimpleNamespace(node_system={}, line_faults={}, node_zone={}, frequency_hz=50))
+        faults = data.faults(k['W1'])[k['Q1']]
+        assert [(fault.kind, fault.i_ka) for fault in faults] == [('L-G', 0.05), ('L-L', ll_min)]
+        t_s, basis = data.time(k['W1'])
+        assert (t_s < 0.4) == (verdict == 'passed')
+        # 200 A trips the breaker at once, so the residual current part is the slower one
+        assert basis == ('L-L fault 0.100 kA' if verdict == 'failed' else 'Ik min 0.050 kA') + ', cleared by Q1'
+        if verdict == 'failed':
+            assert t_s == pytest.approx(max(device.line_protection_model.get_time(100)))
+        assert rule_result(net, nodes, 'P-01', 'W1', k) == rule_result(net, nodes, 'P-02', 'X1', k) == verdict
+
+
+@pytest.mark.parametrize('system', ['TT', 'IT'])
+@pytest.mark.parametrize('phases', ['A-B', 'ABC'])
+def test_an_rccb_leaves_a_fault_between_phases_to_the_breaker_above(phases, system):
+    """The RCCB clears the fault to earth. The breaker above must clear 500 A between
+    phases: C16 does (160 A), C100 does not (1000 A). In IT the fault between phases is
+    the only one, and the RCCB must not be asked to clear it either."""
+    earthing = SimpleNamespace(node_system=dict.fromkeys(range(1, 5), system), line_faults={}, node_zone={}, frequency_hz=50)
+    middle = [('Q2', 'circuitbreaker', [2, 3], RCCB)]
+    for i_n, cleared in ((16, True), (100, False)):
+        net, k, nodes = circuit(phases, middle=middle, lg_min=0.02, Q1=i_n)
+        for node in nodes.values():
+            node['ikss_ka_2ph_min'] = {'value': 0.5}
+        data = parts(net, nodes, earthing)
+        kinds = {key: [fault.kind for fault in seen] for key, seen in data.faults(k['W1']).items()}
+        assert kinds == ({k['Q2']: ['L-G'], k['Q1']: ['L-L']} if system == 'TT' else {k['Q1']: ['L-L']})
+        i_a, i_f = data.trip(k['W1'], k['Q2'])
+        assert i_f == pytest.approx(500) and (i_a < i_f) == cleared
+
+
+def test_an_rccb_without_overcurrent_protection_above_fails():
+    net, k, nodes = feeder(('G1', 'grid', [1]), ('Q2', 'circuitbreaker', [1, 2], RCCB), ('W1', 'line_cable', [2, 3]),
+                           ('X1', 'load', [3]))
+    net.model.base_elements[k['W1']].res_fields['disc_time_limit'] = get_field_dict('float', '', 's', 0.4)
+    assert rule_result(net, nodes, 'P-01', 'W1', k) == 'failed'
 
 
 def test_not_checked_where_the_fault_is_not_known():

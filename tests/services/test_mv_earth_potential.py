@@ -306,8 +306,10 @@ def test_disconnection_time_of_lines_and_loads(tmp_path):
     disconnection = network.project.analysis.disconnection
     for line, device in (('W2', 'Q1'), ('X1', 'Q2')):
         res = network.base_elements[refs[line]].res_fields
-        ((fault,),) = disconnection.faults(refs[line]).values()
-        i_ka = fault.i_ka
+        # The fault to earth is the smallest. The one between phases is kept apart (ADR 0091)
+        (faults,) = disconnection.faults(refs[line]).values()
+        assert [fault.kind for fault in faults] == ['L-G', 'L-L']
+        i_ka = faults[0].i_ka
         expected = max(device_model(network.base_elements[refs[device]]).get_time(i_ka*1000))
         assert res['disc_time']['value'] == pytest.approx(expected)
         assert res['disc_time_from']['value'] == 'Ik min %.3f kA, cleared by %s' % (i_ka, device)

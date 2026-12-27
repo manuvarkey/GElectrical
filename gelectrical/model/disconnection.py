@@ -45,7 +45,7 @@ import math
 
 from ..core import constants
 from ..core.expressions import ExpressionError
-from .protectionduty import (CLEARED, LINE_EARTH, LINE_NEUTRAL, NO_CURVE, FaultCurrent, carried_to, clearing_time,
+from .protectionduty import (CLEARED, LINE_EARTH, NO_CURVE, carried_to, clearing_time,
                              earth_fault_at, fault_of, is_rcd, largest, node_faults, only_earth_faults, operating_current,
                              refer, result_value)
 from .ruleinfo import MissingData, NoCurve, NoLoadEnd
@@ -71,16 +71,20 @@ class Disconnection:
         as ``{device ekey: [FaultCurrent, ...]}``. Empty without results or
         without a device above.
 
+        The types of fault are kept apart, each to be cleared with the trip curve
+        that detects it (:meth:`FaultCurrent.curve_of`). A smaller fault to earth
+        does not stand for a fault between the live conductors: the first can trip
+        the earth fault release or RCD, the second trips the line curve only.
+
         * A device on the same side of the transformers as the element must
-          clear its Ik min, the lowest fault current in the zone it protects.
+          clear the lowest fault of each type in the zone it protects.
         * A device on the other side of a transformer has a zone that ends at
-          the transformer, so its Ik min does not cover the element. The fault
-          currents at the element itself are used. The transformer changes L-L
-          and L-G faults differently, so the smaller one at the element may
-          not be the smaller one at the device. Both are returned.
-        * On a circuit of one phase and neutral the fault between these two must be
-          cleared too. It is listed on its own, as only the line curve detects it. An
-          RCCB does not, so the devices above it are in the result as well."""
+          the transformer, so that does not cover the element. The fault
+          currents at the element itself are used.
+        * An RCCB does not detect a fault between live conductors (L-L or L-N). The
+          devices with overcurrent protection above it are then in the result as well.
+
+        The faults of a device are in the order of their size."""
         topology, zones = self.network.topology, self.fault_zones
         if not zones.node_results:
             return {}
@@ -107,42 +111,32 @@ class Disconnection:
         onto_conductor = self.earthing.line_faults.get(ekey) if self.earthing is not None else None
         if onto_conductor is not None:
             own[LINE_EARTH] = min(onto_conductor[1], own.get(LINE_EARTH, onto_conductor[1]))
-        # Step 2: for a device on the other side of a transformer, carry the
-        # faults through it. The other devices are handled in step 3.
-        neutral = own.pop(LINE_NEUTRAL, None)
-        results, same_circuit = dict(), []
+        # Step 2: the devices on the same side of the transformers. If there are
+        # several in parallel, each must clear the lowest faults of them all.
         devices = topology.devices_above(ekey, CLEARING)
-        for dkey in devices:
-            seen = [carried_to(topology, fault_of(phases, i_ka, vn_kv), nodes, dkey)
-                    for phases, i_ka in own.items()]
-            if self._other_side(dkey, nodes, vn_kv):
-                results[dkey] = seen
-            else:
-                same_circuit.append(dkey)
-        # Step 3: the other devices. If there are several in parallel, each must
-        # clear the lowest Ik min of them all.
-        if same_circuit:
-            found = [zones.zone_faults(dkey) for dkey in same_circuit]
+        across = {dkey for dkey in devices if self._other_side(dkey, nodes, vn_kv)}
+        lowest = dict(own)
+        if len(across) < len(devices):
+            found = [zones.zone_faults(dkey) for dkey in devices if dkey not in across]
             if not all(found):
                 return {}
-            values = [i_ka for lowest in found for phases, i_ka in lowest.items() if phases != LINE_NEUTRAL]
-            if onto_conductor is not None:
-                values.append(onto_conductor[1])
-            for dkey in same_circuit if values else ():
-                results[dkey] = [FaultCurrent(min(values), vn_kv)]
-            # The fault to the neutral is kept apart (step 4)
-            to_neutral = [lowest[LINE_NEUTRAL] for lowest in found if LINE_NEUTRAL in lowest]
-            neutral = min(to_neutral + ([] if neutral is None else [neutral]), default=None)
-        # Step 4: the fault between phase and neutral, for the devices with
-        # overcurrent protection. Without one the RCCB gets it, which fails.
-        if neutral is not None:
-            for dkey in topology.devices_above(ekey, OVERCURRENT) or devices:
-                fault = fault_of(LINE_NEUTRAL, neutral, vn_kv)
-                seen = results.setdefault(dkey, [])
-                # The smaller one first: it is named where both take the same time
-                seen.insert(0 if any(neutral < other.i_ka for other in seen) else len(seen),
-                            carried_to(topology, fault, nodes, dkey))
-        return results
+            for faults in found:
+                for phases, i_ka in faults.items():
+                    lowest[phases] = min(i_ka, lowest.get(phases, i_ka))
+        # Step 3: the devices that must clear each type of fault. Without
+        # overcurrent protection above, the RCCB gets the faults between live
+        # conductors too, which fails.
+        overcurrent = topology.devices_above(ekey, OVERCURRENT) or devices
+        results = dict()
+        for phases in sorted(lowest, key=lambda phases: phases != LINE_EARTH):
+            for dkey in devices if phases == LINE_EARTH else overcurrent:
+                i_ka = (own if dkey in across else lowest).get(phases)
+                if i_ka is not None:
+                    fault = carried_to(topology, fault_of(phases, i_ka, vn_kv), nodes, dkey)
+                    results.setdefault(dkey, []).append(fault)
+        # The smallest first, and the fault to earth of two equal ones: it is named
+        # where two faults take the same time
+        return {dkey: sorted(seen, key=lambda fault: fault.i_ka) for dkey, seen in results.items()}
 
     def _other_side(self, dkey, nodes, vn_kv):
         """True if a transformer lies between the nodes and a device above them"""
@@ -188,8 +182,9 @@ class Disconnection:
             device = next(device for device in devices.values() if device.fields['ref']['value'] == duty.ref)
             fault = '%s fault %.3f kA (%.3f kA at %s)' % (duty.fault.kind, duty.fault.i_ka,
                                                           duty.fault.seen_by(device)/1000, duty.ref)
-        elif any(fault.to_neutral for seen in faults.values() for fault in seen):
-            # A circuit of phase and neutral: name the fault that takes longest
+        elif duty.fault.i_ka > i_ka or any(fault.to_neutral for seen in faults.values() for fault in seen):
+            # Name the fault that takes longest where it is not the smallest one,
+            # and always on a circuit of phase and neutral
             fault = '%s fault %.3f kA' % (duty.fault.kind, duty.fault.i_ka)
         if duty.outcome == CLEARED:
             return duty.t_s, '%s, cleared by %s' % (fault, duty.ref)
@@ -234,11 +229,11 @@ class Disconnection:
             raise MissingData('short circuit results')
         found = self.faults(ekey)
         seen = [(device, fault) for fault in found.get(device_key, ())]
-        # An RCCB does not detect a fault between phase and neutral. The devices
+        # An RCCB does not detect a fault between live conductors. The devices
         # above it must clear that one, so they are checked with it
         if only_earth_faults(device):
             seen += [(above, fault) for key, above in self.network.topology.devices_above(device_key, OVERCURRENT).items()
-                     for fault in found.get(key, ()) if fault.to_neutral]
+                     for fault in found.get(key, ()) if not fault.earth_fault]
         if not seen:
             self._no_faults(ekey, device_key)
         # Step 2: the current that trips the device within the limit, for each

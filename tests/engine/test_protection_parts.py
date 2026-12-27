@@ -169,8 +169,8 @@ def test_the_fault_onto_a_conductor_joined_at_one_end_replaces_the_l_g_fault():
     assert data.node_min_faults(6) == {(1, -1, 0): pytest.approx(1.56), (1, 0, 0): 1.3}
     assert data.node_min_faults(5)[(1, 0, 0)] == 3
     assert data.ik_min(k['Q2']) == 1.3
-    ((fault,),) = data.faults(k['W2']).values()
-    assert fault.i_ka == 1.3
+    (faults,) = data.faults(k['W2']).values()
+    assert [(fault.kind, fault.i_ka) for fault in faults] == [('L-G', 1.3), ('L-L', pytest.approx(1.56))]
 
 
 # Disconnection

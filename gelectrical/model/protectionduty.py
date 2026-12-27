@@ -116,7 +116,7 @@ class FaultCurrent:
     vn_kv: Optional[float]     # None: taken as the voltage of the device
     phases: tuple = LINE_EARTH
     transformed: bool = False  # seen from beyond a transformer
-    earth_fault: bool = True   # L-G, else L-L or L-N (kept beyond a transformer)
+    earth_fault: bool = True   # current to earth, else L-L or L-N (kept beyond a transformer)
     to_neutral: bool = False   # L-N
 
     def through(self, transformer):
@@ -146,12 +146,12 @@ class FaultCurrent:
         return abs(sum(self.phases)) > 1e-9
 
     def curve_of(self, device):
-        """The trip curve with which the device clears this fault. Normally this
-        is its earth fault curve if it has one. If a transformer between them
-        lets no earth fault current through, the earth fault release detects
-        nothing, and the line curve is used. The same holds for a fault between phase
-        and neutral, whose current comes back through the device."""
-        if self.to_neutral and not self.transformed or self.transformed and not self.has_residual:
+        """The trip curve with which the device clears this fault. For a fault to
+        earth this is its earth fault curve if it has one. The current of a fault
+        between live conductors (L-L or L-N) comes back through the device, so the
+        earth fault release detects nothing, and the line curve is used. Behind a
+        transformer the current that flows to earth on the HV side decides."""
+        if not (self.has_residual if self.transformed else self.earth_fault):
             return getattr(device, 'line_protection_model', None)
         return device_model(device)
 

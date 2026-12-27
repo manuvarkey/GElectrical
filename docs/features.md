@@ -143,6 +143,8 @@ The unbalanced power flow cannot be used with generators, impedances, inductance
 
 **Disconnection.** A circuit of phase and neutral must clear both L-G and L-N in time. With a neutral smaller than the phase conductor, L-N is often the smaller current. An RCCB does not see it, so the breaker or fuse above must clear it. *Disconnection time from* names the fault that decides.
 
+A fault between two phases is treated in the same way, on circuits with two and with three phases. The earth fault release or the residual current part of a device clears L-G only. The fault between phases must be cleared by the overcurrent release, that of the breaker or fuse above in the case of an RCCB.
+
 **Fault between phase and neutral.** *Isc (L-N, max)* and *Isc (L-N, min)* are shown up to 1 kV wherever there is a neutral. In an IT system set *Neutral distributed* at the source. The fault is not a fault to earth, so touch voltages and the earthing checks do not use it. The program shows no value, and the checks are listed as *Not checked*, where the data is not enough:
 
 - R0n and X0n of a line are not above its R and X.
