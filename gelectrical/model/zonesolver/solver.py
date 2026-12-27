@@ -34,7 +34,7 @@ import networkx as nx
 import numpy as np
 from networkx.utils import UnionFind
 
-from ...core.equipment import CONDUCTORS, L1, N, PE, PEN_NEUTRAL, PHASES, ZERO, ZoneLoad
+from ...core.equipment import BOND, CONDUCTORS, L1, N, OWN_NEUTRAL, PE, PEN_NEUTRAL, PHASES, ZERO, ZoneLoad
 
 log = logging.getLogger(__name__)
 
@@ -509,7 +509,21 @@ class ZoneModel:
             if N in active:
                 neutrals.union(points[(N, u)], points[(N, w)])
         found = [neutrals[rep] for rep in earthed if rep in neutrals.parents]
-        return len(found) > len(set(found))
+        if len(found) > len(set(found)):
+            return True
+        # Step 3: the PE ends of a line without conductor data (PHASE) are one point
+        # here, so its two places look like one. Count the places as nodes: those
+        # that a switching device joins are one place
+        places = UnionFind(self.nodes)
+        for u, w, sec in self.sections:
+            if sec.kind in (ZERO, BOND):
+                places.union(u, w)
+        joined = UnionFind(places[node] for node in self.nodes)
+        for u, w, sec in self.sections:
+            if sec.neutral == OWN_NEUTRAL and sec.kind not in (ZERO, BOND):
+                joined.union(places[u], places[w])
+        bonded = {places[node] for node in self.nodes if points[(N, node)] in earthed}
+        return len(bonded) > len({joined[place] for place in bonded})
 
     def _islands(self, loads=(), conductors=CONDUCTORS):
         """Union-find of the merged points that ``conductors``, sources, earth links and

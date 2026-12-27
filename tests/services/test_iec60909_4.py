@@ -40,6 +40,9 @@ def line(ref, length_m, r, x, r0_r, x0_x, parallel=1, overhead=False):
                                  r0n_ohm_per_km=r0_r*r, x0n_ohm_per_km=x0_x*x,
                                  r_temp_degree=20, return_distance_mm=0, endtemp_degree=160,
                                  c_nf_per_km=0, c0g_nf_per_km=0, c0n_nf_per_km=0, parallel=parallel,
+                                 # Four conductors: the current comes back in one only, the PEN.
+                                 # With N and PE apart, both would join the two transformers
+                                 cpe='Neutral (PEN)',
                                  type='Over Head' if overhead else 'Under Ground'))
 
 
@@ -104,3 +107,5 @@ def test_three_phase_initial_and_peak_current(results, location):
 def test_line_to_earth_current(results, location):
     _, _, ik1 = EXPECTED[location]
     assert results[location]['ikss_ka_1ph_max']['value'] == pytest.approx(ik1, rel=0.003)
+    # The same conductor is the neutral
+    assert results[location]['ikss_ka_ln_max']['value'] == pytest.approx(ik1, rel=0.003)

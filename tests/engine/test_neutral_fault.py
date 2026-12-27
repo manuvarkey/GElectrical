@@ -31,13 +31,18 @@ def feeder(system='TN-S', grid_mva=(500, 400), re_ohm=0, electrode=0, transforme
     if re_ohm:
         set_v1(net, net.model.base_elements[t1], re_earth=constants.EARTH_ELECTRODE, re_ohm=re_ohm)
     net.build(r_grid={4: electrode} if electrode else None)
+    return *studies(net, system), net.model.base_elements[w1]
+
+
+def studies(net, system='TN-S'):
+    """Results of the line to earth and the three phase run"""
     model = net.model
     model.node_mapping = {'%s:%d' % (ekey, terminal): node for ekey, nodes in model.gnode_element_mapping_inverted.items()
                           for terminal, node in enumerate(nodes)}
     faults = EarthFaultStudy(PowerNetwork(model, constants.POWER_MODEL_GROUNDFAULT), FaultSettings(),
                              ReturnPathModel(model, F, RHO, system)).run()
     symmetrical = SymmetricalFaultStudy(PowerNetwork(model, constants.POWER_MODEL_LINEFAULT), FaultSettings()).run()
-    return faults, symmetrical, model.base_elements[w1]
+    return faults, symmetrical
 
 
 def source(case, s_mva):
@@ -112,6 +117,23 @@ def test_nodes_without_a_neutral():
     # Not above 1 kV, and not after a line without a neutral
     assert set(feeder()[0].neutral) == {2, 4}
     assert set(feeder(neutral_xsec=0)[0].neutral) == {2}
+
+
+@pytest.mark.parametrize('distance_mm, cpe, known', [(0, 'Separate', False), (30, 'Separate', True), (0, 'Neutral (PEN)', True)])
+def test_lines_between_two_sources_need_the_return_conductor_distance(distance_mm, cpe, known):
+    """N and PE both join the two star points. How they share the current depends on
+    the distance D of the line. A PEN is one conductor, so nothing is shared"""
+    net = Net()
+    net.add(new('element_grid', ref='G1'), 1)
+    for ref, node, s_mva in (('T1', 2, 0.25), ('T2', 3, 1)):
+        net.add(new('element_transformer', ref=ref, earthing_system='TN-S', **{**TRANSFORMER, 'sn_mva': s_mva}), 1, node)
+    for ref, ends in (('W1', (2, 4)), ('W2', (4, 3))):
+        net.add(new('element_line', ref=ref, r_ohm_per_km=0.2, x_ohm_per_km=0.08, r0n_ohm_per_km=0.8, x0n_ohm_per_km=0.3,
+                    r0g_ohm_per_km=0.8, x0g_ohm_per_km=0.3, cpe=cpe, return_distance_mm=distance_mm), *ends)
+    net.build()
+    faults, _symmetrical = studies(net)
+    assert (faults.nodes[4].ik1_max is not None) == known
+    assert (faults.neutral[4].ik_max is not None) == known
 
 
 def test_neutral_that_is_not_known():

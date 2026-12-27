@@ -117,7 +117,7 @@ def node_markers(element):
     else:
         sym_min, lg_min = res['ikss_ka_3ph_min']['value'], res['ikss_ka_1ph_min']['value']
         i_min = (min(sym_min, lg_min) if lg_min > 0 else sym_min)*1000
-        i_max = max(value for value in (faults.ik3_max, faults.ik1_max, faults.ikn_max) if value is not None)*1000
+        i_max = max(res['ikss_ka_3ph_max']['value'], res['ikss_ka_1ph_max']['value'], faults.ikn_max or 0)*1000
     return [(ROLE_FAULT_MIN, {'mode': constants.GRAPH_DATATYPE_MARKER,
                               'title': 'If min ({}) = {:0.1f} kA'.format(ref, i_min/1000),
                               'xval': [i_min, i_min], 'yval': list(MARKER_SPAN)}),

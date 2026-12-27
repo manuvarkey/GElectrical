@@ -83,7 +83,8 @@ def results_of(session, three_phase):
     for gnode, entry in project.results.earth_faults.corrections.items():
         results['return path %s' % gnode] = {code: plain(value) for code, value in entry.items()}
     project.run_rulescheck()
-    results['rules'] = {'%s %s' % (result.rule.id, ref(result.ekey)): result.status
+    # Two rules can have one ID (E-18), so the caption is a part of the name
+    results['rules'] = {'%s %s: %s' % (result.rule.id, ref(result.ekey), result.rule.caption): result.status
                         for result in project.analysis.rule_results}
     return results
 

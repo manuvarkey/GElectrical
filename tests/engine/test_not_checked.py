@@ -125,7 +125,7 @@ def test_disconnection_with_an_unknown_ik_min_names_the_device(monkeypatch):
     net, k, nodes = _radial_mcbs()
     model = _with_nodes(net, nodes)
     monkeypatch.setattr(FaultZones, 'node_min_faults', lambda self, gnode: {LINE_LINE: 2.0})
-    monkeypatch.setattr(FaultZones, 'ik_min', lambda self, dkey: None)
+    monkeypatch.setattr(FaultZones, 'zone_faults', lambda self, dkey: None)
     passed, failed, not_checked = _check(model, [DISC_LINE])
     assert not_checked[DISC_LINE][k['W2']] == 'Ik min of Q2'
     assert k['W2'] not in failed.get(DISC_LINE, ())
