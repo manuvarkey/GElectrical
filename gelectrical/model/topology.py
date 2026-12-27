@@ -43,7 +43,7 @@ from collections import namedtuple
 from types import MappingProxyType
 
 from ..core import constants
-from .protectionduty import device_model, is_rcd, only_switches
+from .protectionduty import device_model, is_rcd, only_earth_faults, only_switches
 
 # The nodes of an element, split into those towards the source and those towards
 # the loads. If an element is fed from both ends, both nodes are on the source
@@ -53,6 +53,7 @@ Sides = namedtuple('Sides', 'source load')
 # What :meth:`NetworkTopology.devices_above` looks for
 NEAREST = 'nearest'          # the next device, even one without a tripping curve
 CLEARING = 'clearing'        # the next device that is there to clear a fault
+OVERCURRENT = 'overcurrent'  # the next device that is there to clear a fault without earth current
 LINE_CURVE = 'line curve'    # the next device that has a line protection curve
 EARTH_CURVE = 'earth curve'  # the next device that has a line or a ground protection curve
 RCD = 'rcd'                  # every RCD up to the first transformer
@@ -368,6 +369,8 @@ class NetworkTopology:
           goes on to the device above it. A breaker or fuse whose trip curve is
           missing is still returned. It should clear the fault, so the checks
           must report the missing curve instead of using another device.
+        * :data:`OVERCURRENT`: the same for a fault that no earth current flows in. An
+          RCCB does not detect it, so the search goes on above it.
         * :data:`LINE_CURVE`: the first device that has a line protection curve.
           All devices without one are passed.
         * :data:`EARTH_CURVE`: the first device that has a line or a ground
@@ -385,6 +388,9 @@ class NetworkTopology:
         # The other roles pass some devices and look further up from there
         if role == CLEARING:
             passed_over = only_switches
+        elif role == OVERCURRENT:
+            def passed_over(element):
+                return only_switches(element) or only_earth_faults(element)
         elif role == EARTH_CURVE:
             def passed_over(element):
                 return device_model(element) is None

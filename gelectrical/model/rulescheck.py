@@ -30,6 +30,7 @@ from ..core.expressions import ExpressionError, ExpressionNotAllowed, UndefinedN
 from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .circuitphases import CircuitView, circuit_view_attribute
 from .protection import ProtectionModel
+from .protectionduty import NodeFaults
 from . import earthingrules
 from . import disconnection
 from . import letthrough
@@ -131,12 +132,41 @@ def input_values_attribute(obj, name):
         return obj.values[name]
     raise ExpressionError('Unknown rule input value %r' % name)
 
+
+
+class NodeFaultView:
+    """The faults at a node as the rules read them (``n``). ``ik_max``: the largest
+    fault (kA) that can occur on its circuit (:attr:`NodeFaults.ik_max`). *Not
+    checked* where it is not known."""
+
+    def __init__(self, node, over):
+        self.faults = NodeFaults(node.res_fields)
+        self.where = ' at the %s end' % ('source' if over == UPSTREAM_NODE else 'load')
+
+    def ik_max(self):
+        if self.faults.ik3_max is None:
+            raise MissingData(RESULT_NAMES['ikss_ka_3ph_max'] + self.where)
+        if self.faults.neutral_unknown:
+            raise MissingData('fault current between phase and neutral' + self.where)
+        return self.faults.ik_max
+
+
+NODE_VALUES = {'ik_max': NodeFaultView.ik_max}
+
+
+def node_fault_view_attribute(obj, name):
+    """Attribute resolver of :class:`NodeFaultView` for rule expressions"""
+    if name in NODE_VALUES:
+        return NODE_VALUES[name](obj)
+    raise ExpressionError('Unknown node value %r' % name)
+
+
 # Safe expression policy of rule expressions (ADR 0011): element fields and
 # results (``e.f``, ``e.r``), element variables such as ``e.damage_model``,
 # settings (``sr``, ``ss``), the earthing values of the element (``g``), its
 # let-through values (``p``, ADR 0059), the phases of its circuit (``c``, ADR
-# 0086), the faults of the element as a device
-# above it sees them and the voltage ratios (``d``, only in clearing device
+# 0086), the largest fault at a node (``n``, only in node inputs), the faults of
+# the element as a device above it sees them and the voltage ratios (``d``, only in clearing device
 # inputs), the protection model queries, and the named values of the rule
 # inputs (``line.rating_a``). No rule works out a voltage ratio itself
 # (ADR 0065 P5): it reads one from ``d``.
@@ -145,6 +175,7 @@ RULES_POLICY = FIELD_POLICY.extend(
                 ProtectionModel: protection_attribute,
                 InputValues: input_values_attribute,
                 CircuitView: circuit_view_attribute,
+                NodeFaultView: node_fault_view_attribute,
                 disconnection.DeviceView: disconnection.device_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
                 letthrough.LetThroughView: letthrough.let_through_view_attribute},
@@ -311,7 +342,7 @@ ELECTRICAL_RULES = (
                  'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'rated_a': 'e.f.In',
                                                   'to_line': 'd.to_line', 'lg_share': 'd.lg_share'}),
                  # Fault at the origin of the line: largest current
-                 'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000',
+                 'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_max)*1000',
                                                'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
          check="device.curve.contains(line.curve, curve='upper', direction='right', "
                "i_max=fault.ik_max_a if p.lt_i2t is None else min(fault.ik_max_a, p.lt_curve_i_max*device.to_line), "
@@ -388,7 +419,8 @@ ELECTRICAL_RULES = (
     # (IEC 60364-4-41 Table 41.1, ADR 0037). In IT zones rules E-17 and E-18
     # check the disconnection instead (g.second_fault).
     # The fault is Ik min of the device (ADR 0059 addendum A2): the lowest fault
-    # in the circuit it protects, L-L or L-G as the earthing allows, or the fault
+    # in the circuit it protects, L-L or L-G as the earthing allows and L-N on a
+    # circuit of phase and neutral (ADR 0086), or the fault
     # onto a return conductor connected at the source end only, where it is
     # lower (ADR 0046). If a transformer lies between the device and the
     # circuit, the fault current is converted to what flows at the device. Both
@@ -402,11 +434,14 @@ ELECTRICAL_RULES = (
          when='not g.second_fault',
          inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
          check='device.trip_a < device.fault_a'),
-    # P-03: breaking capacity against the largest fault on the load side
+    # P-03: breaking capacity against the largest fault on the load side that can
+    # occur on the circuit: between phases, to earth or to the neutral
+    # (NodeFaults.ik_max). The earth fault is read too, so that the rule is not
+    # checked where it could not be worked out.
     Rule('P-03', 'Device breaking capacity > Maximum fault current', _IEC_43 + '434.5.1',
          constants.PROTECTION_ELEMENT_CODES,
          inputs={'breaking_a': Each(SELF, 'e.f.Isc*1000'),
-                 'fault_a': Each(DOWNSTREAM_NODE, 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000')},
+                 'fault_a': Each(DOWNSTREAM_NODE, 'max(e.r.ikss_ka_1ph_max, n.ik_max)*1000')},
          check='breaking_a > fault_a'),
     # P-04, P-05: selectivity with the nearest upstream device (ADR 0059), worked
     # out by model/selectivity.py with the analysis results: fails when the
@@ -431,7 +466,7 @@ ELECTRICAL_RULES = (
          inputs={'motor_curve': Each(SELF, 'e.damage_model.linestring_upper_log'),
                  'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_line': 'd.to_line',
                                                   'lg_share': 'd.lg_share'}),
-                 'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_3ph_max, e.r.ikss_ka_1ph_max)*1000',
+                 'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_max)*1000',
                                                'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
          check="device.curve.contains(motor_curve, curve='upper', direction='right', i_max=fault.ik_max_a, "
                "scale=device.to_line) "
@@ -634,6 +669,8 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
                 variables = dict(base, e=Element(found_element))
                 if each.over == CLEARING_DEVICE:
                     variables['d'] = disconnection.DeviceView(context.disconnection, eid, key)
+                elif each.over in (UPSTREAM_NODE, DOWNSTREAM_NODE):
+                    variables['n'] = NodeFaultView(found_element, each.over)
                 values.append(read_values(each.values, variables, each, found_element))
             names.append(name)
             value_lists.append(values)

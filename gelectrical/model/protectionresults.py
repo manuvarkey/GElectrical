@@ -49,17 +49,20 @@ TOOLTIP_I2T_3PH = ('Energy (I²t) the upstream device lets through for the large
                    ' at the start of the line.')
 TOOLTIP_I2T_1PH = ('Energy (I²t) the upstream device lets through for the largest line to ground fault'
                    ' at the start of the line.')
+TOOLTIP_I2T_LN = ('Energy (I²t) the upstream device lets through for the largest fault between phase and neutral'
+                  ' at the start of the line.')
 TOOLTIP_K2S2_PH = 'Energy (k²S²) the phase conductors withstand.'
 TOOLTIP_ICW2_PH = 'Energy (Icw² × 1 s) the bus trunking withstands.'
 TOOLTIP_K2S2_PE = 'Energy (k²S²) the protective conductor withstands.'
 TOOLTIP_LT_NOTE = 'Let-through chart of the upstream device used for a voltage below the system voltage.'
 TOOLTIP_IP_CUT = ('Peak current the upstream device lets through for the largest three phase fault'
                   ' at the start of the bus trunking.')
-TOOLTIP_IK_MAX_REDUCED = ('Largest of the calculated fault currents at the terminals of this device: three phase or line to'
-                          ' earth, maximum case. In a circuit with neutral, the fault between phase and neutral is not'
-                          ' calculated yet. Close to a transformer it can be a little higher.')
-TOOLTIP_IK_MAX = ('Largest fault current at the terminals of this device: three phase or line to earth,'
-                  ' maximum case.')
+TOOLTIP_IK_MAX = ('Largest fault current at the terminals of this device: three phase, line to earth or phase to'
+                  ' neutral, maximum case.')
+TOOLTIP_IK_MAX_NEUTRAL = ('Largest fault current at the terminals of this device: phase to neutral or line to earth,'
+                          ' maximum case.')
+TOOLTIP_IK_MAX_TWO = ('Largest fault current at the terminals of this device: line to line or line to earth,'
+                      ' maximum case.')
 # Disconnection time of a line or load (ADR 0064): the time that rules P-01
 # and P-02 compare with the disconnection time limit
 TOOLTIP_DISC_TIME = ('Time the upstream protective device takes to clear the lowest fault current in this '
@@ -68,6 +71,9 @@ TOOLTIP_DISC_TIME_FROM = 'Which fault current and which protective device give t
 TOOLTIP_IK_MIN = ('Lowest fault current in the circuit this device protects, down to its far ends or the next'
                   ' protection device: line to line or line to earth, whichever can occur with the earthing,'
                   ' minimum case.')
+TOOLTIP_IK_MIN_NEUTRAL = ('Lowest fault current in the circuit this device protects, down to its far ends or the next'
+                          ' protection device: phase to neutral or line to earth, whichever can occur with the earthing,'
+                          ' minimum case.')
 
 
 def _current_range(i_lo, i_hi):
@@ -86,17 +92,20 @@ def write_element_results(network, fault_zones, selectivity, earth_selectivity, 
     only where the element already has a disconnection time limit."""
     for ekey, element in network.base_elements.items():
         # A circuit with one or two phases (ADR 0086)
-        reduced = 'circuit_phases' in element.res_fields
+        phases = element.res_fields.get('circuit_phases', {}).get('value')
+        reduced = phases is not None
+        to_neutral = reduced and '-' not in phases
         # Step 1: fault currents and selectivity of the protection devices
         if element.code in constants.PROTECTION_ELEMENT_CODES:
             ik_max, ik_min = fault_zones.ik_max(ekey), fault_zones.ik_min(ekey)
             if ik_max is not None:
                 element.res_fields['ik_max_ka'] = get_field_dict(
                     'float', 'Ik max', 'kA', ik_max, decimal=2,
-                    tooltip=TOOLTIP_IK_MAX_REDUCED if reduced else TOOLTIP_IK_MAX)
+                    tooltip=TOOLTIP_IK_MAX_NEUTRAL if to_neutral else TOOLTIP_IK_MAX_TWO if reduced else TOOLTIP_IK_MAX)
             if ik_min is not None:
                 element.res_fields['ik_min_ka'] = get_field_dict(
-                    'float', 'Ik min', 'kA', ik_min, decimal=2, tooltip=TOOLTIP_IK_MIN)
+                    'float', 'Ik min', 'kA', ik_min, decimal=2,
+                    tooltip=TOOLTIP_IK_MIN_NEUTRAL if to_neutral else TOOLTIP_IK_MIN)
             result = selectivity.result(ekey)
             if result is not None:
                 method = result.method if not result.note else '%s, %s' % (result.method, result.note)
@@ -138,6 +147,9 @@ def write_element_results(network, fault_zones, selectivity, earth_selectivity, 
             if values.get('i2t_1ph') is not None:
                 res['i2t_lt_1ph'] = get_field_dict('float', 'I²t let-through L-G', 'A²s', values['i2t_1ph'],
                                                    decimal=0, tooltip=TOOLTIP_I2T_1PH)
+            if values.get('i2t_ln') is not None:
+                res['i2t_lt_ln'] = get_field_dict('float', 'I²t let-through L-N', 'A²s', values['i2t_ln'],
+                                                  decimal=0, tooltip=TOOLTIP_I2T_LN)
             if values.get('k2s2_phase') is not None:
                 res['k2s2_ph'] = get_field_dict('float', 'Icw² t' if bus else 'k²S² phase', 'A²s',
                                                 values['k2s2_phase'], decimal=0,

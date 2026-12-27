@@ -104,7 +104,8 @@ class Each:
 
     The value expressions read ``e``, the element the input runs over, and
     ``sr``, ``ss``, ``g`` and ``p`` of the element being checked. For the
-    clearing devices they also read ``d``, the faults as that device sees them.
+    clearing devices they also read ``d``, the faults as that device sees them,
+    and for the nodes ``n``, the largest fault there.
     """
     over: str
     values: object

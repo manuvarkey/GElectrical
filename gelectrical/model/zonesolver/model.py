@@ -118,7 +118,8 @@ class ReturnPathModel:
         """Work with ``source_networks`` ``{case: [SourceNetwork]}`` of those zones
         from now on. Without them all sources are ideal."""
         self.source_networks = source_networks
-        self._zone_sets = {}
+        for zone_set in self._zone_sets.values():
+            zone_set.use_source_networks(source_networks)
 
     # Line to earth fault (ADR 0038, 0043)
 

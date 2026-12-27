@@ -73,9 +73,9 @@ def test_the_program_error_is_shown_in_the_messages():
 
 def test_every_value_name_in_the_rules_exists():
     # When a rule runs, an unknown name looks the same as missing data
-    known = {'g': earthingrules.VIEW_VALUES, 'p': letthrough.VIEW_VALUES, 'd': disconnection.DEVICE_VALUES}
+    known = {'g': earthingrules.VIEW_VALUES, 'p': letthrough.VIEW_VALUES, 'd': disconnection.DEVICE_VALUES, 'n': rulescheck.NODE_VALUES}
     names = {pair for expression in rulescheck.rule_expressions(ALL_RULES)
-             for pair in re.findall(r'\b([gpd])\.(\w+)', expression)}
+             for pair in re.findall(r'\b([gpdn])\.(\w+)', expression)}
     assert {view for view, _name in names} == set(known)
     assert [pair for pair in names if pair[1] not in known[pair[0]]] == []
 

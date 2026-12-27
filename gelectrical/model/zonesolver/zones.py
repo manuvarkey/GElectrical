@@ -281,6 +281,12 @@ class ZoneSet:
 
     # Sources
 
+    def use_source_networks(self, source_networks):
+        """Work with ``source_networks`` ``{case: [SourceNetwork]}`` from now on. The
+        zones and their sections stay."""
+        self.source_networks = source_networks
+        self._models = {}
+
     def source_networks_needed(self):
         """``[(source nodes, ekeys of the zone's lines and switching devices)]`` of the
         zones that need the impedances of their sources: those with two or more

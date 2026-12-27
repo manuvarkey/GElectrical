@@ -95,11 +95,14 @@ class Selectivity:
             return []
         topology = self.network.topology
         element = self.network.base_elements[ekey]
-        # Step 1: the largest three phase and L-G fault currents at the device.
-        # They are kept apart, as a transformer changes them differently.
-        terminals = node_faults(self.node_results, set(self.network.element_nodes(ekey)))
-        ik3 = largest(node.ik3_max for node in terminals)
-        ik1 = largest(node.ik1_max for node in terminals)
+        # Step 1: the largest fault currents between phases and of one phase (to
+        # earth or neutral) that can occur on the circuit of the device. They are
+        # kept apart, as a transformer changes them differently.
+        terminals = node_faults(self.node_results, set(self.network.element_nodes(ekey)), element)
+        if any(node.neutral_unknown for node in terminals):
+            return []
+        ik3 = largest(node.between_max for node in terminals)
+        ik1 = largest(node.single_max for node in terminals)
         kappa = largest(node.kappa for node in terminals)
         vn_down = result_value(element.res_fields, 'vn_kv')
         if not ik3 and not ik1:

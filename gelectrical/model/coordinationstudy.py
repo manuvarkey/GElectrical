@@ -423,8 +423,15 @@ def _protection_strips(context, ekey, device_key):
     # on the LV side of a transformer, and the voltage its curve is given at
     is_trafo = element.code in constants.TRAFO_ELEMENT_CODES
     sides = network.topology.sides(ekey)
-    nodes = node_faults(context.fault_zones.node_results, sides.load if is_trafo else sides.source)
-    ik3, ik1 = largest(node.ik3_max for node in nodes) or 0, largest(node.ik1_max for node in nodes) or 0
+    nodes = node_faults(context.fault_zones.node_results, sides.load if is_trafo else sides.source, element)
+    if is_trafo:
+        ik3, ik1 = largest(node.ik3_max for node in nodes) or 0, largest(node.ik1_max for node in nodes) or 0
+    else:
+        # As in the rules: the faults that can occur on the circuit
+        ik3 = largest(node.between_max for node in nodes) or 0
+        ik1 = largest(node.single_max for node in nodes) or 0
+        if any(node.neutral_unknown for node in nodes):
+            return [], panels
     vn_kv = element.fields['vn_lv_kv']['value'] if is_trafo else largest(node.vn_kv for node in nodes)
     vn_device = result_value(device.res_fields, 'vn_kv')
     if not vn_kv or not vn_device or max(ik3, ik1) <= 0:

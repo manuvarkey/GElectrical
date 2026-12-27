@@ -50,7 +50,8 @@ The rules check reads the values as ``p`` in its rule expressions
 
 from ..core import constants
 from ..core.expressions import ExpressionError
-from .protectionduty import curve_clearing_time, device_model, earth_fault_at, largest, node_faults, result_value
+from .protectionduty import (curve_clearing_time, device_model, earth_fault_at, largest, largest_fault, node_faults,
+                             result_value)
 from .shortcircuitdata import CURVE_TIME_LIMIT, device_sc_data, prospective_i2t
 from .ruleinfo import MissingData
 from .topology import CLEARING
@@ -104,7 +105,7 @@ class LetThrough:
         if len(devices) != 1:
             return None
         ((device_key, device),) = devices.items()
-        up_nodes = node_faults(self.node_results, topology.sides(ekey).source)
+        up_nodes = node_faults(self.node_results, topology.sides(ekey).source, element)
         vn_line = largest(node.vn_kv for node in up_nodes)
         vn_device = result_value(device.res_fields, 'vn_kv')
         # The maker's data holds for a fault at the voltage of the device. It is
@@ -117,15 +118,16 @@ class LetThrough:
         if sc is None or not sc.has_i2t and not sc.has_ipk or model is None or model.polygon is None:
             return None
         # Step 2: the largest fault currents (kA) at the start of the line
-        ik3 = largest(node.ik3_max for node in up_nodes) or 0
+        ik3 = largest(node.between_max for node in up_nodes) or 0
         ik1 = largest(node.ik1_max for node in up_nodes) or 0
+        ikn = largest(node.ikn_max for node in up_nodes) or 0
         ip3 = largest(node.ip3_max for node in up_nodes)
         parallel = element.fields.get('parallel', {}).get('value') or 1
         out = {'note': sc.note}
 
         # Step 3: the phase conductors. The let-through energy is used only if
         # the device clears the largest fault in less than 0.1 s.
-        ik = max(ik3, ik1)
+        ik = largest_fault(up_nodes) or 0
         t = curve_clearing_time(model, ik*1000) if ik > 0 else None
         # Smaller faults take 0.1 s or longer to clear. The trip curve is still
         # checked for these, up to the current that is cleared in 0.1 s.
@@ -134,6 +136,8 @@ class LetThrough:
             out['i2t_phase'] = sc.i2t_limited(ik)
             out['i2t_3ph'] = sc.i2t_limited(ik3) if ik3 > 0 else None
             out['i2t_1ph'] = sc.i2t_limited(ik1) if ik1 > 0 else None
+            # Shown where this fault decides
+            out['i2t_ln'] = sc.i2t_limited(ikn) if 0 < ikn == ik > max(ik3, ik1) else None
             rating = element.fields['phase_sc_current_rating']['value']*1000*parallel
             out['k2s2_phase'] = rating**2
             out['curve_i_max'] = max(currents)
@@ -166,8 +170,7 @@ class LetThrough:
         there (IEC 60364-4-43 434.5.2, ADR 0077)."""
         element = self.network.base_elements[ekey]
         topology = self.network.topology
-        nodes = node_faults(self.node_results, topology.sides(ekey).source)
-        ik = max([largest(node.ik3_max for node in nodes) or 0, largest(node.ik1_max for node in nodes) or 0])
+        ik = largest_fault(node_faults(self.node_results, topology.sides(ekey).source, element)) or 0
         parallel = element.fields.get('parallel', {}).get('value') or 1
         withstand = (element.fields['phase_sc_current_rating']['value']*1000*parallel)**2
         if prospective_i2t(ik) <= withstand*(1 + 1e-9) or (self.values(ekey) or {}).get('i2t_phase') is not None:

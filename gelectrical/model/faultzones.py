@@ -38,6 +38,9 @@ fault drives only a small current, or has no conductor to return on. These
 devices are not meant to clear it, so only the line to line fault is counted
 there.
 
+On a circuit of one phase and neutral the fault between these two counts as well,
+in every earthing system. It is not a fault to earth.
+
 A zone ends only at a device that has a trip curve. A device without one (for
 example a plain contactor) does not clear faults, so the zone of the device
 above it continues past it.
@@ -46,7 +49,8 @@ above it continues past it.
 import functools
 
 from ..core import constants
-from .protectionduty import LINE_EARTH, LINE_LINE, NodeFaults, device_model, largest, node_faults
+from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NodeFaults, device_model, largest, largest_fault,
+                             node_faults)
 
 # Neutral earthing of an MV source that keeps the earth fault current small.
 # L-G faults of such a system are not counted for Ik min (ADR 0059 addendum A2)
@@ -68,13 +72,13 @@ class FaultZones:
         self.network = network
         self.node_results = node_results
         self.earthing = earthing
-        self._ik_min = dict()
+        self._zone_faults = dict()
 
     def ik_max(self, ekey):
-        """Ik max (kA) of a protection device: the largest three phase or L-G
-        maximum fault at its terminals, or None"""
-        terminals = node_faults(self.node_results, set(self.network.element_nodes(ekey)))
-        return largest(value for node in terminals for value in (node.ik3_max, node.ik1_max))
+        """Ik max (kA) of a protection device: the largest fault at its terminals
+        that can occur on its circuit (:attr:`NodeFaults.ik_max`), or None"""
+        return largest_fault(node_faults(self.node_results, set(self.network.element_nodes(ekey)),
+                                         self.network.base_elements[ekey]))
 
     @functools.cached_property
     def zone_of(self):
@@ -196,12 +200,20 @@ class FaultZones:
             return False
         return not self._ll_only(gnode) and gnode not in self._line_fault_nodes
 
+    def ln_unknown(self, gnode):
+        """True on a circuit of phase and neutral whose fault between these two has no
+        value: the neutral of a line is not known, or the source does not distribute
+        one. Ik min is then not known, as for :meth:`lg_unknown`."""
+        node = NodeFaults(self.node_results.get(gnode))
+        return node.to_neutral and node.neutral_unknown
+
     def node_min_faults(self, gnode):
         """``{phases: kA}``: the lowest fault current at a node for each type
         of fault that is counted there.
 
-        ``phases`` is :data:`protectionduty.LINE_LINE` or
-        :data:`protectionduty.LINE_EARTH`. The L-G fault is left out where
+        ``phases`` is :data:`protectionduty.LINE_LINE`,
+        :data:`protectionduty.LINE_EARTH` or, on a circuit of phase and neutral,
+        :data:`protectionduty.LINE_NEUTRAL`. The L-G fault is left out where
         the earthing makes it too small to count (:meth:`_ll_only`).
 
         A current of 0 is kept: it means that an earth fault has no way back
@@ -209,24 +221,18 @@ class FaultZones:
         that. A missing result (a node without a source) is left out."""
         node = NodeFaults(self.node_results.get(gnode))
         # None on a circuit of phase and neutral, which has no line to line fault
-        values = {LINE_LINE: node.ik2_min}
+        values = {LINE_LINE: node.ik2_min, LINE_NEUTRAL: node.ikn_min if node.to_neutral else None}
         if not self._ll_only(gnode):
             line_faults = self._line_fault_nodes
             values[LINE_EARTH] = line_faults[gnode] if gnode in line_faults else node.ik1_min
         return {phases: v for phases, v in values.items() if v is not None and v >= 0}
 
-    def node_ik_min(self, gnode):
-        """The lowest fault current (kA) at a node over all types of fault, or
-        None without results or where the L-G fault is not known"""
-        if self.lg_unknown(gnode):
-            return None
-        return min(self.node_min_faults(gnode).values(), default=None)
-
-    def ik_min(self, ekey):
-        """Ik min (kA) of a protection device: the lowest fault current in the
-        zone it protects, or None without results or where a node of the zone
-        has no L-G value (:meth:`lg_unknown`)"""
-        if ekey not in self._ik_min:
+    def zone_faults(self, ekey):
+        """``{phases: kA}``: the lowest fault current of each type
+        (:meth:`node_min_faults`) in the zone that a protection device protects. None
+        if a fault of the zone is not known (:meth:`lg_unknown`, :meth:`ln_unknown`):
+        the lowest one is then not known either."""
+        if ekey not in self._zone_faults:
             # Step 1: all nodes in the zone after the device. A device that is
             # fed from both sides has no load side. It protects the zones on
             # both sides then.
@@ -234,12 +240,19 @@ class FaultZones:
             nodes = set()
             for gnode in down_nodes or set(self.network.element_nodes(ekey)):
                 nodes |= self.zone_of.get(gnode, {gnode})
-            # Step 2: the lowest fault current of these nodes. One node whose
-            # L-G fault is not known leaves Ik min unknown.
-            if any(self.lg_unknown(gnode) for gnode in nodes):
-                self._ik_min[ekey] = None
-                return None
-            values = [self.node_ik_min(gnode) for gnode in nodes]
-            values = [v for v in values if v is not None]
-            self._ik_min[ekey] = min(values) if values else None
-        return self._ik_min[ekey]
+            # Step 2: the lowest fault currents of these nodes
+            lowest = {}
+            for gnode in nodes:
+                if self.lg_unknown(gnode) or self.ln_unknown(gnode):
+                    lowest = None
+                    break
+                for phases, value in self.node_min_faults(gnode).items():
+                    lowest[phases] = min(value, lowest.get(phases, value))
+            self._zone_faults[ekey] = lowest
+        return self._zone_faults[ekey]
+
+    def ik_min(self, ekey):
+        """Ik min (kA) of a protection device: the lowest fault current in the
+        zone it protects, or None without results or where one of them is not known
+        (:meth:`zone_faults`)"""
+        return min((self.zone_faults(ekey) or {}).values(), default=None)

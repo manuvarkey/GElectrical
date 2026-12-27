@@ -41,6 +41,8 @@ import math
 from dataclasses import dataclass, replace
 from typing import Optional
 
+from ..core import constants
+
 # Residual current devices (circuit breaker subtypes)
 RCD_SUBTYPES = ('RCCB', 'RCBO')
 # A device that does not trip within this time (s) is taken as not tripping
@@ -50,6 +52,8 @@ NO_TRIP_TIME = 1e5
 # current
 LINE_EARTH = (1, 0, 0)
 LINE_LINE = (1, -1, 0)
+# Between phase and neutral: one phase as well, but no current flows to earth
+LINE_NEUTRAL = 'L-N'
 
 # Outcomes of a clearing time
 CLEARED = 'cleared'
@@ -62,6 +66,12 @@ BELOW_CURVE = 'below curve'    # the current does not make a device trip
 def is_rcd(element):
     """True for a residual current device (RCCB or RCBO breaker)"""
     return element.code == 'element_circuitbreaker' and element.fields['subtype']['value'] in RCD_SUBTYPES
+
+
+def only_earth_faults(device):
+    """True for an RCCB: it trips on earth fault current and has no overcurrent
+    protection"""
+    return device.code == 'element_circuitbreaker' and device.fields['subtype']['value'] == 'RCCB'
 
 
 def device_model(device):
@@ -106,7 +116,8 @@ class FaultCurrent:
     vn_kv: Optional[float]     # None: taken as the voltage of the device
     phases: tuple = LINE_EARTH
     transformed: bool = False  # seen from beyond a transformer
-    earth_fault: bool = True   # L-G, else L-L (kept beyond a transformer)
+    earth_fault: bool = True   # L-G, else L-L or L-N (kept beyond a transformer)
+    to_neutral: bool = False   # L-N
 
     def through(self, transformer):
         """The same fault as it is seen on the HV side of a transformer.
@@ -116,6 +127,11 @@ class FaultCurrent:
         if not hasattr(transformer, 'hv_phase_currents'):
             return self
         return replace(self, phases=transformer.hv_phase_currents(self.phases), transformed=True)
+
+    @property
+    def kind(self):
+        """The type of fault in words"""
+        return 'L-N' if self.to_neutral else 'L-G' if self.earth_fault else 'L-L'
 
     @property
     def share(self):
@@ -133,8 +149,9 @@ class FaultCurrent:
         """The trip curve with which the device clears this fault. Normally this
         is its earth fault curve if it has one. If a transformer between them
         lets no earth fault current through, the earth fault release detects
-        nothing, and the line curve is used."""
-        if self.transformed and not self.has_residual:
+        nothing, and the line curve is used. The same holds for a fault between phase
+        and neutral, whose current comes back through the device."""
+        if self.to_neutral and not self.transformed or self.transformed and not self.has_residual:
             return getattr(device, 'line_protection_model', None)
         return device_model(device)
 
@@ -145,8 +162,10 @@ class FaultCurrent:
 
 
 def fault_of(phases, i_ka, vn_kv):
-    """Make a :class:`FaultCurrent`. ``phases`` is the type of fault, either
-    :data:`LINE_EARTH` or :data:`LINE_LINE`."""
+    """Make a :class:`FaultCurrent`. ``phases`` is the type of fault:
+    :data:`LINE_EARTH`, :data:`LINE_LINE` or :data:`LINE_NEUTRAL`."""
+    if phases == LINE_NEUTRAL:
+        return FaultCurrent(i_ka, vn_kv, LINE_EARTH, earth_fault=False, to_neutral=True)
     return FaultCurrent(i_ka, vn_kv, phases, earth_fault=phases == LINE_EARTH)
 
 
@@ -175,10 +194,15 @@ class NodeFaults:
     example at a node without a source.
 
     The number in a name says how many phases are in the fault: ``ik3`` is three
-    phase, ``ik2`` line to line and ``ik1`` line to earth."""
+    phase, ``ik2`` line to line and ``ik1`` line to earth. ``ikn`` is between phase
+    and neutral.
 
-    def __init__(self, results):
+    ``phases`` are those of the circuit the fault is on: by default the phases of
+    the node. A device at a three phase board can feed a circuit of one phase."""
+
+    def __init__(self, results, phases=None):
         self._results = results
+        self.phases = phases or ((results or {}).get('circuit_phases') or {}).get('value') or constants.PHASES_ABC
 
     def _value(code):
         return property(lambda self: result_value(self._results, code))
@@ -189,8 +213,45 @@ class NodeFaults:
     ik2_min = _value('ikss_ka_2ph_min')
     ik1_max = _value('ikss_ka_1ph_max')
     ik1_min = _value('ikss_ka_1ph_min')
+    ikn_max = _value('ikss_ka_ln_max')
+    ikn_min = _value('ikss_ka_ln_min')
     ip3_max = _value('ipss_ka_3ph_max')
     del _value
+
+    # The largest fault that can occur on the circuit (ADR 0086 D3)
+
+    @property
+    def to_neutral(self):
+        """True on a circuit of one phase and neutral"""
+        return self.phases in ('A', 'B', 'C')
+
+    @property
+    def between_max(self):
+        """The largest fault between phases: Ik3 with three phases, Ik2 (its
+        sqrt(3)/2 part, as Z2 = Z1) with two, None with one"""
+        if self.to_neutral or self.ik3_max is None:
+            return None
+        return self.ik3_max if self.phases == constants.PHASES_ABC else math.sqrt(3)/2*self.ik3_max
+
+    @property
+    def single_max(self):
+        """The largest fault of one phase, to earth or to the neutral. A circuit of
+        two phases has no neutral."""
+        return largest((self.ik1_max, None if '-' in self.phases else self.ikn_max))
+
+    @property
+    def neutral_unknown(self):
+        """True if a fault between phase and neutral can occur here but has no value:
+        the neutral of a line is not known, or a circuit of phase and neutral has none"""
+        if self.to_neutral:
+            return self.ik3_max is not None and self.ikn_max is None
+        return '-' not in self.phases and bool((self._results or {}).get('ln_fault_path'))
+
+    @property
+    def ik_max(self):
+        """The largest fault current of all types that can occur on the circuit. None
+        without results, or where the fault between phase and neutral is not known"""
+        return None if self.neutral_unknown else largest((self.between_max, self.single_max))
 
     @property
     def kappa(self):
@@ -200,10 +261,18 @@ class NodeFaults:
         return ip/(math.sqrt(2)*ik) if ip and ik else None
 
 
-def node_faults(node_results, gnodes):
+def node_faults(node_results, gnodes, element=None):
     """:class:`NodeFaults` of each of the nodes ``gnodes``, from
-    ``node_results`` (``{gnode: result fields}``)"""
-    return [NodeFaults(node_results.get(gnode)) for gnode in gnodes]
+    ``node_results`` (``{gnode: result fields}``). With ``element`` they are for the
+    circuit of that device or line, which can have fewer phases than the node."""
+    phases = (element.res_fields.get('circuit_phases') or {}).get('value') if element is not None else None
+    return [NodeFaults(node_results.get(gnode), phases) for gnode in gnodes]
+
+
+def largest_fault(nodes):
+    """The largest fault current (kA) at ``nodes`` (:class:`NodeFaults`), or None if
+    one of them is not known"""
+    return None if any(node.neutral_unknown for node in nodes) else largest(node.ik_max for node in nodes)
 
 
 def carried_to(topology, fault, gnodes, device_key):

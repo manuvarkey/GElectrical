@@ -55,6 +55,7 @@ _EXACT = {
     # Let-through values of the upstream device, shown on the line
     'i2t_lt_3ph': PROTECTION,
     'i2t_lt_1ph': PROTECTION,
+    'i2t_lt_ln': PROTECTION,
     'ip_cut_ka': PROTECTION,
     'unbalance_perc': LOAD_FLOW,
     'circuit_phases': LOAD_FLOW,

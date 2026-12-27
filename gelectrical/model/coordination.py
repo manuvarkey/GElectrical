@@ -20,6 +20,7 @@ import logging
 
 from ..core import constants
 from ..core.fields import shown_value
+from .protectionduty import NodeFaults
 
 log = logging.getLogger(__name__)
 
@@ -100,6 +101,7 @@ def node_markers(element):
     """Minimum and maximum fault current markers of a display node (legacy titles)"""
     res = element.res_fields
     codes = ('ikss_ka_3ph_min', 'ikss_ka_1ph_min', 'ikss_ka_3ph_max', 'ikss_ka_1ph_max')
+    faults = NodeFaults(res)
     if element.code != 'element_display_node' or not all(code in res for code in codes):
         return []
     ref = element.fields['ref']['value']
@@ -107,15 +109,15 @@ def node_markers(element):
     # the log axis: the minimum is then the symmetrical one
     if shown_value(res, 'ikss_ka_3ph_max') is None:
         # A circuit with one or two phases has no three phase fault
-        codes = ('ikss_ka_1ph_min', 'ikss_ka_2ph_min')
-        currents = [value for value in (shown_value(res, code) for code in codes) if value and value > 0]
-        if not currents or not res['ikss_ka_1ph_max']['value'] > 0:
+        currents = [value for value in (faults.ik1_min, faults.ik2_min, faults.ikn_min if faults.to_neutral else None)
+                    if value and value > 0]
+        if not currents or not faults.ik_max:
             return []
-        i_min, i_max = min(currents)*1000, res['ikss_ka_1ph_max']['value']*1000
+        i_min, i_max = min(currents)*1000, faults.ik_max*1000
     else:
         sym_min, lg_min = res['ikss_ka_3ph_min']['value'], res['ikss_ka_1ph_min']['value']
         i_min = (min(sym_min, lg_min) if lg_min > 0 else sym_min)*1000
-        i_max = max(res['ikss_ka_3ph_max']['value'], res['ikss_ka_1ph_max']['value'])*1000
+        i_max = max(value for value in (faults.ik3_max, faults.ik1_max, faults.ikn_max) if value is not None)*1000
     return [(ROLE_FAULT_MIN, {'mode': constants.GRAPH_DATATYPE_MARKER,
                               'title': 'If min ({}) = {:0.1f} kA'.format(ref, i_min/1000),
                               'xval': [i_min, i_min], 'yval': list(MARKER_SPAN)}),
