@@ -47,6 +47,7 @@ import numpy as np
 from ..core import constants
 from ..core.fields import get_field_dict
 from .circuitphases import letters
+from .earthvoltages import BASIS_NO_NEUTRAL_FAULT
 
 
 # Plain values of the runs
@@ -115,6 +116,13 @@ class EarthFault(NamedTuple):
     vn_kv: float = None
 
 
+class NeutralFault(NamedTuple):
+    """The fault between phase and neutral at one node: currents in kA. Both are
+    None where the impedance of a neutral in the loop is not known."""
+    ik_max: float
+    ik_min: float
+
+
 @dataclass
 class EarthFaultResult:
     """The line to earth faults of a network.
@@ -124,11 +132,14 @@ class EarthFaultResult:
     fault current of 1 (see :meth:`ReturnPathModel.corrections`). ``return_path``
     is the :class:`ReturnPathModel` that they come from. ``line_fault_ka`` is
     ``{line ekey: (max, min)}``: the current (kA) of a fault onto a return conductor
-    that is connected at the source end only (ADR 0046)."""
+    that is connected at the source end only (ADR 0046). ``neutral`` is
+    ``{gnode: NeutralFault}`` of the nodes with a neutral. This fault comes from the
+    same run, but it is not a fault to earth."""
     nodes: dict
     corrections: dict
     return_path: object
     line_fault_ka: dict = field(default_factory=dict)
+    neutral: dict = field(default_factory=dict)
 
     @functools.cached_property
     def fault_ka(self):
@@ -681,6 +692,20 @@ class StudyResults:
                 fields['lg_return_path'] = get_field_dict('str', 'L-G return path', '', fault.basis)
             fields['ikss_ka_1ph_max'] = get_field_dict('float', 'Isc (L-G, max)', 'kA', fault.ik1_max, decimal=2)
             fields['ikss_ka_1ph_min'] = get_field_dict('float', 'Isc (L-G, min)', 'kA', fault.ik1_min, decimal=2)
+        self._add_neutral_faults(result.neutral)
+
+    def _add_neutral_faults(self, neutral):
+        """Fault currents between phase and neutral ``{gnode: NeutralFault}``. A
+        circuit of two phases has no neutral."""
+        for gnode, fault in neutral.items():
+            if '-' in (self._node_phases.get(gnode) or ''):
+                continue
+            fields = self._node(gnode)
+            if fault.ik_max is None:
+                fields['ln_fault_path'] = get_field_dict('str', 'L-N fault path', '', BASIS_NO_NEUTRAL_FAULT)
+                continue
+            fields['ikss_ka_ln_max'] = get_field_dict('float', 'Isc (L-N, max)', 'kA', fault.ik_max, decimal=2)
+            fields['ikss_ka_ln_min'] = get_field_dict('float', 'Isc (L-N, min)', 'kA', fault.ik_min, decimal=2)
 
     def copy_to_elements(self, network):
         """Write the results to the elements of ``network``. Protection devices,

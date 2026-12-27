@@ -786,6 +786,11 @@ RESULT_TOOLTIPS = {
                         'through the earth return path.', None),
     'ikss_ka_1ph_min': ('Initial short-circuit current I"k1 for a line to earth fault at {el}, minimum case, '
                         'through the earth return path.', None),
+    'ikss_ka_ln_max': ('Initial short-circuit current I"k1 for a fault between phase and neutral at {el}, maximum case '
+                       '(IEC 60909).', None),
+    'ikss_ka_ln_min': ('Initial short-circuit current I"k1 for a fault between phase and neutral at {el}, minimum case '
+                       '(IEC 60909).', None),
+    'ln_fault_path': ('Why there is no fault current between phase and neutral at {el}.', None),
     'ikss_ka_2nd_min': ('Fault current for a second earth fault on another phase in this IT system, at {el}, '
                         'minimum case.', None),
     'zk_ohm_max': ('Positive-sequence impedance of the network seen from {el} (equal to the negative-sequence '

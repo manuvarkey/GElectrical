@@ -40,7 +40,7 @@ from networkx.utils import UnionFind
 
 from ...core import constants
 from ...core.equipment import BOND, NO_NEUTRAL, PE, PEN_NEUTRAL, PHASE, PHASES, ZERO, N
-from ..earthnetworks import BODY, NEUTRAL, neutral_isolated
+from ..earthnetworks import BODY, NEUTRAL, neutral_isolated, winding_system
 from ..earthvoltages import BASIS_GRID, BASIS_ISOLATED, BASIS_MODEL, BASIS_NO_NEUTRAL_DATA, BASIS_NO_RETURN, BASIS_UNSOLVED
 from .solver import earth_current, node_earths, soil_currents
 from .zones import ZoneSet, analysis_earth_model
@@ -178,6 +178,46 @@ class ReturnPathModel:
         # current enters the return layer at the bus (ADR 0066)
         results.update(self._grid_fault_places(known_nodes))
         return results
+
+    # Phase to neutral fault (ADR 0086 D3)
+
+    def neutral_corrections(self, node_vn_kv):
+        """The loop of the fault between phase and neutral, from the same run of
+        pandapower as the line to earth fault.
+
+        Returns ``{gnode: {'max', 'min'}}`` for the nodes that a neutral reaches
+        (``node_vn_kv`` as in :meth:`corrections`): the correction (complex, Ohm) to
+        add to pandapower's loop (2*Z1 + Z0)/3. Both are None where the neutral of a
+        line in the loop is not known, or the zone could not be solved. Nodes
+        without a neutral are left out: above 1 kV, after a line without a
+        neutral, and in an IT system that does not distribute it."""
+        zone_set = self.zone_set({g for g, vn in node_vn_kv.items() if vn is not None})
+        unknown = {'max': None, 'min': None}
+        results = {}
+        for index, zone in enumerate(zone_set.zones):
+            if not zone.sources or not zone_set.has_neutral[index] or not self._neutral_distributed(zone):
+                continue
+            solved = {case: zone_set.model(index, case).neutral_corrections() for case in ('max', 'min')}
+            if None in solved.values():
+                log.warning('zonesolver - neutral_corrections - zone of nodes %s not solved', sorted(zone.nodes)[:5])
+                results.update(dict.fromkeys(zone.nodes, unknown))
+                continue
+            uncertain = zone_set.uncertain_nodes(index, 'max', N) | zone_set.uncertain_nodes(index, 'min', N)
+            results.update(dict.fromkeys(uncertain, unknown))
+            results.update({g: {case: solved[case][g] for case in solved} for g in solved['max'] if g not in uncertain})
+        return results
+
+    def _neutral_distributed(self, zone):
+        """True if a source of the zone carries its neutral to the loads: every one
+        that is not IT, and an IT source with *Neutral distributed*"""
+        for ekeys in zone.sources.values():
+            for ekey in ekeys:
+                element = self.network.base_elements[ekey]
+                suffix = '_lv' if element.code == 'element_transformer3w' else ''
+                if (winding_system(element, suffix, self.default_system) != 'IT'
+                        or element.fields['neutral_distributed']['value']):
+                    return True
+        return False
 
     def _grid_fault_places(self, nodes):
         """Corrections of the faults at the nodes of supply grids: the *grid

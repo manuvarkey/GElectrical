@@ -36,7 +36,7 @@ from ...core import constants
 from ..earthnetworks import neutral_isolated
 from ..powerengine.shortcircuit import run_short_circuit, voltage_factors, with_equivalent_grids
 from ..powerengine.sourcenetwork import source_network
-from ..studyresults import EarthFault, EarthFaultResult, SymmetricalFault, SymmetricalFaultResult
+from ..studyresults import EarthFault, EarthFaultResult, NeutralFault, SymmetricalFault, SymmetricalFaultResult
 
 log = logging.getLogger(__name__)
 
@@ -159,7 +159,24 @@ class EarthFaultStudy:
 
         # Step 4: faults onto return conductors connected at the source end only
         line_fault_ka = self._return_conductor_faults(solved, corrections, node_vn_kv)
-        return EarthFaultResult(nodes, corrections, self.return_path, line_fault_ka)
+        # Step 5: faults between phase and neutral, from the same run
+        neutral = self._neutral_faults(solved, node_vn_kv)
+        return EarthFaultResult(nodes, corrections, self.return_path, line_fault_ka, neutral)
+
+    def _neutral_faults(self, solved, node_vn_kv):
+        """``{gnode: NeutralFault}`` of the nodes with a neutral and a supply"""
+        nodes = {}
+        for gnode, corrections in self.return_path.neutral_corrections(node_vn_kv).items():
+            if math.isnan(abs(solved['max'][gnode].z0)):
+                continue
+            if corrections['max'] is None:
+                nodes[gnode] = NeutralFault(None, None)
+                continue
+            vn_kv = node_vn_kv[gnode]
+            # The correction of the loop counts three times in Z0
+            nodes[gnode] = NeutralFault(*(corrected_earth_fault(solved[case][gnode], 3*corrections[case], c, vn_kv) for case, c
+                                          in zip(('max', 'min'), voltage_factors(vn_kv, self.settings.lv_tol_percent))))
+        return nodes
 
     def _return_conductor_faults(self, solved, corrections, node_vn_kv):
         """``{line ekey: (max, min)}``: L-G current (kA) of a fault from a

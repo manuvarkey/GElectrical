@@ -118,8 +118,8 @@ class TransformerCircuit(Circuit):
     circuit power of the grid"""
     V_HV = 11000
 
-    def __init__(self, model, grid_va, transformers, **values):
-        self.grid_va, self.transformers = grid_va, transformers
+    def __init__(self, model, grid_va, transformers, generators=None, **values):
+        self.grid_va, self.transformers, self.generators = grid_va, transformers, generators or {}
         super().__init__(model, **values)
 
     def _sources(self, model):
@@ -131,6 +131,10 @@ class TransformerCircuit(Circuit):
                       'kvas=(%r %r) %%rs=(0.6 0.6) xhl=%r ppm_antifloat=0' % (
                           node, _bus(node, 'L1', 'L2', 'L3', 'N'), U_N/1000, s_va/1000, s_va/1000,
                           100*math.sqrt(0.04**2 - 0.012**2)))
+        # Generators: a voltage behind (Z1, Z0). A Dyn transformer turns by -30 degrees
+        for node, (z1, z0) in self.generators.items():
+            self._run('New Vsource.g%s bus1=%s bus2=%s phases=3 basekv=%r pu=1 angle=-30 Z1=[%r, %r] Z0=[%r, %r] basefreq=50' % (
+                node, _bus(node, 'L1', 'L2', 'L3'), _bus(node, 'N', 'N', 'N'), U_N/1000, z1.real, z1.imag, z0.real, z0.imag))
 
 
 def loads_at(node, powers, constant_power=True):
@@ -251,3 +255,26 @@ def test_two_transformers_on_one_grid(grid_mva, second, b):
         fault = TransformerCircuit(model, fault=(node, 'L1', b), r_fault=r_fault, **values)
         i, i_dss = voltages[node]/(faults.loop(node) + r_fault), fault.currents('Fault.f')[0]
         assert abs(i - i_dss) < 1e-5*abs(i_dss) + 1e-5, node
+
+
+@pytest.mark.parametrize('b', ['N', 'PE', 'L2'])
+@pytest.mark.parametrize('bonds', [(), (1,)])
+@pytest.mark.parametrize('grid_mva', [500, 5])
+def test_transformer_in_parallel_with_a_generator(grid_mva, bonds, b):
+    """Generator of 1 MVA, Xd" 12 %, X0 5 %. Its Z0/Z1 differs from that of the transformer,
+    so the shares of the two in the zero sequence differ too"""
+    transformers, r_fault = {0: 1000e3}, 1e-4
+    z1, z0 = 0.0031 + 0.12j*U_N**2/1e6, 0.0005 + 0.05j*U_N**2/1e6
+    x = U_N**2/(grid_mva*1e6)/math.sqrt(1 + 0.1**2)
+    z_t = U_N**2/1000e3*complex(0.012, math.sqrt(0.04**2 - 0.012**2))
+    y1, y0 = np.diag([1/(z_t + complex(0.1*x, x)), 1/z1]), np.diag([1/z_t, 1/z0])
+    model = zone(line(KM), {1: 10}, second=True, bonds=bonds).changed(
+        feeder=SourceNetwork(nodes=(0, 2), y1=y1, y0=y0, y0_star=y0))
+    faults = model.faults('L1', b)
+    values = dict(grid_va=grid_mva*1e6, transformers=transformers, generators={2: (z1, z0)})
+    before = TransformerCircuit(model, **values)
+    voltages = {node: before.voltage('L1', node) - before.voltage(b, node) for node in model.nodes}
+    for node in model.nodes:
+        fault = TransformerCircuit(model, fault=(node, 'L1', b), r_fault=r_fault, **values)
+        i, i_dss = voltages[node]/(faults.loop(node) + r_fault), fault.currents('Fault.f')[0]
+        assert abs(i - i_dss) < 1e-4*abs(i_dss) + 1e-5, node
