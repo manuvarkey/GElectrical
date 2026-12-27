@@ -562,9 +562,14 @@ class ProtectionModel():
                 return float(x), float(t_min)
         return None
 
-    def contains(self, geometry, curve='upper', direction='right', i_max=None, scale=1):
+    def contains(self, geometry, curve='upper', direction='right', i_max=None, scale=1, below_start=False):
         """
         Check if geometry lies completely to the given direction of selected curve
+
+        With direction 'right', only the part up to the current i_max (A) counts. A
+        geometry that starts above i_max has no such part. The result is then
+        below_start: True where the caller knows that such a small current does no
+        damage.
         """
         lim_min = -6
         lim_max = 6
@@ -585,6 +590,8 @@ class ProtectionModel():
             i1 = linestring.xy[0][-1]
             t1 = linestring.xy[1][-1]
             if direction == 'right':
+                if i_max and np.log10(i_max) < geometry.bounds[0]:
+                    return below_start
                 check_geom = Polygon(list(linestring.coords) + 
                                         [(i1, lim_max), (i0, lim_max)])
                 if i_max:

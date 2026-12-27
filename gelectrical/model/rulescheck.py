@@ -353,6 +353,9 @@ ELECTRICAL_RULES = (
     # withstands lies beyond the end of the damage curve, so the curves say
     # nothing about it. Without the let-through energy the rule is not checked
     # (ADR 0077).
+    # Faults below the start of the damage curve (1.45 times the line rating) do no
+    # damage, as the rated current of the device is not above the line rating
+    # (below_start, backlog C119).
     Rule('L-04', 'Line protection by upstream breaker', _IEC_43 + '433.1, 434.5.2', constants.LINE_ELEMENT_CODES,
          inputs={'line': Each(SELF, {'curve': 'e.damage_model.linestring_upper_log',
                                      'rating_a': 'e.f.max_i_ka * e.f.df * e.f.parallel * 1000'}),
@@ -363,9 +366,9 @@ ELECTRICAL_RULES = (
                                                'single_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_single_max)*1000'})},
          check="device.curve.contains(line.curve, curve='upper', direction='right', "
                "i_max=fault.ik_max_a if p.lt_i2t is None else min(fault.ik_max_a, p.lt_curve_i_max*device.to_line), "
-               "scale=device.to_line) "
+               "scale=device.to_line, below_start=True) "
                "and (device.lg_share >= 1 or not fault.single_max_a > 0 or device.curve.contains(line.curve, curve='upper', direction='right', "
-               "i_max=fault.single_max_a, scale=device.to_line/device.lg_share)) "
+               "i_max=fault.single_max_a, scale=device.to_line/device.lg_share, below_start=True)) "
                "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and line.rating_a >= device.rated_a*device.to_line "
                "and p.lt_known"),
     # L-05, L-06: the protective conductor withstands the earth fault for the
@@ -426,18 +429,22 @@ ELECTRICAL_RULES = (
     # 1/share (backlog C10). In TT and IT the fault to earth is small, and the one to
     # the neutral decides (ADR 0091), so the larger of the two is checked. Last,
     # neutral_known: without a value for the fault to the neutral the rule is not
-    # checked, unless another fault fails it.
+    # checked, unless another fault fails it. A fault not above the rated current does
+    # no damage (below_start, backlog C119). Between the rated current and the start
+    # of the damage curve (2 times) nothing shows this, so the rule fails.
     Rule('T-02', 'Transformer protection by upstream breaker', 'IEC 60076-5; IEEE C57.109', ['element_transformer'],
-         inputs={'transformer': Each(SELF, {'damage_curve': 'e.damage_model.linestring_upper_log'}),
+         inputs={'transformer': Each(SELF, {'damage_curve': 'e.damage_model.linestring_upper_log',
+                                            'rated_a': 'e.f.sn_mva*1000/(3**0.5*e.f.vn_lv_kv)'}),
                  'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_lv': 'd.to_lv',
                                                   'lg_share': 'd.lg_share'}),
                  'fault': Each(DOWNSTREAM_NODE, {'ik3_max_a': 'e.r.ikss_ka_3ph_max*1000',
                                                  'single_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_single_max)*1000'}),
                  'neutral_known': Each(DOWNSTREAM_NODE, 'n.neutral_known')},
          check="device.curve.contains(transformer.damage_curve, curve='upper', direction='right', i_max=fault.ik3_max_a, "
-               "scale=device.to_lv) and "
+               "scale=device.to_lv, below_start=fault.ik3_max_a <= transformer.rated_a) and "
                "(not fault.single_max_a > 0 or device.curve.contains(transformer.damage_curve, curve='upper', direction='right', "
-               "i_max=fault.single_max_a, scale=device.to_lv/device.lg_share)) and neutral_known"),
+               "i_max=fault.single_max_a, scale=device.to_lv/device.lg_share, "
+               "below_start=fault.single_max_a <= transformer.rated_a)) and neutral_known"),
     # T-03: the inrush current of the transformer does not trip the HV device
     Rule('T-03', 'Transformer inrush current coordination with upstream breaker', None, ['element_transformer'],
          inputs={'transformer': Each(SELF, {'inrush_curve': 'e.damage_model.linestring_lower_log'}),
@@ -502,7 +509,7 @@ ELECTRICAL_RULES = (
          check="device.curve.contains(motor_curve, curve='upper', direction='right', i_max=fault.ik_max_a, "
                "scale=device.to_line) "
                "and (device.lg_share >= 1 or not fault.single_max_a > 0 or device.curve.contains(motor_curve, curve='upper', "
-               "direction='right', i_max=fault.single_max_a, scale=device.to_line/device.lg_share))"),
+               "direction='right', i_max=fault.single_max_a, scale=device.to_line/device.lg_share, below_start=True))"),
     # V-03: the starting current of the motor does not trip the device
     Rule('V-03', 'Motor inrush current coordination with upstream breaker', 'IEC 60947-4-1',
          constants.MOTOR_ELEMENT_CODES,

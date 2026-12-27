@@ -16,7 +16,7 @@ from gelectrical.model.protectionduty import LINE_EARTH, LINE_LINE, LINE_NEUTRAL
 
 from .test_neutral_fault import U_N, feeder as study, ik, source
 from .test_neutral_fault_rules import rule_result, values
-from .test_protection_parts import feeder
+from .test_protection_parts import MCB, feeder
 from .test_selectivity import model
 from .test_transformer_protection import new
 
@@ -130,6 +130,46 @@ def protected(ref, group='Dyn', lg_max=26.9, ln_max=26.9, unknown=False):
 def test_rules_of_the_transformer_line_and_motor(rule, ref, system, group, faults, verdict):
     net, k, nodes = protected(ref, group, **faults)
     assert rule_result(net, nodes, rule, ref, k) == verdict
+
+
+@pytest.mark.parametrize('rule, ref', [('T-02', 'T1'), ('L-04', 'W1'), ('V-02', 'M1')])
+def test_a_fault_below_the_start_of_the_damage_curve(rule, ref):
+    """Backlog C119: 20 A to earth does no damage. The three phase fault passes, and there is
+    no fault to the neutral. 26.9 kA to earth still fails."""
+    for lg_max, verdict in ((0.02, 'passed'), (26.9, 'failed')):
+        net, k, nodes = protected(ref, lg_max=lg_max, ln_max=None)
+        assert rule_result(net, nodes, rule, ref, k) == verdict
+
+
+def test_a_fault_above_the_rated_current_of_the_transformer_still_fails():
+    # The damage curve starts at 2 times the rated current. Below it, only a current up to
+    # the rated one is known to do no damage
+    for factor, verdict in ((0.95, 'passed'), (1.5, 'failed')):
+        net, k, nodes = protected('T1', ln_max=None)
+        fields = net.model.base_elements[k['T1']].fields
+        rated_ka = fields['sn_mva']['value']/(math.sqrt(3)*fields['vn_lv_kv']['value'])
+        for node in nodes.values():
+            node['ikss_ka_1ph_max'] = {'value': factor*rated_ka}
+        assert rule_result(net, nodes, 'T-02', 'T1', k) == verdict
+
+
+def test_line_and_motor_with_a_small_largest_fault():
+    """A line of 20 A: all faults below 1.45 x 20 = 29 A. The line passes if the rated current of
+    the device is not above 20 A. The curve of a motor is for its locked rotor current: a
+    supply that cannot give this current does not show that the motor is protected."""
+    for i_n, verdict in ((16, 'passed'), (32, 'failed')):
+        net, k, nodes = feeder(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2], MCB), ('W1', 'line_cable', [2, 3]),
+                               ('M1', 'async_motor_3ph', [3]), Q1=i_n)
+        line = net.model.base_elements[k['W1']]
+        for code, value in (('max_i_ka', 0.02), ('df', 1), ('parallel', 1)):
+            line.fields[code]['value'] = value
+        line.calculate_damage_curve()
+        for node in nodes.values():
+            node.update(values(**{'3ph_max': 0.025, '1ph_max': 0.025}))
+        assert rule_result(net, nodes, 'L-04', 'W1', k) == verdict
+        motor = net.model.base_elements[k['M1']]
+        assert motor.damage_model.linestring_upper.bounds[0] > 25
+        assert rule_result(net, nodes, 'V-02', 'M1', k) == 'failed'
 
 
 def test_transformer_rule_where_the_neutral_is_not_known():

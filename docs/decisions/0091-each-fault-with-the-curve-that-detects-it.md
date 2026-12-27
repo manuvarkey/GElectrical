@@ -1,12 +1,13 @@
 # 0091. Each type of fault is checked with the curve that detects it
 
 - Status: Parts 1 (C116, with C73) and 2 (C117) accepted as built (owner, 2026-12-27). Part 3 (C118) accepted as option B with a changed time limit (owner,
-  2026-12-27) and built. Its values and verdicts await the owner's approval
+  2026-12-27) and built. Its values and verdicts await the owner's approval. Part 4 (C119) decided
+  (owner, 2026-12-27) and built, no result of an existing project moves
 - Date: 2026-12-27
 - Related: [ADR 0086](0086-multiphase-zone-solver.md) (stage 3, L-N fault),
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md) addendum A2 (Ik min),
   [ADR 0064](0064-fault-durations-grid-clearing-time-and-disconnection-time.md) (disconnection time),
-  [ADR 0065](0065-network-lookup-and-calculation-structure.md) D2 (faults through a transformer); backlog C73, C116, C117, C118
+  [ADR 0065](0065-network-lookup-and-calculation-structure.md) D2 (faults through a transformer); backlog C73, C116, C117, C118, C119
 
 ## Context
 
@@ -97,7 +98,7 @@ device protects the transformer, line or motor with a margin of 20 % if it sees 
 | TT, YNyn | 20 A | Failed, wrongly | Passed | Passed | Passed |
 
 TT before: a fault current below the start of the damage curve fails the check, though it does no damage. With L-N as the
-larger current this no longer decides in TT. It can still do so elsewhere, and is recorded as backlog C119.
+larger current this no longer decides in TT. Part 4 corrects it.
 
 ### Comparison
 
@@ -197,3 +198,39 @@ By hand (`tests/engine/test_neutral_fault_rules.py`):
 | Line of 20 A, 26 A, C32 | Failed (never cleared, no overload protection) |
 | RCBO C16 30 mA, L-L 100 A, line withstands 4 s | Failed. P-01 passes, as the residual current part clears L-G |
 | RCCB with a C100 breaker above, 500 A, line withstands 4 s | Failed. Passed with C16 |
+
+## Part 4: fault current below the start of the damage curve (C119)
+
+### What was wrong
+
+T-02, L-04 and V-02 compare the curves up to the largest fault current. Where this current is below the start of the damage curve
+there is nothing to compare, and the rules failed. The owner decided on 2026-12-27 to correct it.
+
+### Decision
+
+Such a fault passes where it is known to do no damage:
+
+| Rule | Passes | Still fails |
+| --- | --- | --- |
+| L-04 | Below the start of the curve, 1.45 Iz, as the rule also asks for a device rated not above Iz | Device rated above Iz |
+| T-02 | Up to the rated current of the transformer | Between the rated current and the start of the curve (2 times). Such a current overheats the transformer in time, and the curve does not show it |
+| V-02, device on the other side of a transformer | Fault of one phase below the start of the curve, as it does not flow through the motor | - |
+| V-02, all faults together | - | Largest fault below the locked rotor current. The curve is for that current only. A supply too weak for it does not show that the motor is protected |
+
+The two cases that still fail stay on the safe side. They hardly occur.
+
+### Verdicts before and after
+
+All 23 projects, balanced and unbalanced: **no value and no verdict moves**, so none moves from failed to passed. By hand
+(`tests/engine/test_single_phase_faults_beyond_a_transformer.py`), run on the code before and after:
+
+| Case | Before | After |
+| --- | --- | --- |
+| T-02, Dyn, L-G 20 A, no value for L-N, HV device protects against the three phase fault | Failed | Passed |
+| L-04, the same | Failed | Passed |
+| V-02, the same | Failed | Passed |
+| T-02, L-G at 0.95 times the rated current | Failed | Passed |
+| T-02, L-G at 1.5 times the rated current | Failed | Failed |
+| L-04, line of 20 A, largest fault 25 A, C16 | Failed | Passed |
+| The same with C32 | Failed | Failed |
+| V-02, motor on that line | Failed | Failed |

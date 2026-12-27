@@ -5508,8 +5508,7 @@ Not run: the sidecar build and `sidecar-smoke`, and the checks on Windows.
 
 ## 2026-12-27: faults with the curve that detects them, C116 and C117 (branch `claude/protection-gaps-c116-c118`)
 
-[ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md), parts 1 and 2. Awaiting owner approval. Part 3 (C118) is a
-proposal only.
+[ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md), parts 1 and 2. Accepted by the owner on 2026-12-27.
 
 ### Results before and after
 
@@ -5529,3 +5528,30 @@ The cases where a verdict changes are worked out by hand in the ADR and were run
 | End to end (`npm run e2e`) | 46 pass. Two of `labels.spec.ts` fail because of the fonts of the container, as before |
 
 Not run: the sidecar build and `sidecar-smoke`, checks on Windows, the Sphinx build.
+
+## 2026-12-27: faults between live conductors, and small faults, C118 and C119 (branch `claude/protection-gaps-c116-c118`)
+
+[ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md), parts 3 and 4. The baseline is not accepted: the values and
+verdicts of part 3 await the owner's approval.
+
+### Results before and after
+
+The 23 projects of the section above, at full precision, balanced and unbalanced:
+
+| Commit | What moves |
+| --- | --- |
+| C118 | Ik min of 3 devices (-17.8 % to -41.8 %), one disconnection time (0.01 s to 0.001 s), 30 texts *Disconnection time from*. New rule L-09: 66 lines pass, 2 fail, 2 are not checked. No verdict of an existing rule |
+| C119 | Nothing |
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 1877 pass, 24 expected failures |
+| Service tests and `test_baseline_wording.py` | 510 pass, 2 skipped. 14 compare with the baseline and differ: 11 `test_analysis_baseline.py`, 3 `test_analysis_reports.py` |
+| Baseline tests (`tests/test_baseline.py`) | 52 pass, 15 projects differ. Read: only the moved values and texts above, the new rule L-09, and in four projects only its number in the list of standards of the report |
+| `npm run check`, `npm run build-storybook` | Pass (327 and 95 tests), with the Chromium of the container |
+| End to end (`npm run e2e`) | 46 pass. Two of `labels.spec.ts` fail because of the fonts of the container, as before |
+
+Not run: the sidecar build and `sidecar-smoke`, checks on Windows, the Sphinx build. The clauses 434.5.2, 435.1 and 431.2 of
+IEC 60364-4-43 were not compared with the text of the standard.
