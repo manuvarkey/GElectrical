@@ -129,9 +129,8 @@ class ItFaults:
         earthed:
 
         * start from pandapower's impedances,
-        * subtract the neutral earthing impedance 3*Zn, if a single source feeds
-          the zone,
-        * add the correction of the return path model for RB = 0.
+        * add the correction of the return path model for RB = 0. It also takes
+          out an impedance between the neutral point of a source and earth.
 
         If the neutral is distributed, the second fault may be on the neutral. U0
         then replaces U, and the neutral is assumed to have the same loop
@@ -143,7 +142,7 @@ class ItFaults:
         if study_results is None or study_results.earth_faults is None:
             return {}
         faults = {gnode: fault for gnode, fault in study_results.earth_faults.nodes.items() if fault.vn_kv}
-        it_nodes, neutral_distributed, neutral_impedance = self._second_fault_inputs()
+        it_nodes, neutral_distributed = self._second_fault_inputs()
         results = dict()
         nodes = {g for g in it_nodes if g in faults}
         if not nodes:
@@ -156,7 +155,7 @@ class ItFaults:
         # Step 2: fault current from the corrected loop impedance
         for node, path in paths.items():
             fault, vn_kv = faults[node], faults[node].vn_kv
-            z_s = abs(2*fault.z1_min + fault.z0_min + path['dz0'] - neutral_impedance.get(node, 0))/3
+            z_s = abs(2*fault.z1_min + fault.z0_min + path['dz0'])/3
             if not z_s:
                 continue
             u_kv = vn_kv/math.sqrt(3) if node in neutral_distributed else vn_kv
@@ -167,19 +166,12 @@ class ItFaults:
         return results
 
     def _second_fault_inputs(self):
-        """Inputs of :meth:`_second_fault` as
-        ``(it_nodes, neutral_distributed, neutral_impedance)``.
-
-        * ``it_nodes``: all IT nodes.
-        * ``neutral_distributed``: IT nodes of zones whose IT source carries
-          the neutral to the loads.
-        * ``neutral_impedance``: 3*Zn of the neutral earthing impedance, to
-          remove where one transformer feeds the zone (the second fault is
-          taken with the source neutral solidly earthed)."""
+        """Inputs of :meth:`_second_fault` as ``(it_nodes, neutral_distributed)``: all
+        IT nodes, and those of zones whose IT source carries the neutral to
+        the loads."""
         net = self.network
         it_nodes = set(node for node, system in self.earthing.node_system.items() if system == 'IT')
         neutral_distributed = set()
-        neutral_impedance = dict()
         for zone in self.earthing.zones:
             nodes = set(node for node in zone['nodes'] if node in it_nodes)
             it_anchors = [anchor for anchor in zone['anchors'] if anchor.system == 'IT']
@@ -187,12 +179,7 @@ class ItFaults:
                 continue
             if any(net.base_elements[anchor.ekey].fields['neutral_distributed']['value'] for anchor in it_anchors):
                 neutral_distributed |= nodes
-            if len(zone['anchors']) == 1:
-                element = net.base_elements[it_anchors[0].ekey]
-                z_n = element.neutral_impedance() if hasattr(element, 'neutral_impedance') else 0
-                if z_n:
-                    neutral_impedance.update({node: 3*z_n for node in nodes})
-        return it_nodes, neutral_distributed, neutral_impedance
+        return it_nodes, neutral_distributed
 
     @functools.cached_property
     def second_elements(self):
