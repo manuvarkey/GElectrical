@@ -55,6 +55,8 @@ TOOLTIP_K2S2_PE = 'Energy (k²S²) the protective conductor withstands.'
 TOOLTIP_LT_NOTE = 'Let-through chart of the upstream device used for a voltage below the system voltage.'
 TOOLTIP_IP_CUT = ('Peak current the upstream device lets through for the largest three phase fault'
                   ' at the start of the bus trunking.')
+TOOLTIP_IK_MAX_REDUCED = ('Upper limit of the fault current at the terminals of this device: the three phase or line to'
+                          ' earth value, maximum case. The fault in this circuit is not larger.')
 TOOLTIP_IK_MAX = ('Largest fault current at the terminals of this device: three phase or line to earth,'
                   ' maximum case.')
 # Disconnection time of a line or load (ADR 0064): the time that rules P-01
@@ -82,12 +84,15 @@ def write_element_results(network, fault_zones, selectivity, earth_selectivity, 
     The earthing results must be written first: a disconnection time is shown
     only where the element already has a disconnection time limit."""
     for ekey, element in network.base_elements.items():
+        # A circuit with one or two phases (ADR 0086)
+        reduced = 'circuit_phases' in element.res_fields
         # Step 1: fault currents and selectivity of the protection devices
         if element.code in constants.PROTECTION_ELEMENT_CODES:
             ik_max, ik_min = fault_zones.ik_max(ekey), fault_zones.ik_min(ekey)
             if ik_max is not None:
                 element.res_fields['ik_max_ka'] = get_field_dict(
-                    'float', 'Ik max', 'kA', ik_max, decimal=2, tooltip=TOOLTIP_IK_MAX)
+                    'float', 'Ik max', 'kA', ik_max, decimal=2,
+                    tooltip=TOOLTIP_IK_MAX_REDUCED if reduced else TOOLTIP_IK_MAX)
             if ik_min is not None:
                 element.res_fields['ik_min_ka'] = get_field_dict(
                     'float', 'Ik min', 'kA', ik_min, decimal=2, tooltip=TOOLTIP_IK_MIN)
@@ -126,7 +131,7 @@ def write_element_results(network, fault_zones, selectivity, earth_selectivity, 
                 continue
             res = element.res_fields
             bus = element.code == 'element_line_bus'
-            if values.get('i2t_3ph') is not None:
+            if values.get('i2t_3ph') is not None and not reduced:
                 res['i2t_lt_3ph'] = get_field_dict('float', 'I²t let-through 3ph', 'A²s', values['i2t_3ph'],
                                                    decimal=0, tooltip=TOOLTIP_I2T_3PH)
             if values.get('i2t_1ph') is not None:

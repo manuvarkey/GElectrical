@@ -31,6 +31,7 @@ It loads pandapower, so import it only when a calculation is run."""
 
 from ..powerengine.diagnostics import run_diagnostics  # noqa: F401
 from ..powerengine.shortcircuit import FaultSettings  # noqa: F401
+from .choice import choose_load_flow  # noqa: F401
 from .faults import EarthFaultStudy, SymmetricalFaultStudy  # noqa: F401
 from .loadflow import LoadFlowStudy  # noqa: F401
 from .networks import PowerNetworks  # noqa: F401

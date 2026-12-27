@@ -36,6 +36,7 @@ import numbers
 
 from ..core import constants
 from ..core.equipment import EARTH, PHASE
+from ..core.fields import shown_value
 from ..model import earthnetworks
 from . import earthdiagram, networkchecks, powerdiagram
 from .graphpage import page
@@ -98,7 +99,7 @@ def _rows(fields, skip=()):
 def _result(fields, code):
     """A result as text, None if it was not worked out or is a time series"""
     field = (fields or {}).get(code)
-    if not field or field.get('type') not in ('float', 'int', 'str') or field.get('value') in (None, ''):
+    if not field or field.get('type') not in ('float', 'int', 'str') or shown_value(fields, code) in (None, ''):
         return None
     return number(field['value'], field.get('unit') or '')
 

@@ -26,6 +26,7 @@ import numpy as np
 
 # local files import
 from ..core import constants
+from .circuitphases import CircuitPhases
 from .topology import NetworkTopology
 
 # Get logger object
@@ -72,6 +73,7 @@ class NetworkModel:
         self.graph_source_nodes_with_status = set()
         self.graph_sink_nodes = set()
         self._topology = None  # see the topology property
+        self._circuit_phases = None  # see the circuit_phases property
 
     # Build models
 
@@ -295,6 +297,15 @@ class NetworkModel:
         if self._topology is None or not self._topology.is_current():
             self._topology = NetworkTopology(self)
         return self._topology
+
+    @property
+    def circuit_phases(self):
+        """The :class:`CircuitPhases` of the current elements: the phases of every
+        circuit. It is worked out once and kept, like :attr:`topology`."""
+        topology = self.topology
+        if self._circuit_phases is None or self._circuit_phases[0] is not topology:
+            self._circuit_phases = (topology, CircuitPhases(self))
+        return self._circuit_phases[1]
 
     def with_elements(self, elements):
         """The same network with some elements replaced, ``{ekey: element}``.

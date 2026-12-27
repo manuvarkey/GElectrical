@@ -35,6 +35,7 @@ import numbers
 from dataclasses import dataclass
 
 from ..core import constants
+from ..core.fields import shown_value
 from .ruleinfo import FAILED, GROUPS, NOT_CHECKED, PASSED, WARNED, rule_title, shown_caption
 
 NODE, ELEMENT = 'node', 'element'
@@ -126,7 +127,7 @@ SELECTIVITY_STATES = {'Total': OK, 'Partial': NEAR, 'Not selective': OVER}
 
 def _numbers(fields, codes):
     """The finite numbers among the results ``codes``"""
-    values = [(fields.get(code) or {}).get('value') for code in codes]
+    values = [shown_value(fields, code) for code in codes]
     return [float(value) for value in values
             if isinstance(value, numbers.Real) and not isinstance(value, bool) and math.isfinite(value)]
 

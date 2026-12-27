@@ -46,7 +46,10 @@ _STANDARD = re.compile(r'(?:IEC TR|IEC|EN|IS|IEEE) [A-Z]?\d[\w.-]*(?::\d{4})?')
 def _methods(context):
     """How each calculation is made"""
     simulation = context.settings['Simulation']
-    unbalanced = bool(context.run.options.get('3ph', simulation['power_flow_3ph']['value']))
+    # The run that was made, which can differ from the setting (ADR 0086)
+    choice = context.analysis.results.load_flow_choice if context.analysis is not None else None
+    unbalanced = (choice.three_phase if choice is not None else
+                  bool(context.run.options.get('3ph', simulation['power_flow_3ph']['value'])))
     method = context.run.options.get('pf_method') or simulation['pf_method']['value']
     rows = [Row('Power flow', Cell('%s, %s' % (method, 'unbalanced (three phase)' if unbalanced else 'balanced'))),
             Row('Three phase and line to line short circuit', Cell('IEC 60909, highest and lowest currents')),
@@ -58,7 +61,10 @@ def _methods(context):
     notes = [fields.NOTE_UNBALANCED] if unbalanced else []
     notes += {'Time series': [fields.NOTE_TIME_SERIES],
               'Power flow with diversity': [fields.NOTE_DIVERSITY]}.get(method, [])
-    return [KeyValues(tuple(rows))] + ([Text(tuple(notes), 'note')] if notes else [])
+    # How the load flow was chosen, where it is not simply as set
+    reasons = [message.text for message in choice.messages] if choice is not None else []
+    return ([KeyValues(tuple(rows))] + ([Text(tuple(reasons), 'note')] if reasons else [])
+            + ([Text(tuple(notes), 'note')] if notes else []))
 
 
 def _standards_table(context):

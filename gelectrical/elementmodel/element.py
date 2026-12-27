@@ -33,6 +33,11 @@ from .tooltips import tooltips
 log = logging.getLogger(__name__) 
 
 
+# Label of the phase of a single phase element. Nothing is written for *As
+# circuit*, as the phase is then shown with the circuit
+PHASE_LABEL = "${'' if phase == '%s' else phase}" % constants.PHASE_AS_CIRCUIT
+
+
 class ElementModel:
     """Base class for all drawing elements"""
     tooltip = ''
@@ -210,9 +215,11 @@ class ElementModel:
         """``{code: value}`` of the fields ``codes``"""
         return {code: self.fields[code]['value'] for code in codes}
 
-    def on_phase(self, value):
-        """``value`` on the phase of a single phase element, as (A, B, C)"""
-        return tuple(value if self.fields['phase']['value'] == phase else 0 for phase in 'ABC')
+    def own_phase(self):
+        """The phase that is set on a single phase element. None if it takes
+        the phases of its circuit, which only the network knows"""
+        phase = self.fields['phase']['value']
+        return None if phase == constants.PHASE_AS_CIRCUIT else phase
 
     def set_model_cleanup(self):
         # Function called after model loading

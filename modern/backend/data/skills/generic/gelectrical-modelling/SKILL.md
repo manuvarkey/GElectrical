@@ -53,6 +53,11 @@ right).
 - Equipment databases: `search_library` (by `uid` or element `code`) then
   `apply_library_item` copies cable, breaker, fuse, transformer and motor data.
   Prefer this over typing impedances.
+- Single-phase circuits: set `circuit_phases` (`A`, `B`, `C`, `A-B`, `B-C`,
+  `C-A`) on the first device or line of the circuit, usually its SP, SPN or DP
+  breaker. Everything below inherits it, and single-phase loads with `phase`
+  *As circuit* follow. Spread the circuits over the phases. Without it, the
+  load is divided over three phases or has no phase (rules V-05, V-08).
 - Earthing (ADR 0037): `earthing_system` on grids, generators and
   transformers (`earthing_system_mv`/`_lv` on three-winding transformers;
   *Default* = project setting `default_earthing_system`); busbar

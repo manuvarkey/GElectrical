@@ -168,6 +168,8 @@ def result_fields(res_fields):
     out = []
     for code in ordered_codes(res_fields):
         field = res_fields[code]
+        if field.get('status_enable') is False:
+            continue  # does not occur here, kept for the checks only (ADR 0086)
         record = {'code': code, 'caption': field.get('caption', ''), 'unit': field.get('unit', ''),
                   'type': field.get('type'), 'value': field.get('value'), 'decimal': field.get('decimal'),
                   'category': result_category(code)}

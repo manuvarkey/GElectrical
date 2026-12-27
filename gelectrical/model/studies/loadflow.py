@@ -23,14 +23,31 @@
 
 """Load flow study"""
 
+import cmath
+import math
+
 import numpy as np
 
 from ...core import constants
+from ..circuitphases import letters
 from ..powerengine import loadflow
 from ..studyresults import ElementFlow, LoadFlowResult
 
 # {quantity of the voltage drop: voltage it comes from}, for a balanced and an unbalanced run
 DROPS = {False: {'drop': 'vm_pu'}, True: {'drop_a': 'vm_a_pu', 'drop_b': 'vm_b_pu', 'drop_c': 'vm_c_pu'}}
+
+
+def circuit_pairs(power_network):
+    """``['ab', ...]``: the pairs of phases that have a circuit between them"""
+    circuits = power_network.network.circuit_phases
+    return sorted({letters(phases) for phases in circuits.reduced_nodes().values() if '-' in phases})
+
+
+def pair_voltage(vm_1, va_1, vm_2, va_2):
+    """Voltage between two phases as ``(pu, degree)``, from their voltages to neutral
+    (pu, degree). 1 pu is the nominal line to line voltage."""
+    voltage = (cmath.rect(vm_1, math.radians(va_1)) - cmath.rect(vm_2, math.radians(va_2)))/math.sqrt(3)
+    return np.float64(abs(voltage)), np.float64(math.degrees(cmath.phase(voltage)))
 
 
 def voltage_drop(vm_pu, origin_vm_pu):
@@ -57,19 +74,28 @@ class LoadFlowStudy:
         if self.diversity:
             loadflow.add_injections(self.power_network, self.diversity_injections(), self.three_phase)
         nodes, elements = loadflow.run_load_flow(self.power_network, self.three_phase)
-        for drop, voltage in DROPS[self.three_phase].items():
+        drops = dict(DROPS[self.three_phase])
+        if self.three_phase:
+            for pair in circuit_pairs(self.power_network):
+                for values in nodes.values():
+                    values['vm_%s_pu' % pair], values['va_%s_degree' % pair] = pair_voltage(
+                        *(values[name % phase] for phase in pair for name in ('vm_%s_pu', 'va_%s_degree')))
+                drops['drop_' + pair] = 'vm_%s_pu' % pair
+        for drop, voltage in drops.items():
             for gnode, values in nodes.items():
                 origins = self.power_network.voltage_origins.get(gnode, ())
                 values[drop] = voltage_drop(values[voltage], [nodes[origin][voltage] for origin in origins])
         return LoadFlowResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()})
 
     def diversity_injections(self):
-        """``[(gnode, P, Q)]``: the power that the diversity factor of each
+        """``[(gnode, P, Q, connection)]``: the power that the diversity factor of each
         busbar takes off its feeder.
 
         The loads stay as they are. Each busbar gets a static generator that
         gives back the part (1 - DF) of the power that the loads below it draw
-        there, after the diversity factors of the busbars between them."""
+        there, after the diversity factors of the busbars between them. In an
+        unbalanced run, what the loads between two phases draw is given back
+        between these phases, by a second one."""
         network = self.power_network.network
         injections = []
         for ekey, element in network.base_elements.items():
@@ -79,17 +105,26 @@ class LoadFlowStudy:
             loads = network.topology.nearest_below(ekey, codes=constants.LOAD_ELEMENT_CODES)
             if not loads:
                 continue
-            p, q = ([0, 0, 0], [0, 0, 0]) if self.three_phase else ([0], [0])
+            totals = {}
             for load in loads:
                 between = network.topology.nodes_between(busbar, network.element_nodes(load)[0]) - {busbar}
                 factor = np.prod([network.gnode_df_mapping[gnode] for gnode in between])*(1 - network.gnode_df_mapping[busbar])
                 power = loadflow.element_power(self.power_network, load)
-                for total, terms in zip((p, q), power or ()):
+                connection = 'delta' if self.three_phase and self.between_phases(load) else 'wye'
+                # P and Q, each for the phases of an unbalanced run or in total
+                sums = totals.setdefault(connection, [[0]*(3 if self.three_phase else 1) for _ in 'pq'])
+                for total, terms in zip(sums, power or ()):
                     if self.three_phase and len(terms) == 1:
                         terms = [terms[0]/3]*3
                     # The phases of an unbalanced run add up on their own, those of
                     # a balanced run to one total
                     for index, term in enumerate(terms):
                         total[index % len(total)] += term*factor
-            injections.append((busbar, p, q) if self.three_phase else (busbar, p[0], q[0]))
+            for connection, (p, q) in totals.items():
+                injections.append((busbar, p, q, connection) if self.three_phase else (busbar, p[0], q[0], connection))
         return injections
+
+    def between_phases(self, ekey):
+        """True for a single phase load between two phases"""
+        data = self.power_network.equipment[self.power_network.elements[ekey]]
+        return '-' in (getattr(data, 'phase', None) or '')

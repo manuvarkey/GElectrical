@@ -24,7 +24,7 @@ import os, math, copy
 from ..core import constants, standards, style
 from ..core import equipment
 from ..core.equipment import EARTH, PHASE, LineData, Section, earth_coupling_per_km, section_from_loop, section_from_split
-from ..core.fields import set_field_selection_list
+from ..core.fields import circuit_phases_field, set_field_selection_list
 from ..core.paths import abs_path, open_library
 from .element import ElementModel
 from ..model.protection import ProtectionModel
@@ -139,6 +139,7 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
                        'circuit_spacing_m': self.get_field_dict('float', 'Spacing between parallel circuits', 'm',
                                                                 0, alter_structure=True),
                        'length_km':     self.get_field_dict('float', 'Length', 'km', 0.1),
+                       'circuit_phases': circuit_phases_field(),
                        'conductor_material': self.get_field_dict('str', 'Conductor material', '', 
                                                                 self.conductor_materials[0], 
                                                                 selection_list=self.conductor_materials,

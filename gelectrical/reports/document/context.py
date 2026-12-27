@@ -34,6 +34,7 @@ from types import MappingProxyType
 
 from ... import __version__
 from ...core import constants
+from ...core.fields import shown_value
 from ...core.logo import logo_data
 from ...model import resultoverlay
 from .content import Cell
@@ -148,7 +149,7 @@ class ReportContext:
 
     def node_value(self, gnode, code):
         """A result of a node, None without it"""
-        return (self.node_results.get(gnode, {}).get(code) or {}).get('value')
+        return shown_value(self.node_results.get(gnode), code)
 
     @property
     def rule_results(self):
@@ -185,7 +186,7 @@ def caption(element):
 
 def result(element, code):
     """A result of an element, None without it"""
-    return (element.res_fields.get(code) or {}).get('value')
+    return shown_value(element.res_fields, code)
 
 
 def judged(value, limit, **options):

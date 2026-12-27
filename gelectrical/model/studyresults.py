@@ -46,6 +46,7 @@ import numpy as np
 
 from ..core import constants
 from ..core.fields import get_field_dict
+from .circuitphases import letters
 
 
 # Plain values of the runs
@@ -64,7 +65,8 @@ class LoadFlowResult:
     ``nodes`` is ``{gnode: {quantity: value}}`` with the voltage (``vm_pu``,
     ``va_degree``) and the voltage drop from the source of the voltage zone in
     percent (``drop``). An unbalanced run has them for each phase (``vm_a_pu``,
-    ``va_a_degree``, ``drop_a``, ...). ``elements`` is ``{ekey: ElementFlow}``."""
+    ``va_a_degree``, ``drop_a``, ...), and between two phases (``vm_ab_pu``, ...)
+    if there are circuits between them. ``elements`` is ``{ekey: ElementFlow}``."""
     three_phase: bool
     nodes: dict
     elements: dict
@@ -188,9 +190,9 @@ class _Field(NamedTuple):
     how: object = _round
 
 
-def _phases(pattern):
+def _phases(pattern, letters='abc'):
     """``'p_%s_mw'`` gives ``'p_a_mw p_b_mw p_c_mw'``"""
-    return ' '.join(pattern % phase for phase in 'abc')
+    return ' '.join(pattern % phase for phase in letters)
 
 
 # Result fields of a single load flow, by kind of element
@@ -253,6 +255,27 @@ _UNBALANCED = {
              _Field('i_ka_max', 'I (max phase)', 'kA', 4, _phases('i_%s_ka'), _rounded_max),
              _Field('i_n_ka_max', 'IN', 'kA', 4, 'i_n_ka')),
 }
+
+
+@functools.lru_cache
+def _line_of_circuit(letters):
+    """Fields of a line of a circuit with one or two phases (``letters``: 'a',
+    'ab'), from an unbalanced run: the values of these phases only, as the
+    others have no conductor. Without a neutral there is no neutral current."""
+    p, q, loss = (_phases(pattern, letters) for pattern in ('p_%s_from_mw', 'q_%s_from_mvar', 'pl_%s_mw'))
+    fields = (_Field('p_from_mw', 'P', 'MW', 4, p, _rounded_sum),
+              _Field('q_from_mvar', 'Q', 'MVAr', 4, q, _rounded_sum),
+              _Field('pf', 'PF', '', 2, p + ' ' + q, _power_factor),
+              _Field('loading_percent_max', '% Loading', '%', 1, _phases('loading_%s_percent', letters), _rounded_max),
+              _Field('pl_mw_max', 'P loss', 'MW', 5, loss, _rounded_sum),
+              _Field('pl_perc_max', '% P Loss', '%', 2, loss + ' ' + p, _percentage),
+              _Field('i_ka_max', 'I (max phase)', 'kA', 4, _phases('i_%s_ka', letters), _rounded_max))
+    return fields + ((_Field('i_n_ka_max', 'IN', 'kA', 4, 'i_n_ka'),) if len(letters) == 1 else ())
+
+
+# What a balanced run cannot give for a circuit with one or two phases: it
+# divides the load over three phases
+_NOT_OF_CIRCUIT = ('loading_percent_max', 'loading_percent', 'pl_mw_max', 'pl_mw', 'pl_perc_max', 'pl_perc', 'delv_max')
 
 
 # Results of a time series. The functions get one row of hours for each quantity
@@ -372,6 +395,22 @@ _UNBALANCED_SERIES = {
              *_graph_and_stats(_Curve('i_n_ka', 'IN', 'kA', 4, 'i_n_ka'))),
 }
 _BALANCED_NODE_SERIES = _graph_and_stats(_Curve('drop', 'ΔV', '%', 2, 'delv_perc'))
+
+
+@functools.lru_cache
+def _line_series_of_circuit(letters):
+    """As :func:`_line_of_circuit`, for a time series"""
+    p, q, loss = (_phases(pattern, letters) for pattern in ('p_%s_from_mw', 'q_%s_from_mvar', 'pl_%s_mw'))
+    entries = (_Combined('p_hv_mw', 'P', 'MW', 4, p, _hourly_sum, ('avg', 'max')),
+               _Combined('pf', 'PF', '', 2, p + ' ' + q, _hourly_power_factor, ('avg', 'min')),
+               _Combined('loading_percent', '% Loading', '%', 1, _phases('loading_%s_percent', letters), _hourly_maximum,
+                         ('avg', 'max')),
+               _Combined('pl_mw', 'P Loss', 'MW', 5, loss, _hourly_sum, ('max',)),
+               _Combined('pl_perc', '% P Loss', '%', 2, loss + ' ' + p, _hourly_percentage, ('max',)),
+               _Combined('i_ka', 'I (max phase)', 'kA', 4, _phases('i_%s_ka', letters), _hourly_largest, ('max',)))
+    return entries + (_graph_and_stats(_Curve('i_n_ka', 'IN', 'kA', 4, 'i_n_ka')) if len(letters) == 1 else ())
+
+
 _UNBALANCED_NODE_SERIES = (tuple(_Curve('drop_%s' % phase, 'ΔV%s' % phase, '%', 2, 'delv_perc_%s' % phase) for phase in 'abc'),
                            _Combined('delv_perc', 'ΔV', '%', 2, _phases('drop_%s'), _hourly_maximum, ('max',)))
 
@@ -387,12 +426,26 @@ def _quantities(entries):
     return tuple(dict.fromkeys(names))
 
 
-# {kind: quantities} that a time series has to keep for each hour, for a balanced
-# and an unbalanced run. Other kinds of element have no hourly results.
-SERIES_QUANTITIES = {
-    False: {kind: _quantities(entries) for kind, entries in _BALANCED_SERIES.items()},
-    True: {kind: _quantities(entries) for kind, entries in _UNBALANCED_SERIES.items()},
-}
+def series_quantities(three_phase, circuits=()):
+    """``{kind: quantities}`` that a time series has to keep for each hour, for a
+    balanced or an unbalanced run. Other kinds of element have no hourly results.
+    ``circuits``: the phases (A, A-B, ...) of the circuits with one or two phases,
+    whose lines need the values of each phase."""
+    kept = {kind: _quantities(entries) for kind, entries in
+            (_UNBALANCED_SERIES if three_phase else _BALANCED_SERIES).items()}
+    if three_phase:
+        for phases in sorted(circuits):
+            kept['line'] = tuple(dict.fromkeys(kept['line'] + _quantities(_line_series_of_circuit(letters(phases)))))
+    return kept
+
+
+def _without(entries, codes):
+    """``entries`` of a field table or a series without those of ``codes``"""
+    def code(entry):
+        if isinstance(entry, _Stats):
+            return entry.curve.code
+        return entry.code if isinstance(entry, (_Field, _Combined)) else entry[0].code
+    return tuple(entry for entry in entries if code(entry) not in codes)
 
 
 # Writing the fields of a time series
@@ -464,8 +517,16 @@ def _phasor(size, angle):
     return str(round(size, 4)) + ' < ' + str(round(angle, 2))
 
 
-def _put_node_voltages(fields, values, three_phase):
-    """Voltage and voltage drop of a node in a single load flow"""
+def _put_node_voltages(fields, values, three_phase, phases):
+    """Voltage and voltage drop of a node in a single load flow. ``phases`` are
+    those of its circuit: a circuit with one or two phases has one voltage, from
+    the phase to neutral or between the two phases"""
+    if three_phase and phases != constants.PHASES_ABC:
+        pair = letters(phases)
+        fields['vm_%s_pu' % pair] = get_field_dict('str', 'V' + pair, 'pu < deg', _phasor(
+            values['vm_%s_pu' % pair], values['va_%s_degree' % pair]))
+        fields['delv_perc_max'] = get_field_dict('float', 'ΔV', '%', values['drop_%s' % pair], decimal=2)
+        return
     if not three_phase:
         fields['vm_pu'] = get_field_dict('str', 'V', 'pu < deg', _phasor(values['vm_pu'], values['va_degree']))
         fields['delv_perc_max'] = get_field_dict('float', 'ΔV', '%', values['drop'], decimal=2)
@@ -498,39 +559,84 @@ class StudyResults:
         self.load_flow = None  # LoadFlowResult or TimeSeriesResult
         self.symmetrical_faults = None
         self.earth_faults = None
+        self.load_flow_choice = None  # LoadFlowChoice: how the load flow was run, and why
+        self._node_phases = {}  # {gnode: phases} and {ekey: phases} of the circuits with one or
+        self._element_phases = {}  # two phases, None where the phases are not clear
+        self._between_phases = set()  # single phase elements between two phases
 
     def _node(self, gnode):
         return self.node_results.setdefault(gnode, {})
 
-    def add_network(self, node_voltages, ekeys):
+    def add_network(self, node_voltages, ekeys, circuits=None):
         """The nominal voltages ``{gnode: kV}`` of the calculated network, and the
-        elements ``ekeys`` that take part in it"""
+        elements ``ekeys`` that take part in it. ``circuits`` are the
+        :class:`CircuitPhases` of the network; without them all is three phase."""
         for gnode, vn_kv in node_voltages.items():
             self._node(gnode)['vn_kv'] = get_field_dict('float', 'Vn', 'kV', vn_kv, decimal=3)
         for ekey in ekeys:
             self.element_results.setdefault(ekey, {})
+        if circuits is None:
+            return
+        self._node_phases = {**circuits.reduced_nodes(), **dict.fromkeys(circuits.unclear_nodes())}
+        for ekey in self.element_results:
+            gnode = circuits.carrying_node(ekey)
+            if gnode is not None and circuits.has_supply(gnode):
+                phases = circuits.of_circuit(ekey) if circuits.is_single_phase(ekey) else circuits.of_element(ekey)
+                if circuits.is_single_phase(ekey) and '-' in (circuits.of_element(ekey) or ''):
+                    self._between_phases.add(ekey)
+                if phases != constants.PHASES_ABC:
+                    self._element_phases[ekey] = phases
+        # The phases are shown where they are not all three
+        for results, found in ((self.node_results, self._node_phases), (self.element_results, self._element_phases)):
+            for key, phases in found.items():
+                if phases is not None and key in results:
+                    results[key]['circuit_phases'] = get_field_dict('str', 'Circuit phases', '', phases)
+
+    def _entries(self, ekey, kind, three_phase, tables, of_circuit):
+        """What is shown of the load flow of an element: its entries in the
+        ``tables`` of a balanced and an unbalanced run. ``of_circuit`` makes those of
+        the lines of a circuit with one or two phases."""
+        entries = tables[three_phase].get(kind, ())
+        phases = self._element_phases.get(ekey, constants.PHASES_ABC)
+        if not three_phase:
+            return entries if phases == constants.PHASES_ABC else _without(entries, _NOT_OF_CIRCUIT)
+        if kind == 'line' and phases != constants.PHASES_ABC:
+            return of_circuit(letters(phases))
+        # The power of each phase says something only for a load on phases A, B and C
+        if kind.startswith('asymmetric') and (phases != constants.PHASES_ABC or ekey in self._between_phases):
+            return entries[:2]
+        return entries
 
     def add_load_flow(self, result):
         """Results of a :class:`LoadFlowResult`"""
         self.load_flow = result
         for gnode, values in result.nodes.items():
-            _put_node_voltages(self._node(gnode), values, result.three_phase)
-        shown = _UNBALANCED if result.three_phase else _BALANCED
+            phases = self._node_phases.get(gnode, constants.PHASES_ABC)
+            if result.three_phase or phases == constants.PHASES_ABC:
+                _put_node_voltages(self._node(gnode), values, result.three_phase, phases)
         for ekey, (kind, values) in result.elements.items():
             fields = self.element_results[ekey]
-            for item in shown.get(kind, ()):
+            for item in self._entries(ekey, kind, result.three_phase, (_BALANCED, _UNBALANCED), _line_of_circuit):
                 value = item.how([values[quantity] for quantity in item.quantities.split()], item.decimals)
                 fields[item.code] = get_field_dict('float', item.caption, item.unit, value)
 
     def add_time_series(self, result):
         """Graphs and largest values of a :class:`TimeSeriesResult`"""
         self.load_flow = result
-        node_entries = _UNBALANCED_NODE_SERIES if result.three_phase else _BALANCED_NODE_SERIES
         for gnode, values in result.nodes.items():
-            _put_series(self._node(gnode), node_entries, values, result.hours)
-        shown = _UNBALANCED_SERIES if result.three_phase else _BALANCED_SERIES
+            phases = self._node_phases.get(gnode, constants.PHASES_ABC)
+            if phases == constants.PHASES_ABC:
+                entries = _UNBALANCED_NODE_SERIES if result.three_phase else _BALANCED_NODE_SERIES
+            elif result.three_phase:
+                # One voltage drop, as in a balanced run
+                entries, values = _BALANCED_NODE_SERIES, {'drop': values['drop_%s' % letters(phases)]}
+            else:
+                continue
+            _put_series(self._node(gnode), entries, values, result.hours)
         for ekey, (kind, values) in result.elements.items():
-            _put_series(self.element_results[ekey], shown.get(kind, ()), values, result.hours)
+            entries = self._entries(ekey, kind, result.three_phase, (_BALANCED_SERIES, _UNBALANCED_SERIES),
+                                    _line_series_of_circuit)
+            _put_series(self.element_results[ekey], entries, values, result.hours)
 
     def add_symmetrical_faults(self, result, show_impedances=False):
         """Fault currents of a :class:`SymmetricalFaultResult`"""
@@ -540,10 +646,19 @@ class StudyResults:
             if show_impedances:
                 _put_impedance(fields, 'zk_ohm_max', 'Z12 (sym, max)', fault.z1_max)
                 _put_impedance(fields, 'zk_ohm_min', 'Z12 (sym, min)', fault.z1_min)
-            fields['ikss_ka_3ph_max'] = get_field_dict('float', 'Isc (sym, max)', 'kA', fault.ik3_max, decimal=2)
-            fields['ikss_ka_3ph_min'] = get_field_dict('float', 'Isc (sym, min)', 'kA', fault.ik3_min, decimal=2)
-            fields['ipss_ka_3ph_max'] = get_field_dict('float', 'Isc (pk, max)', 'kA', fault.ip3_max, decimal=2)
-            fields['ikss_ka_2ph_min'] = get_field_dict('float', 'Isc (L-L, min)', 'kA', fault.ik2_min, decimal=2)
+            # A circuit with one or two phases has no three phase fault, so it is
+            # not shown there. The values are kept for the checks against the
+            # largest fault: the fault between the conductors of such a circuit is
+            # not larger, and its own current is not calculated yet (ADR 0086)
+            phases = self._node_phases.get(gnode) or constants.PHASES_ABC
+            shown = phases == constants.PHASES_ABC
+            for code, caption, value in (('ikss_ka_3ph_max', 'Isc (sym, max)', fault.ik3_max),
+                                         ('ikss_ka_3ph_min', 'Isc (sym, min)', fault.ik3_min),
+                                         ('ipss_ka_3ph_max', 'Isc (pk, max)', fault.ip3_max)):
+                fields[code] = get_field_dict('float', caption, 'kA', value, decimal=2, status_enable=shown)
+            # A line to line fault needs two phases
+            if len(letters(phases)) > 1:
+                fields['ikss_ka_2ph_min'] = get_field_dict('float', 'Isc (L-L, min)', 'kA', fault.ik2_min, decimal=2)
 
     def add_earth_faults(self, result, show_impedances=False):
         """Fault currents of an :class:`EarthFaultResult`"""

@@ -24,6 +24,7 @@
 """The pandapower network of a project (ADR 0087)"""
 
 import logging
+from dataclasses import replace
 
 import pandapower as pp
 
@@ -110,6 +111,10 @@ class PowerNetwork:
     def _add_elements(self):
         for ekey, element in self.network.base_elements.items():
             for data in element.equipment():
+                # A single phase element without a phase of its own takes that
+                # of its circuit. It stays None where the phase is open
+                if getattr(data, 'phase', '') is None:
+                    data = replace(data, phase=self.network.circuit_phases.of_element(ekey))
                 table, values = translate(data, self.mode)
                 terminals = ['%s:%d' % (ekey, terminal) for terminal in data.terminals]
                 if table == 'bus':

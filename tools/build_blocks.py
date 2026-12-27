@@ -142,7 +142,8 @@ def _text(value):
 
 def single_phase_board(d, ways, rccb):
     """SPN board: double pole incomer, an RCCB where asked, one single pole
-    MCB for each way"""
+    MCB for each way. *Circuit phases* stays on Inherit: the board takes the phase
+    of the feeder it is placed on, which only the user knows."""
     point = d.bottom(d.breaker(START, 'MCB', 40, 'DP', 'Incomer'))[0]
     if rccb:
         point = d.bottom(d.breaker(point, 'RCCB', 40, 'DP', 'RCCB', I0=0.03))[0]
@@ -154,7 +155,8 @@ def single_phase_board(d, ways, rccb):
 
 def three_phase_board(d, ways, common_rccb=False, phase_rccb=False):
     """TPN board with single pole outgoing ways. Each phase is one row: a
-    busbar with ``ways`` MCBs, behind its own RCCB in a segregated board."""
+    busbar with ``ways`` MCBs, behind its own RCCB in a segregated board. The
+    first single phase device of a row sets the *Circuit phases*."""
     point = d.bottom(d.breaker(START, 'MCB', 63, 'FP', 'Incomer'))[0]
     if common_rccb:
         point = d.bottom(d.breaker(point, 'RCCB', 63, 'FP', 'RCCB', I0=0.03))[0]
@@ -168,9 +170,11 @@ def three_phase_board(d, ways, common_rccb=False, phase_rccb=False):
         # Step 2: the row, fed at the middle port of its busbar
         feed = (x, y)
         if phase_rccb:
-            feed = d.bottom(d.breaker(feed, 'RCCB', 63, 'DP', 'RCCB ' + phase, I0=0.03))[0]
+            feed = d.bottom(d.breaker(feed, 'RCCB', 63, 'DP', 'RCCB ' + phase, I0=0.03,
+                                      circuit_phases=phase))[0]
         for way, outgoing in enumerate(d.bottom(d.busbar(feed, 63, 10, ways, width=BAY)), start=1):
-            d.breaker(outgoing, 'MCB', 16, 'SP', '%d%s' % (way, phase))
+            d.breaker(outgoing, 'MCB', 16, 'SP', '%d%s' % (way, phase),
+                      **({} if phase_rccb else {'circuit_phases': phase}))
     note = 'RCCB 30 mA for each phase' if phase_rccb else 'RCCB 30 mA' if common_rccb else 'single pole outgoing'
     d.assemble('TPN DB, %d way' % ways, note)
 

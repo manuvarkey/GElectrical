@@ -153,6 +153,8 @@ missing keys keep defaults. This is the de facto migration mechanism.
 
 | any | `VER_2` | `gelectrical/persistence/migrations.py` `migrate_line_data`, called by `ProjectModel.set_model` for every version | Line data ([ADR 0056](../decisions/0056-line-data-temperature-armour-return-and-defaults.md)): a generic line (`element_line`) without a field added or given a new default there gets its earlier value (`r_temp_degree` 20, `return_distance_mm` 0, the earlier defaults); a generic line that still holds an IS 7098-2 A2XFY library cable with the old values gets the corrected armour return (R0n, R0g), armour rating, `r_temp_degree` 90, 90/250 degC, Al, XLPE/EPR and C0 = C. Works from the stored values, so current files are unchanged |
 
+| any | `VER_2` | `gelectrical/persistence/migrations.py` `migrate_element_defaults`, called by `ProjectModel.set_model` for every version | *Phase* of the single phase loads, motors and static generators ([ADR 0086](../decisions/0086-multiphase-zone-solver.md) D5): the default is now *As circuit*, so an element stored without the field gets *A*, the default it was saved with. The new field *Circuit phases* needs no migration: a missing one is *Inherit*, which gives three phases |
+
 The chain runs on load: `migrate_v0_to_v1` rewrites the stored element
 fields of a `VER_0` file, `migrate_v1_to_v2` turns the earthing inputs of
 `VER_0` and `VER_1` files into networks, and `finish_v0_to_v1` then moves

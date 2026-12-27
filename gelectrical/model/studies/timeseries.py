@@ -25,8 +25,8 @@
 
 from ..graph import GraphModel
 from ..powerengine.timeseries import run_time_series
-from ..studyresults import SERIES_QUANTITIES, ElementFlow, TimeSeriesResult
-from .loadflow import DROPS, voltage_drop
+from ..studyresults import ElementFlow, TimeSeriesResult, series_quantities
+from .loadflow import DROPS, circuit_pairs, pair_voltage, voltage_drop
 
 HOURS = range(24)
 
@@ -45,9 +45,20 @@ class TimeSeriesStudy:
 
     def run(self):
         """The :class:`TimeSeriesResult`"""
-        drops = DROPS[self.three_phase]
+        drops = dict(DROPS[self.three_phase])
+        wanted = tuple(drops.values())
+        pairs = circuit_pairs(self.power_network) if self.three_phase else []
+        if pairs:
+            # The voltage between two phases needs the angles as well
+            wanted += tuple('va_%s_degree' % phase for phase in 'abc')
+        circuits = set(self.power_network.network.circuit_phases.reduced_nodes().values())
         voltages, elements = run_time_series(self.power_network, self.three_phase, self.load_factors(), HOURS,
-                                             tuple(drops.values()), SERIES_QUANTITIES[self.three_phase])
+                                             wanted, series_quantities(self.three_phase, circuits))
+        for pair in pairs:
+            for values in voltages.values():
+                values['vm_%s_pu' % pair] = [pair_voltage(*hour)[0] for hour in zip(
+                    *(values[name % phase] for phase in pair for name in ('vm_%s_pu', 'va_%s_degree')))]
+            drops['drop_' + pair] = 'vm_%s_pu' % pair
         nodes = {}
         for gnode, values in voltages.items():
             origins = [voltages[origin] for origin in self.power_network.voltage_origins[gnode]]

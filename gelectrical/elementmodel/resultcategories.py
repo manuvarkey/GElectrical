@@ -56,6 +56,7 @@ _EXACT = {
     'i2t_lt_1ph': PROTECTION,
     'ip_cut_ka': PROTECTION,
     'unbalance_perc': LOAD_FLOW,
+    'circuit_phases': LOAD_FLOW,
     # Withstand ratings of the conductors, against the let-through values
     'k2s2_ph': RATINGS,
     'k2s2_pe': RATINGS,

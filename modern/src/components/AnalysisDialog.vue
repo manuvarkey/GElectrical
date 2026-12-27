@@ -35,6 +35,9 @@
           label="Asymmetric (three-phase) power flow"
           data-testid="analysis-three-phase"
         />
+        <p class="analysis__hint">
+          Also used without this option when a circuit has one or two phases, where that is possible.
+        </p>
       </fieldset>
       <fieldset class="eui-fieldset eui-fieldset--plain">
         <legend class="eui-section-title">Short circuit</legend>
@@ -115,6 +118,11 @@ function run() {
   display: flex;
   flex-direction: column;
   gap: var(--eui-space-3);
+}
+.analysis__hint {
+  margin: 0;
+  color: var(--eui-text-muted);
+  font-size: var(--eui-font-size-small);
 }
 .analysis__notes {
   display: flex;

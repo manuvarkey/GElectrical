@@ -474,7 +474,7 @@ def edge_missing_loadprofile(b):
     _, (_, load) = b.chain(bottom[0], [('element_line_cable', {'ref': 'W1', 'length_km': 0.02}),
                                        ('element_load', {'ref': 'X1', 'sn_kva': 5})])
     load.fields['load_profile']['value'] = 'missing-profile-uid'
-    _, (load2,) = b.chain(bottom[1], [('element_single_phase_load', {'ref': 'X2', 'sn_kva': 2})])
+    _, (load2,) = b.chain(bottom[1], [('element_single_phase_load', {'ref': 'X2', 'sn_kva': 2, 'phase': 'A'})])
     load2.fields['load_profile']['value'] = 'missing-profile-uid'
 
 

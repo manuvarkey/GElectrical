@@ -118,6 +118,18 @@ DAMAGE_ELEMENT_CODES = ('element_async_motor_3ph', 'element_async_motor_1ph','el
 CURVE_ELEMENT_CODES = PROTECTION_ELEMENT_CODES + DAMAGE_ELEMENT_CODES
 SUPPLY_ELEMENT_CODES = ('element_grid', 'element_generator', 'element_staticgenerator', 'element_single_phase_staticgenerator')
 DISPLAY_ELEMENT_CODES = ('element_display_node', )
+# Phases of a circuit (ADR 0086 D5). One letter is a circuit of phase and
+# neutral, two letters are a circuit between two phases
+PHASES_ABC = 'ABC'
+PHASES_REDUCED = ('A', 'B', 'C', 'A-B', 'B-C', 'C-A')
+CIRCUIT_PHASES_INHERIT = 'Inherit'  # Line and device: the phases of the circuit above
+CIRCUIT_PHASES_VALUES = (CIRCUIT_PHASES_INHERIT, PHASES_ABC, *PHASES_REDUCED)
+PHASE_AS_CIRCUIT = 'As circuit'  # Single phase load, motor and generator: the phases of its circuit
+PHASE_VALUES = (PHASE_AS_CIRCUIT, *PHASES_REDUCED)
+SINGLE_PHASE_CODES = ('element_single_phase_load', 'element_async_motor_1ph', 'element_single_phase_staticgenerator')
+# What takes power from a circuit or feeds it, and so has to fit its phases
+CIRCUIT_LOAD_CODES = (*LOAD_ELEMENT_CODES, 'element_staticgenerator', 'element_single_phase_staticgenerator',
+                      'element_async_motor', 'element_shunt', 'element_shunt_cap', 'element_ward', 'element_xward')
 # Earthing systems (ADR 0037)
 EARTHING_SYSTEMS = ('TN-S', 'TN-C', 'TN-C-S', 'TT', 'IT')
 EARTHING_DEFAULT = 'Default'  # Source value: use the project setting

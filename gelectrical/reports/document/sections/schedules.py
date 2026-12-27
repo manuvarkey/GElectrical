@@ -32,7 +32,7 @@ from ..columns import SERIAL, W_FLAG, W_NAME, W_NUM, W_REF, W_TEXT, Column, Colu
 from ..content import Cell, Text
 from ..context import STATUS, judged, reference, result
 from ..formatting import natural_key
-from ..loads import load_values
+from ..loads import load_phase, load_values
 from .base import SectionKind, table_blocks
 
 SELECTIVITY_NOTE = ('Is is the largest fault current at which a device opens and the protection device above it '
@@ -272,7 +272,9 @@ def _load_rows(context):
     for key, element in _elements(context, constants.LOAD_ELEMENT_CODES):
         gnode = _only(set(context.network.element_nodes(key)))
         profile = context.load_profiles.get(element.fields['load_profile']['value'])
-        rows.append({'ref': reference(element), 'item': element.name, 'name': _value(element, 'name'), 'node': gnode,
+        phase = load_phase(element)
+        between = ', ' + phase if phase and '-' in phase else ''     # the power columns cannot show it
+        rows.append({'ref': reference(element), 'item': element.name + between, 'name': _value(element, 'name'), 'node': gnode,
                      'load_profile': profile[0] if profile else None,
                      'drop': judged(context.node_value(gnode, 'delv_perc_max'), limit),
                      'ik1_min': context.node_value(gnode, 'ikss_ka_1ph_min'), 'checks': checks(key),

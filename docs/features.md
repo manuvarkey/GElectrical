@@ -89,6 +89,7 @@ This module allows various analysis functions to be run for simulating the behav
 * - 2
   - Unbalanced (three-phase) power flow
   - Calculates each phase, so unbalanced and single-phase elements can be used. Generators, impedances, inductances, XWard equivalents and 3-winding transformers are not supported, Ward equivalents are left out and an OLTC is not simulated: the analysis dialog lists what to check by hand.
+  - Used without this option too when a circuit has one or two phases, see [Single-phase circuits](single_phase_circuits).
 * - 3
   - Run power flow
   - Runs power flow for the network. The type of power flow to be run will be decided by the option given by the user.
@@ -113,6 +114,34 @@ This is a regular power flow analysis. The diversity factors (`DF`) specified fo
 This is a regular power flow analysis but considering diversity factors specified for the `Bus Bar` elements. The upstream power flow at each `Bus Bar` element with diversity factor (`DF`) is reduced by the selected factor. This is internally achived by adding phantom static generation elements at `Bus Bar` elements to inject the difference in power flow to be reduced. The `Load Profiles` specified for load and static generation elements are negleted.
 3. **Time series**:\
 This is a time series power flow analysis with power flow solutions obtained for each hour of the day. Each of the individual power flow analysis is performed similar to the first option but by adjusting the various loads and static generation elements according to the `Load Profiles` selected for these elements.
+
+## Single-phase circuits
+(single_phase_circuits)=
+
+A line, breaker, fuse, switch or contactor has the input *Circuit phases*. Set it where a circuit with one or two phases starts, usually at the breaker with one or two poles.
+
+- **Inherit** (default): the phases of the circuit above. Without a setting above, the circuit has all three phases.
+- **A, B, C**: one phase and neutral.
+- **A-B, B-C, C-A**: two phases.
+- **ABC**: three phases.
+
+Everything below follows, down to the loads. A changeover switch passes on the phases of the way it is set to. The output of a transformer has three phases again. A circuit can only lose phases on its way down.
+
+*Phase* of a single-phase load, motor or static generator is one of:
+
+- **As circuit** (default of new elements): the phases of its circuit.
+- **A, B, C**: between that phase and neutral.
+- **A-B, B-C, C-A**: between two phases.
+
+A load set to *As circuit* on a three-phase circuit has no phase yet. Rule V-05 then fails: choose the phase of the load, or the *Circuit phases* above it.
+
+**Power flow.** A circuit with one or two phases needs the unbalanced power flow, so the program uses it even if the option is off, and says so in the diagnostics. The loading of the line, its losses and the voltage drop are then those of the phases that the circuit has. The voltage drop is measured between phase and neutral, or between the two phases.
+
+The unbalanced power flow cannot be used with generators, impedances, inductances, Ward and XWard equivalents, 3-winding transformers, some transformer vector groups (such as Yyn), a load without a phase, or circuits whose phases do not fit. The program then uses the balanced power flow, says why, and shows no loading, losses or voltage drop for the circuits with one or two phases. The rules that need these values are listed as *Not checked*.
+
+**Short circuit.** A circuit with one phase shows the line to earth fault only, a circuit with two phases also the fault between them. The three-phase current is still used as the upper limit for the breaking capacity and selectivity checks. The phase to neutral fault is not calculated yet: on a circuit with a neutral smaller than the phase conductor it can be smaller than the fault to earth.
+
+**Projects of earlier versions** keep their results. Where a project has single-phase loads but no *Circuit phases*, the balanced power flow divides these loads over the three phases, so the current and voltage drop of their circuits are too low. A warning names the loads. Set *Circuit phases* at the start of these circuits to correct this.
 
 ## Report
 (report)=
@@ -228,7 +257,7 @@ Each rule has an ID by group: L lines, T transformers, P protection and selectiv
   - Checks whether the rated peak withstand current `Ipk` of bus trunking is at least the peak short-circuit current `ip` at its origin (IEC 61439-6).
 * - L-07
   - Neutral current < Neutral conductor rating
-  - For IEC cables with a neutral conductor, when the power flow is run as a three-phase (asymmetric) power flow: checks the neutral current, combining the power-flow neutral current and the 3rd-harmonic current (3 × the 3rd-harmonic phase current, root-sum-square), against the current rating of the neutral conductor (IEC 60364-4-43 §431.2.3).
+  - For IEC cables with a neutral conductor, when the power flow is run unbalanced (always needed for a circuit with one phase): checks the neutral current, combining the power-flow neutral current and the 3rd-harmonic current (3 × the 3rd-harmonic phase current, root-sum-square), against the current rating of the neutral conductor (IEC 60364-4-43 §431.2.3).
 ```
 
 ### Rules for Transformers
@@ -314,4 +343,16 @@ Each rule has an ID by group: L lines, T transformers, P protection and selectiv
 * - V-04
   - Three phase load connected to three phase line
   - Checks whether three phase load elements are connected to three phase lines.
+* - V-05
+  - Phase of the load is set and is part of its circuit
+  - Checks every single phase load, motor and generator, and three phase ones on a circuit with one or two phases. It fails when *Phase* is *As circuit* on a three phase circuit, when the load is on a phase that its circuit does not have, and when a load to neutral is on a circuit between two phases.
+* - V-06
+  - Phases of the device or line are part of the circuit above
+  - Checks that a circuit only loses phases on its way to the loads: A-B may follow A-B-C, but B may not follow A.
+* - V-07
+  - Circuits connected together have the same phases
+  - Checks that closed devices do not connect circuits with different phases, which would be a short circuit between the phases.
+* - V-08
+  - Circuit phases are set for a 1ph cable or a device with one or two poles
+  - Warns of a single phase cable, or an SP, SPN or DP device, on a circuit that has all three phases.
 ```

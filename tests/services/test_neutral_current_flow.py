@@ -30,7 +30,7 @@ def _project(tmp_path, pf_method, **cable_fields):
             ('element_busbar', dict(ref='B1', n_btm=1)),
             mcb('Q1', 63, poles='TPN'),
             cable('W1', 16, **cable_fields),
-            ('element_single_phase_load', dict(ref='X1', sn_kva=10, cos_phi=1)),
+            ('element_single_phase_load', dict(ref='X1', sn_kva=10, cos_phi=1, phase='A')),
         ])
         sim = {'run_powerflow': True, 'power_flow_3ph': True, 'run_sc_sym': True, 'run_sc_gf': True,
                'pf_method': pf_method}

@@ -78,6 +78,18 @@ class PhaseLoadData(Equipment):
 
 
 @dataclass(frozen=True, kw_only=True)
+class SinglePhaseLoadData(Equipment):
+    """A load on one phase and neutral (``phase``: A, B or C) or between two
+    phases (A-B, B-C or C-A). None: the element leaves the phase to its circuit,
+    and the network gives it (:class:`CircuitPhases`)"""
+    sn_mva: float
+    p_mw: float
+    q_mvar: float
+    phase: str = None
+    scaling: float
+
+
+@dataclass(frozen=True, kw_only=True)
 class MotorData(Equipment):
     """An asynchronous motor: ``load`` is what it draws in operation, the other
     values give its share in a short circuit (IEC 60909-0 3.8).
@@ -113,11 +125,13 @@ class StaticGeneratorData(Equipment):
 
 
 @dataclass(frozen=True, kw_only=True)
-class PhaseStaticGeneratorData(Equipment):
-    """A source that feeds a fixed power into each phase (A, B, C)"""
+class SinglePhaseStaticGeneratorData(Equipment):
+    """A source that feeds a fixed power into one phase, or between two phases.
+    ``phase``: as for :class:`SinglePhaseLoadData`"""
     sn_mva: float
-    p_mw: tuple
-    q_mvar: tuple
+    p_mw: float
+    q_mvar: float
+    phase: str = None
 
 
 @dataclass(frozen=True, kw_only=True)

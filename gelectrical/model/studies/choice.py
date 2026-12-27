@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+#
+# choice
+#
+#  Copyright 2026 Manu Varkey <manuvarkey@gmail.com>
+#
+#  This program is free software; you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation; either version 3 of the License, or
+#  (at your option) any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with this program; if not, write to the Free Software
+#  Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
+#  MA 02110-1301, USA.
+#
+
+"""Balanced or unbalanced load flow (ADR 0086)
+
+A circuit with one or two phases needs an unbalanced load flow, so that is run
+whatever the project setting is. Where it cannot be run, the balanced one is
+used, and the messages here say so: nothing is replaced without a word."""
+
+from typing import NamedTuple
+
+from ...core import constants
+from ..powerengine.loadflow import unbalanced_obstacles
+
+TITLE = 'Load Flow'
+NAMES_SHOWN = 20  # names in one message. The message selects all the elements
+
+
+class Message(NamedTuple):
+    """``kind``: 'info' or 'warning'"""
+    text: str
+    kind: str
+    ekeys: tuple
+
+
+class LoadFlowChoice(NamedTuple):
+    """``three_phase``: run it unbalanced. ``solves_circuits`` is False if there
+    are circuits that this run cannot give the currents and voltages of."""
+    three_phase: bool
+    solves_circuits: bool
+    messages: tuple
+
+    def diagnostics(self):
+        """The messages as a group of diagnostic messages"""
+        if not self.messages:
+            return {}
+        return {TITLE: [[{'message': message.text, 'type': message.kind}, [['element', list(message.ekeys)]]]
+                        for message in self.messages]}
+
+
+def choose_load_flow(power_network, unbalanced_setting):
+    """The :class:`LoadFlowChoice` for ``power_network`` (:class:`PowerNetwork`).
+    ``unbalanced_setting`` is the project setting."""
+    network = power_network.network
+    circuits = network.circuit_phases
+    # Step 1: which circuits need an unbalanced run
+    starts = circuits.reduced_starts()
+    special = bool(starts or circuits.joined)
+    if not special and not unbalanced_setting:
+        return LoadFlowChoice(False, True, _divided_loads(network))
+
+    # Step 2: what stands against it. Without circuits of one or two phases, the
+    # run is made as set: the notes of the setting name what to check by hand
+    reasons = [('the phase of these elements is open', circuits.open_loads)]
+    if special:
+        reasons += [('circuits with different phases are connected together by', circuits.joined),
+                    ('these elements do not fit the phases of their circuit', circuits.misfits | circuits.load_misfits)]
+        reasons += unbalanced_obstacles(power_network)
+    reasons = [(reason, ekeys) for reason, ekeys in reasons if ekeys]
+
+    # Step 3: run it, or say why the balanced one is used
+    if reasons:
+        lost = (' Loading, losses and voltage drop of the circuits with one or two phases are not calculated.'
+                if special else '')
+        return LoadFlowChoice(False, not special, tuple(
+            Message('The load flow was run balanced instead of unbalanced, because %s: %s.%s'
+                    % (reason, _names(network, ekeys), lost), 'warning', tuple(sorted(ekeys)))
+            for reason, ekeys in reasons))
+    if unbalanced_setting:
+        return LoadFlowChoice(True, True, ())
+    text = ('The load flow was run unbalanced, although the project setting is balanced, because these circuits have '
+            'one or two phases: %s.' % _names(network, starts))
+    if any(element.code == 'element_transformer' and element.fields['oltc']['value']
+           for element in network.base_elements.values()):
+        text += ' On-load tap changers are not simulated: the taps stay at the set position.'
+    return LoadFlowChoice(True, True, (Message(text, 'info', tuple(sorted(starts))),))
+
+
+def _divided_loads(network):
+    """The warning about single phase elements in a balanced run"""
+    ekeys = tuple(ekey for ekey, element in sorted(network.base_elements.items())
+                  if element.code in constants.SINGLE_PHASE_CODES and element.fields['in_service']['value']
+                  and network.circuit_phases.of_circuit(ekey) is not None)
+    if not ekeys:
+        return ()
+    return (Message('The load flow was run balanced, so the power of these single phase elements is divided over the '
+                    'three phases: %s. The current and voltage drop of their circuits are then too low. Set Circuit '
+                    'phases at the start of these circuits.' % _names(network, ekeys), 'warning', ekeys),)
+
+
+def _names(network, ekeys):
+    refs = [str(network.base_elements[ekey].fields['ref']['value']) for ekey in sorted(ekeys)]
+    more = len(refs) - NAMES_SHOWN
+    return ', '.join(refs[:NAMES_SHOWN]) + (' and %d more' % more if more > 0 else '')

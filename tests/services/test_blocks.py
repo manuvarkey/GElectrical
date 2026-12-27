@@ -326,8 +326,11 @@ def _supply(runtime, block_id, uids):
         if owner['code'] == 'element_busbar' and y <= min(p[1] for p in owner['ports']):
             continue  # a second supply side
         single = owner['fields'].get('poles') == 'SP'
-        fields = {'phase': (owner['fields']['name'][-1:] if block_id.startswith('tpn') else 'A')} if single else {}
-        loads.append(_insert(runtime, 'element_single_phase_load' if single else 'element_load', x, y, **fields))
+        # The single phase loads take the phase of their way (ADR 0086)
+        loads.append(_insert(runtime, 'element_single_phase_load' if single else 'element_load', x, y))
+    if block_id.startswith('spn'):
+        # The board takes the phase of its feeder; here its incomer is the start of the circuit
+        runtime.call('drawing.set_fields', {'uids': [uids[0]], 'values': {'circuit_phases': 'B'}})
     return loads
 
 
@@ -358,12 +361,19 @@ def test_bundled_block_is_ready_for_analysis(runtime, block_id):
     results = runtime.call('analysis.results')
     nodes = {tuple(member): {r['code']: r['value'] for r in node['results']}
              for node in results['nodes'] for member in node['members']}
+    phases = set()
     for uid in loads:
-        assert nodes[uid, '0']['ikss_ka_3ph_max'] > 0.1, uid
-        assert float(nodes[uid, '0']['vm_pu'].split('<')[0]) > 0.9, uid
+        node = nodes[uid, '0']
+        phase = node.get('circuit_phases', 'ABC')
+        phases.add(phase)
+        assert node['ikss_ka_1ph_max' if phase != 'ABC' else 'ikss_ka_3ph_max'] > 0.1, uid
+        voltage = next(node[code] for code in ('vm_pu', 'vm_a_pu', 'vm_b_pu', 'vm_c_pu') if code in node)
+        assert float(voltage.split('<')[0]) > 0.9, uid
+    if block_id.startswith(('spn', 'tpn')):
+        assert phases == ({'B'} if block_id.startswith('spn') else {'A', 'B', 'C'})
     for uid in uids:
         fields = runtime.call('drawing.element', {'uid': uid})['fields']
         if fields.get('subtype') in ('MCB', 'MCCB', 'ACB', 'RCCB'):
-            fault = max(nodes[uid, port][code] for port in '01' if (uid, port) in nodes
+            fault = max(nodes[uid, port].get(code, 0) for port in '01' if (uid, port) in nodes
                         for code in ('ikss_ka_3ph_max', 'ikss_ka_1ph_max'))
             assert fields['Isc'] > fault, uid

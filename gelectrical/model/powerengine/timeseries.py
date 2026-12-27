@@ -28,7 +28,7 @@ import pandas as pd
 from pandapower import control, timeseries
 from pandapower.timeseries.data_sources.frame_data import DFData
 
-from .loadflow import POWER_COLUMNS
+from .loadflow import POWER_COLUMNS, solvable
 
 
 def run_time_series(power_network, three_phase, factors, hours, node_quantities, quantities):
@@ -60,7 +60,8 @@ def run_time_series(power_network, three_phase, factors, hours, node_quantities,
                   for quantity in quantities[kind]]
     writer = timeseries.OutputWriter(net, hours, output_path=None, log_variables=variables)
     if three_phase:
-        timeseries.run_timeseries(net, time_steps=hours, run=pp.runpp_3ph)
+        with solvable(net):
+            timeseries.run_timeseries(net, time_steps=hours, run=pp.runpp_3ph)
     else:
         timeseries.run_timeseries(net, time_steps=hours)
 

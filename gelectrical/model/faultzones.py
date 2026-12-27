@@ -208,6 +208,7 @@ class FaultZones:
         to the source, so no device will clear it, and the checks must see
         that. A missing result (a node without a source) is left out."""
         node = NodeFaults(self.node_results.get(gnode))
+        # None on a circuit of phase and neutral, which has no line to line fault
         values = {LINE_LINE: node.ik2_min}
         if not self._ll_only(gnode):
             line_faults = self._line_fault_nodes

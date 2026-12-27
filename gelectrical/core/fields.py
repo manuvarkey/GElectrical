@@ -148,6 +148,13 @@ def get_field_dict(field_type, caption, unit, value,
     field_dict['tooltip'] = tooltip
     return field_dict
 
+def shown_value(results, code):
+    """Value of the result ``code``, None if there is none or if it is not shown.
+    A result that cannot occur in a circuit is not shown (``status_enable``), but
+    is kept where the checks use it as an upper limit (ADR 0086)."""
+    field = (results or {}).get(code)
+    return field.get('value') if field and field.get('status_enable') is not False else None
+
 def earthing_source_fields(suffixes=('',), values=constants.EARTHING_OWN_SOURCE_VALUES):
     """Earthing fields of a source (ADR 0037 and 0039).
 
@@ -292,6 +299,17 @@ def circuit_type_field():
     stored there are ignored."""
     return get_field_dict('str', 'Circuit type', '', constants.CIRCUIT_TYPE_AUTO,
                           selection_list=list(constants.CIRCUIT_TYPES), status_inactivate=False)
+
+def circuit_phases_field():
+    """*Circuit phases* of a line or switching device: set once at the start of a
+    circuit, and inherited by everything behind it (ADR 0086 D5)"""
+    return get_field_dict('str', 'Circuit phases', '', constants.CIRCUIT_PHASES_INHERIT,
+                          selection_list=list(constants.CIRCUIT_PHASES_VALUES), status_inactivate=False)
+
+def phase_field():
+    """*Phase* of a single phase load, motor or generator (ADR 0086 D5)"""
+    return get_field_dict('str', 'Phase', '', constants.PHASE_AS_CIRCUIT,
+                          selection_list=list(constants.PHASE_VALUES), status_inactivate=False)
 
 def supply_type_field(default=constants.SUPPLY_TYPE_SOCKETS):
     """Supply type of a load (socket outlets or fixed equipment); sets the
@@ -504,6 +522,9 @@ NOTE_UNBALANCED = ('Unbalanced power flow: check these by hand.\n'
                    '- Ward equivalents are left out of the calculation.\n'
                    '- Shunts and shunt capacitors are included, but their results are not shown.\n'
                    '- Transformer taps stay at the set position: an OLTC is not simulated.')
+# The choice of the load flow by the program (ADR 0086)
+NOTE_UNBALANCED_ALWAYS = ('Without this option, the power flow is still calculated unbalanced when a circuit has one '
+                          'or two phases, where that is possible. The diagnostics say which one was used.')
 NOTE_DIVERSITY = ('Power flow with diversity: the diversity factors are applied along the path from each busbar '
                   'to its loads, which assumes a radial network. With a ring, or sources feeding the same busbars '
                   'in parallel, check the results by hand.')
@@ -534,7 +555,7 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                                                           selection_list=['Power flow', 'Power flow with diversity', 'Time series'],
                                                                           tooltip=TOOLTIP_PF_METHOD),
                                              'power_flow_3ph' : get_field_dict('bool', 'Unbalanced (three-phase) power flow', '', False, status_inactivate=False,
-                                                                               tooltip=NOTE_UNBALANCED),
+                                                                               tooltip=NOTE_UNBALANCED_ALWAYS + '\n\n' + NOTE_UNBALANCED),
                                              # Short circuit
                                              'sub_head_sc' : get_field_dict('heading', 'Short Circuit Calculations', '', '', status_inactivate=False),
                                              'run_sc_sym' : get_field_dict('bool', 'Run symmetric short circuit calculation', '', False, status_inactivate=False),

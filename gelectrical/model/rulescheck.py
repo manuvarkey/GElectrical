@@ -28,6 +28,7 @@ import itertools, logging, math, re
 from ..core import constants
 from ..core.expressions import ExpressionError, ExpressionNotAllowed, UndefinedName, compile_expression, evaluate
 from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
+from .circuitphases import CircuitView, circuit_view_attribute
 from .protection import ProtectionModel
 from . import earthingrules
 from . import disconnection
@@ -133,7 +134,8 @@ def input_values_attribute(obj, name):
 # Safe expression policy of rule expressions (ADR 0011): element fields and
 # results (``e.f``, ``e.r``), element variables such as ``e.damage_model``,
 # settings (``sr``, ``ss``), the earthing values of the element (``g``), its
-# let-through values (``p``, ADR 0059), the faults of the element as a device
+# let-through values (``p``, ADR 0059), the phases of its circuit (``c``, ADR
+# 0086), the faults of the element as a device
 # above it sees them and the voltage ratios (``d``, only in clearing device
 # inputs), the protection model queries, and the named values of the rule
 # inputs (``line.rating_a``). No rule works out a voltage ratio itself
@@ -142,6 +144,7 @@ RULES_POLICY = FIELD_POLICY.extend(
     attributes={Element: element_attribute,
                 ProtectionModel: protection_attribute,
                 InputValues: input_values_attribute,
+                CircuitView: circuit_view_attribute,
                 disconnection.DeviceView: disconnection.device_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
                 letthrough.LetThroughView: letthrough.let_through_view_attribute},
@@ -195,6 +198,9 @@ EARTHING_NAMES = {'u_l': 'touch voltage limit UL', 'r_a': 'earth electrode resis
                   'ue_check[1]': 'permissible UE', 'uf_check[0]': 'Uf', 'uf_check[1]': 'permissible Uf',
                   'stress_check[0]': 'U1 or U2', 'stress_check[1]': 'permissible U1 or U2'}
 NO_DATA = 'data for this check'
+# Results that a balanced load flow does not give for a circuit with one or two phases
+LOAD_FLOW_RESULTS = ('loading_percent_max', 'pl_perc_max', 'delv_perc_max', 'i_n_ka_max', 'i_ka_max')
+NO_UNBALANCED_RUN = 'unbalanced load flow, which a circuit with one or two phases needs'
 
 
 def missing_reason(expression, element, over):
@@ -220,6 +226,8 @@ def missing_reason(expression, element, over):
         if field is None:
             if not element.res_fields:
                 return 'analysis results' + whose
+            if code in LOAD_FLOW_RESULTS and 'circuit_phases' in element.res_fields:
+                return NO_UNBALANCED_RUN
             return RESULT_NAMES.get(code, code) + whose
         if field.get('value') is None:
             return (field.get('caption') or RESULT_NAMES.get(code, code)) + whose
@@ -258,6 +266,10 @@ def rule_expressions(rules):
 _IEC_43 = 'IEC 60364-4-43 '
 _DISCONNECTION_CLAUSE = 'IEC 60364-4-41 411.3.2, Table 41.1'
 _SELECTIVITY_CLAUSE = 'IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A'
+
+# What a circuit is made of (V-06 to V-08)
+CIRCUIT_CODES = (*constants.LINE_ELEMENT_CODES, *constants.SWITCH_ELEMENT_CODES, 'element_co_switch',
+                 *constants.TRAFO_ELEMENT_CODES)
 
 # The electrical rules (ADR 0061, ADR 0065 P5); the earthing rules are in
 # earthingrules.RULES
@@ -333,9 +345,10 @@ ELECTRICAL_RULES = (
     # L-07: neutral current IN = power-flow neutral current and 3rd-harmonic
     # current 3*h*I (rms sum, different frequencies) against the neutral rating
     # (IEC 60364-4-43 431.2.3, ADR 0040). Asymmetric power flow only: the
-    # condition is false without the i_n_ka_max result.
+    # condition is false without the i_n_ka_max result. A circuit of one phase
+    # and neutral always needs it: Not checked without the result.
     Rule('L-07', 'Neutral current < Neutral conductor rating', _IEC_43 + '431.2.3', ['element_line_cable'],
-         when="e.r.i_n_ka_max >= 0 and (e.f.neutral_xsec > 0 or e.f.cpe == 'Neutral')",
+         when="(c.to_neutral or e.r.i_n_ka_max >= 0) and (e.f.neutral_xsec > 0 or e.f.cpe == 'Neutral')",
          inputs={'line': Each(SELF, {'in_ka': 'e.r.i_n_ka_max', 'harmonic_perc': 'e.f.perc_3rd_harm',
                                      'i_ka': 'e.r.i_ka_max', 'neutral_rating_ka': 'e.neutral_rating_ka * e.f.parallel'})},
          check='(line.in_ka**2 + (3*line.harmonic_perc/100*line.i_ka)**2)**0.5 <= line.neutral_rating_ka'),
@@ -435,6 +448,20 @@ ELECTRICAL_RULES = (
     Rule('V-04', 'Three phase load connected to three phase line', None, ('element_load', 'element_async_motor_3ph'),
          inputs={'poles': Each(UPSTREAM, 'e.f.poles', constants.PROTECTION_ELEMENT_CODES)},
          check="poles not in ('SP', 'SPN', 'DP')", if_none_found='pass'),
+    # V-05 to V-08: phases of the circuits (ADR 0086 D5), worked out by
+    # model/circuitphases.py. They do not apply without supply. V-05: a load with
+    # an open phase fails too, as no phase is assumed.
+    Rule('V-05', 'Phase of the load is set and is part of its circuit', None, constants.CIRCUIT_LOAD_CODES,
+         when="c.supplied and e.f.in_service and (c.single_phase or c.reduced)",
+         check='c.load_fits'),
+    # V-06: going downstream a circuit can only lose phases
+    Rule('V-06', 'Phases of the device or line are part of the circuit above', None, CIRCUIT_CODES,
+         when='c.supplied and (c.sets_phases or not c.fits_above)', check='c.fits_above'),
+    # V-07: otherwise there is a short circuit between the phases
+    Rule('V-07', 'Circuits connected together have the same phases', None, CIRCUIT_CODES,
+         when='c.supplied and (c.sets_phases or not c.same_phases)', check='c.same_phases'),
+    Rule('V-08', 'Circuit phases are set for a 1ph cable or a device with one or two poles', None, CIRCUIT_CODES,
+         when='c.supplied and c.two_wire', check="c.phases != 'ABC'", level=WARNING),
 )
 
 electrical_rules = {rule.caption: rule for rule in ELECTRICAL_RULES}
@@ -503,8 +530,9 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
 
     Every expression can read ``sr`` and ``ss`` (rules and simulation
     settings), ``g``, the earthing values of the element being checked (see
-    ``earthingrules.EarthingView``), and ``p``, its let-through values (see
-    ``letthrough.LetThroughView``).
+    ``earthingrules.EarthingView``), ``p``, its let-through values (see
+    ``letthrough.LetThroughView``), and ``c``, the phases of its circuit (see
+    ``circuitphases.CircuitView``).
     """
 
     # Rule expressions are code defined: an expression the policy rejects is
@@ -581,10 +609,10 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             return network.get_downstream_node_of_element(eid)
         raise ValueError('Unknown kind of rule input %r' % (each.over,))
 
-    def check_rule(rule, eid, element, g, p):
+    def check_rule(rule, eid, element, g, p, c):
         """Result of one rule for one element: ``(PASSED|FAILED, None)``,
         ``(NOT_CHECKED, reason)`` or None where the rule does not apply"""
-        base = {'sr': sr, 'ss': ss, 'g': g, 'p': p}
+        base = {'sr': sr, 'ss': ss, 'g': g, 'p': p, 'c': c}
 
         # Step 1: does the rule apply to the element? Missing data here means
         # that it does not (for example L-07 without an unbalanced power flow).
@@ -662,9 +690,10 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             continue
         g = earthing_data.view(eid)
         p = context.let_through.view(eid)
+        c = CircuitView(network, eid)
         for rule_caption, rule in rules.items():
             try:
-                outcome = check_rule(rule, eid, element, g, p)
+                outcome = check_rule(rule, eid, element, g, p, c)
             except Exception:
                 # An error in the code, not missing data. List the element under
                 # a separate heading, so that the user sees that this check was

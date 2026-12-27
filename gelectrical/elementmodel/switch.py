@@ -25,7 +25,7 @@ from shapely import Polygon, Point, LineString
 # local files import
 from ..core import constants, style
 from ..core.equipment import SwitchData
-from ..core.fields import FieldDict, circuit_type_field, get_blank_data_struct, set_field_selection_list
+from ..core.fields import FieldDict, circuit_phases_field, circuit_type_field, get_blank_data_struct, set_field_selection_list
 from ..core.interpolation import trip_curve_points
 from ..core.paths import abs_path, open_library
 from .element import ElementModel
@@ -108,7 +108,8 @@ Two elements that are connected through a closed switche are fused in the power 
                       [1, 6]]
         self.fields = {'ref':     self.get_field_dict('str', 'Reference', '', 'Q?'),
                        'name':     self.get_field_dict('str', 'Name', '', ''),
-                       'closed':  self.get_field_dict('bool', 'Closed ?', '', True)}
+                       'closed':  self.get_field_dict('bool', 'Closed ?', '', True),
+                       'circuit_phases': circuit_phases_field()}
         self.text_model = [[(3.5,1.5), "${ref}", True],
                            [(3.5,None), "${name}", True]]
         self.schem_model = [ 
@@ -887,6 +888,7 @@ Adds a contactor element used for on-load switching of loads.
                         'Un':      self.get_field_dict('float', 'Un', 'kV', 0.415),
                         'In':      self.get_field_dict('float', 'In', 'A', 16),
                         'closed':  self.get_field_dict('bool', 'Closed ?', '', True),
+                        'circuit_phases': circuit_phases_field(),
                         'custom'     : self.get_field_dict('bool', 'Custom ?', '', False, 
                                                             alter_structure=True),
                         'trip_unit':  self.get_field_dict('bool', 'Trip unit ?', '', False,

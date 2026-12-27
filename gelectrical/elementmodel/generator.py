@@ -22,11 +22,11 @@ import os
 
 # local files import
 from ..core import constants, style
-from ..core.equipment import (CurrentSourceMotorData, GeneratorData, PhaseStaticGeneratorData,
+from ..core.equipment import (CurrentSourceMotorData, GeneratorData, SinglePhaseStaticGeneratorData,
                               StaticGeneratorData)
 from ..core.paths import abs_path, open_library
-from ..core.fields import earthing_source_fields, neutral_impedance, source_neutral_fields
-from .element import ElementModel
+from ..core.fields import earthing_source_fields, neutral_impedance, phase_field, source_neutral_fields
+from .element import PHASE_LABEL, ElementModel
 
 
 class Generator(ElementModel):
@@ -184,13 +184,13 @@ Static generators are modelled as positive and constant PQ power. This element i
                        'p_kw':    self.get_field_dict('float', 'P', 'kW', 5),
                        'q_kvar':    self.get_field_dict('float', 'Q', 'kVAr', 0),
                        'k':    self.get_field_dict('float', 'Isc/In', '', 1.2),
-                       'phase':          self.get_field_dict('str', 'Phase', '', 'A', selection_list=['A','B','C']),
+                       'phase':          phase_field(),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
                        'load_profile':  self.get_field_dict('graph', 'Generation Profile', '', 0, status_inactivate=True ) }
         self.fields['load_profile']['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
         self.text_model = [[(5,0), "${name}, ${ref}", True],
                            [(5,None), "${p_kw}+j${q_kvar}kVA", True],
-                           [(4,3), "${phase}", True]]
+                           [(4,3), PHASE_LABEL, True]]
         self.schem_model = [ 
                              ['CIRCLE', (2,2), 2, False, []],
                              # Sine
@@ -215,9 +215,9 @@ Static generators are modelled as positive and constant PQ power. This element i
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         p_mw = self.fields['p_kw']['value']/1000
         q_mvar = self.fields['q_kvar']['value']/1000
-        return (PhaseStaticGeneratorData(name=self.fields['ref']['value'], sn_mva=(p_mw*p_mw+q_mvar*q_mvar)**0.5,
-                                         p_mw=self.on_phase(p_mw), q_mvar=self.on_phase(q_mvar),
-                                         in_service=self.fields['in_service']['value']),)
+        return (SinglePhaseStaticGeneratorData(name=self.fields['ref']['value'], sn_mva=(p_mw*p_mw+q_mvar*q_mvar)**0.5,
+                                               p_mw=p_mw, q_mvar=q_mvar, phase=self.own_phase(),
+                                               in_service=self.fields['in_service']['value']),)
 
 
 class Motor(StaticGenerator):

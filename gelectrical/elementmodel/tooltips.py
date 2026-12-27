@@ -50,11 +50,18 @@ def source_neutral_tooltips(suffix='', impedance=False):
         'body_network' + suffix: 'Substation earth RE: earth network of the transformer tank and HV exposed parts, or of the generator frame.',
     }
 
+CIRCUIT_PHASES_TOOLTIP = """Phases of the circuit that starts here. Everything behind takes them.
+Inherit: the phases of the circuit above.
+ABC: three phase.
+A, B or C: one phase and neutral.
+A-B, B-C or C-A: two phases without neutral."""
+
 tooltips = {
 'element_switch': {
 'ref': '',
 'name': '',
 'closed': '',
+'circuit_phases': CIRCUIT_PHASES_TOOLTIP,
 },
 'element_fuse': {
 'circuit_type': """Circuit type for the disconnection time (IEC 60364-4-41 Table 41.1).
@@ -62,6 +69,7 @@ tooltips = {
 'ref': '',
 'name': '',
 'closed': '',
+'circuit_phases': CIRCUIT_PHASES_TOOLTIP,
 'custom': 'Whether custom protection model is to be used ?',
 'type': '',
 'subtype': '',
@@ -82,6 +90,7 @@ tooltips = {
 'ref': '',
 'name': '',
 'closed': '',
+'circuit_phases': CIRCUIT_PHASES_TOOLTIP,
 'custom': 'Whether custom protection model is to be used ?',
 'type': '',
 'subtype': '',
@@ -105,6 +114,7 @@ tooltips = {
 'Un': 'Rated voltage (L-L)',
 'In': 'Rated current',
 'closed': '',
+'circuit_phases': CIRCUIT_PHASES_TOOLTIP,
 'custom': 'Whether custom protection model is to be used ?',
 'trip_unit':  'Whether overload relay is provided/ enabled ?',
 'prot_curve_type': 'Trip curve used for overload protection',
@@ -300,7 +310,10 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'sn_kva': '',
 'cos_phi': 'Power factor of load',
 'scaling': 'Scaling factor for active and reactive power',
-'phase': '',
+'phase': """Phase that the element is connected to.
+As circuit: the phases of its circuit, set with Circuit phases on a device or cable above.
+A, B or C: between this phase and neutral.
+A-B, B-C or C-A: between two phases.""",
 'mode': 'Whether load is inductive or capacitive ?',
 'in_service': '',
 'load_profile': """Load over the day, for <b>Time series</b> power analysis: rated power x DF x profile in each hour.
@@ -316,6 +329,7 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'ref': '',
 'name': '',
 'length_km': '',
+'circuit_phases': CIRCUIT_PHASES_TOOLTIP,
 'conductor_material': '',
 'insulation_material': '',
 'r_ohm_per_km': 'Resistance of the line',
@@ -358,6 +372,7 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'ref': '',
 'name': '',
 'length_km': '',
+'circuit_phases': CIRCUIT_PHASES_TOOLTIP,
 'conductor_material': '',
 'insulation_material': '',
 'r_ohm_per_km': 'Resistance of the line',
@@ -419,6 +434,7 @@ returns through that board's electrode""",
 'ref': '',
 'name': '',
 'length_km': '',
+'circuit_phases': CIRCUIT_PHASES_TOOLTIP,
 'conductor_material': '',
 'insulation_material': 'Insulation of the cores, for the capacitance and the armour short-circuit rating',
 'r_ohm_per_km': 'Resistance of the line',
@@ -468,6 +484,7 @@ only the current of a fault onto themselves, back to the connected end""",
 'ref': '',
 'name': '',
 'length_km': '',
+'circuit_phases': CIRCUIT_PHASES_TOOLTIP,
 'conductor_material': 'Material of the conductors. It sets how R changes with temperature.',
 'insulation_material': '',
 'r_ohm_per_km': 'Resistance of the line',
@@ -588,12 +605,15 @@ only the current of a fault onto themselves, back to the connected end""",
 'sn_kva': '',
 'cos_phi': 'Power factor of load',
 'scaling': 'Scaling factor for active and reactive power',
-'phase': '',
+'phase': """Phase that the element is connected to.
+As circuit: the phases of its circuit, set with Circuit phases on a device or cable above.
+A, B or C: between this phase and neutral.
+A-B, B-C or C-A: between two phases.""",
 'in_service': '',
 'load_profile': 'Share of the rated power in each hour of the day, for <b>Time series</b> power analysis.',
 'p_kw': 'Mechanical (shaft) rated power',
 'efficiency': 'Efficiency at the operating point. Electrical input power = mechanical power / efficiency.',
-'vn_kv': 'Rated line-to-neutral voltage of the motor. Used for the rated current of the damage curve.',
+'vn_kv': 'Rated voltage of the motor between its two terminals: line to neutral, or line to line between two phases. Used for the rated current of the damage curve.',
 'k': 'Starting current as a multiple of rated current',
 'dcurve': '',
 'supply_type': """Supply type of the final circuit, for the disconnection time.
@@ -615,7 +635,10 @@ only the current of a fault onto themselves, back to the connected end""",
 'p_kw': 'Active power of the static generator',
 'q_kvar': 'Reactive power of the static generator',
 'k': 'Short-circuit current the generator feeds, as a multiple of its rated current.',
-'phase': '',
+'phase': """Phase that the element is connected to.
+As circuit: the phases of its circuit, set with Circuit phases on a device or cable above.
+A, B or C: between this phase and neutral.
+A-B, B-C or C-A: between two phases.""",
 'in_service': '',
 'load_profile': 'Share of the rated power in each hour of the day, for <b>Time series</b> power analysis.',
 },
@@ -715,6 +738,14 @@ RESULT_TOOLTIPS = {
     'vm_a_pu': ('Voltage of phase a at {el} as a fraction of the nominal voltage, with its phase angle.', None),
     'vm_b_pu': ('Voltage of phase b at {el} as a fraction of the nominal voltage, with its phase angle.', None),
     'vm_c_pu': ('Voltage of phase c at {el} as a fraction of the nominal voltage, with its phase angle.', None),
+    'vm_ab_pu': ('Voltage between phases A and B at {el} as a fraction of the nominal line to line voltage, '
+                 'with its phase angle.', None),
+    'vm_bc_pu': ('Voltage between phases B and C at {el} as a fraction of the nominal line to line voltage, '
+                 'with its phase angle.', None),
+    'vm_ca_pu': ('Voltage between phases C and A at {el} as a fraction of the nominal line to line voltage, '
+                 'with its phase angle.', None),
+    'circuit_phases': ('Phases of the circuit at {el}. One letter is a phase and neutral, two letters are two phases.',
+                       None),
     'va_degree': ('Phase angle of the voltage at {el}.', 'Phase angle of the voltage at {el}, at each time step.'),
     'delv_perc': ('Voltage drop at {el} from the source of its voltage level, in % of the nominal voltage.',
                   'Voltage drop at {el} from the source of its voltage level, in % of the nominal voltage, '

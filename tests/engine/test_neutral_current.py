@@ -1,5 +1,7 @@
 """Neutral conductor rating and overload rule (ADR 0040)"""
 
+from types import SimpleNamespace
+
 import pytest
 
 from gelectrical.core import fields
@@ -39,6 +41,8 @@ def test_neutral_rating_consistent_with_neutral_governed_sizing():
 class _Network:
     def __init__(self, element):
         self.base_elements = {('0', 'w'): element}
+        # The cable is not connected, so its circuit has no phases
+        self.circuit_phases = SimpleNamespace(carrying_node=lambda ekey: None)
 
 
 def _check(cable, i_n_ka, i_ka):

@@ -1,6 +1,7 @@
 # 0086. Multiphase zone solver beside pandapower, and single-phase circuits
 
-- Status: **Accepted in direction** (owner, 2026-12-26). Not built. The results that move
+- Status: **Accepted in direction** (owner, 2026-12-26). Stage 1 is built, see *As built: stage 1*, and waits
+  for the owner's approval of the baseline update. Stages 2 to 5 are not built. The results that move
   (section *Results that move*) still need the owner's approval, with values before and after
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
@@ -348,6 +349,33 @@ Stage 1 comes first, as it corrects a wrong pass. It uses only pandapower.
 The bundled blocks of distribution boards (ADR 0085) have about 350 breakers with one or two poles. Stage 1
 sets their *Circuit phases* in `tools/build_blocks.py`, spread over A, B and C. Otherwise a placed block
 starts with the warning of D5.
+
+## As built: stage 1 (2026-12-27)
+
+`model/circuitphases.py` works out the phases, `model/studies/choice.py` chooses the load flow. The rules are
+V-05 (load), V-06 (device or line against the circuit above), V-07 (circuits connected together) and V-08 (warning
+for a *1ph* cable or an SP, SPN or DP device on three phases). Existing results do not move.
+
+Where the text above left something open, or the code showed a reason to differ:
+
+1. **More cases use the balanced run.** Besides generators, impedances, extended wards and three-winding
+   transformers, these also stop the unbalanced run: Ward equivalents (pandapower leaves them out without a
+   message), transformer vector groups that pandapower does not take (such as Yyn), a load with an open phase,
+   and circuits whose phases do not fit or are connected together wrongly. A message names the reason and the
+   elements.
+2. **Not checked** also covers L-03 (line losses). Its value comes from the same run as L-02.
+3. **The project setting *unbalanced* without any circuit of one or two phases** works as before, except
+   that an open phase stops it. The elements that pandapower does not support are still only a note there (C36).
+4. **Ik3 is hidden on circuits with one or two phases, but kept inside the program.** Breaking capacity,
+   selectivity and let-through checks go on using it as the upper limit. The L-PE current alone could be too
+   low, for example in TT and IT, until stage 3 gives the L-N fault. On a phase to phase circuit this limit
+   is up to 15 % above Ik2. *Ik max* of the devices has a tooltip that says it is an upper limit.
+5. **IT circuits with one phase have no smallest fault current.** The first fault does not trip, and L-N comes
+   in stage 3. The rules that need it are *Not checked*.
+6. **A-B to A does not fit.** The circuit A-B has no neutral.
+7. **Three phase loads on a circuit with one or two phases** fail V-05, and transformers there fail V-06.
+8. **SPN boards in the bundled blocks** stay on *Inherit*. They take the phase of the feeder they are placed
+   on. The three phase boards have their ways on A, B and C.
 
 ## Verification
 

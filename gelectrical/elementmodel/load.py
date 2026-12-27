@@ -22,10 +22,10 @@ import os, math
 
 # local files import
 from ..core import constants, style
-from ..core.equipment import LoadData, MotorData, PhaseLoadData
+from ..core.equipment import LoadData, MotorData, PhaseLoadData, SinglePhaseLoadData
 from ..core.paths import abs_path, open_library
-from ..core.fields import supply_type_field
-from .element import ElementModel
+from ..core.fields import phase_field, supply_type_field
+from .element import PHASE_LABEL, ElementModel
 from ..model.protection import ProtectionModel
 
 
@@ -200,7 +200,7 @@ Creates a generic single phase load element.
                        'sn_kva':        self.get_field_dict('float', 'Rated power', 'kVA', 1),
                        'cos_phi':       self.get_field_dict('float', 'PF', '', 0.8),
                        'scaling':          self.get_field_dict('float', 'DF', '', 1),
-                       'phase':          self.get_field_dict('str', 'Phase', '', 'A', selection_list=['A','B','C']),
+                       'phase':          phase_field(),
                        'mode':          self.get_field_dict('bool', 'Inductive ?', '', True),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
                        'load_profile':  self.get_field_dict('graph', 'Load Profile', '', 'load_prof_1', status_inactivate=True )}
@@ -222,7 +222,7 @@ Creates a generic single phase load element.
                            [(3,None), "${sn_kva}kVA", True],
                            [(3,None), "${cos_phi} pf " + pftag, True],
                            [(3,None), "${name}", True],
-                           [(2,7.5), "${phase}", True]]
+                           [(2,7.5), PHASE_LABEL, True]]
 
     def symbol_active(self):
         return bool(self.fields['in_service']['value'])
@@ -241,9 +241,9 @@ Creates a generic single phase load element.
         # Inductive load, else capacitive
         s_kva = self.fields['sn_kva']['value'] if self.fields['mode']['value'] is True else -self.fields['sn_kva']['value']
         q_mvar = s_kva*math.sqrt(1-pf**2)/1000
-        return (PhaseLoadData(name=self.fields['ref']['value'], sn_mva=self.fields['sn_kva']['value']/1000,
-                              p_mw=self.on_phase(p_mw), q_mvar=self.on_phase(q_mvar),
-                              **self.field_values('scaling', 'in_service')),)
+        return (SinglePhaseLoadData(name=self.fields['ref']['value'], sn_mva=self.fields['sn_kva']['value']/1000,
+                                    p_mw=p_mw, q_mvar=q_mvar, phase=self.own_phase(),
+                                    **self.field_values('scaling', 'in_service')),)
 
 
 # Motor models suitable for assymetric calculations
@@ -370,7 +370,7 @@ Creates a generic single phase motor element.
         self.fields['supply_type']['value'] = constants.SUPPLY_TYPE_FIXED
         self.fields.update({'p_kw'  : self.get_field_dict('float', 'Mechanical rated power', 'kW', 1, alter_structure=True),
                             'efficiency'  : self.get_field_dict('float', 'Efficiency at operating point', '%', 85, alter_structure=True),
-                            'vn_kv' : self.get_field_dict('float', 'Rated voltage (line-neutral)', 'kV', 0.24, alter_structure=True),
+                            'vn_kv' : self.get_field_dict('float', 'Rated voltage', 'kV', 0.24, alter_structure=True),
                             'k'     : self.get_field_dict('float', 'Isc/In', '', 5, alter_structure=True),
                             'dcurve': self.get_field_dict('data', 'Damage curve', '', None,
                                                           status_inactivate=True)})
@@ -381,7 +381,7 @@ Creates a generic single phase motor element.
         self.text_model = [[(5,2), "${ref}", True],
                            [(5,None), "${p_kw}kW, ${cos_phi}pf", True],
                            [(5,None), "${name}", True],
-                           [(4,5), "${phase}", True]]
+                           [(4,5), PHASE_LABEL, True]]
         self.schem_model = [ 
                              ['CIRCLE', (2,4), 2, False, []],
                              # M

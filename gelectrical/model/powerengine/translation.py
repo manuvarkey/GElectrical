@@ -68,6 +68,28 @@ def _phase_load(data, mode):
                                **_by_phase('p', 'mw', data.p_mw), **_by_phase('q', 'mvar', data.q_mvar)}
 
 
+def _on_phase(data):
+    """Connection and power of a single phase load or generator. pandapower
+    takes a power between two phases as one side of a delta: the side AB is
+    phase a, BC is b, and CA is c.
+
+    Without a phase the power is divided equally. This is for the balanced load
+    flow only, which uses the sum: the unbalanced one does not run then
+    (:mod:`gelectrical.model.studies.choice`)."""
+    delta = data.phase is not None and '-' in data.phase
+    if data.phase is None:
+        parts = (1/3, 1/3, 1/3)
+    else:
+        parts = tuple(int(phase == data.phase) for phase in (('A-B', 'B-C', 'C-A') if delta else 'ABC'))
+    return {'type': 'delta' if delta else 'wye',
+            **_by_phase('p', 'mw', [data.p_mw*part if part else 0 for part in parts]),
+            **_by_phase('q', 'mvar', [data.q_mvar*part if part else 0 for part in parts])}
+
+
+def _single_phase_load(data, mode):
+    return 'asymmetric_load', {**_same(data, 'sn_mva', 'scaling'), **_on_phase(data)}
+
+
 def _motor(data, mode):
     if mode == constants.POWER_MODEL_POWERFLOW:
         return _load(data.load, mode)
@@ -93,9 +115,8 @@ def _static_generator(data, mode):
     return 'sgen', {**_same(data, 'sn_mva', 'p_mw', 'q_mvar', 'k'), 'type': 'wye'}
 
 
-def _phase_static_generator(data, mode):
-    return 'asymmetric_sgen', {**_same(data, 'sn_mva'), 'type': 'wye',
-                               **_by_phase('p', 'mw', data.p_mw), **_by_phase('q', 'mvar', data.q_mvar)}
+def _single_phase_static_generator(data, mode):
+    return 'asymmetric_sgen', {**_same(data, 'sn_mva'), **_on_phase(data)}
 
 
 def _generator(data, mode):
@@ -166,10 +187,11 @@ TRANSLATIONS = {
     eq.SwitchData: _switch,
     eq.LoadData: _load,
     eq.PhaseLoadData: _phase_load,
+    eq.SinglePhaseLoadData: _single_phase_load,
     eq.MotorData: _motor,
     eq.CurrentSourceMotorData: _current_source_motor,
     eq.StaticGeneratorData: _static_generator,
-    eq.PhaseStaticGeneratorData: _phase_static_generator,
+    eq.SinglePhaseStaticGeneratorData: _single_phase_static_generator,
     eq.GeneratorData: _generator,
     eq.GridData: _grid,
     eq.TransformerData: _transformer,

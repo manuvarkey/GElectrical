@@ -9,6 +9,5 @@
   <text x="24" y="18" font-size="9.333" fill="#000000">X?</text>
   <text x="24" y="28" font-size="9.333" fill="#000000">1kVA</text>
   <text x="24" y="38" font-size="9.333" fill="#000000">0.8 pf lag</text>
-  <text x="16" y="70" font-size="9.333" fill="#000000">A</text>
   <circle class="eui-port" data-port="0" cx="8" cy="0" r="0"/>
 </svg>

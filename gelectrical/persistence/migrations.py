@@ -391,8 +391,16 @@ ELEMENT_V0_VALUES = {
     'element_staticgenerator': {
         'k': (0.1, 'float'),
     },
+    # New single phase elements take the phase of their circuit (ADR 0086)
     'element_single_phase_staticgenerator': {
         'k': (0.1, 'float'),
+        'phase': ('A', 'str'),
+    },
+    'element_single_phase_load': {
+        'phase': ('A', 'str'),
+    },
+    'element_async_motor_1ph': {
+        'phase': ('A', 'str'),
     },
 }
 

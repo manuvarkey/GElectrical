@@ -27,8 +27,11 @@ The values are those of pandapower's result tables: powers in MW and MVAr,
 currents in kA, voltages in pu. They stay numpy floats, as the results are
 rounded with their ``round``, which differs from that of Python floats."""
 
+from contextlib import contextmanager
+
+import networkx as nx
 import pandapower as pp
-from pandapower import control
+from pandapower import control, topology
 
 # Tables with the power of loads and static generators -> their columns, P then Q
 POWER_COLUMNS = {
@@ -41,8 +44,8 @@ POWER_COLUMNS = {
 
 def element_power(power_network, ekey):
     """``(P, Q)`` that a load or static generator is given in the network: each
-    a tuple with the total, or with the power of the three phases. None for an
-    element of another kind."""
+    a tuple with the total, or with the power of the three phases (AB, BC and CA
+    for a load between two phases). None for an element of another kind."""
     table, row = power_network.elements[ekey]
     columns = POWER_COLUMNS.get(table)
     if columns is None:
@@ -54,15 +57,79 @@ def element_power(power_network, ekey):
 
 def add_injections(power_network, injections, three_phase):
     """Add static generators that feed power into nodes: ``injections`` is
-    ``[(gnode, P, Q)]``, for an unbalanced run with P and Q of the three phases"""
-    for gnode, p, q in injections:
+    ``[(gnode, P, Q, connection)]``, for an unbalanced run with P and Q of the three
+    phases ('wye') or between them ('delta')"""
+    for gnode, p, q, connection in injections:
         bus = power_network.buses[gnode]
         if three_phase:
             pp.create_asymmetric_sgen(power_network.net, bus, p_a_mw=p[0], p_b_mw=p[1], p_c_mw=p[2],
-                                      q_a_mvar=q[0], q_b_mvar=q[1], q_c_mvar=q[2])
+                                      q_a_mvar=q[0], q_b_mvar=q[1], q_c_mvar=q[2], type=connection)
         else:
             # type='wye': pandapower < 3.5 default, now None
             pp.create_sgen(power_network.net, bus, p_mw=p, q_mvar=q, type='wye')
+
+
+# Vector groups for which pandapower has the zero sequence of an unbalanced load flow
+UNBALANCED_VECTOR_GROUPS = ('dyn', 'ynyn', 'yzn')
+
+
+def unbalanced_obstacles(power_network):
+    """``[(reason, {ekey, ...})]``: what pandapower cannot calculate in an
+    unbalanced load flow. The reasons complete the sentence "because ...".
+
+    A generator in service gives no valid voltages, and a ward is left out without
+    a message. The others stop the calculation, some also when they are out of
+    service (backlog C36)."""
+    net = power_network.net
+
+    def ekeys(table, rows):
+        return {power_network.ekeys[table, row] for row in rows}
+
+    def in_service(table):
+        return net[table].index[net[table].in_service.astype(bool)]
+
+    unsupported = (ekeys('gen', in_service('gen')) | ekeys('impedance', net.impedance.index)
+                   | ekeys('ward', in_service('ward')) | ekeys('xward', net.xward.index)
+                   | ekeys('trafo3w', net.trafo3w.index))
+    groups = {row for row in net.trafo.index
+              if str(net.trafo.at[row, 'vector_group']).lower() not in UNBALANCED_VECTOR_GROUPS}
+    return [('an unbalanced load flow is not possible with these elements', unsupported),
+            ('an unbalanced load flow is not possible with the vector group of these transformers',
+             ekeys('trafo', groups))]
+
+
+def _only_source_nodes(net):
+    """True if no line or transformer leads from the nodes of the grids to other
+    nodes: everything supplied is joined to a grid by closed switches"""
+    graph = topology.create_nxgraph(net, include_lines=False, include_trafos=False, include_trafo3ws=False,
+                                    include_impedances=False)
+    at_source = set()
+    for bus in net.ext_grid.bus[net.ext_grid.in_service.astype(bool)]:
+        at_source |= nx.node_connected_component(graph, bus)
+    return not any((first in at_source) != (second in at_source)
+                   for table, ends in (('line', ('from_bus', 'to_bus')), ('trafo', ('hv_bus', 'lv_bus')))
+                   for first, second, in_service in zip(net[table][ends[0]], net[table][ends[1]], net[table].in_service)
+                   if in_service)
+
+
+@contextmanager
+def solvable(net):
+    """The unbalanced load flow of pandapower 3.5.6 stops with an error if all nodes
+    are source nodes, as no voltage is unknown. An unloaded line to a node of its
+    own gives it one. No current flows in it, so it changes no result. It is
+    taken out again after the run."""
+    if not len(net.ext_grid) or not _only_source_nodes(net):
+        yield
+        return
+    source = net.ext_grid.bus[net.ext_grid.in_service.astype(bool)].iloc[0]
+    end = pp.create_bus(net, vn_kv=net.bus.at[source, 'vn_kv'])
+    line = pp.create_line_from_parameters(net, source, end, length_km=1, r_ohm_per_km=1, x_ohm_per_km=1, c_nf_per_km=0,
+                                          max_i_ka=1, r0_ohm_per_km=1, x0_ohm_per_km=1, c0_nf_per_km=0)
+    try:
+        yield
+    finally:
+        net.line.drop(line, inplace=True)
+        net.bus.drop(end, inplace=True)
 
 
 def run_load_flow(power_network, three_phase):
@@ -71,7 +138,8 @@ def run_load_flow(power_network, three_phase):
     Switches have no results."""
     net = power_network.net
     if three_phase:
-        pp.runpp_3ph(net, run_control=True)
+        with solvable(net):
+            pp.runpp_3ph(net, run_control=True)
     else:
         # Transformers with an on-load tap changer get a controller
         for row in net.trafo.index:

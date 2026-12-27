@@ -173,6 +173,11 @@ def run_analysis(project, settings=None, progress: Optional[Callable] = None, re
             project.run_powerflow_timeseries()
             step('run_powerflow_timeseries')
         result.run_powerflow = True
+        # How the load flow was run. This says what the results mean, so it
+        # is given with the diagnostics switched off too
+        messages = project.results.load_flow_choice.diagnostics()
+        if messages:
+            result.diagnostics = {**(result.diagnostics or {}), **messages}
 
     if settings.sc_sym:
         report(0.4, 'Running Symmetric Short Circuit Calculation...')
