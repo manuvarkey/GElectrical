@@ -35,6 +35,7 @@ import math
 from ...core import constants
 from ..earthnetworks import neutral_isolated
 from ..powerengine.shortcircuit import run_short_circuit, voltage_factors, with_equivalent_grids
+from ..powerengine.sourcenetwork import source_network
 from ..studyresults import EarthFault, EarthFaultResult, SymmetricalFault, SymmetricalFaultResult
 
 log = logging.getLogger(__name__)
@@ -121,6 +122,12 @@ class EarthFaultStudy:
         # Step 2: return path corrections of every node
         voltages = power_network.node_voltages
         node_vn_kv = {gnode: voltages[gnode] for gnode in solved['max']}
+        # Zones with more than one source node need the impedances of their sources,
+        # with what these have in common (ADR 0086 D3)
+        needed = self.return_path.source_networks_needed(node_vn_kv)
+        self.return_path.use_source_networks({
+            case: [source_network(power_network, nodes, cut, case, self.settings, generators) for nodes, cut in needed]
+            for case in ('max', 'min')})
         corrections = self.return_path.corrections(node_vn_kv)
 
         # Step 3: fault currents with the corrected Z0

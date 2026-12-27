@@ -36,7 +36,9 @@ result with the impedances of a normal run."""
 import copy
 
 import numpy as np
-from pandapower.auxiliary import _add_auxiliary_elements, _add_ppc_options, _add_sc_options, _clean_up
+import pandapower as pp
+from pandapower.auxiliary import _add_auxiliary_elements, _add_ppc_options, _add_sc_options, _clean_up, \
+    _select_is_elements_numba
 from pandapower.pd2ppc_zero import _pd2ppc_zero
 from pandapower.pypower.idx_brch_sc import K_ST
 from pandapower.results import init_results
@@ -68,8 +70,16 @@ def source_network(power_network, nodes, cut, case, settings, generators=()):
             for column in ('xn_ohm', 'rn_ohm'):
                 if column in net.trafo.columns:
                     net.trafo[column] = 0.0
-        # Step 2: its admittance matrices, reduced to the source nodes
+        # Step 2: pandapower leaves out a bus without a line or transformer, also if a
+        # generator is on it. A line with nothing at its far end keeps the source
+        # nodes in and carries no current
         buses = np.array([power_network.buses[node] for node in nodes])
+        for bus in buses:
+            end = pp.create_bus(net, vn_kv=net.bus.at[bus, 'vn_kv'])
+            pp.create_line_from_parameters(net, bus, end, length_km=1, r_ohm_per_km=1, x_ohm_per_km=1, c_nf_per_km=0,
+                                           max_i_ka=1, r0_ohm_per_km=1, x0_ohm_per_km=1, c0_nf_per_km=0,
+                                           endtemp_degree=20)
+        # Step 3: its admittance matrices, reduced to the source nodes
         matrices.append(_reduced_admittances(net, buses, case, settings))
     (y1, y0), (_y1, y0_star) = matrices
     return SourceNetwork(nodes=tuple(nodes), y1=y1, y0=y0, y0_star=y0_star)
@@ -88,11 +98,15 @@ def _reduced_admittances(net, buses, case, settings):
                     r_fault_ohm=0., x_fault_ohm=0., kappa=False, ip=False, ith=False, branch_results=False,
                     kappa_method='C', return_all_currents=False, inverse_y=True, use_pre_fault_voltage=False)
     init_results(net, 'sc')
+    # The copy can still have these from a run of the whole network
+    none = np.array([], dtype=np.int64)
+    net['_isolated_buses'], net['_isolated_buses_dc'] = none, none
+    net['_is_elements_final'] = _select_is_elements_numba(net, none, none, 1)
 
     # Step 2: both sequence networks, as in calc_sc
     _add_auxiliary_elements(net)
     ppc, ppci = _init_ppc(net)
-    _others, ppci, _units = _create_k_updated_ppci(net, ppci, ppci_bus=_get_is_ppci_bus(net, net.bus.index.values))
+    _others, ppci, _units = _create_k_updated_ppci(net, ppci, ppci_bus=_get_is_ppci_bus(net, buses))
     vn_kv = net.bus.loc[buses, 'vn_kv'].to_numpy()
     results = [_reduced(net, ppci, buses, vn_kv)]
     _ppc_0, ppci_0 = _pd2ppc_zero(net, ppc['branch'][:, K_ST])

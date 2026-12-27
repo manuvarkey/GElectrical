@@ -7,16 +7,17 @@ node are the terminals 1 to 5 of a bus, 0 is remote earth. Both programs get the
 same impedances, so this checks the equations and not the input data.
 
 Settings of OpenDSS that matter: base frequency 50 Hz, ``x=0`` on every resistor
-(a reactor without it gets an inductance) and a tight tolerance. ``ppm_antifloat=0``
-(ADR 0086) belongs to the transformer element, which is not used here."""
+(a reactor without it gets an inductance), a tight tolerance, and ``ppm_antifloat=0``
+for transformers, which otherwise get a shunt (ADR 0086)."""
 
 import cmath
 import math
 
+import numpy as np
 import pytest
 from dss import DSS
 
-from gelectrical.core.equipment import PEN_NEUTRAL
+from gelectrical.core.equipment import PEN_NEUTRAL, SourceNetwork
 from gelectrical.model.zonesolver import Load, ZoneModel, zone_earth
 
 from .zone_cases import (ALL, E, FEEDER_LOADS, SECOND_LOADS, U_N, line, line_without_neutral, pen_line, transformer, zone)
@@ -41,16 +42,7 @@ class Circuit:
         run = self._run
         run('Clear')
         run('Set DefaultBaseFrequency=50')
-        # Step 1: the sources, from the N (star point) to the phases. The first
-        # one comes with the circuit
-        count = 0
-        for node, source in model._impedance_sources():
-            z1, z0 = source.z1, source.z0
-            values = ('bus1=%s bus2=%s phases=3 basekv=%r pu=1 angle=%r Z1=[%r, %r] Z0=[%r, %r] basefreq=50' % (
-                _bus(node, 'L1', 'L2', 'L3'), _bus(node, 'N', 'N', 'N'), abs(source.e_v)*math.sqrt(3)/1000,
-                math.degrees(cmath.phase(source.e_v)), z1.real, z1.imag, z0.real, z0.imag))
-            run(('New Circuit.c ' if not count else 'New Vsource.s%d ' % count) + values)
-            count += 1
+        self._sources(model)
         # Step 2: lines, with their matrix; joins as very small resistances
         for k, (u, w, sec) in enumerate(model.sections):
             conductors = [c for c in sec.conductors if c in model.conductors]
@@ -84,6 +76,18 @@ class Circuit:
         run('Solve')
         assert DSS.ActiveCircuit.Solution.Converged
 
+    def _sources(self, model):
+        """Step 1: the sources, from the N (star point) to the phases. The first
+        one comes with the circuit"""
+        count = 0
+        for node, source in model._impedance_sources():
+            z1, z0 = source.z1, source.z0
+            values = ('bus1=%s bus2=%s phases=3 basekv=%r pu=1 angle=%r Z1=[%r, %r] Z0=[%r, %r] basefreq=50' % (
+                _bus(node, 'L1', 'L2', 'L3'), _bus(node, 'N', 'N', 'N'), abs(source.e_v)*math.sqrt(3)/1000,
+                math.degrees(cmath.phase(source.e_v)), z1.real, z1.imag, z0.real, z0.imag))
+            self._run(('New Circuit.c ' if not count else 'New Vsource.s%d ' % count) + values)
+            count += 1
+
     joins = 0
 
     @staticmethod
@@ -106,6 +110,27 @@ class Circuit:
         active = DSS.ActiveCircuit.ActiveCktElement
         values = active.Currents
         return [complex(values[2*k], values[2*k + 1]) for k in range(active.NumConductors)]
+
+
+class TransformerCircuit(Circuit):
+    """The same with Dyn transformers on one 11 kV grid as the sources, in place of
+    impedances: ``transformers`` is ``{node: rating in VA}``, ``grid_va`` the short
+    circuit power of the grid"""
+    V_HV = 11000
+
+    def __init__(self, model, grid_va, transformers, **values):
+        self.grid_va, self.transformers = grid_va, transformers
+        super().__init__(model, **values)
+
+    def _sources(self, model):
+        x = self.V_HV**2/self.grid_va/math.sqrt(1 + 0.1**2)
+        self._run('New Circuit.c bus1=hv.1.2.3 bus2=hv.0.0.0 phases=3 basekv=11 pu=1 Z1=[%r, %r] Z0=[%r, %r] basefreq=50' % (
+            (0.1*x, x)*2))
+        for node, s_va in self.transformers.items():
+            self._run('New Transformer.t%s phases=3 windings=2 buses=(hv.1.2.3 %s) conns=(delta wye) kvs=(11 %r) '
+                      'kvas=(%r %r) %%rs=(0.6 0.6) xhl=%r ppm_antifloat=0' % (
+                          node, _bus(node, 'L1', 'L2', 'L3', 'N'), U_N/1000, s_va/1000, s_va/1000,
+                          100*math.sqrt(0.04**2 - 0.012**2)))
 
 
 def loads_at(node, powers, constant_power=True):
@@ -182,13 +207,14 @@ def test_faults(case, b):
 
 
 def test_fault_currents_of_the_prototype():
-    """Two sources, bond and fault at the board (ADR 0086, *Evidence*). The fault
-    is at the board of the feeder, node 1. There both transformers are on one grid.
-    Here each source has the grid impedance for itself, so the current is up to
-    0.1 % larger"""
+    """Two transformers on one grid, bond and fault at the board (ADR 0086,
+    *Evidence*). The fault is at the board of the feeder, node 1. With the grid
+    impedance counted once for each source the current is up to 0.1 % larger"""
+    feeder = grid_and_transformers(500e6, {0: 250e3, 2: 1000e3})
     for second, expected in ((True, 2591), (0.3, 2406)):
         model = zone(line(KM), {1: 10}, second=second, bonds=[1])
         for b in ('PE', 'N'):
+            assert E/abs(model.changed(feeder=feeder).faults('L1', b).loop(1)) == pytest.approx(expected, abs=0.6)
             assert E/abs(model.faults('L1', b).loop(1)) == pytest.approx(expected, rel=1.2e-3)
 
 
@@ -198,3 +224,30 @@ def test_isolated_source_has_no_first_fault():
                       sources={0: [transformer(250e3)]})
     assert model.faults('L1', 'PE').loop(1) is None
     assert abs(Circuit(model, fault=(1, 'L1', 'PE')).currents('Fault.f')[0]) < 1e-3
+
+
+# Two transformers on one grid (ADR 0086 D3)
+
+def grid_and_transformers(grid_va, transformers):
+    """:class:`SourceNetwork` of the transformers of :class:`TransformerCircuit`"""
+    x = U_N**2/grid_va/math.sqrt(1 + 0.1**2)
+    z_t = np.diag([U_N**2/s_va*complex(0.012, math.sqrt(0.04**2 - 0.012**2)) for s_va in transformers.values()])
+    y1, y0 = np.linalg.inv(z_t + complex(0.1*x, x)), np.linalg.inv(z_t)
+    return SourceNetwork(nodes=tuple(transformers), y1=y1, y0=y0, y0_star=y0)
+
+
+@pytest.mark.parametrize('b', ['N', 'PE', 'L2'])
+@pytest.mark.parametrize('second', [0.03, 0.3])
+@pytest.mark.parametrize('grid_mva', [500, 5])
+def test_two_transformers_on_one_grid(grid_mva, second, b):
+    """A strong and a weak grid. The grid is there once, as in the matrix"""
+    transformers, r_fault = {0: 250e3, 2: 1000e3}, 1e-4
+    values = dict(grid_va=grid_mva*1e6, transformers=transformers)
+    model = zone(line(KM), {1: 10}, second=second, bonds=[1]).changed(feeder=grid_and_transformers(**values))
+    faults = model.faults('L1', b)
+    before = TransformerCircuit(model, **values)
+    voltages = {node: before.voltage('L1', node) - before.voltage(b, node) for node in model.nodes}
+    for node in model.nodes:
+        fault = TransformerCircuit(model, fault=(node, 'L1', b), r_fault=r_fault, **values)
+        i, i_dss = voltages[node]/(faults.loop(node) + r_fault), fault.currents('Fault.f')[0]
+        assert abs(i - i_dss) < 1e-5*abs(i_dss) + 1e-5, node
