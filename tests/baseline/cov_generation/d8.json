@@ -1,5 +1,6 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/n_pe_joined",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/fault_clear_time",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/r0_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/rn_ohm",
@@ -22,7 +23,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 19,
+  "added": 20,
   "changed": 0,
   "removed": 19
  },

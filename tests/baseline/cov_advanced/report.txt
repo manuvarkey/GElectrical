@@ -563,6 +563,9 @@ B1 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 C4 - Shunt Capacitor
 | Sl.No.
 | Description
@@ -2446,6 +2449,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 11.13 kA
+| 10
+| Isc (L-N, max)
+| 20.91 kA
+| 11
+| Isc (L-N, min)
+| 11.13 kA
 2 - Network Node
 | Sl.No.
 | Description
@@ -2477,6 +2486,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 2.45 kA
+| 10
+| Isc (L-N, max)
+| 5.13 kA
+| 11
+| Isc (L-N, min)
+| 3.07 kA
 3 - Network Node
 | Sl.No.
 | Description
@@ -2507,6 +2522,12 @@ Detailed results
 | 20.91 kA
 | 9
 | Isc (L-G, min)
+| 11.13 kA
+| 10
+| Isc (L-N, max)
+| 20.91 kA
+| 11
+| Isc (L-N, min)
 | 11.13 kA
 4 - Network Node
 | Sl.No.
@@ -2539,6 +2560,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 3.55 kA
+| 10
+| Isc (L-N, max)
+| 7.24 kA
+| 11
+| Isc (L-N, min)
+| 4.35 kA
 5 - Network Node
 | Sl.No.
 | Description
@@ -2569,6 +2596,12 @@ Detailed results
 | 20.91 kA
 | 9
 | Isc (L-G, min)
+| 11.13 kA
+| 10
+| Isc (L-N, max)
+| 20.91 kA
+| 11
+| Isc (L-N, min)
 | 11.13 kA
 6 - Network Node
 | Sl.No.
@@ -2601,6 +2634,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 11.13 kA
+| 10
+| Isc (L-N, max)
+| 20.91 kA
+| 11
+| Isc (L-N, min)
+| 11.13 kA
 7 - Network Node
 | Sl.No.
 | Description
@@ -2631,6 +2670,12 @@ Detailed results
 | 20.91 kA
 | 9
 | Isc (L-G, min)
+| 11.13 kA
+| 10
+| Isc (L-N, max)
+| 20.91 kA
+| 11
+| Isc (L-N, min)
 | 11.13 kA
 8 - Network Node
 | Sl.No.
@@ -2663,6 +2708,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 11.13 kA
+| 10
+| Isc (L-N, max)
+| 20.91 kA
+| 11
+| Isc (L-N, min)
+| 11.13 kA
 9 - Network Node
 | Sl.No.
 | Description
@@ -2693,6 +2744,12 @@ Detailed results
 | 20.91 kA
 | 9
 | Isc (L-G, min)
+| 11.13 kA
+| 10
+| Isc (L-N, max)
+| 20.91 kA
+| 11
+| Isc (L-N, min)
 | 11.13 kA
 10 - Network Node
 | Sl.No.
@@ -2725,6 +2782,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 2.45 kA
+| 10
+| Isc (L-N, max)
+| 5.13 kA
+| 11
+| Isc (L-N, min)
+| 3.07 kA
 11 - Network Node
 | Sl.No.
 | Description
@@ -2755,6 +2818,12 @@ Detailed results
 | 20.91 kA
 | 9
 | Isc (L-G, min)
+| 11.13 kA
+| 10
+| Isc (L-N, max)
+| 20.91 kA
+| 11
+| Isc (L-N, min)
 | 11.13 kA
 12 - Network Node
 | Sl.No.
@@ -2787,6 +2856,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 11.13 kA
+| 10
+| Isc (L-N, max)
+| 20.91 kA
+| 11
+| Isc (L-N, min)
+| 11.13 kA
 13 - Network Node
 | Sl.No.
 | Description
@@ -2817,6 +2892,12 @@ Detailed results
 | 20.91 kA
 | 9
 | Isc (L-G, min)
+| 11.13 kA
+| 10
+| Isc (L-N, max)
+| 20.91 kA
+| 11
+| Isc (L-N, min)
 | 11.13 kA
 14 - Network Node
 | Sl.No.
@@ -2851,6 +2932,12 @@ Detailed results
 | 20.91 kA
 | 10
 | Isc (L-G, min)
+| 11.13 kA
+| 11
+| Isc (L-N, max)
+| 20.91 kA
+| 12
+| Isc (L-N, min)
 | 11.13 kA
 15 - Network Node
 | Sl.No.
@@ -2919,6 +3006,12 @@ B1 - Bus Bar
 | Isc (L-G, min)
 | 11.13 kA
 | 11
+| Isc (L-N, max)
+| 20.91 kA
+| 12
+| Isc (L-N, min)
+| 11.13 kA
+| 13
 | Earthing system
 | TN-S (from G1)
 C4 - Shunt Capacitor

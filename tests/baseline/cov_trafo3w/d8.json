@@ -30,9 +30,11 @@
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/earth_network",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/head_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/5/fields/n_pe_joined",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/earth_network",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/earthing_system",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/head_earthing",
+  "/pages/proj_drawing_page_0.json/1/elements/6/fields/n_pe_joined",
   "/pages/proj_drawing_page_0.json/1/elements/7/fields/circuit_phases",
   "/pages/proj_drawing_page_0.json/1/elements/8/fields/supply_type",
   "/pages/proj_drawing_page_0.json/1/elements/9/fields/circuit_phases",
@@ -50,7 +52,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 47,
+  "added": 49,
   "changed": 0,
   "removed": 3
  },

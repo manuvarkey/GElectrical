@@ -546,6 +546,27 @@
  "Electrical Rules Check - Not checked": [
   [
    {
+    "message": "E-18 IT: RA x Ia ≤ UL, exposed parts earthed in groups\nStandard: IEC 60364-4-41 411.6.4\nMissing data: earth connection of the exposed parts (protective conductor or earth electrode)\nElements: W6, X6",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       38
+      ],
+      [
+       0,
+       41
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q1 for the largest fault\nElements: W1",
     "type": "info"
    },

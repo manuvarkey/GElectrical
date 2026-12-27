@@ -1,5 +1,6 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/n_pe_joined",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/fault_clear_time",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/circuit_phases",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/circuit_phases",
@@ -15,7 +16,7 @@
  ],
  "changed": [],
  "counts": {
-  "added": 12,
+  "added": 13,
   "changed": 0,
   "removed": 15
  },

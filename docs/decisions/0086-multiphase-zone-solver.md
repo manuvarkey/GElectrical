@@ -2,7 +2,7 @@
 
 - Status: **Accepted in direction** (owner, 2026-12-26). Stage 1 is built, see *As built: stage 1*
   (baseline update approved by the owner, 2026-12-27). Stage 2 is built and moves no result, see *As built: stage 2*.
-  Stage 3 is built, see *As built: stage 3*. **Its values before and after still need the owner's approval.** Stages 4 and 5 are not built
+  Stage 3 is built, see *As built: stage 3*. Its values before and after were approved by the owner (2026-12-27). Stages 4 and 5 are not built
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
   backlog C25 (option B), C31, C36, C98, C99, C07;
@@ -442,7 +442,7 @@ is used here. The other settings under *Verification* are used as given there.
 
 ## As built: stage 3 (2026-12-27)
 
-**The values below wait for the approval of the owner.** `tests/baseline/` is not changed.
+The owner approved the values below on 2026-12-27, and `tests/baseline/` holds them.
 
 ### What the results use now
 
@@ -532,7 +532,7 @@ The L-N fault next to a Dyn transformer is larger than Ik3: 1.015 times with a g
    without the distance D whose N and PE both join two sources, and an unknown neutral between two bonds. A
    PEN is one conductor and needs no D. The example of IEC TR 60909-4 is therefore entered with *Neutral (PEN)*.
 2. **Three phase circuits** do not use L-N in P-01 and P-02, as D3 says. A neutral with half the cross-section on such a circuit
-   shows in the L-N result only.
+   shows in the L-N result only (backlog C118).
 3. **L-N not known on a circuit:** *Ik max*, selectivity, P-03 and the rules with Ik min are *Not checked* there. The largest of the
    remaining faults could be too low.
 4. **IT without *Neutral distributed*** has no L-N value. A circuit of phase and neutral there stays *Not checked*.
@@ -547,7 +547,7 @@ The L-N fault next to a Dyn transformer is larger than Ik3: 1.015 times with a g
 
 ### Found on the way, not corrected here
 
-Backlog C116 and C117.
+Backlog C116, C117 and C118. The owner decided to correct them before stage 4 (2026-12-27).
 
 ## Verification
 

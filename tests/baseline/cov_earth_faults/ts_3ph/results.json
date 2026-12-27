@@ -1899,6 +1899,38 @@
    "unit": "kA",
    "value": 2.548988814883704
   },
+  "ikss_ka_ln_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, max)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 2.2142835026341343
+  },
+  "ikss_ka_ln_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 1.2961789635305987
+  },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -3524,6 +3556,38 @@
    "unit": "kA",
    "value": 20.27040892324467
   },
+  "ikss_ka_ln_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, max)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 26.888158673188386
+  },
+  "ikss_ka_ln_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 21.45305717578524
+  },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -4791,6 +4855,38 @@
    "unit": "kA",
    "value": 2.548988814883704
   },
+  "ikss_ka_ln_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, max)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 2.2142835026341343
+  },
+  "ikss_ka_ln_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 1.2961789635305987
+  },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -5274,6 +5370,38 @@
    "type": "float",
    "unit": "kA",
    "value": 20.27040892324467
+  },
+  "ikss_ka_ln_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, max)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 26.888158673188386
+  },
+  "ikss_ka_ln_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 21.45305717578524
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -6984,6 +7112,38 @@
    "type": "float",
    "unit": "kA",
    "value": 2.548988814883704
+  },
+  "ikss_ka_ln_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, max)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 2.2142835026341343
+  },
+  "ikss_ka_ln_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 1.2961789635305987
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -11718,22 +11878,6 @@
    "unit": "kA",
    "value": 0.0
   },
-  "ikss_ka_2nd_min": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Isc (IT 2nd fault, min)",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kA",
-   "value": 2.03562168095114
-  },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -11828,7 +11972,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "In groups"
+   "value": "Not connected to earth"
   },
   "it_id_a": {
    "alter_structure": false,
@@ -15798,6 +15942,38 @@
    "unit": "kA",
    "value": 22.24014492361528
   },
+  "ikss_ka_ln_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, max)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 30.620949531264543
+  },
+  "ikss_ka_ln_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 27.704668623525123
+  },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -18307,6 +18483,38 @@
    "unit": "kA",
    "value": 20.27040892324467
   },
+  "ikss_ka_ln_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, max)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 26.888158673188386
+  },
+  "ikss_ka_ln_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 21.45305717578524
+  },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -18452,7 +18660,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 26.499429757308253
+   "value": 26.888158673188386
   },
   "ik_min_ka": {
    "alter_structure": false,
@@ -20131,6 +20339,38 @@
    "unit": "kA",
    "value": 11.12007246180764
   },
+  "ikss_ka_ln_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, max)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 15.31047476563228
+  },
+  "ikss_ka_ln_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 13.852334311762561
+  },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -20212,7 +20452,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 12.290606405155813
+   "value": 15.31047476563228
   },
   "ik_min_ka": {
    "alter_structure": false,
@@ -22050,6 +22290,38 @@
    "type": "float",
    "unit": "kA",
    "value": 20.27040892324467
+  },
+  "ikss_ka_ln_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, max)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 26.888158673188386
+  },
+  "ikss_ka_ln_min": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (L-N, min)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 21.45305717578524
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,

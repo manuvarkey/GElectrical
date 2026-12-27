@@ -127,7 +127,20 @@ changing display-node handling) requires:
 
 No update is pending.
 
-The last applied one, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 1 (circuit phases), was
+The last applied one, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 3 (neutral, source impedances,
+L-N fault), was approved by the owner and applied on 2026-12-27. The values before and after are in the ADR
+(*As built: stage 3*). No other stored value moves:
+
+| File | Change |
+| --- | --- |
+| `results.json` of `cov_earth_faults` | Ik max of Q16 from 26.50 to 26.89 kA and of Q17 from 12.29 to 15.31 kA |
+| `results.json`, `node_results.json` of `cov_earth_faults` | IT second fault current removed where the exposed parts have no earth; *Exposed parts* reads *Not connected to earth* (C115) |
+| `rules.json` of `cov_earth_faults` | E-18 of W6 and X6 also in *Not checked* |
+| `results.json`, `node_results.json` of 16 projects | New results `ikss_ka_ln_max`, `ikss_ka_ln_min` and, without neutral data, `ln_fault_path` |
+| `model.json`, `d8.json`, `undo.json` of 20 projects | New busbar field `n_pe_joined` (*No*) and the counts of fields |
+| `report.txt` of 13 projects | The same results and field, and the numbers of the rows below them |
+
+The one before, ADR 0086 stage 1 (circuit phases), was
 approved by the owner and applied on 2026-12-27. No calculated value moves: every other file, with all results,
 node results, pandapower tables, curves and drawings, is the same.
 

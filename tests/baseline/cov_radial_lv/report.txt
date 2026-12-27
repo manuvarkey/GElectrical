@@ -587,6 +587,9 @@ B1 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 G1 - External Grid
 | Sl.No.
 | Description
@@ -2995,15 +2998,21 @@ Detailed results
 | Isc (L-G, min)
 | 13.11 kA
 | 11
+| Isc (L-N, max)
+| 15.21 kA
+| 12
+| Isc (L-N, min)
+| 13.11 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | Earth fault at T1, 13.12 kA: no protective device upstream, maximum disconnection time
 4 - Network Node
@@ -3040,6 +3049,12 @@ Detailed results
 | 10
 | Isc (L-G, min)
 | 1.48 kA
+| 11
+| Isc (L-N, max)
+| 3.08 kA
+| 12
+| Isc (L-N, min)
+| 1.87 kA
 5 - Network Node
 | Sl.No.
 | Description
@@ -3075,15 +3090,21 @@ Detailed results
 | Isc (L-G, min)
 | 13.11 kA
 | 11
+| Isc (L-N, max)
+| 15.21 kA
+| 12
+| Isc (L-N, min)
+| 13.11 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | Earth fault at T1, 13.12 kA: no protective device upstream, maximum disconnection time
 6 - Network Node
@@ -3155,15 +3176,21 @@ Detailed results
 | Isc (L-G, min)
 | 13.11 kA
 | 11
+| Isc (L-N, max)
+| 15.21 kA
+| 12
+| Isc (L-N, min)
+| 13.11 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | Earth fault at T1, 13.12 kA: no protective device upstream, maximum disconnection time
 8 - Network Node
@@ -3200,6 +3227,12 @@ Detailed results
 | 10
 | Isc (L-G, min)
 | 6.61 kA
+| 11
+| Isc (L-N, max)
+| 10.45 kA
+| 12
+| Isc (L-N, min)
+| 8.67 kA
 9 - Network Node
 | Sl.No.
 | Description
@@ -3235,15 +3268,21 @@ Detailed results
 | Isc (L-G, min)
 | 13.11 kA
 | 11
+| Isc (L-N, max)
+| 15.21 kA
+| 12
+| Isc (L-N, min)
+| 13.11 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | Earth fault at T1, 13.12 kA: no protective device upstream, maximum disconnection time
 10 - Network Node
@@ -3280,6 +3319,9 @@ Detailed results
 | 10
 | Isc (L-G, min)
 | 9.85 kA
+| 11
+| L-N fault path
+| Neutral impedance or return conductor distance D of a line not known: no phase to neutral fault current
 11 - Network Node
 | Sl.No.
 | Description
@@ -3315,15 +3357,21 @@ Detailed results
 | Isc (L-G, min)
 | 13.11 kA
 | 11
+| Isc (L-N, max)
+| 15.21 kA
+| 12
+| Isc (L-N, min)
+| 13.11 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | Earth fault at T1, 13.12 kA: no protective device upstream, maximum disconnection time
 12 - Network Node
@@ -3360,6 +3408,12 @@ Detailed results
 | 10
 | Isc (L-G, min)
 | 1.24 kA
+| 11
+| Isc (L-N, max)
+| 2.61 kA
+| 12
+| Isc (L-N, min)
+| 1.57 kA
 13 - Network Node
 | Sl.No.
 | Description
@@ -3395,15 +3449,21 @@ Detailed results
 | Isc (L-G, min)
 | 13.11 kA
 | 11
+| Isc (L-N, max)
+| 15.21 kA
+| 12
+| Isc (L-N, min)
+| 13.11 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | Earth fault at T1, 13.12 kA: no protective device upstream, maximum disconnection time
 14 - Network Node
@@ -3440,6 +3500,12 @@ Detailed results
 | 10
 | Isc (L-G, min)
 | 3.44 kA
+| 11
+| Isc (L-N, max)
+| 6.51 kA
+| 12
+| Isc (L-N, min)
+| 4.23 kA
 15 - Network Node
 | Sl.No.
 | Description
@@ -3475,15 +3541,21 @@ Detailed results
 | Isc (L-G, min)
 | 13.11 kA
 | 11
+| Isc (L-N, max)
+| 15.21 kA
+| 12
+| Isc (L-N, min)
+| 13.11 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | Earth fault at T1, 13.12 kA: no protective device upstream, maximum disconnection time
 B1 - Bus Bar
@@ -3521,18 +3593,24 @@ B1 - Bus Bar
 | Isc (L-G, min)
 | 13.11 kA
 | 11
+| Isc (L-N, max)
+| 15.21 kA
+| 12
+| Isc (L-N, min)
+| 13.11 kA
+| 13
 | Earthing system
 | TN-S (from T1)
-| 12
+| 14
 | U1
 | 240.0 V
-| 13
+| 15
 | U1/U2 permissible
 | 1440.0 V
-| 14
+| 16
 | tF (U1/U2 permissible)
 | 5 s
-| 15
+| 17
 | tF basis (U1/U2 permissible)
 | Earth fault at T1, 13.12 kA: no protective device upstream, maximum disconnection time
 G1 - External Grid

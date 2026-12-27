@@ -659,6 +659,9 @@ A1-B1 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 A1-Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -3188,6 +3191,12 @@ Detailed results
 | 11
 | Isc (L-G, min)
 | 0.41 kA
+| 12
+| Isc (L-N, max)
+| 2.27 kA
+| 13
+| Isc (L-N, min)
+| 1.13 kA
 5 - Network Node
 | Sl.No.
 | Description
@@ -3227,6 +3236,12 @@ Detailed results
 | 11
 | Isc (L-G, min)
 | 0.35 kA
+| 12
+| Isc (L-N, max)
+| 1.96 kA
+| 13
+| Isc (L-N, min)
+| 0.98 kA
 6 - Network Node
 | Sl.No.
 | Description
@@ -3267,15 +3282,21 @@ Detailed results
 | Isc (L-G, min)
 | 16.42 kA
 | 12
+| Isc (L-N, max)
+| 20.09 kA
+| 13
+| Isc (L-N, min)
+| 16.42 kA
+| 14
 | U1
 | 240.0 V
-| 13
+| 15
 | U1/U2 permissible
 | 1440.0 V
-| 14
+| 16
 | tF (U1/U2 permissible)
 | 0.01 s
-| 15
+| 17
 | tF basis (U1/U2 permissible)
 | Earth fault at T1, 2.99 kA, cleared by Q1
 7 - Network Node
@@ -3317,6 +3338,12 @@ Detailed results
 | 11
 | Isc (L-G, min)
 | 13.75 kA
+| 12
+| Isc (L-N, max)
+| 18.73 kA
+| 13
+| Isc (L-N, min)
+| 15.09 kA
 8 - Network Node
 | Sl.No.
 | Description
@@ -3356,6 +3383,12 @@ Detailed results
 | 11
 | Isc (L-G, min)
 | 0.41 kA
+| 12
+| Isc (L-N, max)
+| 2.28 kA
+| 13
+| Isc (L-N, min)
+| 1.13 kA
 9 - Network Node
 | Sl.No.
 | Description
@@ -3395,6 +3428,12 @@ Detailed results
 | 11
 | Isc (L-G, min)
 | 0.41 kA
+| 12
+| Isc (L-N, max)
+| 2.28 kA
+| 13
+| Isc (L-N, min)
+| 1.13 kA
 10 - Network Node
 | Sl.No.
 | Description
@@ -3435,27 +3474,33 @@ Detailed results
 | Isc (L-G, min)
 | 13.75 kA
 | 12
+| Isc (L-N, max)
+| 18.73 kA
+| 13
+| Isc (L-N, min)
+| 15.09 kA
+| 14
 | Uf
 | 2990.0 V
-| 13
+| 15
 | UTp
 | 76.0 V
-| 14
+| 16
 | tF (UTp)
 | 5 s
-| 15
+| 17
 | tF basis (UTp)
 | Earth fault at Q1, 2.99 kA: no protective device upstream, maximum disconnection time
-| 16
+| 18
 | U2
 | 240.0 V
-| 17
+| 19
 | U1/U2 permissible
 | 1440.0 V
-| 18
+| 20
 | tF (U1/U2 permissible)
 | 0.01 s
-| 19
+| 21
 | tF basis (U1/U2 permissible)
 | Earth fault at T1, 2.99 kA, cleared by Q1
 11 - Network Node
@@ -3497,6 +3542,12 @@ Detailed results
 | 11
 | Isc (L-G, min)
 | 13.75 kA
+| 12
+| Isc (L-N, max)
+| 18.73 kA
+| 13
+| Isc (L-N, min)
+| 15.09 kA
 12 - Network Node
 | Sl.No.
 | Description
@@ -3536,6 +3587,12 @@ Detailed results
 | 11
 | Isc (L-G, min)
 | 0.41 kA
+| 12
+| Isc (L-N, max)
+| 2.28 kA
+| 13
+| Isc (L-N, min)
+| 1.13 kA
 12 - Network Node
 | Sl.No.
 | Description
@@ -3575,6 +3632,12 @@ Detailed results
 | 11
 | Isc (L-G, min)
 | 0.41 kA
+| 12
+| Isc (L-N, max)
+| 2.28 kA
+| 13
+| Isc (L-N, min)
+| 1.13 kA
 13 - Network Node
 | Sl.No.
 | Description
@@ -3614,6 +3677,12 @@ Detailed results
 | 11
 | Isc (L-G, min)
 | 13.75 kA
+| 12
+| Isc (L-N, max)
+| 18.73 kA
+| 13
+| Isc (L-N, min)
+| 15.09 kA
 14 - Network Node
 | Sl.No.
 | Description
@@ -3653,6 +3722,12 @@ Detailed results
 | 11
 | Isc (L-G, min)
 | 13.75 kA
+| 12
+| Isc (L-N, max)
+| 18.73 kA
+| 13
+| Isc (L-N, min)
+| 15.09 kA
 A1-B1 - Bus Bar
 | Sl.No.
 | Description
@@ -3693,30 +3768,36 @@ A1-B1 - Bus Bar
 | Isc (L-G, min)
 | 13.75 kA
 | 12
+| Isc (L-N, max)
+| 18.73 kA
+| 13
+| Isc (L-N, min)
+| 15.09 kA
+| 14
 | Earthing system
 | TN-S (from T1)
-| 13
+| 15
 | Uf
 | 2990.0 V
-| 14
+| 16
 | UTp
 | 76.0 V
-| 15
+| 17
 | tF (UTp)
 | 5 s
-| 16
+| 18
 | tF basis (UTp)
 | Earth fault at Q1, 2.99 kA: no protective device upstream, maximum disconnection time
-| 17
+| 19
 | U2
 | 240.0 V
-| 18
+| 20
 | U1/U2 permissible
 | 1440.0 V
-| 19
+| 21
 | tF (U1/U2 permissible)
 | 0.01 s
-| 20
+| 22
 | tF basis (U1/U2 permissible)
 | Earth fault at T1, 2.99 kA, cleared by Q1
 A1-Q1 - Circuit Breaker

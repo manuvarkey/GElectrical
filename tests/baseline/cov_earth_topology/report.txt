@@ -654,6 +654,9 @@ B1 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -688,6 +691,9 @@ B2 - Bus Bar
 | 9
 | Earth electrode
 | RA B2 (10 Ω)
+| 10
+| N and PE joined here
+| No
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -722,6 +728,9 @@ B3 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -756,6 +765,9 @@ B4 - Bus Bar
 | 9
 | Earth electrode
 | RA B4 (20 Ω)
+| 10
+| N and PE joined here
+| No
 B5 - Bus Bar
 | Sl.No.
 | Description
@@ -790,6 +802,9 @@ B5 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 B7 - Bus Bar
 | Sl.No.
 | Description
@@ -824,6 +839,9 @@ B7 - Bus Bar
 | 9
 | Earth electrode
 | RA B7 (10 Ω)
+| 10
+| N and PE joined here
+| No
 BH1 - Bus Bar
 | Sl.No.
 | Description
@@ -858,6 +876,9 @@ BH1 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 G1 - External Grid
 | Sl.No.
 | Description
@@ -4540,6 +4561,12 @@ Detailed results
 | 10
 | Isc (L-G, min)
 | 4.1 kA
+| 11
+| Isc (L-N, max)
+| 6.93 kA
+| 12
+| Isc (L-N, min)
+| 4.1 kA
 2 - Network Node
 | Sl.No.
 | Description
@@ -4573,6 +4600,12 @@ Detailed results
 | 0.52 kA
 | 10
 | Isc (L-G, min)
+| 0.3 kA
+| 11
+| Isc (L-N, max)
+| 0.52 kA
+| 12
+| Isc (L-N, min)
 | 0.3 kA
 3 - Network Node
 | Sl.No.
@@ -4661,15 +4694,21 @@ Detailed results
 | Isc (L-G, min)
 | 21.45 kA
 | 11
+| Isc (L-N, max)
+| 26.89 kA
+| 12
+| Isc (L-N, min)
+| 21.45 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 5 - Network Node
@@ -4706,6 +4745,12 @@ Detailed results
 | 10
 | Isc (L-G, min)
 | 0.79 kA
+| 11
+| Isc (L-N, max)
+| 1.35 kA
+| 12
+| Isc (L-N, min)
+| 0.79 kA
 6 - Network Node
 | Sl.No.
 | Description
@@ -4739,6 +4784,12 @@ Detailed results
 | 0.4 kA
 | 10
 | Isc (L-G, min)
+| 0.23 kA
+| 11
+| Isc (L-N, max)
+| 0.4 kA
+| 12
+| Isc (L-N, min)
 | 0.23 kA
 7 - Network Node
 | Sl.No.
@@ -4826,6 +4877,12 @@ Detailed results
 | 10
 | Isc (L-G, min)
 | 0.5 kA
+| 11
+| Isc (L-N, max)
+| 0.85 kA
+| 12
+| Isc (L-N, min)
+| 0.5 kA
 9 - Network Node
 | Sl.No.
 | Description
@@ -4861,15 +4918,21 @@ Detailed results
 | Isc (L-G, min)
 | 21.45 kA
 | 11
+| Isc (L-N, max)
+| 26.89 kA
+| 12
+| Isc (L-N, min)
+| 21.45 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 10 - Network Node
@@ -4905,6 +4968,12 @@ Detailed results
 | 2.23 kA
 | 10
 | Isc (L-G, min)
+| 1.31 kA
+| 11
+| Isc (L-N, max)
+| 2.23 kA
+| 12
+| Isc (L-N, min)
 | 1.31 kA
 11 - Network Node
 | Sl.No.
@@ -4992,6 +5061,12 @@ Detailed results
 | 10
 | Isc (L-G, min)
 | 21.45 kA
+| 11
+| Isc (L-N, max)
+| 26.89 kA
+| 12
+| Isc (L-N, min)
+| 21.45 kA
 13 - Network Node
 | Sl.No.
 | Description
@@ -5026,6 +5101,12 @@ Detailed results
 | 10
 | Isc (L-G, min)
 | 1.3 kA
+| 11
+| Isc (L-N, max)
+| 2.22 kA
+| 12
+| Isc (L-N, min)
+| 1.3 kA
 14 - Network Node
 | Sl.No.
 | Description
@@ -5059,6 +5140,12 @@ Detailed results
 | 0.45 kA
 | 10
 | Isc (L-G, min)
+| 0.26 kA
+| 11
+| Isc (L-N, max)
+| 0.45 kA
+| 12
+| Isc (L-N, min)
 | 0.26 kA
 15 - Network Node
 | Sl.No.
@@ -5147,15 +5234,21 @@ Detailed results
 | Isc (L-G, min)
 | 38.42 kA
 | 11
+| Isc (L-N, max)
+| 52.24 kA
+| 12
+| Isc (L-N, min)
+| 38.42 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 17 - Network Node
@@ -5193,27 +5286,33 @@ Detailed results
 | Isc (L-G, min)
 | 4.1 kA
 | 11
+| Isc (L-N, max)
+| 6.93 kA
+| 12
+| Isc (L-N, min)
+| 4.1 kA
+| 13
 | Uf
 | 0.0 V
-| 12
+| 14
 | UTp
 | 76.0 V
-| 13
+| 15
 | tF (UTp)
 | 5 s
-| 14
+| 16
 | tF basis (UTp)
 | No HV earth fault found: maximum disconnection time
-| 15
+| 17
 | U2
 | 240.0 V
-| 16
+| 18
 | U1/U2 permissible
 | 1440.0 V
-| 17
+| 19
 | tF (U1/U2 permissible)
 | 5 s
-| 18
+| 20
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 18 - Network Node
@@ -5251,15 +5350,21 @@ Detailed results
 | Isc (L-G, min)
 | 21.45 kA
 | 11
+| Isc (L-N, max)
+| 26.89 kA
+| 12
+| Isc (L-N, min)
+| 21.45 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 19 - Network Node
@@ -5297,27 +5402,33 @@ Detailed results
 | Isc (L-G, min)
 | 0.79 kA
 | 11
+| Isc (L-N, max)
+| 1.35 kA
+| 12
+| Isc (L-N, min)
+| 0.79 kA
+| 13
 | Uf
 | 0.0 V
-| 12
+| 14
 | UTp
 | 76.0 V
-| 13
+| 15
 | tF (UTp)
 | 5 s
-| 14
+| 16
 | tF basis (UTp)
 | No HV earth fault found: maximum disconnection time
-| 15
+| 17
 | U2
 | 240.0 V
-| 16
+| 18
 | U1/U2 permissible
 | 1440.0 V
-| 17
+| 19
 | tF (U1/U2 permissible)
 | 5 s
-| 18
+| 20
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 20 - Network Node
@@ -5355,15 +5466,21 @@ Detailed results
 | Isc (L-G, min)
 | 21.45 kA
 | 11
+| Isc (L-N, max)
+| 26.89 kA
+| 12
+| Isc (L-N, min)
+| 21.45 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 21 - Network Node
@@ -5401,15 +5518,21 @@ Detailed results
 | Isc (L-G, min)
 | 21.45 kA
 | 11
+| Isc (L-N, max)
+| 26.89 kA
+| 12
+| Isc (L-N, min)
+| 21.45 kA
+| 13
 | U1
 | 240.0 V
-| 12
+| 14
 | U1/U2 permissible
 | 1440.0 V
-| 13
+| 15
 | tF (U1/U2 permissible)
 | 5 s
-| 14
+| 16
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 22 - Network Node
@@ -5447,27 +5570,33 @@ Detailed results
 | Isc (L-G, min)
 | 1.3 kA
 | 11
+| Isc (L-N, max)
+| 2.22 kA
+| 12
+| Isc (L-N, min)
+| 1.3 kA
+| 13
 | Uf
 | 0.0 V
-| 12
+| 14
 | UTp
 | 76.0 V
-| 13
+| 15
 | tF (UTp)
 | 5 s
-| 14
+| 16
 | tF basis (UTp)
 | No HV earth fault found: maximum disconnection time
-| 15
+| 17
 | U2
 | 240.0 V
-| 16
+| 18
 | U1/U2 permissible
 | 1440.0 V
-| 17
+| 19
 | tF (U1/U2 permissible)
 | 5 s
-| 18
+| 20
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 B1 - Bus Bar
@@ -5505,18 +5634,24 @@ B1 - Bus Bar
 | Isc (L-G, min)
 | 38.42 kA
 | 11
+| Isc (L-N, max)
+| 52.24 kA
+| 12
+| Isc (L-N, min)
+| 38.42 kA
+| 13
 | Earthing system
 | TN-S (from T1)
-| 12
+| 14
 | U1
 | 240.0 V
-| 13
+| 15
 | U1/U2 permissible
 | 1440.0 V
-| 14
+| 16
 | tF (U1/U2 permissible)
 | 5 s
-| 15
+| 17
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 B2 - Bus Bar
@@ -5554,30 +5689,36 @@ B2 - Bus Bar
 | Isc (L-G, min)
 | 4.1 kA
 | 11
+| Isc (L-N, max)
+| 6.93 kA
+| 12
+| Isc (L-N, min)
+| 4.1 kA
+| 13
 | Earthing system
 | TN-S (from T1)
-| 12
+| 14
 | Uf
 | 0.0 V
-| 13
+| 15
 | UTp
 | 76.0 V
-| 14
+| 16
 | tF (UTp)
 | 5 s
-| 15
+| 17
 | tF basis (UTp)
 | No HV earth fault found: maximum disconnection time
-| 16
+| 18
 | U2
 | 240.0 V
-| 17
+| 19
 | U1/U2 permissible
 | 1440.0 V
-| 18
+| 20
 | tF (U1/U2 permissible)
 | 5 s
-| 19
+| 21
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 B3 - Bus Bar
@@ -5615,18 +5756,24 @@ B3 - Bus Bar
 | Isc (L-G, min)
 | 21.45 kA
 | 11
+| Isc (L-N, max)
+| 26.89 kA
+| 12
+| Isc (L-N, min)
+| 21.45 kA
+| 13
 | Earthing system
 | TN-S (from T3)
-| 12
+| 14
 | U1
 | 240.0 V
-| 13
+| 15
 | U1/U2 permissible
 | 1440.0 V
-| 14
+| 16
 | tF (U1/U2 permissible)
 | 5 s
-| 15
+| 17
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 B4 - Bus Bar
@@ -5664,30 +5811,36 @@ B4 - Bus Bar
 | Isc (L-G, min)
 | 0.79 kA
 | 11
+| Isc (L-N, max)
+| 1.35 kA
+| 12
+| Isc (L-N, min)
+| 0.79 kA
+| 13
 | Earthing system
 | TN-S (from T3)
-| 12
+| 14
 | Uf
 | 0.0 V
-| 13
+| 15
 | UTp
 | 76.0 V
-| 14
+| 16
 | tF (UTp)
 | 5 s
-| 15
+| 17
 | tF basis (UTp)
 | No HV earth fault found: maximum disconnection time
-| 16
+| 18
 | U2
 | 240.0 V
-| 17
+| 19
 | U1/U2 permissible
 | 1440.0 V
-| 18
+| 20
 | tF (U1/U2 permissible)
 | 5 s
-| 19
+| 21
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 B5 - Bus Bar
@@ -5725,18 +5878,24 @@ B5 - Bus Bar
 | Isc (L-G, min)
 | 21.45 kA
 | 11
+| Isc (L-N, max)
+| 26.89 kA
+| 12
+| Isc (L-N, min)
+| 21.45 kA
+| 13
 | Earthing system
 | TN-S (from T3)
-| 12
+| 14
 | U1
 | 240.0 V
-| 13
+| 15
 | U1/U2 permissible
 | 1440.0 V
-| 14
+| 16
 | tF (U1/U2 permissible)
 | 5 s
-| 15
+| 17
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 B7 - Bus Bar
@@ -5774,30 +5933,36 @@ B7 - Bus Bar
 | Isc (L-G, min)
 | 1.3 kA
 | 11
+| Isc (L-N, max)
+| 2.22 kA
+| 12
+| Isc (L-N, min)
+| 1.3 kA
+| 13
 | Earthing system
 | TN-S (from T3)
-| 12
+| 14
 | Uf
 | 0.0 V
-| 13
+| 15
 | UTp
 | 76.0 V
-| 14
+| 16
 | tF (UTp)
 | 5 s
-| 15
+| 17
 | tF basis (UTp)
 | No HV earth fault found: maximum disconnection time
-| 16
+| 18
 | U2
 | 240.0 V
-| 17
+| 19
 | U1/U2 permissible
 | 1440.0 V
-| 18
+| 20
 | tF (U1/U2 permissible)
 | 5 s
-| 19
+| 21
 | tF basis (U1/U2 permissible)
 | No HV earth fault found: maximum disconnection time
 BH1 - Bus Bar

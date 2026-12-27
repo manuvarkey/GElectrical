@@ -1678,6 +1678,22 @@
        "unit": "",
        "value": 2
       },
+      "n_pe_joined": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "N and PE joined here",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "bool",
+       "unit": "",
+       "value": false
+      },
       "n_top": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -4931,6 +4947,22 @@
        "unit": "",
        "value": 2
       },
+      "n_pe_joined": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "N and PE joined here",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "bool",
+       "unit": "",
+       "value": false
+      },
       "n_top": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -7559,6 +7591,22 @@
        "type": "int",
        "unit": "",
        "value": 1
+      },
+      "n_pe_joined": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "N and PE joined here",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "bool",
+       "unit": "",
+       "value": false
       },
       "n_top": {
        "alter_structure": false,
@@ -11964,6 +12012,22 @@
        "unit": "",
        "value": 1
       },
+      "n_pe_joined": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "N and PE joined here",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "bool",
+       "unit": "",
+       "value": false
+      },
       "n_top": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -14668,6 +14732,22 @@
        "type": "int",
        "unit": "",
        "value": 1
+      },
+      "n_pe_joined": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "N and PE joined here",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "bool",
+       "unit": "",
+       "value": false
       },
       "n_top": {
        "alter_structure": false,
@@ -18942,6 +19022,22 @@
        "type": "int",
        "unit": "",
        "value": 2
+      },
+      "n_pe_joined": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "N and PE joined here",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "bool",
+       "unit": "",
+       "value": false
       },
       "n_top": {
        "alter_structure": false,
@@ -25729,6 +25825,22 @@
        "type": "int",
        "unit": "",
        "value": 1
+      },
+      "n_pe_joined": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "N and PE joined here",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "bool",
+       "unit": "",
+       "value": false
       },
       "n_top": {
        "alter_structure": false,

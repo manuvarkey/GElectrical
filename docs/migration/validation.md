@@ -5477,7 +5477,7 @@ Not run: the sidecar build and `sidecar-smoke`.
 ## 2026-12-27: ADR 0086 stage 3, neutral, source impedances and L-N fault (branch `claude/adr-0086-stage-3-faults`)
 
 Results move ([ADR 0086](../decisions/0086-multiphase-zone-solver.md), *As built: stage 3*, with all values before and after).
-**The owner has not approved them yet. `tests/baseline/` is unchanged, so its tests fail as listed below.**
+The owner approved them on 2026-12-27. The baseline is updated after the checks below (regression-baseline.md section 6.1).
 
 ### Results before and after
 
@@ -5499,7 +5499,7 @@ No rule changes from passed to failed or from failed to passed. Everything else 
 | Check | Result |
 | --- | --- |
 | Engine tests, with L-N and L-PE by hand, `tests/neutral_faults` and OpenDSS | All pass, 24 expected failures |
-| Baseline tests (`tests/test_baseline.py`) | 20 projects differ, for the new field, the new results and the moved values above. Not accepted |
+| Baseline tests (`tests/test_baseline.py`) | 20 projects differ, for the new field, the new results and the moved values above. Accepted afterwards |
 | Service tests | 496 pass, 2 skipped. 20 compare with the same baseline and differ for the same reasons: 16 `test_analysis_baseline.py`, 3 `test_analysis_reports.py`, 1 `test_mcp.py` |
 | Frontend: `npm run check`, `npm run build-storybook` | Pass (327 and 95 tests) |
 | End to end (`npm run e2e`) | 46 pass. Two of `labels.spec.ts` fail because of the fonts of the container, as before |

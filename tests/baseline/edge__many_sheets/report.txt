@@ -628,6 +628,9 @@ B1 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 B2 - Bus Bar
 | Sl.No.
 | Description
@@ -662,6 +665,9 @@ B2 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 B3 - Bus Bar
 | Sl.No.
 | Description
@@ -696,6 +702,9 @@ B3 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 B4 - Bus Bar
 | Sl.No.
 | Description
@@ -730,6 +739,9 @@ B4 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 B5 - Bus Bar
 | Sl.No.
 | Description
@@ -764,6 +776,9 @@ B5 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 B6 - Bus Bar
 | Sl.No.
 | Description
@@ -798,6 +813,9 @@ B6 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 G1 - External Grid
 | Sl.No.
 | Description
@@ -2233,6 +2251,12 @@ Detailed results
 | 10
 | Isc (L-G, min)
 | 6.96 kA
+| 11
+| Isc (L-N, max)
+| 13.91 kA
+| 12
+| Isc (L-N, min)
+| 6.96 kA
 2 - Network Node
 | Sl.No.
 | Description
@@ -2264,6 +2288,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 5.46 kA
+| 10
+| Isc (L-N, max)
+| 9.68 kA
+| 11
+| Isc (L-N, min)
+| 5.46 kA
 2 - Network Node
 | Sl.No.
 | Description
@@ -2294,6 +2324,12 @@ Detailed results
 | 9.68 kA
 | 9
 | Isc (L-G, min)
+| 5.46 kA
+| 10
+| Isc (L-N, max)
+| 9.68 kA
+| 11
+| Isc (L-N, min)
 | 5.46 kA
 3 - Network Node
 | Sl.No.
@@ -2326,6 +2362,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 3.86 kA
+| 10
+| Isc (L-N, max)
+| 6.56 kA
+| 11
+| Isc (L-N, min)
+| 3.86 kA
 3 - Network Node
 | Sl.No.
 | Description
@@ -2356,6 +2398,12 @@ Detailed results
 | 6.56 kA
 | 9
 | Isc (L-G, min)
+| 3.86 kA
+| 10
+| Isc (L-N, max)
+| 6.56 kA
+| 11
+| Isc (L-N, min)
 | 3.86 kA
 4 - Network Node
 | Sl.No.
@@ -2388,6 +2436,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 2.87 kA
+| 10
+| Isc (L-N, max)
+| 4.83 kA
+| 11
+| Isc (L-N, min)
+| 2.87 kA
 4 - Network Node
 | Sl.No.
 | Description
@@ -2418,6 +2472,12 @@ Detailed results
 | 4.83 kA
 | 9
 | Isc (L-G, min)
+| 2.87 kA
+| 10
+| Isc (L-N, max)
+| 4.83 kA
+| 11
+| Isc (L-N, min)
 | 2.87 kA
 5 - Network Node
 | Sl.No.
@@ -2450,6 +2510,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 2.25 kA
+| 10
+| Isc (L-N, max)
+| 3.79 kA
+| 11
+| Isc (L-N, min)
+| 2.25 kA
 5 - Network Node
 | Sl.No.
 | Description
@@ -2480,6 +2546,12 @@ Detailed results
 | 3.79 kA
 | 9
 | Isc (L-G, min)
+| 2.25 kA
+| 10
+| Isc (L-N, max)
+| 3.79 kA
+| 11
+| Isc (L-N, min)
 | 2.25 kA
 6 - Network Node
 | Sl.No.
@@ -2512,6 +2584,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 1.85 kA
+| 10
+| Isc (L-N, max)
+| 3.11 kA
+| 11
+| Isc (L-N, min)
+| 1.85 kA
 6 - Network Node
 | Sl.No.
 | Description
@@ -2542,6 +2620,12 @@ Detailed results
 | 3.11 kA
 | 9
 | Isc (L-G, min)
+| 1.85 kA
+| 10
+| Isc (L-N, max)
+| 3.11 kA
+| 11
+| Isc (L-N, min)
 | 1.85 kA
 7 - Network Node
 | Sl.No.
@@ -2573,6 +2657,12 @@ Detailed results
 | 2.63 kA
 | 9
 | Isc (L-G, min)
+| 1.56 kA
+| 10
+| Isc (L-N, max)
+| 2.63 kA
+| 11
+| Isc (L-N, min)
 | 1.56 kA
 B1 - Bus Bar
 | Sl.No.
@@ -2609,6 +2699,12 @@ B1 - Bus Bar
 | Isc (L-G, min)
 | 6.96 kA
 | 11
+| Isc (L-N, max)
+| 13.91 kA
+| 12
+| Isc (L-N, min)
+| 6.96 kA
+| 13
 | Earthing system
 | TN-S (from G1)
 B2 - Bus Bar
@@ -2643,6 +2739,12 @@ B2 - Bus Bar
 | Isc (L-G, min)
 | 3.86 kA
 | 10
+| Isc (L-N, max)
+| 6.56 kA
+| 11
+| Isc (L-N, min)
+| 3.86 kA
+| 12
 | Earthing system
 | TN-S (from G1)
 B3 - Bus Bar
@@ -2677,6 +2779,12 @@ B3 - Bus Bar
 | Isc (L-G, min)
 | 2.87 kA
 | 10
+| Isc (L-N, max)
+| 4.83 kA
+| 11
+| Isc (L-N, min)
+| 2.87 kA
+| 12
 | Earthing system
 | TN-S (from G1)
 B4 - Bus Bar
@@ -2711,6 +2819,12 @@ B4 - Bus Bar
 | Isc (L-G, min)
 | 2.25 kA
 | 10
+| Isc (L-N, max)
+| 3.79 kA
+| 11
+| Isc (L-N, min)
+| 2.25 kA
+| 12
 | Earthing system
 | TN-S (from G1)
 B5 - Bus Bar
@@ -2745,6 +2859,12 @@ B5 - Bus Bar
 | Isc (L-G, min)
 | 1.85 kA
 | 10
+| Isc (L-N, max)
+| 3.11 kA
+| 11
+| Isc (L-N, min)
+| 1.85 kA
+| 12
 | Earthing system
 | TN-S (from G1)
 B6 - Bus Bar
@@ -2779,6 +2899,12 @@ B6 - Bus Bar
 | Isc (L-G, min)
 | 1.56 kA
 | 10
+| Isc (L-N, max)
+| 2.63 kA
+| 11
+| Isc (L-N, min)
+| 1.56 kA
+| 12
 | Earthing system
 | TN-S (from G1)
 G1 - External Grid

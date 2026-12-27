@@ -463,6 +463,9 @@ B1 - Bus Bar
 | 9
 | Earth electrode
 | None
+| 10
+| N and PE joined here
+| No
 G1 - External Grid
 | Sl.No.
 | Description
@@ -1110,6 +1113,12 @@ Detailed results
 | 9
 | Isc (L-G, min)
 | 3.86 kA
+| 10
+| Isc (L-N, max)
+| 6.56 kA
+| 11
+| Isc (L-N, min)
+| 3.86 kA
 2 - Network Node
 | Sl.No.
 | Description
@@ -1140,6 +1149,12 @@ Detailed results
 | 6.56 kA
 | 9
 | Isc (L-G, min)
+| 3.86 kA
+| 10
+| Isc (L-N, max)
+| 6.56 kA
+| 11
+| Isc (L-N, min)
 | 3.86 kA
 3 - Network Node
 | Sl.No.
@@ -1207,6 +1222,12 @@ Detailed results
 | 10
 | Isc (L-G, min)
 | 6.96 kA
+| 11
+| Isc (L-N, max)
+| 13.91 kA
+| 12
+| Isc (L-N, min)
+| 6.96 kA
 B1 - Bus Bar
 | Sl.No.
 | Description
@@ -1242,6 +1263,12 @@ B1 - Bus Bar
 | Isc (L-G, min)
 | 6.96 kA
 | 11
+| Isc (L-N, max)
+| 13.91 kA
+| 12
+| Isc (L-N, min)
+| 6.96 kA
+| 13
 | Earthing system
 | TN-S (from G1)
 G1 - External Grid
