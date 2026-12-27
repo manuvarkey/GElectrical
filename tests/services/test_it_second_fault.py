@@ -148,6 +148,22 @@ def test_groups_with_separate_electrodes(tmp_path):
     assert _status(rules, DISC_LOAD, 'X1') is None
 
 
+def test_exposed_parts_without_any_earth(tmp_path):
+    # C115: no protective conductor in W1 and no electrode at the board. There is no
+    # loop for a second fault, so no value and no check; not that of an ideal earth
+    model = _project(tmp_path, cpe='None')
+    result, refs, messages = _run(model)
+    assert 'ikss_ka_2nd_min' not in result
+    assert result['it_exposed_parts']['value'] == 'Not connected to earth'
+    rules = _rules(messages)
+    for ref in ('W1', 'X1'):
+        assert _status(rules, E18, ref) == 'Not checked' and _status(rules, E17, ref) is None
+        assert _status(rules, 'IT: earth electrode resistance RA given for exposed parts earthed in groups', ref) == 'Warnings'
+        assert 'disc_time' not in model.networkmodel.base_elements[refs[ref]].res_fields
+    # Nor do the rules for the first fault take them over
+    assert _status(rules, DISC_LINE, 'W1') is None and _status(rules, DISC_LOAD, 'X1') is None
+
+
 def test_groups_with_rcd(tmp_path):
     model = _project(tmp_path, board_bus=BOARD_RA, device=rcd('Q2', 'RCBO', 0.03, 16, poles='TP'),
                      cpe='None')

@@ -104,9 +104,12 @@ def write_node_results(node_results, earthing, it_faults):
     # Step 2: the second fault at the IT nodes
     for node, fault in it_faults.second.items():
         res = node_results.setdefault(node, dict())
-        res['ikss_ka_2nd_min'] = get_field_dict('float', 'Isc (IT 2nd fault, min)', 'kA', fault['i_ka'], decimal=2)
+        # No current where the exposed parts are connected to no earth
+        if fault['i_ka'] is not None:
+            res['ikss_ka_2nd_min'] = get_field_dict('float', 'Isc (IT 2nd fault, min)', 'kA', fault['i_ka'], decimal=2)
         res['it_exposed_parts'] = get_field_dict(
-            'str', 'IT exposed parts', '', 'Interconnected' if fault['interconnected'] else 'In groups')
+            'str', 'IT exposed parts', '', 'Not connected to earth' if fault['i_ka'] is None else
+            'Interconnected' if fault['interconnected'] else 'In groups')
 
 
 def write_element_results(node_results, earthing, it_faults, hv_faults):

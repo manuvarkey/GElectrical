@@ -805,8 +805,8 @@ RESULT_TOOLTIPS = {
                         None),
     'disc_time_basis': ('Why this disconnection time limit applies: earthing system, circuit type and rated current.',
                         None),
-    'it_exposed_parts': ('Whether the exposed parts of this IT system share one earth (interconnected) '
-                         'or are earthed in groups.', None),
+    'it_exposed_parts': ('Whether the exposed parts of this IT system share one earth (interconnected), '
+                         'are earthed in groups, or have no connection to earth.', None),
     'it_c_total_uf': ('Total capacitance to earth of this IT system: its lines and the leakage of its sources.', None),
     'it_id_a': ('Fault current Id of a first earth fault in this IT system, at {el}.', None),
     'it_u_touch_v': ('Touch voltage RA x Id on the exposed parts at {el}, for a first earth fault in this IT system.',

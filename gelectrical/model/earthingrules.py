@@ -42,8 +42,9 @@ from ..core import constants
 from ..core.equipment import NEUTRAL_SWITCHING_POLES
 from ..core.expressions import ExpressionError
 from .earthnetworks import electrode_entries, neutral_isolated, neutral_without_network
+from .itfaults import NO_EARTH
 from .protectionduty import is_rcd
-from .ruleinfo import CLEARING_DEVICE, SELF, WARNING, Each, Rule
+from .ruleinfo import CLEARING_DEVICE, SELF, WARNING, Each, MissingData, Rule
 from .topology import switched_nodes
 
 log = logging.getLogger(__name__)
@@ -188,12 +189,12 @@ RULES = (
     # E-18 is checked for each device above: RA x Ia within UL for the largest
     # Ia is the same as for every Ia.
     Rule('E-18', E18, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
-         when="g.second_fault == 'groups' and g.second_fault_r_a is not None",
+         when="g.second_fault == 'no earth' or g.second_fault == 'groups' and g.second_fault_r_a is not None",
          inputs={'second_fault': Each(SELF, {'r_a_ohm': 'g.second_fault_r_a', 'u_l_v': 'g.u_l'}),
                  'device': Each(CLEARING_DEVICE, {'ia_a': 'd.second_fault_operating_a'})},
          check='second_fault.r_a_ohm*device.ia_a <= second_fault.u_l_v'),
     Rule('E-18', E18_NV, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
-         when="g.second_fault == 'groups' and g.second_fault_r_a is None",
+         when="g.second_fault == 'no earth' or g.second_fault == 'groups' and g.second_fault_r_a is None",
          check='False', level=WARNING),
     # Earthing inputs (ADR 0043). E-19 (a warning, ADR 0066): an element with an
     # electrode entry shares its node, and the nodes joined to it by switching
@@ -412,18 +413,28 @@ def _it_u_touch_v(data, ekey, view):
 
 def _second_fault(data, ekey, view):
     """Second fault values of an IT line or load, over all its check nodes:
-    'interconnected' only if every node is, the smallest fault current and
-    the largest RA (None if any node has no electrode)"""
+    'interconnected' only if every node is, 'groups', or 'no earth' if a node has
+    neither a protective conductor to the source nor an electrode; the
+    smallest fault current and the largest RA (None for 'no earth')"""
     nodes = data.it_faults.second_elements.get(ekey)
     if not nodes:
         return None
     faults = [data.it_faults.second[node] for node in nodes]
+    view.cache['second_fault_vn_kv'] = data.it_faults.second_vn_kv(ekey)
+    if any(f['i_ka'] is None for f in faults):
+        return 'no earth'
     currents = [min(f['i_ka'], f['i_sym_min_ka'] or f['i_ka'])*1000 for f in faults]
     r_as = [f['r_a'] for f in faults]
     view.cache['second_fault_i_a'] = min(currents)
-    view.cache['second_fault_vn_kv'] = data.it_faults.second_vn_kv(ekey)
     view.cache['second_fault_r_a'] = None if None in r_as else max(r_as)
     return 'interconnected' if all(f['interconnected'] for f in faults) else 'groups'
+
+
+def _second_fault_r_a(data, ekey, view):
+    """RA for the second fault (E-18)"""
+    if view.get('second_fault') == 'no earth':
+        raise MissingData(NO_EARTH)
+    return view.cache.get('second_fault_r_a')
 
 
 def _second_fault_value(name):
@@ -594,7 +605,7 @@ VIEW_VALUES = {
     'second_fault': _second_fault,
     'second_fault_i_a': _second_fault_value('second_fault_i_a'),
     'second_fault_vn_kv': _second_fault_value('second_fault_vn_kv'),
-    'second_fault_r_a': _second_fault_value('second_fault_r_a'),
+    'second_fault_r_a': _second_fault_r_a,
     'electrode_entries': _electrode_entries,
     'neutral_matches_system': _neutral_matches_system,
     'pen_feeds_tn_c': _pen_feeds_tn_c,

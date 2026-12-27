@@ -39,6 +39,10 @@ import math
 
 from ..core import constants
 from .protectionduty import LINE_EARTH, LINE_LINE, NodeFaults, carried_to, fault_of
+from .ruleinfo import MissingData
+
+# Missing data where the exposed parts have no way to earth (E-18)
+NO_EARTH = 'earth connection of the exposed parts (protective conductor or earth electrode)'
 
 
 class ItFaults:
@@ -136,6 +140,10 @@ class ItFaults:
         then replaces U, and the neutral is assumed to have the same loop
         impedance as the protective conductor.
 
+        Exposed parts that reach neither the source nor an electrode are connected
+        to no earth. Their fault has no loop that could be worked out, so the
+        current is None: any value would be that of an ideal earth (C115).
+
         Returns ``{gnode: {'i_ka', 'interconnected', 'r_a', 'vn_kv',
         'i_sym_min_ka', 'by_neutral'}}`` (``by_neutral``: the current returns
         by the neutral, not by a second phase)."""
@@ -159,7 +167,8 @@ class ItFaults:
             if not z_s:
                 continue
             u_kv = vn_kv/math.sqrt(3) if node in neutral_distributed else vn_kv
-            i_ka = fault.c_min*u_kv/(2*z_s)
+            earthed = path['interconnected'] or path['r_a'] is not None
+            i_ka = fault.c_min*u_kv/(2*z_s) if earthed else None
             results[node] = {'i_ka': i_ka, 'interconnected': path['interconnected'], 'r_a': path['r_a'],
                              'vn_kv': vn_kv, 'i_sym_min_ka': NodeFaults(study_results.node_results.get(node)).ik3_min,
                              'by_neutral': node in neutral_distributed}
@@ -210,9 +219,12 @@ class ItFaults:
         above it sees it (:class:`FaultCurrent`).
 
         The smallest fault current of its nodes is used. It flows in two phases,
-        or in one phase and the neutral if the neutral is distributed."""
+        or in one phase and the neutral if the neutral is distributed. Raises
+        :class:`ruleinfo.MissingData` where a node has no fault current."""
         nodes = self.network.topology.check_nodes(ekey)
         faults = [self.second[node] for node in nodes]
+        if any(fault['i_ka'] is None for fault in faults):
+            raise MissingData(NO_EARTH)
         i_ka = min(min(f['i_ka'], f['i_sym_min_ka'] or f['i_ka']) for f in faults)
         phases = LINE_EARTH if any(f['by_neutral'] for f in faults) else LINE_LINE
         return carried_to(self.network.topology, fault_of(phases, i_ka, faults[0]['vn_kv']), nodes, device_key)
