@@ -24,15 +24,19 @@
 """Automatic disconnection of lines and loads (IEC 60364-4-41).
 
 The protective device above a circuit must trip within a time limit, even for
-the lowest fault current. For each line or load, :class:`Disconnection` finds
+the lowest earth fault. For each line or load, :class:`Disconnection` finds
 
-- the fault currents the devices above it must clear (:meth:`~Disconnection.faults`),
+- the earth fault the devices above it must clear (:meth:`~Disconnection.faults`),
 - how long they take, shown as the disconnection time (:meth:`~Disconnection.time`),
 - the current that makes a device trip within the limit, compared with the
   fault current in rules P-01 and P-02 (:meth:`~Disconnection.trip_values`).
 
 The rules and the disconnection time shown (ADR 0064) use the same fault
 currents, so they always agree.
+
+The time limit protects against electric shock. It holds for faults to earth
+only. Faults between live conductors (L-L and L-N) must be cleared before the
+conductors overheat, see :mod:`conductorheating` (ADR 0091).
 
 In an IT system the devices must clear a second fault instead. Lines and loads
 that are checked for it (rules E-17 and E-18) have no disconnection time here.
@@ -46,10 +50,10 @@ import math
 from ..core import constants
 from ..core.expressions import ExpressionError
 from .protectionduty import (CLEARED, LINE_EARTH, NO_CURVE, carried_to, clearing_time,
-                             earth_fault_at, fault_of, is_rcd, largest, node_faults, only_earth_faults, operating_current,
+                             earth_fault_at, fault_of, is_rcd, largest, node_faults, operating_current,
                              refer, result_value)
 from .ruleinfo import MissingData, NoCurve, NoLoadEnd
-from .topology import CLEARING, OVERCURRENT
+from .topology import CLEARING
 
 
 class Disconnection:
@@ -66,77 +70,88 @@ class Disconnection:
         self.earthing = earthing
         self.it_faults = it_faults
 
-    def faults(self, ekey):
-        """The faults that each device above a line or load must clear in time,
-        as ``{device ekey: [FaultCurrent, ...]}``. Empty without results or
-        without a device above.
+    def _nodes(self, ekey):
+        """The nodes at which the faults of a line (its load end) or load are taken"""
+        if self.network.base_elements[ekey].code in constants.LINE_ELEMENT_CODES:
+            return self.network.topology.sides(ekey).load
+        return set(self.network.element_nodes(ekey))
 
-        The types of fault are kept apart, each to be cleared with the trip curve
-        that detects it (:meth:`FaultCurrent.curve_of`). A smaller fault to earth
-        does not stand for a fault between the live conductors: the first can trip
-        the earth fault release or RCD, the second trips the line curve only.
+    def applies(self, ekey):
+        """False where no earth fault has to be disconnected in the time limit, as the
+        devices are not meant to clear it (:meth:`faultzones.FaultZones.earth_fault_not_counted`):
+        neither at the element nor in the zone of a device above it. True without
+        results or without a device above, which the rules report."""
+        zones, nodes = self.fault_zones, self._nodes(ekey)
+        devices = self.network.topology.devices_above(ekey, CLEARING)
+        if not zones.node_results or not nodes or not devices or self._onto_conductor(ekey) is not None:
+            return True
+        vn_kv = self._voltage(nodes)
+        for dkey in devices:
+            if not self._other_side(dkey, nodes, vn_kv):
+                nodes = nodes | zones.zone_nodes(dkey)
+        # Nodes without results say nothing
+        known = [gnode for gnode in nodes if zones.node_results.get(gnode)]
+        return not known or not all(zones.earth_fault_not_counted(gnode) for gnode in known)
+
+    def faults(self, ekey):
+        """The earth fault that each device above a line or load must clear in time,
+        as ``{device ekey: FaultCurrent}``. Empty without results, without a device
+        above, or where no earth fault counts (:meth:`applies`).
 
         * A device on the same side of the transformers as the element must
-          clear the lowest fault of each type in the zone it protects.
+          clear the lowest earth fault in the zone it protects.
         * A device on the other side of a transformer has a zone that ends at
           the transformer, so that does not cover the element. The fault
-          currents at the element itself are used.
-        * An RCCB does not detect a fault between live conductors (L-L or L-N). The
-          devices with overcurrent protection above it are then in the result as well.
-
-        The faults of a device are in the order of their size."""
+          current at the element itself is used."""
         topology, zones = self.network.topology, self.fault_zones
         if not zones.node_results:
             return {}
-        # Step 1: the lowest faults at the element's own nodes
-        element = self.network.base_elements[ekey]
-        if element.code in constants.LINE_ELEMENT_CODES:
-            nodes = topology.sides(ekey).load
-        else:
-            nodes = set(self.network.element_nodes(ekey))
-        vn_kv = largest(node.vn_kv for node in node_faults(zones.node_results, nodes))
-        # An L-G fault that counts here but was not solved: nothing to check,
-        # since the L-L fault alone may not be the smallest (ADR 0066)
-        if any(zones.lg_unknown(gnode) or zones.ln_unknown(gnode) for gnode in nodes):
+        # Step 1: the lowest earth fault at the element's own nodes. If one that
+        # counts was not solved, there is nothing to check (ADR 0066).
+        nodes = self._nodes(ekey)
+        vn_kv = self._voltage(nodes)
+        if any(zones.lg_unknown(gnode) for gnode in nodes):
             return {}
-        own = dict()
-        for gnode in nodes:
-            for phases, i_ka in zones.node_min_faults(gnode).items():
-                own[phases] = min(i_ka, own.get(phases, i_ka))
         # No fault current here, for example without a source: nothing to check
-        if not own:
+        if not any(zones.node_min_faults(gnode) for gnode in nodes):
             return {}
         # A line whose return conductor is connected at the source end only: a
         # phase can touch that conductor at the far end (ADR 0046)
-        onto_conductor = self.earthing.line_faults.get(ekey) if self.earthing is not None else None
-        if onto_conductor is not None:
-            own[LINE_EARTH] = min(onto_conductor[1], own.get(LINE_EARTH, onto_conductor[1]))
+        own = self._lowest(nodes, self._onto_conductor(ekey))
         # Step 2: the devices on the same side of the transformers. If there are
-        # several in parallel, each must clear the lowest faults of them all.
+        # several in parallel, each must clear the lowest fault of them all.
         devices = topology.devices_above(ekey, CLEARING)
         across = {dkey for dkey in devices if self._other_side(dkey, nodes, vn_kv)}
-        lowest = dict(own)
-        if len(across) < len(devices):
-            found = [zones.zone_faults(dkey) for dkey in devices if dkey not in across]
-            if not all(found):
+        lowest = own
+        for dkey in devices:
+            if dkey in across:
+                continue
+            zone = zones.zone_nodes(dkey)
+            if any(zones.lg_unknown(gnode) for gnode in zone) or not any(zones.node_min_faults(gnode) for gnode in zone):
                 return {}
-            for faults in found:
-                for phases, i_ka in faults.items():
-                    lowest[phases] = min(i_ka, lowest.get(phases, i_ka))
-        # Step 3: the devices that must clear each type of fault. Without
-        # overcurrent protection above, the RCCB gets the faults between live
-        # conductors too, which fails.
-        overcurrent = topology.devices_above(ekey, OVERCURRENT) or devices
+            lowest = self._lowest(zone, lowest)
+        # Step 3: the fault as each device sees it
         results = dict()
-        for phases in sorted(lowest, key=lambda phases: phases != LINE_EARTH):
-            for dkey in devices if phases == LINE_EARTH else overcurrent:
-                i_ka = (own if dkey in across else lowest).get(phases)
-                if i_ka is not None:
-                    fault = carried_to(topology, fault_of(phases, i_ka, vn_kv), nodes, dkey)
-                    results.setdefault(dkey, []).append(fault)
-        # The smallest first, and the fault to earth of two equal ones: it is named
-        # where two faults take the same time
-        return {dkey: sorted(seen, key=lambda fault: fault.i_ka) for dkey, seen in results.items()}
+        for dkey in devices:
+            i_ka = own if dkey in across else lowest
+            if i_ka is not None:
+                results[dkey] = carried_to(topology, fault_of(LINE_EARTH, i_ka, vn_kv), nodes, dkey)
+        return results
+
+    def _voltage(self, nodes):
+        """Voltage (kV) of the nodes of an element"""
+        return largest(node.vn_kv for node in node_faults(self.fault_zones.node_results, nodes))
+
+    def _lowest(self, nodes, i_ka=None):
+        """The lowest earth fault (kA) at the nodes and ``i_ka``, or None"""
+        found = [self.fault_zones.node_min_faults(gnode).get(LINE_EARTH) for gnode in nodes]
+        return min((value for value in (*found, i_ka) if value is not None), default=None)
+
+    def _onto_conductor(self, ekey):
+        """The lowest fault (kA) of a phase onto the return conductor of a line that is
+        connected at the source end only (ADR 0046), or None"""
+        found = self.earthing.line_faults.get(ekey) if self.earthing is not None else None
+        return None if found is None else found[1]
 
     def _other_side(self, dkey, nodes, vn_kv):
         """True if a transformer lies between the nodes and a device above them"""
@@ -156,8 +171,8 @@ class Disconnection:
 
         All devices above must trip before the fault is off, so the slowest one
         gives the time."""
-        # Step 1: the faults to clear, the same as in the disconnection rules
-        if not self.fault_zones.node_results or self.earthing is None:
+        # Step 1: the fault to clear, the same as in the disconnection rules
+        if not self.fault_zones.node_results or self.earthing is None or not self.applies(ekey):
             return None
         if self.it_faults is not None and ekey in self.it_faults.second_elements:
             return None
@@ -165,56 +180,43 @@ class Disconnection:
         if not devices:
             return None, 'No protective device upstream'
         faults = self.faults(ekey)
-        i_ka = min((fault.i_ka for seen in faults.values() for fault in seen), default=None)
-        if not i_ka:
-            if self._unknown(ekey, self.fault_zones.lg_unknown):
+        if not any(fault.i_ka for fault in faults.values()):
+            if self._unknown(ekey):
                 return None, 'Earth fault current not solved: not checked'
-            if self._unknown(ekey, self.fault_zones.ln_unknown):
-                return None, 'Fault current between phase and neutral not known: not checked'
             return None, 'No fault current found for the check'
-        # Step 2: how long the devices take to clear them
+        # Step 2: how long the devices take to clear it
         devices = {dkey: self.network.base_elements[dkey] for dkey in faults}
-        duty = clearing_time(devices, faults)
-        fault = 'Ik min %.3f kA' % i_ka
+        duty = clearing_time(devices, {dkey: [fault] for dkey, fault in faults.items()})
+        dkey = next(dkey for dkey, device in devices.items() if device.fields['ref']['value'] == duty.ref)
         if duty.fault.transformed:
-            # The device is on the other side of a transformer. Name the type of
-            # fault that takes longest, and the current that flows at the device.
-            device = next(device for device in devices.values() if device.fields['ref']['value'] == duty.ref)
-            fault = '%s fault %.3f kA (%.3f kA at %s)' % (duty.fault.kind, duty.fault.i_ka,
-                                                          duty.fault.seen_by(device)/1000, duty.ref)
-        elif duty.fault.i_ka > i_ka or any(fault.to_neutral for seen in faults.values() for fault in seen):
-            # Name the fault that takes longest where it is not the smallest one,
-            # and always on a circuit of phase and neutral
-            fault = '%s fault %.3f kA' % (duty.fault.kind, duty.fault.i_ka)
+            # The device is on the other side of a transformer: also the current that
+            # flows at the device
+            fault = 'L-G fault %.3f kA (%.3f kA at %s)' % (duty.fault.i_ka, duty.fault.seen_by(devices[dkey])/1000, duty.ref)
+        elif duty.fault.i_ka <= (self.fault_zones.ik_min(dkey) or 0):
+            fault = 'Ik min %.3f kA' % duty.fault.i_ka
+        else:
+            # Ik min of the device is a fault between live conductors
+            fault = 'L-G fault %.3f kA' % duty.fault.i_ka
         if duty.outcome == CLEARED:
             return duty.t_s, '%s, cleared by %s' % (fault, duty.ref)
         if duty.outcome == NO_CURVE:
             return None, '%s: no tripping curve for %s' % (fault, duty.ref)
         return None, '%s: below the curve of %s, not disconnected' % (fault, duty.ref)
 
-    def _unknown(self, ekey, unknown):
-        """True if a fault that the devices above must clear has no value
-        (``unknown``: :meth:`faultzones.FaultZones.lg_unknown` or ``ln_unknown``): at
-        the element's own nodes, or in the zone of a device above on the same circuit"""
-        topology, zones = self.network.topology, self.fault_zones
-        element = self.network.base_elements[ekey]
-        nodes = topology.sides(ekey).load if element.code in constants.LINE_ELEMENT_CODES \
-            else set(self.network.element_nodes(ekey))
-        if any(unknown(gnode) for gnode in nodes):
-            return True
-        for dkey in topology.devices_above(ekey, CLEARING):
-            for gnode in topology.sides(dkey).load or set(self.network.element_nodes(dkey)):
-                if any(unknown(node) for node in zones.zone_of.get(gnode, {gnode})):
-                    return True
-        return False
+    def _unknown(self, ekey):
+        """True if an earth fault that the devices above must clear could not be worked
+        out: at the element's own nodes, or in the zone of a device above it"""
+        zones, nodes = self.fault_zones, self._nodes(ekey)
+        for dkey in self.network.topology.devices_above(ekey, CLEARING):
+            nodes = nodes | zones.zone_nodes(dkey)
+        return any(zones.lg_unknown(gnode) for gnode in nodes)
 
     def trip_values(self, ekey, device_key):
         """The two currents the disconnection rules compare, in A: ``(Ia, If)``.
 
         ``Ia`` makes the device trip within the time limit of the element, and
         ``If`` is the fault current at the device. The rule passes if Ia is
-        below If. If there are several faults, the worst one is returned (the
-        highest Ia/If).
+        below If.
 
         Raises :class:`ruleinfo.NoCurve` if the device has no trip curve, which
         fails the rule (D1), and :class:`ruleinfo.MissingData` if the check
@@ -224,35 +226,24 @@ class Disconnection:
         element = self.network.base_elements[ekey]
         device = self.network.base_elements[device_key]
         ref = device.fields['ref']['value']
-        # Step 1: the faults the device must clear
+        # Step 1: the fault the device must clear
         if not self.fault_zones.node_results:
             raise MissingData('short circuit results')
-        found = self.faults(ekey)
-        seen = [(device, fault) for fault in found.get(device_key, ())]
-        # An RCCB does not detect a fault between live conductors. The devices
-        # above it must clear that one, so they are checked with it
-        if only_earth_faults(device):
-            seen += [(above, fault) for key, above in self.network.topology.devices_above(device_key, OVERCURRENT).items()
-                     for fault in found.get(key, ()) if not fault.earth_fault]
-        if not seen:
+        fault = self.faults(ekey).get(device_key)
+        if fault is None:
             self._no_faults(ekey, device_key)
-        # Step 2: the current that trips the device within the limit, for each
+        # Step 2: the current that trips the device within the limit
+        model = fault.curve_of(device)
+        if model is None:
+            raise NoCurve('%s has no trip curve' % ref)
         limit = result_value(element.res_fields, 'disc_time_limit')
-        pairs = []
-        for device, fault in seen:
-            ref = device.fields['ref']['value']
-            model = fault.curve_of(device)
-            if model is None:
-                raise NoCurve('%s has no trip curve' % ref)
-            if limit is None:
-                raise MissingData('disconnection time limit')
-            try:
-                i_a = max(model.get_current(limit))
-            except ValueError:
-                # The curve has no points: as good as no curve
-                raise NoCurve('%s has no trip curve' % ref) from None
-            pairs.append((i_a, fault.seen_by(device)))
-        return max(pairs, key=lambda pair: pair[0]/pair[1] if pair[1] else math.inf)
+        if limit is None:
+            raise MissingData('disconnection time limit')
+        try:
+            return max(model.get_current(limit)), fault.seen_by(device)
+        except ValueError:
+            # The curve has no points: as good as no curve
+            raise NoCurve('%s has no trip curve' % ref) from None
 
     def _no_faults(self, ekey, device_key):
         """Raise the reason why :meth:`faults` found no fault for the device
@@ -269,19 +260,17 @@ class Disconnection:
             nodes = set(self.network.element_nodes(ekey))
             where = 'at %s' % ref
         # Step 2: an earth fault that could not be worked out (ADR 0066)
-        if self._unknown(ekey, self.fault_zones.lg_unknown):
+        if self._unknown(ekey):
             raise MissingData('earth fault current, which could not be worked out here')
-        if self._unknown(ekey, self.fault_zones.ln_unknown):
-            raise MissingData('fault current between phase and neutral. No neutral with known impedance feeds this circuit')
         # Step 3: no fault current at the element's nodes, for example a part
         # of the network the short circuit analysis did not reach
         if not any(self.fault_zones.node_min_faults(gnode) for gnode in nodes):
             raise MissingData('short circuit results %s' % where)
-        # Step 4: the lowest fault current (Ik min) of a device above is not
-        # known; a device in parallel needs the Ik min of all of them
+        # Step 4: no fault current in the zone of a device above; a device in
+        # parallel needs those of all of them
         unknown = [dkey for dkey in self.network.topology.devices_above(ekey, CLEARING)
-                   if self.fault_zones.ik_min(dkey) is None] or [device_key]
-        raise MissingData('Ik min of %s' % ', '.join(self.network.base_elements[dkey].fields['ref']['value']
+                   if self._lowest(self.fault_zones.zone_nodes(dkey)) is None] or [device_key]
+        raise MissingData('smallest earth fault current in the circuit of %s' % ', '.join(self.network.base_elements[dkey].fields['ref']['value']
                                                      for dkey in unknown))
 
     def trip_check(self, ekey, device_key):

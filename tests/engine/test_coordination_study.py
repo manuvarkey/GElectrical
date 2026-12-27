@@ -139,6 +139,9 @@ def _context(net, nodes):
 
 
 def _study(net, k, nodes, refs):
+    # The smallest fault at the far ends, for rule L-09: cleared at once
+    for results in nodes.values():
+        results.setdefault('ikss_ka_2ph_min', {'value': 1})
     return study(_context(net, nodes), [k[ref] for ref in refs], {}, {})
 
 
@@ -184,7 +187,8 @@ def test_line_check_uses_the_let_through_and_the_rule():
         {'in_a': [16], 'un_kv': None, 'i2t': [[0.1, 3e3], [10, 3e5]], 'ipk': []}]), 1.5)
     check = _study(net, k, nodes, ['Q2', 'W2'])['checks'][0]
     # 1.8 x 10^5 A2s at 6 kA, above k2S2 of 1.5 mm2: the rule fails
-    assert [(rule['id'], rule['status']) for rule in check['rules']] == [('L-04', ruleinfo.FAILED)]
+    assert [(rule['id'], rule['status']) for rule in check['rules']] == [
+        ('L-04', ruleinfo.FAILED), ('L-09', ruleinfo.PASSED)]
     assert check['status'] == ruleinfo.FAILED and check['panels'] == ['time', 'energy']
     last = check['strips'][0]['intervals'][-1]
     assert (last['status'], last['method']) == ('not_protected', 'Energy')

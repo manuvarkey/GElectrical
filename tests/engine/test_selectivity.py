@@ -1095,10 +1095,10 @@ def test_disconnection_check_reads_ik_min_of_the_upstream_device():
     net, k, nodes = _zone_network()
     zones = FaultZones(net.model, nodes)
     for ref in ('W2', 'X1'):
-        (faults,) = Disconnection(net.model, zones).faults(k[ref]).values()
-        # The smallest first. The fault between phases is kept apart (ADR 0091)
-        assert [fault.kind for fault in faults] == ['L-G', 'L-L']
-        assert faults[0].i_ka == pytest.approx(zones.ik_min(k['Q2'])) == pytest.approx(1.0)
+        (fault,) = Disconnection(net.model, zones).faults(k[ref]).values()
+        # The time limit is for the fault to earth (ADR 0091), here the smallest one
+        assert fault.kind == 'L-G'
+        assert fault.i_ka == pytest.approx(zones.ik_min(k['Q2'])) == pytest.approx(1.0)
 
 
 @pytest.mark.parametrize('lg_at_6, fails', [(1.0, False), (0.1, True)])

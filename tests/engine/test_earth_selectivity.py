@@ -192,7 +192,7 @@ def test_no_verdict_without_a_known_earth_fault_current(monkeypatch):
     for reason, text in (('unknown', REASON_UNKNOWN), ('not counted', REASON_NOT_COUNTED)):
         context = AnalysisContext(net.model, node_results=nodes)
         monkeypatch.setattr(context.fault_zones, 'lg_unknown', lambda gnode, r=reason: r == 'unknown')
-        monkeypatch.setattr(context.fault_zones, '_ll_only', lambda gnode, r=reason: r == 'not counted')
+        monkeypatch.setattr(context.fault_zones, 'earth_fault_not_counted', lambda gnode, r=reason: r == 'not counted')
         result, = context.earth_selectivity.results(k['Q3'])
         assert (result.result, result.reason) == ('', text)
         assert context.earth_selectivity.result(k['Q3']) is None

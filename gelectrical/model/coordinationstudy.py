@@ -67,7 +67,7 @@ PANEL_PEAK = 'peak'
 PANELS = (PANEL_TIME, PANEL_ENERGY, PANEL_PEAK)
 
 # Rules whose verdict each check shows, by the group of the check
-PROTECTION_RULES = ('L-04', 'L-08', 'T-02', 'V-02')
+PROTECTION_RULES = ('L-04', 'L-08', 'L-09', 'T-02', 'V-02')
 STARTING_RULES = ('T-03', 'V-03')
 _RULES = {rule.id: rule for rule in rulescheck.ELECTRICAL_RULES}
 # Verdicts from best to worst, to show the worst one of several

@@ -37,7 +37,9 @@ that are made before it, in this order:
 5. the fault zones: Ik max and Ik min of the protection devices,
 6. the let-through of the lines and the selectivity of the devices, also for earth
    faults (uses part 5),
-7. the disconnection of the lines and loads, which uses parts 2, 3 and 5.
+7. the disconnection of the lines and loads, which uses parts 2, 3 and 5,
+8. the heating of the line conductors by the smallest short circuits, which uses
+   parts 5 and 6.
 
 The results, the rules check and the report all read the same context, so they
 always show the same values. ``ProjectModel.update_results`` makes a new context
@@ -45,6 +47,7 @@ after each analysis. It is dropped when the network is built again.
 """
 
 from . import earthingresults, protectionresults
+from .conductorheating import ConductorHeating
 from .disconnection import Disconnection
 from .earthing import EarthingModel
 from .earthselectivity import EarthSelectivity
@@ -95,6 +98,7 @@ class AnalysisContext:
         self.selectivity = Selectivity(network, node_results, frequency_hz)
         self.earth_selectivity = EarthSelectivity(network, self.fault_zones, self.selectivity)
         self.disconnection = Disconnection(network, self.fault_zones, earthing, self.it_faults)
+        self.conductor_heating = ConductorHeating(network, self.fault_zones, self.let_through)
 
     @classmethod
     def of_run(cls, network, project_fields, return_path, results=None, node_results=None):

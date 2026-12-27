@@ -86,9 +86,10 @@ SELF = 'self'                        # the element being checked
 UPSTREAM = 'upstream'                # the nearest elements above with one of ``codes``
 DOWNSTREAM = 'downstream'            # the nearest elements below with one of ``codes``
 CLEARING_DEVICE = 'clearing_device'  # the devices above that clear a fault here
+OVERCURRENT_DEVICE = 'overcurrent_device'  # the same for a fault between live conductors
 UPSTREAM_NODE = 'upstream_node'      # the node on the source side
 DOWNSTREAM_NODE = 'downstream_node'  # the node on the load side
-INPUT_KINDS = (SELF, UPSTREAM, DOWNSTREAM, CLEARING_DEVICE, UPSTREAM_NODE, DOWNSTREAM_NODE)
+INPUT_KINDS = (SELF, UPSTREAM, DOWNSTREAM, CLEARING_DEVICE, OVERCURRENT_DEVICE, UPSTREAM_NODE, DOWNSTREAM_NODE)
 
 
 @dataclass(frozen=True)
@@ -104,7 +105,7 @@ class Each:
 
     The value expressions read ``e``, the element the input runs over, and
     ``sr``, ``ss``, ``g`` and ``p`` of the element being checked. For the
-    clearing devices they also read ``d``, the faults as that device sees them,
+    clearing and overcurrent devices they also read ``d``, the faults as that device sees them,
     and for the nodes ``n``, the largest fault there.
     """
     over: str
@@ -143,7 +144,8 @@ class Rule:
     * ``check``: expression over the inputs (and ``sr``, ``ss``, ``g``, ``p``)
       that is true when the element passes.
     * ``if_none_found``: what happens when an input finds no element:
-      :data:`FAIL` (the rule fails) or ``'pass'`` (it passes).
+      :data:`FAIL` (the rule fails), ``'pass'`` (it passes) or ``'skip'`` (the rule
+      does not apply, as another rule reports it).
 
     Rules stay data: every expression is checked by the allow-list of
     ``gelectrical/core/expressions.py`` (ADR 0011).
@@ -163,7 +165,7 @@ class Rule:
         object.__setattr__(self, 'codes', tuple(self.codes))
         if self.level not in (FAIL, WARNING):
             raise ValueError('Unknown rule level %r' % (self.level,))
-        if self.if_none_found not in (FAIL, 'pass'):
+        if self.if_none_found not in (FAIL, 'pass', 'skip'):
             raise ValueError('Unknown if_none_found %r' % (self.if_none_found,))
 
     @property

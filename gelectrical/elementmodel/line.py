@@ -664,6 +664,44 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         k = math.sqrt(Qc*(B+20)/delta20*math.log((B+tf)/(B+t0)))
         return k
 
+    def neutral_size(self):
+        """Cross-section of the neutral as a multiple of that of a phase conductor.
+        None without a neutral, or where the data does not give it.
+
+        The data of these lines has no size, only the resistance R0n = R + 3*Rn. The
+        neutral is taken to be of the material of the phases, so its size follows
+        from R/Rn."""
+        r_1, r_0n = self.fields['r_ohm_per_km']['value'], self.fields['r0n_ohm_per_km']['value']
+        if not self.has_neutral() or r_1 <= 0 or r_0n <= r_1:
+            return None
+        return 3*r_1/(r_0n - r_1)
+
+    def rated_current(self):
+        """Current (A) the phase conductors carry without a time limit, or 0 if it is
+        not known"""
+        return self.fields['max_i_ka']['value']*1000*self.fields['df']['value']*self.fields['parallel']['value']
+
+    def withstand_time(self, i_a, size=1):
+        """Time (s) in which the current ``i_a`` (A) heats a conductor to the highest
+        temperature it withstands. ``size`` is its cross-section as a multiple of that
+        of a phase conductor.
+
+        * Up to 5 s: t = (k S / I)^2, as no heat leaves the conductor in that time.
+        * Longer: the damage curve, which runs on to 1.45 times the rated current
+          at 1 h. A neutral has the curve of a phase conductor at ``size`` times the
+          current. The rating of the neutral is worked out in the same way (ADR 0040).
+        * Below 1.45 times the rated current: 1 h, the end of the curve.
+        * Without a rated current the curve ends at 10 s. The formula is used for
+          longer times too. It gives a shorter time than the conductor withstands."""
+        i_phase = i_a/size
+        t_s = (self.fields['phase_sc_current_rating']['value']*1000*self.fields['parallel']['value']/i_phase)**2
+        i_end = 1.45*self.rated_current()
+        if t_s <= 5 or i_end <= 0:
+            return t_s
+        if i_phase <= i_end:
+            return 3600
+        return min(self.damage_model.get_time(i_phase, 'damage'), default=t_s)
+
     def calculate_damage_curve(self):
         # Damage curve
         title = (self.fields['ref']['value'])
@@ -1494,6 +1532,10 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         self.fields['cpe_sc_current_rating']['value'] = round(cpe_sc_current_rating/1000,3)
 
         self.calculate_damage_curve()
+
+    def neutral_size(self):
+        """Size of the neutral, an input of this cable"""
+        return self.fields['neutral_xsec']['value'] or None
 
 
 class LTCableCustom(Line):

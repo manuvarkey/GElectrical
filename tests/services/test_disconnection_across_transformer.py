@@ -56,8 +56,8 @@ def test_hv_device_referred_to_the_lv_circuit(multisheet):
     # Ia at the 0.4 s limit, referred to 0.415 kV, is far above Ik min
     limit = load.res_fields['disc_time_limit']['value']
     i_a = max(device_model(device).get_current(limit))*vn_device/vn_node
-    faults = network.project.analysis.disconnection.faults(refs['X1'])[refs['Q0']]
-    assert all(i_a > fault.i_ka*1000 for fault in faults)
+    fault = network.project.analysis.disconnection.faults(refs['X1'])[refs['Q0']]
+    assert i_a > fault.i_ka*1000
     assert _status(messages, rulescheck.DISC_LOAD, 'X1') == 'Failed'
     # The disconnection time shown agrees: well above the limit
     assert load.res_fields['disc_time']['value'] > limit

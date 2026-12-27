@@ -1,6 +1,7 @@
 # 0091. Each type of fault is checked with the curve that detects it
 
-- Status: Parts 1 (C116) and 2 (C117) built, no result of an existing project moves, awaiting owner approval. Part 3 (C118) proposed, not built
+- Status: Parts 1 (C116, with C73) and 2 (C117) accepted as built (owner, 2026-12-27). Part 3 (C118) accepted as option B with a changed time limit (owner,
+  2026-12-27) and built. Its values and verdicts await the owner's approval
 - Date: 2026-12-27
 - Related: [ADR 0086](0086-multiphase-zone-solver.md) (stage 3, L-N fault),
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md) addendum A2 (Ik min),
@@ -42,14 +43,14 @@ code, so it is corrected here.
   detects.
 - *Ik min* does not change. It is still the smallest of the faults.
 
-The time limit of L-L stays as it was, that of IEC 60364-4-41. Part 3 asks whether this is right.
+Part 3 takes L-L and L-N out of P-01 and P-02 again. The curves and devices for them, as decided here, are now used by rule L-09.
 
 ### Values before and after
 
 All 21 sample and test projects, `tests/circuit_phases` and `tests/neutral_faults`, balanced and unbalanced, at full precision:
 **no value and no verdict moves.** None of them has a device with an earth fault curve above a circuit where L-L decides.
 
-Where it does show, by hand (`tests/engine/test_neutral_fault_rules.py`), limit 0.4 s:
+Where it does show, by hand, limit 0.4 s (before part 3):
 
 | Case | Before | After |
 | --- | --- | --- |
@@ -106,58 +107,93 @@ larger current this no longer decides in TT. It can still do so elsewhere, and i
 | L-N at the LV terminals of a Dyn transformer in TN, TT and IT, largest and smallest | IEC 60909-0 by hand | below 0.2 % |
 | Same, with the currents in the HV lines | OpenDSS | below 0.1 % (fault), 0.01 % (HV lines) |
 
-## Part 3: fault between phase and neutral on three phase circuits (C118), *proposed*
+## Part 3: faults between live conductors and the heating of the conductors (C118)
 
-Not built. It changes D3 of [ADR 0086](0086-multiphase-zone-solver.md) and needs the owner's decision.
+### What was wrong
 
-### When the L-N fault counts, and with which time
+On a three phase circuit with a neutral, P-01, P-02 and Ik min did not use the fault between phase and neutral. With a reduced
+neutral it can be the smallest fault, and the neutral withstands less than the phases. L-L, and L-N on circuits of one phase, were
+compared with the times of Table 41.1, which are for faults to earth.
 
-- **IEC 60364-4-41, 411.3.2** sets the times of Table 41.1 for a fault between a line conductor and an exposed conductive part or
-  protective conductor. L-N and L-L are not such faults, so 0.4 s, 0.2 s or 5 s do not apply to them.
-- **IEC 60364-4-43, 434.5.2** covers a short circuit between live conductors: it must be cleared before the conductors reach
-  their limiting temperature, t = (k S / I)², a formula for up to 5 s. The smallest current, at the far end, has the longest time.
-- **IEC 60364-4-43, 431.2** asks for overcurrent detection in the neutral if it is smaller than the phase conductors, unless the
-  device of the phases protects it against short circuits. The L-N fault with the size of the neutral shows this.
+### Clauses
 
-The clauses are given from knowledge of the 2008 edition. The text was not at hand, and the numbers of the 2023 edition can
-differ. To be checked against the standard before it is built.
+| Clause | Used for |
+| --- | --- |
+| IEC 60364-4-41, 411.3.2 | The times of Table 41.1 hold for a fault between a line conductor and an exposed conductive part or protective conductor. L-L and L-N are not such faults |
+| IEC 60364-4-43, 434.5.2 | A short circuit is cleared before the conductors reach their limiting temperature, t = (k S / I)². 5 s is how far the formula holds, not a required limit |
+| IEC 60364-4-43, 435.1 | A device that protects against overload, with enough breaking capacity, also protects the conductors after it against short circuit |
+| IEC 60364-4-43, 431.2 | A neutral smaller than the phase conductors needs overcurrent detection of its own, unless the device of the phases protects it |
 
-### Options
+**Not verified**: 434.5.2, 435.1 and 431.2 are given from knowledge of the 2008 edition. The text was not at hand, and the 2023
+edition can have other numbers. The owner checks them.
 
-| | Option A | Option B (recommended) |
+### Decision
+
+The owner chose option B on 2026-12-27, and that 5 s is no limit. (Option A was L-N in P-01 and P-02 with the times of Table 41.1.)
+
+- **P-01, P-02 and *Disconnection time*** use the fault to earth only, on all circuits. L-L and L-N leave them, also what part 1 and
+  stage 3 of ADR 0086 added. Where the devices are not meant to clear an earth fault (IT without its own second fault rule, 3-wire feeder,
+  MV with a high impedance neutral) they no longer apply. They checked L-L there.
+- **New rule L-09**: *Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat.* The devices are those with
+  overcurrent protection (an RCCB is passed over), through transformers too, with the line curve.
+- **Ik min** includes L-N wherever the circuit has a neutral.
+- **Neutral not known**: only L-09 is *Not checked*, unless L-L fails it. On a circuit of phase and neutral Ik min has no value then, as before.
+
+How long the conductors withstand the fault:
+
+| Fault current I | Time |
+| --- | --- |
+| (k S / I)² up to 5 s | This formula |
+| Smaller currents | Damage curve of the line, as L-04 uses it. It runs to 1.45 Iz at 3600 s |
+| Up to 1.45 Iz, rated current of the device not above Iz | No limit: left to the overload protection (433.1, 435.1) |
+| Up to Iz | No limit: the conductors carry it |
+
+For L-N, k S and Iz are those of the neutral if it is smaller. The curve of the neutral is that of a phase conductor, moved to
+currents smaller by the ratio of the cross-sections. The app rates the neutral in the same way (ADR 0040). This is on the safe side: Iz falls
+less than the cross-section does. Generic lines and bus trunking give no size of the neutral. It follows from Rn = (R0n - R)/3, with the
+neutral of the material of the phases. A device faster than 0.1 s with let-through data is compared by its I²t, as in L-04.
+
+### L-04 and L-09
+
+| | L-04 | L-09 |
 | --- | --- | --- |
-| P-01, P-02 | L-N also on three phase circuits, with the time of Table 41.1 | L-PE only, on all circuits |
-| L-N and L-L | In P-01 and P-02 | New line rule: *Smallest short circuit is cleared before the conductors overheat* |
-| Time limit | 0.2 s to 5 s | (k S / I)², at most 5 s. S of the neutral for L-N, of the phase for L-L |
-| Clause | None asks for it. Stricter than the standard | 434.5.2, 431.2 |
+| Fault | All currents up to the largest at the origin | The smallest at the far end |
+| Conductor | Phase | Phase, and neutral for L-N |
+| Rated current of the device | Must not be above Iz | Counts only for currents near Iz |
+| Fails alone | Overload protection missing, or energy too high at the origin | Neutral too small |
 
-Option B also takes L-N and L-L out of P-01 and P-02 of circuits with one and two phases (stage 3, and part 1 here).
+With a full neutral, a line that passes L-04 with its curves passes L-09 too. Both can fail with a device that is too large. They are both kept,
+as L-04 does not say whether a real fault stays on. A line without overcurrent protection above fails L-04, and L-09 does not repeat it.
 
-In both options:
+L-09 checks the smallest fault only. The largest L-N fault at the origin of a line with a reduced neutral is not checked by any rule
+(backlog C121).
 
-- *Ik min* includes L-N wherever the circuit has a neutral, as it is used to set devices.
-- A neutral conductor in the cable counts, with or without a neutral load, as the fault can occur in the cable. For a motor on a
-  cable without a connected neutral, the neutral of the cable is set to 0. With option B such circuits hardly ever fail, as the limit
-  follows the conductor.
-- Where the neutral of a three phase line is not known, only the new rule is *Not checked* for this line. P-01, P-02 and Ik min go on
-  with the other faults. A circuit of phase and neutral stays *Not checked*, as today.
-- Generic lines and bus trunking give no size of the neutral. It can be taken from its resistance in their data (Z0n and Z1).
+### Values before and after
 
-### Effect on the existing projects
+All 23 projects, balanced and unbalanced, at full precision. **No verdict of an existing rule moves.** L-09 is new:
 
-Worked out with a script on all 23 projects (94 LV lines, 83 with a value for L-N); four of them give no results. Nothing is built.
+| L-09 | Lines (one load flow mode) |
+| --- | --- |
+| Passed | 66 |
+| Failed | `sample` W5: L-N seen through a Dyn transformer, cleared in 21.6 s, withstood for 3.95 s. `cov_earth_faults` W7: L-L 57 A, cleared in 250 s, withstood for 91 s (breaker of 32 A, line of 18 A). Both fail L-04 too |
+| Not checked | `cov_earth_topology` W8 (direction of supply not clear), `cov_multisheet` W13 (no short circuit results at the load end) |
 
-| | Option A | Option B |
-| --- | --- | --- |
-| P-01, P-02 | No verdict moves | No verdict moves |
-| New rule, lines with a device above | - | All pass but two: `sample` W5 (L-N cleared in 21.6 s, limit 3.9 s, seen through a Dyn transformer) and `cov_earth_faults` W7 (L-L 57 A cleared in 250 s, limit 5 s). Both fail L-04 already |
-| New rule, lines without a device above | - | Fail, as they do in P-01 and L-04 |
-| Ik min | Three devices | The same |
+| Value that moves | Before | After | Why |
+| --- | --- | --- | --- |
+| Ik min, `cov_earth_faults` Q15 | 0.733 kA | 0.524 kA (-28.6 %) | L-N is smaller than L-L and L-G |
+| Ik min, `circuit_phases` Q1 | 0.952 kA | 0.782 kA (-17.8 %) | The same |
+| Ik min, `neutral_faults` Q9 | 1.343 kA | 0.782 kA (-41.8 %) | The same |
+| *Disconnection time*, `cov_advanced` M9 | 0.01 s | 0.001 s | L-G 11.1 kA in place of L-L 9.6 kA |
+| *Disconnection time from*, 30 lines and loads in 7 projects | *Ik min* or *L-N fault* | *L-G fault* with its current, or *Ik min* where L-G is the smallest | Only L-G counts. The time shown does not move, except for M9 |
 
-| Ik min that moves | Before | After |
-| --- | --- | --- |
-| `cov_earth_faults` Q15 | 0.733 kA | 0.524 kA (-28.5 %) |
-| `circuit_phases` Q1 | 0.952 kA | 0.782 kA (-17.9 %) |
-| `neutral_faults` Q9 | 1.343 kA | 0.782 kA (-41.8 %) |
+By hand (`tests/engine/test_neutral_fault_rules.py`):
 
-Texts and times of *Disconnection time from* also move on the circuits of one phase with option B. They are listed when it is built.
+| Case | L-09 |
+| --- | --- |
+| C16, L-N 100 A, cleared in 7.1 s. Phase conductors withstand 300 A for 1 s, full neutral | Passed |
+| The same with half a neutral: withstood for (150/100)² = 2.25 s | Failed |
+| C16, line of 20 A, 2 kA for 1 s: 60 A, cleared after more than 5 s | Passed (damage curve) |
+| Line of 20 A, 22 A between phase and neutral, C16 | Passed (overload protection) |
+| Line of 20 A, 26 A, C32 | Failed (never cleared, no overload protection) |
+| RCBO C16 30 mA, L-L 100 A, line withstands 4 s | Failed. P-01 passes, as the residual current part clears L-G |
+| RCCB with a C100 breaker above, 500 A, line withstands 4 s | Failed. Passed with C16 |

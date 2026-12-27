@@ -141,7 +141,7 @@ The unbalanced power flow cannot be used with generators, impedances, inductance
 
 **Short circuit.** A circuit with one phase shows the line to earth fault (L-G) and the fault between phase and neutral (L-N). A circuit with two phases shows L-G and the fault between them. Breaking capacity, selectivity and let-through checks use the largest fault that can occur on the circuit. Close to a transformer this can be L-N.
 
-**Disconnection.** A circuit of phase and neutral must clear both L-G and L-N in time. With a neutral smaller than the phase conductor, L-N is often the smaller current. An RCCB does not see it, so the breaker or fuse above must clear it. *Disconnection time from* names the fault that decides.
+**Disconnection.** The time limits protect against electric shock, so they are for faults to earth (L-G) only: rules P-01 and P-02, and the *Disconnection time*. L-N and L-L must be cleared before the conductors overheat, which rule L-09 checks. With a neutral smaller than the phase conductor, L-N is often the smaller current, and the neutral withstands less. An RCCB does not see these faults, so the breaker or fuse above must clear them. *Ik min* is the smallest of all faults that can occur.
 
 A fault between two phases is treated in the same way, on circuits with two and with three phases. The earth fault release or the residual current part of a device clears L-G only. The fault between phases must be cleared by the overcurrent release, that of the breaker or fuse above in the case of an RCCB.
 
@@ -256,7 +256,7 @@ Each rule has an ID by group: L lines, T transformers, P protection and selectiv
   - Checks whether all lines are protected satifactorily by upstream breaker/ fuse elements. A line is considered as protected if the damage curve of the line is lying above the breaker operating curve upto the maximum fault current at the origin (upstream node) of the line.
 * - P-01
   - Automatic disconnection of line within the permitted time
-  - Checks whether the automatic disconnection of lines are acheived by upstream breakers within the time limit specified in `Project Settings` -> `Rules Check`.
+  - Checks whether the upstream breaker or fuse disconnects the smallest earth fault (L-G) in the circuit within the *Disconnection time limit* of the line. The rule does not apply where the devices are not meant to clear an earth fault, for example at the first fault of an IT system.
 * - L-05
   - Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
   - Checks whether the CPE (Circuit Protective Earthing) conductors of lines are adequetly sized to carry the maximum earth fault current, at the origin (upstream node) of the line.
@@ -266,6 +266,9 @@ Each rule has an ID by group: L lines, T transformers, P protection and selectiv
 * - L-08
   - Bus trunking peak withstand current > Peak fault current
   - Checks whether the rated peak withstand current `Ipk` of bus trunking is at least the peak short-circuit current `ip` at its origin (IEC 61439-6).
+* - L-09
+  - Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+  - Checks the smallest faults between live conductors, at the far end of the line, where the breaker or fuse takes longest. Up to 5 s the conductors withstand a current for t = (k S / I)². Longer times are read from the damage curve of the line. For L-N the size of the neutral counts if it is smaller than the phase conductors. A current that the conductors carry without a time limit passes, and so does one of up to 1.45 times their rating if the rated current of the device is not above that rating. The rule differs from L-04, which checks the largest fault at the origin of the line and the phase conductors only. A line can fail both, for example with a breaker that is too large. The rule is *Not checked* where the neutral is not known. A line without a breaker or fuse above fails L-04 and is not listed again here.
 * - L-07
   - Neutral current < Neutral conductor rating
   - For IEC cables with a neutral conductor, when the power flow is run unbalanced (always needed for a circuit with one phase): checks the neutral current, combining the power-flow neutral current and the 3rd-harmonic current (3 × the 3rd-harmonic phase current, root-sum-square), against the current rating of the neutral conductor (IEC 60364-4-43 §431.2.3).

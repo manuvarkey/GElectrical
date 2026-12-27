@@ -267,6 +267,7 @@ class RuleData:
         self.earthing = context.earthing
         self.it_faults = context.it_faults
         self.hv_faults = context.hv_faults  # the study that the results show
+        self.disconnection = context.disconnection
 
     def view(self, ekey):
         """The ``g`` object of the rule expressions of element ``ekey``"""
@@ -603,6 +604,9 @@ VIEW_VALUES = {
     'uf_check': lambda d, k, v: _voltage_limit(d.hv_faults.uf_by_element.get(k)),
     'stress_check': lambda d, k, v: _voltage_limit(d.hv_faults.stress_by_element.get(k)),
     'second_fault': _second_fault,
+    # True where the devices are not meant to disconnect an earth fault, so that the
+    # rules P-01 and P-02 do not apply
+    'no_fault_to_disconnect': lambda d, k, v: not d.disconnection.applies(k),
     'second_fault_i_a': _second_fault_value('second_fault_i_a'),
     'second_fault_vn_kv': _second_fault_value('second_fault_vn_kv'),
     'second_fault_r_a': _second_fault_r_a,

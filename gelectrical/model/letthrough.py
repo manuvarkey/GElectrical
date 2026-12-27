@@ -54,7 +54,7 @@ from .protectionduty import (curve_clearing_time, device_model, earth_fault_at, 
                              result_value)
 from .shortcircuitdata import CURVE_TIME_LIMIT, device_sc_data, prospective_i2t
 from .ruleinfo import MissingData
-from .topology import CLEARING
+from .topology import CLEARING, OVERCURRENT
 
 
 class LetThrough:
@@ -159,6 +159,21 @@ class LetThrough:
             if ipk is not None:
                 out['ip_cut'] = min(ipk*1000, ip3*1000) if ip3 else ipk*1000
         return out if len(out) > 1 else None
+
+    def energy(self, ekey, device_key, i_ka):
+        """Let-through energy (A²s) of a device for the fault ``i_ka`` (kA) on a line it
+        feeds. None where there is no value to use: no maker's data, the device is on the
+        other side of a transformer or has another in parallel, or it takes 0.1 s or longer."""
+        topology = self.network.topology
+        device = self.network.base_elements[device_key]
+        vn_line = largest(node.vn_kv for node in node_faults(self.node_results, topology.sides(ekey).source))
+        vn_device = result_value(device.res_fields, 'vn_kv')
+        model = getattr(device, 'line_protection_model', None)
+        if len(topology.devices_above(ekey, OVERCURRENT)) != 1 or model is None or not vn_line or not vn_device \
+                or abs(vn_line/vn_device - 1) > 1e-9 or earth_fault_at(topology, ekey, device_key).transformed:
+            return None
+        sc, t = device_sc_data(device, vn_device, self.frequency_hz), curve_clearing_time(model, i_ka*1000)
+        return sc.i2t_limited(i_ka) if sc is not None and sc.has_i2t and t is not None and t < CURVE_TIME_LIMIT else None
 
     def missing_energy(self, ekey):
         """What is missing to show that a line withstands its largest fault, in

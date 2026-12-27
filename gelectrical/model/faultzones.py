@@ -38,8 +38,8 @@ fault drives only a small current, or has no conductor to return on. These
 devices are not meant to clear it, so only the line to line fault is counted
 there.
 
-On a circuit of one phase and neutral the fault between these two counts as well,
-in every earthing system. It is not a fault to earth.
+Where the circuit has a neutral, the fault between phase and neutral counts as well,
+in every earthing system (ADR 0091). It is not a fault to earth.
 
 A zone ends only at a device that has a trip curve. A device without one (for
 example a plain contactor) does not clear faults, so the zone of the device
@@ -105,7 +105,7 @@ class FaultZones:
         zone that a device protects, for the earth fault selectivity (ADR 0076).
 
         ``reason`` is empty, or says why there is no range: ``'unknown'`` (a
-        return path could not be solved), ``'not counted'`` (:meth:`_ll_only`
+        return path could not be solved), ``'not counted'`` (:meth:`earth_fault_not_counted`
         everywhere) or ``'none'`` (no current flows)."""
         # Step 1: the nodes of the zone where L-G faults count. The largest
         # fault is at the terminals of the device.
@@ -115,14 +115,14 @@ class FaultZones:
             nodes |= self._earth_zone_of.get(gnode, {gnode})
         if any(self.lg_unknown(gnode) for gnode in nodes):
             return None, None, 'unknown'
-        counted = {gnode for gnode in nodes if not self._ll_only(gnode)}
+        counted = {gnode for gnode in nodes if not self.earth_fault_not_counted(gnode)}
         if not counted:
             return None, None, 'not counted'
         # Step 2: the currents. A fault with no way back (0 kA) trips nothing.
         lowest = [self.node_min_faults(gnode).get(LINE_EARTH) for gnode in counted]
         lowest = [value for value in lowest if value]
         top = largest(node.ik1_max for node in node_faults(
-            self.node_results, {gnode for gnode in terminals if not self._ll_only(gnode)} or counted))
+            self.node_results, {gnode for gnode in terminals if not self.earth_fault_not_counted(gnode)} or counted))
         if not lowest or not top:
             return None, None, 'none'
         return min(lowest), top, ''
@@ -154,8 +154,9 @@ class FaultZones:
             suffix = '_mv' if len(gnodes) == 3 and anchor.node == gnodes[1] else '_lv'
         return element.fields.get('neutral_earthing' + suffix, {}).get('value')
 
-    def _ll_only(self, gnode):
-        """True where only the L-L fault is counted for Ik min"""
+    def earth_fault_not_counted(self, gnode):
+        """True where the L-G fault is not one that the devices are meant to clear, so
+        that it does not count for Ik min"""
         earthing = self.earthing
         # Case 1: an IT system
         if earthing is not None and earthing.node_system.get(gnode) in LL_ONLY_SYSTEMS:
@@ -198,7 +199,7 @@ class FaultZones:
         earthing = self.earthing
         if earthing is None or gnode not in getattr(earthing, 'unsolved_nodes', ()):
             return False
-        return not self._ll_only(gnode) and gnode not in self._line_fault_nodes
+        return not self.earth_fault_not_counted(gnode) and gnode not in self._line_fault_nodes
 
     def ln_unknown(self, gnode):
         """True on a circuit of phase and neutral whose fault between these two has no
@@ -212,20 +213,28 @@ class FaultZones:
         of fault that is counted there.
 
         ``phases`` is :data:`protectionduty.LINE_LINE`,
-        :data:`protectionduty.LINE_EARTH` or, on a circuit of phase and neutral,
+        :data:`protectionduty.LINE_EARTH` or, on a circuit with a neutral,
         :data:`protectionduty.LINE_NEUTRAL`. The L-G fault is left out where
-        the earthing makes it too small to count (:meth:`_ll_only`).
+        the earthing makes it too small to count (:meth:`earth_fault_not_counted`).
 
         A current of 0 is kept: it means that an earth fault has no way back
         to the source, so no device will clear it, and the checks must see
         that. A missing result (a node without a source) is left out."""
         node = NodeFaults(self.node_results.get(gnode))
         # None on a circuit of phase and neutral, which has no line to line fault
-        values = {LINE_LINE: node.ik2_min, LINE_NEUTRAL: node.ikn_min if node.to_neutral else None}
-        if not self._ll_only(gnode):
+        values = {LINE_LINE: node.ik2_min, LINE_NEUTRAL: None if '-' in node.phases else node.ikn_min}
+        if not self.earth_fault_not_counted(gnode):
             line_faults = self._line_fault_nodes
             values[LINE_EARTH] = line_faults[gnode] if gnode in line_faults else node.ik1_min
         return {phases: v for phases, v in values.items() if v is not None and v >= 0}
+
+    def zone_nodes(self, ekey):
+        """The nodes in the zone that a protection device protects. A device that is
+        fed from both sides has no load side. It protects the zones on both sides then."""
+        nodes = set()
+        for gnode in self.network.topology.sides(ekey).load or set(self.network.element_nodes(ekey)):
+            nodes |= self.zone_of.get(gnode, {gnode})
+        return nodes
 
     def zone_faults(self, ekey):
         """``{phases: kA}``: the lowest fault current of each type
@@ -233,16 +242,8 @@ class FaultZones:
         if a fault of the zone is not known (:meth:`lg_unknown`, :meth:`ln_unknown`):
         the lowest one is then not known either."""
         if ekey not in self._zone_faults:
-            # Step 1: all nodes in the zone after the device. A device that is
-            # fed from both sides has no load side. It protects the zones on
-            # both sides then.
-            down_nodes = self.network.topology.sides(ekey).load
-            nodes = set()
-            for gnode in down_nodes or set(self.network.element_nodes(ekey)):
-                nodes |= self.zone_of.get(gnode, {gnode})
-            # Step 2: the lowest fault currents of these nodes
             lowest = {}
-            for gnode in nodes:
+            for gnode in self.zone_nodes(ekey):
                 if self.lg_unknown(gnode) or self.ln_unknown(gnode):
                     lowest = None
                     break

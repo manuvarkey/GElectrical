@@ -117,17 +117,17 @@ def test_earthing_rules_check_reports_not_checked():
 DISC_LINE = rulescheck.DISC_LINE
 
 
-def test_disconnection_with_an_unknown_ik_min_names_the_device(monkeypatch):
-    # The fault currents at W2 are known, the lowest one in the zone of the
-    # device above is not: the disconnection time cannot be checked
+def test_disconnection_without_fault_currents_in_the_zone_names_the_device(monkeypatch):
+    # The fault currents at W2 are known, those in the zone of the device above are
+    # not: the disconnection time cannot be checked
     from gelectrical.model.faultzones import FaultZones
-    from gelectrical.model.protectionduty import LINE_LINE
+    from gelectrical.model.protectionduty import LINE_EARTH
     net, k, nodes = _radial_mcbs()
     model = _with_nodes(net, nodes)
-    monkeypatch.setattr(FaultZones, 'node_min_faults', lambda self, gnode: {LINE_LINE: 2.0})
-    monkeypatch.setattr(FaultZones, 'zone_faults', lambda self, dkey: None)
+    monkeypatch.setattr(FaultZones, 'node_min_faults', lambda self, gnode: {} if gnode == 'no' else {LINE_EARTH: 2.0})
+    monkeypatch.setattr(FaultZones, 'zone_nodes', lambda self, dkey: {'no'})
     passed, failed, not_checked = _check(model, [DISC_LINE])
-    assert not_checked[DISC_LINE][k['W2']] == 'Ik min of Q2'
+    assert not_checked[DISC_LINE][k['W2']] == 'smallest earth fault current in the circuit of Q2'
     assert k['W2'] not in failed.get(DISC_LINE, ())
 
 

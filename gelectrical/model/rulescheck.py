@@ -32,12 +32,13 @@ from .circuitphases import CircuitView, circuit_view_attribute
 from .protection import ProtectionModel
 from .protectionduty import NodeFaults
 from . import earthingrules
+from . import conductorheating
 from . import disconnection
 from . import letthrough
-from .topology import CLEARING
+from .topology import CLEARING, OVERCURRENT
 from . import ruleinfo
-from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, SELF, UPSTREAM, UPSTREAM_NODE, WARNING, Each,
-                       FailsRule, MissingData, Rule, RuleResult, group_enabled, rule_message)
+from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, OVERCURRENT_DEVICE, SELF, UPSTREAM, UPSTREAM_NODE,
+                       WARNING, Each, FailsRule, MissingData, Rule, RuleResult, group_enabled, rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
 
@@ -180,7 +181,7 @@ def node_fault_view_attribute(obj, name):
 # let-through values (``p``, ADR 0059), the phases of its circuit (``c``, ADR
 # 0086), the largest fault at a node (``n``, only in node inputs), the faults of
 # the element as a device above it sees them and the voltage ratios (``d``, only in clearing device
-# inputs), the protection model queries, and the named values of the rule
+# and overcurrent device inputs), the protection model queries, and the named values of the rule
 # inputs (``line.rating_a``). No rule works out a voltage ratio itself
 # (ADR 0065 P5): it reads one from ``d``.
 RULES_POLICY = FIELD_POLICY.extend(
@@ -190,6 +191,7 @@ RULES_POLICY = FIELD_POLICY.extend(
                 CircuitView: circuit_view_attribute,
                 NodeFaultView: node_fault_view_attribute,
                 disconnection.DeviceView: disconnection.device_view_attribute,
+                conductorheating.HeatingView: conductorheating.heating_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
                 letthrough.LetThroughView: letthrough.let_through_view_attribute},
     methods={ProtectionModel: ('contains', 'get_current', 'get_time')})
@@ -203,6 +205,7 @@ PARTIAL_SELECTIVITY = 'Partial selectivity with upstream device'
 # smallest (at the far end, where the device takes longest to clear)
 CPE_MAX = 'Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)'
 CPE_MIN = 'Protective conductor withstands the minimum earth fault at the far end (longest clearing time)'
+HEATING = 'Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat'
 DISC_LINE = 'Automatic disconnection of line within the permitted time'
 DISC_LOAD = 'Automatic disconnection of load within the permitted time'
 # Heading for elements that could not be checked because of an error in the code
@@ -402,6 +405,15 @@ ELECTRICAL_RULES = (
          inputs={'withstand_a': Each(SELF, 'e.f.i_pk * e.f.parallel * 1000'),
                  'peak_a': Each(UPSTREAM_NODE, 'e.r.ipss_ka_3ph_max*1000')},
          check='withstand_a >= (peak_a if p.ip_cut is None else min(peak_a, p.ip_cut))'),
+    # L-09: the smallest fault between live conductors (L-L, and L-N with a neutral),
+    # at the far end of the line, is cleared before the conductors reach the highest
+    # temperature they withstand (ADR 0091, model/conductorheating.py). For L-N the
+    # size of the neutral counts. L-04 looks at the largest fault at the origin and at
+    # the phase conductors only. Without overcurrent protection above, L-04 fails
+    # already, so this rule does not apply.
+    Rule('L-09', HEATING, _IEC_43 + '434.5.2, 431.2', constants.LINE_ELEMENT_CODES,
+         inputs={'device': Each(OVERCURRENT_DEVICE, {'clearing_s': 'd.clearing_s', 'withstand_s': 'd.withstand_s'})},
+         check='device.clearing_s <= device.withstand_s', if_none_found='skip'),
     # TRANSFORMERS
     Rule('T-01', 'Transformer loading % < 100%', 'IEC 60076-7', ['element_transformer'],
          inputs={'loading_perc': Each(SELF, 'e.r.loading_percent_max')},
@@ -436,20 +448,21 @@ ELECTRICAL_RULES = (
     # P-01, P-02: the clearing device trips within the time limit of the circuit
     # (IEC 60364-4-41 Table 41.1, ADR 0037). In IT zones rules E-17 and E-18
     # check the disconnection instead (g.second_fault).
-    # The device must clear the lowest fault of each type in the circuit it
-    # protects (ADR 0059 addendum A2, ADR 0091): L-L, L-G as the earthing allows
-    # and L-N on a circuit of phase and neutral (ADR 0086). The fault onto a
+    # The device must clear the lowest L-G fault in the circuit it protects (ADR 0059
+    # addendum A2). The time limit is for faults to earth: L-L and L-N are checked by
+    # L-09 (ADR 0091). The rules do not apply where the devices are not meant to clear
+    # an earth fault (g.no_fault_to_disconnect). The fault onto a
     # return conductor connected at the source end only counts as L-G where it is
-    # lower (ADR 0046). The worst of them is compared. If a transformer lies between the device and the
+    # lower (ADR 0046). If a transformer lies between the device and the
     # circuit, the fault current is converted to what flows at the device. Both
     # currents come from Disconnection.trip_values: trip_a trips the device
     # within the limit, fault_a is the fault current at the device.
     Rule('P-01', DISC_LINE, _DISCONNECTION_CLAUSE, constants.LINE_ELEMENT_CODES,
-         when='not g.second_fault',
+         when='not g.second_fault and not g.no_fault_to_disconnect',
          inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
          check='device.trip_a < device.fault_a'),
     Rule('P-02', DISC_LOAD, _DISCONNECTION_CLAUSE, constants.LOAD_ELEMENT_CODES,
-         when='not g.second_fault',
+         when='not g.second_fault and not g.no_fault_to_disconnect',
          inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
          check='device.trip_a < device.fault_a'),
     # P-03: breaking capacity against the largest fault on the load side that can
@@ -656,6 +669,8 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             return network.topology.nearest_below(eid, tuple(each.codes))
         if each.over == CLEARING_DEVICE:
             return network.topology.devices_above(eid, CLEARING)
+        if each.over == OVERCURRENT_DEVICE:
+            return network.topology.devices_above(eid, OVERCURRENT)
         if each.over == UPSTREAM_NODE:
             return network.get_upstream_node_of_element(eid)
         if each.over == DOWNSTREAM_NODE:
@@ -674,19 +689,23 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
 
         # Step 2: the values of each input, for each element it runs over. An
         # input that finds no element decides the rule at once (fails, or
-        # passes for a rule with if_none_found 'pass'); later inputs are not
+        # passes or does not apply, by if_none_found); later inputs are not
         # read. No element is not missing data (owner, 2026-12-23): a line
         # with no protective device above fails.
         names, value_lists = [], []
         for name, each in rule.inputs.items():
             found = input_elements(each, eid)
             if not found:
+                if rule.if_none_found == 'skip':
+                    return None
                 return (FAILED if rule.if_none_found == FAIL else PASSED), None
             values = []
             for key, found_element in found.items():
                 variables = dict(base, e=Element(found_element))
                 if each.over == CLEARING_DEVICE:
                     variables['d'] = disconnection.DeviceView(context.disconnection, eid, key)
+                elif each.over == OVERCURRENT_DEVICE:
+                    variables['d'] = conductorheating.HeatingView(context.conductor_heating, eid, key)
                 elif each.over in (UPSTREAM_NODE, DOWNSTREAM_NODE):
                     variables['n'] = NodeFaultView(found_element, each.over)
                 values.append(read_values(each.values, variables, each, found_element))

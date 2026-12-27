@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""How the checks use the fault between phase and neutral (ADR 0086 D3): the
-smallest one for the disconnection of a circuit of phase and neutral, the largest
+"""How the checks use the faults between live conductors (ADR 0086 D3, ADR 0091): the
+smallest one for Ik min and for the heating of the conductors (L-09), the largest
 one that can occur on a circuit for breaking capacity, selectivity and let-through."""
 
 import math
@@ -94,49 +94,120 @@ def test_breaking_capacity(phases, ln_max, verdict):
 # Smallest fault
 
 def test_smallest_faults_of_a_circuit():
-    for phases, kinds in (('ABC', {LINE_LINE, LINE_EARTH}), ('A', {LINE_NEUTRAL, LINE_EARTH}), ('A-B', {LINE_LINE, LINE_EARTH})):
+    for phases, kinds in (('ABC', {LINE_LINE, LINE_NEUTRAL, LINE_EARTH}), ('A', {LINE_NEUTRAL, LINE_EARTH}), ('A-B', {LINE_LINE, LINE_EARTH})):
         net, k, nodes = circuit(phases)
         data = parts(net, nodes)
         assert set(data.node_min_faults(4)) == kinds
-        assert data.ik_min(k['Q1']) == (1 if phases == 'A' else 2)
+        assert data.ik_min(k['Q1']) == (2 if phases == 'A-B' else 1)
 
 
-def test_both_faults_must_be_cleared():
-    # C curve of 16 A: the instantaneous release at 160 A clears both, 100 A does not
-    for ln_min, cleared in ((0.5, True), (0.1, False)):
-        net, k, nodes = circuit(ln_min=ln_min)
-        data = parts(net, nodes, SimpleNamespace(node_system={}, line_faults={}, node_zone={}, frequency_hz=50))
-        faults = data.faults(k['W1'])[k['Q1']]
-        assert [(fault.i_ka, fault.to_neutral) for fault in faults] == [(ln_min, True), (2, False)]
-        i_a, i_f = data.trip(k['W1'], k['Q1'])
-        assert (i_a < i_f) == cleared
+def cable(net, k, neutral=1.0, i_z=20, i_sc=2.0):
+    """The line W1 with a rated current ``i_z`` (A), a rating of ``i_sc`` (kA, 1 s) and a
+    neutral of ``neutral`` times the size of a phase"""
+    line = net.model.base_elements[k['W1']]
+    for code, value in (('max_i_ka', i_z/1000), ('df', 1), ('parallel', 1), ('phase_sc_current_rating', i_sc),
+                        ('neutral_xsec', neutral)):
+        line.fields[code]['value'] = value
+    line.calculate_damage_curve()
+    return line
+
+
+def heating(net, k, nodes, device='Q1'):
+    return AnalysisContext(net.model, node_results=nodes).conductor_heating.times(k['W1'], k[device])
+
+
+EARTHING = SimpleNamespace(node_system={}, line_faults={}, node_zone={}, frequency_hz=50)
+
+
+def test_the_disconnection_time_is_for_faults_to_earth_only():
+    # C curve of 16 A: 2 kA to earth trips it at once. 100 A between phase and neutral
+    # does not, but the time limit against electric shock is not for that fault
+    for phases in ('A', 'A-B', 'ABC'):
+        net, k, nodes = circuit(phases, ln_min=0.1)
+        data = parts(net, nodes, EARTHING)
+        fault = data.faults(k['W1'])[k['Q1']]
+        assert (fault.kind, fault.i_ka) == ('L-G', 2)
         t_s, basis = data.time(k['W1'])
-        assert basis.startswith('L-N fault %.3f kA' % ln_min) and (t_s is not None and t_s < 0.4) == cleared
-        assert rule_result(net, nodes, 'P-01', 'W1', k) == ('passed' if cleared else 'failed')
+        assert t_s < 0.4 and basis == ('Ik min' if phases == 'A-B' else 'L-G fault') + ' 2.000 kA, cleared by Q1'
+        assert rule_result(net, nodes, 'P-01', 'W1', k) == rule_result(net, nodes, 'P-02', 'X1', k) == 'passed'
 
 
-def test_an_rccb_leaves_this_fault_to_the_breaker_above():
-    middle = [('Q2', 'circuitbreaker', [2, 3], RCCB)]
-    for i_n, verdict in ((16, 'passed'), (100, 'failed')):
-        net, k, nodes = circuit(middle=middle, ln_min=0.5, Q1=i_n)
-        faults = parts(net, nodes).faults(k['W1'])
-        assert [fault.to_neutral for fault in faults[k['Q2']]] == [False]
-        assert [fault.to_neutral for fault in faults[k['Q1']]] == [True]
-        assert rule_result(net, nodes, 'P-01', 'W1', k) == verdict
+def test_no_disconnection_time_where_no_earth_fault_is_to_be_cleared():
+    net, k, nodes = circuit('ABC')
+    system = SimpleNamespace(node_system=dict.fromkeys(range(1, 5), 'IT'), line_faults={}, node_zone={}, frequency_hz=50)
+    assert parts(net, nodes, system).time(k['W1']) is None
+    assert parts(net, nodes, system).faults(k['W1']) == {}
 
 
-# Faults between phases and to earth, each with the curve that detects it (backlog C116)
+# Smallest fault between live conductors: L-09
+
+def test_half_a_neutral():
+    """By hand: C16, L-N and L-L 100 A. The thermal release takes t, read from its curve. Phase
+    conductors of 300 A for 1 s withstand 100 A for (300/100)^2 = 9 s and more, half a
+    neutral for (150/100)^2 = 2.25 s."""
+    for neutral, withstand in ((1, None), (0.5, 2.25), (2, None)):
+        net, k, nodes = circuit('ABC', ln_min=0.1)
+        line = cable(net, k, neutral, i_sc=0.3)
+        for node in nodes.values():
+            node['ikss_ka_2ph_min'] = {'value': 0.1}
+        clearing_s, withstand_s = heating(net, k, nodes)
+        assert clearing_s == pytest.approx(max(net.model.base_elements[k['Q1']].line_protection_model.get_time(100)))
+        # A larger neutral does not help, as the current flows in the phase as well
+        assert withstand_s == pytest.approx(withstand or line.withstand_time(100))
+        assert rule_result(net, nodes, 'L-09', 'W1', k) == ('passed' if clearing_s <= withstand_s else 'failed')
+        assert withstand or withstand_s > 5
+    assert rule_result(net, nodes, 'L-04', 'W1', k) is not None
+
+
+def test_five_seconds_is_no_limit():
+    """The owner, 2026-12-27: longer faults are compared with the damage curve. By hand:
+    from 1.45 x 20 = 29 A at 3600 s to 2000/sqrt(10) = 632 A at 10 s, straight on a
+    logarithmic chart."""
+    net, k, nodes = circuit('ABC', ln_min=0.06)
+    line = cable(net, k)
+    expected = 10*(3600/10)**(math.log(632.4555/60)/math.log(632.4555/29))
+    assert line.withstand_time(60) == pytest.approx(expected, rel=1e-4)
+    clearing_s, withstand_s = heating(net, k, nodes)
+    assert 5 < clearing_s < withstand_s == pytest.approx(expected, rel=1e-4)
+    assert rule_result(net, nodes, 'L-09', 'W1', k) == 'passed'
+    # Up to 5 s the formula alone counts
+    assert line.withstand_time(1000) == pytest.approx(4)
+    assert line.withstand_time(1000, 0.5) == pytest.approx(1)
+
+
+@pytest.mark.parametrize('i_n, i_z, ln_min, verdict', [
+    (16, 20, 0.018, 'passed'),   # carried without a time limit, and never tripped
+    (16, 20, 0.022, 'passed'),   # above the rating: left to the overload protection, 16 A <= 20 A
+    (32, 20, 0.018, 'passed'),   # carried without a time limit, whatever the device
+    (32, 20, 0.026, 'failed'),   # no overload protection: 32 A > 20 A, the fault stays on
+    (32, 20, 0.034, 'failed')])  # above 1.45 x 20 A, and below the curve of the device
+def test_a_fault_in_the_range_of_the_overload_protection(i_n, i_z, ln_min, verdict):
+    net, k, nodes = circuit('A', ln_min=ln_min, Q1=i_n)
+    cable(net, k, i_z=i_z)
+    assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+
+
+def test_a_line_without_a_rated_current():
+    # 100 A is cleared in t s. The formula alone gives (2000/100)^2 = 400 s
+    for i_sc, verdict in ((2.0, 'passed'), (0.23, 'not checked'), (0.1, 'failed')):
+        net, k, nodes = circuit('A', ln_min=0.1)
+        cable(net, k, i_z=0, i_sc=i_sc)
+        clearing_s = max(net.model.base_elements[k['Q1']].line_protection_model.get_time(100))
+        assert 5.29 < clearing_s < 400
+        assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+
 
 RCBO = dict(type='LV breakers', subtype='RCBO', prot_curve_type='C Curve')
 
 
 @pytest.mark.parametrize('phases', ['A-B', 'ABC'])
 def test_an_earth_fault_release_does_not_clear_a_fault_between_phases(phases):
-    """By hand: C16 trips at once above 10 x 16 = 160 A, and its residual current part at
-    30 mA. A fault between phases of 100 A needs the thermal release (seconds), one of
-    200 A does not. The fault to earth of 50 A trips the residual current part."""
+    """C116. By hand: C16 trips at once above 10 x 16 = 160 A, and its residual current part
+    at 30 mA. A fault between phases of 100 A needs the thermal release (seconds), one of
+    200 A does not. The line withstands 100 A for (200/100)^2 = 4 s."""
     for ll_min, verdict in ((0.1, 'failed'), (0.2, 'passed')):
-        net, k, nodes = circuit(phases, lg_min=0.05)
+        net, k, nodes = circuit(phases, lg_min=0.05, ln_min=5)
+        cable(net, k, i_sc=0.2)
         device = net.model.base_elements[k['Q1']]
         for code, value in dict(RCBO, In=16, I0=0.03).items():
             device.set_text_field_value(code, value)
@@ -144,51 +215,86 @@ def test_an_earth_fault_release_does_not_clear_a_fault_between_phases(phases):
         assert device.ground_protection_model is not None
         for node in nodes.values():
             node['ikss_ka_2ph_min'] = {'value': ll_min}
-        data = parts(net, nodes, SimpleNamespace(node_system={}, line_faults={}, node_zone={}, frequency_hz=50))
-        faults = data.faults(k['W1'])[k['Q1']]
-        assert [(fault.kind, fault.i_ka) for fault in faults] == [('L-G', 0.05), ('L-L', ll_min)]
-        t_s, basis = data.time(k['W1'])
-        assert (t_s < 0.4) == (verdict == 'passed')
-        # 200 A trips the breaker at once, so the residual current part is the slower one
-        assert basis == ('L-L fault 0.100 kA' if verdict == 'failed' else 'Ik min 0.050 kA') + ', cleared by Q1'
-        if verdict == 'failed':
-            assert t_s == pytest.approx(max(device.line_protection_model.get_time(100)))
-        assert rule_result(net, nodes, 'P-01', 'W1', k) == rule_result(net, nodes, 'P-02', 'X1', k) == verdict
+            del node['ikss_ka_ln_min']
+        clearing_s, withstand_s = heating(net, k, nodes)
+        assert clearing_s == pytest.approx(max(device.line_protection_model.get_time(ll_min*1000)))
+        assert withstand_s == pytest.approx((0.2/ll_min)**2)
+        assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+        # The residual current part clears the fault to earth
+        assert rule_result(net, nodes, 'P-01', 'W1', k) == 'passed'
 
 
-@pytest.mark.parametrize('system', ['TT', 'IT'])
-@pytest.mark.parametrize('phases', ['A-B', 'ABC'])
-def test_an_rccb_leaves_a_fault_between_phases_to_the_breaker_above(phases, system):
-    """The RCCB clears the fault to earth. The breaker above must clear 500 A between
-    phases: C16 does (160 A), C100 does not (1000 A). In IT the fault between phases is
-    the only one, and the RCCB must not be asked to clear it either."""
-    earthing = SimpleNamespace(node_system=dict.fromkeys(range(1, 5), system), line_faults={}, node_zone={}, frequency_hz=50)
+@pytest.mark.parametrize('phases', ['A', 'A-B', 'ABC'])
+def test_an_rccb_leaves_these_faults_to_the_breaker_above(phases):
+    """C16 clears 500 A at once (above 160 A), C100 with its thermal release only. The line
+    withstands it for (1000/500)^2 = 4 s."""
     middle = [('Q2', 'circuitbreaker', [2, 3], RCCB)]
-    for i_n, cleared in ((16, True), (100, False)):
-        net, k, nodes = circuit(phases, middle=middle, lg_min=0.02, Q1=i_n)
+    for i_n, verdict in ((16, 'passed'), (100, 'failed')):
+        net, k, nodes = circuit(phases, middle=middle, ln_min=0.5, Q1=i_n)
+        cable(net, k, i_sc=1)
         for node in nodes.values():
-            node['ikss_ka_2ph_min'] = {'value': 0.5}
-        data = parts(net, nodes, earthing)
-        kinds = {key: [fault.kind for fault in seen] for key, seen in data.faults(k['W1']).items()}
-        assert kinds == ({k['Q2']: ['L-G'], k['Q1']: ['L-L']} if system == 'TT' else {k['Q1']: ['L-L']})
-        i_a, i_f = data.trip(k['W1'], k['Q2'])
-        assert i_f == pytest.approx(500) and (i_a < i_f) == cleared
+            if phases != 'A':
+                node['ikss_ka_2ph_min'] = {'value': 0.5}
+        assert heating(net, k, nodes)[1] == pytest.approx(4)
+        assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+        # The fault to earth is cleared by the RCCB
+        assert set(parts(net, nodes).faults(k['W1'])) == {k['Q2']}
 
 
-def test_an_rccb_without_overcurrent_protection_above_fails():
+def test_an_rccb_without_overcurrent_protection_above():
+    # L-04 reports it. L-09 does not repeat it
     net, k, nodes = feeder(('G1', 'grid', [1]), ('Q2', 'circuitbreaker', [1, 2], RCCB), ('W1', 'line_cable', [2, 3]),
                            ('X1', 'load', [3]))
-    net.model.base_elements[k['W1']].res_fields['disc_time_limit'] = get_field_dict('float', '', 's', 0.4)
-    assert rule_result(net, nodes, 'P-01', 'W1', k) == 'failed'
+    assert rule_result(net, nodes, 'L-04', 'W1', k) == 'failed'
+    assert rule_result(net, nodes, 'L-09', 'W1', k) is None
+
+
+def test_let_through_energy_of_the_smallest_fault():
+    # 3 kA carries 3000^2 x 0.01 = 90000 A2s in 0.01 s. The line withstands 200^2 = 40000
+    net, k, nodes = circuit('ABC', ln_min=3)
+    cable(net, k, i_sc=0.2)
+    for node in nodes.values():
+        node['ikss_ka_2ph_min'] = {'value': 3}
+    assert rule_result(net, nodes, 'L-09', 'W1', k) == 'not checked'
+    net, k, nodes = feeder(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2], MCB), ('W1', 'line_cable', [2, 3]),
+                           ('X1', 'load', [3]), let_through=('Q1',), Q1=16)
+    cable(net, k, i_sc=0.2)
+    context = AnalysisContext(net.model, node_results=nodes)
+    energy = context.let_through.energy(k['W1'], k['Q1'], 3)
+    assert 0 < energy < 90000
+    clearing_s, withstand_s = heating(net, k, nodes)
+    assert (clearing_s, withstand_s) == (pytest.approx(energy/3000**2), pytest.approx(40000/3000**2))
+
+
+def test_size_of_the_neutral_from_the_resistances():
+    from gelectrical.elementmodel.line import Line
+    # Bus trunking and custom lines: Rn = (R0n - R)/3, so half a neutral has R0n = 7 R
+    line = SimpleNamespace(fields={code: {'value': value} for code, value in (('r_ohm_per_km', 0.1), ('r0n_ohm_per_km', 0.7))},
+                           has_neutral=lambda: True)
+    assert Line.neutral_size(line) == pytest.approx(0.5)
+    line.fields['r0n_ohm_per_km']['value'] = 0.1
+    assert Line.neutral_size(line) is None
+    line.has_neutral = lambda: False
+    line.fields['r0n_ohm_per_km']['value'] = 10000
+    assert Line.neutral_size(line) is None
 
 
 def test_not_checked_where_the_fault_is_not_known():
+    # Ik min needs it on a circuit of phase and neutral. The disconnection does not
     net, k, nodes = circuit(ln_min=None, ln_max=None)
     assert parts(net, nodes).ik_min(k['Q1']) is None
-    assert [rule_result(net, nodes, rule, ref, k) for rule, ref in (('P-01', 'W1'), ('P-02', 'X1'))] == ['not checked']*2
-    # A three phase circuit does not need it for the disconnection
-    net, k, nodes = circuit('ABC', ln_min=None, ln_max=None)
-    assert rule_result(net, nodes, 'P-01', 'W1', k) == 'passed'
+    assert [rule_result(net, nodes, rule, ref, k) for rule, ref in
+            (('P-01', 'W1'), ('P-02', 'X1'), ('L-09', 'W1'))] == ['passed', 'passed', 'not checked']
+    # On a three phase circuit only L-09 needs it, unless the fault between phases fails it
+    for i_sc, verdict in ((2, 'not checked'), (0.01, 'failed')):
+        net, k, nodes = circuit('ABC', ln_min=None, ln_max=None)
+        cable(net, k, i_sc=i_sc)
+        for node in nodes.values():
+            node['ln_fault_path'] = {'value': 'not known'}
+            node['ikss_ka_2ph_min'] = {'value': 0.1}
+        assert parts(net, nodes).ik_min(k['Q1']) == 0.1
+        assert rule_result(net, nodes, 'P-01', 'W1', k) == 'passed'
+        assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
 
 
 def test_selectivity_up_to_the_largest_fault():

@@ -95,6 +95,9 @@ exact in the test below.
 
 Motors stay in pandapower's Z1 and are left out of dZ, as today.
 
+*Changed by [ADR 0091](0091-each-fault-with-the-curve-that-detects-it.md) part 3:* the L-N fault does not count for P-01 and P-02.
+Rule L-09 checks it, on three phase circuits too, and Ik min includes it wherever there is a neutral.
+
 The L-N fault is a new result, *Isc (L-N, max)* and *Isc (L-N, min)*. It is not a fault to earth, so
 touch voltage and the earthing rules do not use it.
 
