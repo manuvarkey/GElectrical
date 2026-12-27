@@ -170,7 +170,12 @@ class ProjectCircuit:
         for k, load in enumerate(loads):
             run('New Load.l%d bus1=%s phases=1 kv=%s kw=%s kvar=%s model=1 vminpu=0.01 vmaxpu=10' % (
                 k, self.bus(load.node, load.a, load.b), load.u_v/1e3, load.s_va.real/1e3, load.s_va.imag/1e3))
-        for command in ('Set tolerance=1e-9', 'Set maxiterations=300', 'Solve'):
+        # Without rated voltages OpenDSS compares each change with the voltage of the node
+        # itself. That never settles on N and PE nodes with only rounding noise (nanovolts).
+        # 1e-7 of the rated voltage is far below what the test compares (5 and 20 mV)
+        levels = ', '.join(str(v) for v in sorted(set(net.bus.vn_kv)))
+        for command in ('Set voltagebases=[%s]' % levels, 'CalcVoltageBases', 'Set tolerance=1e-7',
+                        'Set maxiterations=300', 'Solve'):
             run(command)
         assert DSS.ActiveCircuit.Solution.Converged
 
