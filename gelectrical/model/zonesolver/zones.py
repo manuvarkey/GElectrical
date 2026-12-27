@@ -40,8 +40,8 @@ from networkx.utils import UnionFind
 
 from ...core import constants
 from ...core.equipment import (BOND_SECTION, CONDUCTORS, COUPLED, EARTH, L1, N, NO_NEUTRAL, OPEN_NEUTRAL_SECTION,
-                               OWN_NEUTRAL, PE, PEN_NEUTRAL, PHASE, UNKNOWN_NEUTRAL, ZERO_SECTION, GeneratorData, GridData,
-                               SwitchData, Transformer3wData, TransformerData)
+                               OWN_NEUTRAL, PE, PEN_NEUTRAL, PHASE, UNKNOWN_NEUTRAL, ZERO_SECTION, BusbarData, GeneratorData,
+                               GridData, SwitchData, Transformer3wData, TransformerData)
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model
 from .solver import ZoneEarth, ZoneModel, network_key
 
@@ -233,6 +233,11 @@ class ZoneSet:
         self._windings = {(node, ekey): source_winding(network.base_elements[ekey], suffix)
                           for node, ekey, suffix in network.source_windings()}
         self.has_neutral = [self._zone_has_neutral(zone) for zone in self.zones]
+        joined = {node for ekey, element in network.base_elements.items() for node in network.element_nodes(ekey) or ()
+                  if any(isinstance(data, BusbarData) and data.n_pe_joined for data in element.equipment())}
+        # Nodes of each zone where N and PE are joined at a busbar
+        self.n_pe_joined = [sorted(joined & set(zone.nodes), key=str) if has_neutral else []
+                            for zone, has_neutral in zip(self.zones, self.has_neutral)]
         self._sections = {}  # (zone index, case) -> sections
         self._models = {}  # (zone index, case) -> ZoneModel
 
@@ -265,8 +270,11 @@ class ZoneSet:
         if key not in self._models:
             zone = self.zones[index]
             sources = {node: [self.sources.get((node, ekey)) for ekey in ekeys] for node, ekeys in zone.sources.items()}
+            bonds = [node for i in self.groups.get(index, [index]) for node in self.n_pe_joined[i]]
+            earth = self._earth(index, case)
             feeder = next((f for f in self.source_networks.get(case, ()) if set(f.nodes) <= set(zone.sources)), None)
-            self._models[key] = ZoneModel(zone.nodes, self.sections(index, case), self._earth(index, case),
+            self._models[key] = ZoneModel(zone.nodes, self.sections(index, case), earth,
+                                          bonds=[node for node in bonds if node in earth.nodes | earth.attached],
                                           conductors=self.conductors, sources=sources, feeder=feeder,
                                           neutral_impedances=self._neutral_impedances(index) if feeder else None)
         return self._models[key]
@@ -426,6 +434,10 @@ class ZoneSet:
                     parts.union((c, u), (c, w))
             if sec.neutral == PEN_NEUTRAL and N in conductors:
                 parts.union((N, u), (PE, u))
+        if N in conductors:
+            for i in (index, *members):
+                for node in self.n_pe_joined[i]:
+                    parts.union((N, node), (PE, node))
         for c, connected in ((PE, body + list(zone_body)), (N, neutral)):
             for node, uid in connected:
                 if not model.networks[uid].ideal:

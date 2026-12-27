@@ -39,7 +39,7 @@ from dataclasses import replace
 from networkx.utils import UnionFind
 
 from ...core import constants
-from ...core.equipment import BOND, PE, PHASE, PHASES, ZERO
+from ...core.equipment import BOND, NO_NEUTRAL, PE, PEN_NEUTRAL, PHASE, PHASES, ZERO, N
 from ..earthnetworks import BODY, NEUTRAL, neutral_isolated
 from ..earthvoltages import BASIS_GRID, BASIS_ISOLATED, BASIS_MODEL, BASIS_NO_NEUTRAL_DATA, BASIS_NO_RETURN, BASIS_UNSOLVED
 from .solver import earth_current, node_earths, soil_currents
@@ -382,7 +382,8 @@ class ReturnPathModel:
           protective conductors (lines and switching devices with a metallic
           return, open devices included, ADR 0048), or are on the same earth
           network as it. Where there is both such a path and a separate
-          electrode, the metallic path decides.
+          electrode, the metallic path decides. A busbar where N and PE are
+          joined reaches the source over the neutral.
         * TT: the exposed parts reach earth only through earth networks that no
           source neutral of the zone is on: through the ground.
 
@@ -402,6 +403,7 @@ class ReturnPathModel:
             # with each node's exposed parts joined to the networks they are on
             groups = metallic_groups(zone.nodes, zone_set.sections(index, 'max'))
             nodes = set(zone.nodes)
+            self._join_over_neutral(groups, zone_set, index)
             for c in model.connections:
                 if c.kind == BODY and c.gnode in nodes:
                     groups.union(c.gnode, ('net', c.network))
@@ -413,7 +415,7 @@ class ReturnPathModel:
             # TT where it holds only other networks
             earthed = {}
             for key in list(groups.parents):
-                if isinstance(key, tuple):
+                if isinstance(key, tuple) and key[0] == 'net':
                     earthed[groups[key]] = True
             for node in zone.nodes:
                 root = groups[node]
@@ -422,6 +424,23 @@ class ReturnPathModel:
                 elif earthed.get(root):
                     results[node] = WORKED_TT
         return results
+
+    def _join_over_neutral(self, groups, zone_set, index):
+        """Add to ``groups`` (:func:`metallic_groups`) of a zone what its neutral joins:
+        the source neutrals with the busbars where N and PE are joined"""
+        if not zone_set.n_pe_joined[index]:
+            return
+        zone = zone_set.zones[index]
+        for u, w, sec in zone_set.sections(index, 'max'):
+            if sec.neutral != NO_NEUTRAL:
+                groups.union((N, u), (N, w))
+            if sec.neutral == PEN_NEUTRAL:
+                groups.union((N, u), u)
+        for node in zone_set.n_pe_joined[index]:
+            groups.union((N, node), node)
+        for c in self.earth_model.connections:
+            if c.kind == NEUTRAL and c.ekey in zone.sources.get(c.gnode, ()):
+                groups.union((N, c.gnode), ('net', c.network))
 
     def earthed_source_nodes(self):
         """The nodes fed by at least one source in service with an earthed

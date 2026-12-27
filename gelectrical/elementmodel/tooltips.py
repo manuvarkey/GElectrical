@@ -148,6 +148,9 @@ tooltips = {
 <i>Inherit</i>: from upstream
 <i>TN-C-S</i>: PEN split point
 <i>TT</i>: own earth electrode RA""",
+'n_pe_joined': """The neutral bar and the PE bar of this busbar are connected to each other here.
+Not needed where a source is earthed or where a PEN ends: N and PE are joined there anyway.
+No effect above 1 kV.""",
 },
 'element_grid': {
 'ref': '',

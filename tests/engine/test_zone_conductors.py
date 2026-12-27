@@ -268,3 +268,36 @@ def test_zones_that_need_the_impedances_of_their_sources():
     net.build()
     model = ReturnPathModel(net.model, F, RHO)
     assert model.source_networks_needed(VOLTAGES) == [([2, 3], [keys[3]])]
+
+
+# Busbar field "N and PE joined here"
+
+def board_with_bond(joined, system='TN-S', cpe=PE_CORE):
+    """T1 (2) - W1 - busbar B1 (4) with an electrode of 30 Ohm"""
+    net = Net()
+    net.add(new('element_grid', ref='G1'), 1)
+    t1 = net.add(new('element_transformer', ref='T1', earthing_system=system), 1, 2)
+    w1 = net.add(cable(ref='W1', cpe=cpe), 2, 4)
+    net.add(new('element_busbar', ref='B1', n_pe_joined=joined), 4)
+    set_v1(net, net.model.base_elements[t1], re_earth=constants.EARTH_ELECTRODE, re_ohm=2)
+    net.build(r_grid={4: 30})
+    model = ReturnPathModel(net.model, F, RHO, system)
+    index = next(i for i, zone in enumerate(model.zone_set().zones) if 4 in zone.nodes)
+    return model, model.zone_set().model(index, 'max'), net.model.base_elements[w1].return_path_section(F, RHO)
+
+
+def test_busbar_with_n_and_pe_joined():
+    (_m, plain, _w), (model, joined, line) = board_with_bond(False), board_with_bond(True)
+    assert plain.bonds == () and joined.bonds == (4,)
+    # Two ways back, N and PE, and very little in the earth
+    z_n, z_pe = line.z_cc - 2*line.z_cn + line.z_nn, line.z_cc - 2*line.z_cs + line.z_ss
+    z_both = line.z_cc - line.z_cn - line.z_cs + line.z_ns
+    assert plain.faults(L1, PE).loop(4) == pytest.approx(z_pe, rel=2e-3)
+    assert joined.faults(L1, PE).loop(4) == pytest.approx((z_n*z_pe - z_both**2)/(z_n + z_pe - 2*z_both), rel=2e-3)
+    assert joined.faults(L1, N).loop(4) == joined.faults(L1, PE).loop(4)
+    assert model.corrections(VOLTAGES)[4]['max'] != 0
+
+
+def test_board_without_pe_reaches_the_source_over_the_neutral():
+    # The neutral is the only metal to the source: TT without the joint, TN with it
+    assert [board_with_bond(joined, 'TT', cpe='None')[0].worked_out_systems()[4] for joined in (False, True)] == ['TT', 'TN']

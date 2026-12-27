@@ -53,7 +53,8 @@ class Equipment:
 
 @dataclass(frozen=True, kw_only=True)
 class BusbarData(Equipment):
-    """A busbar: a node with a name"""
+    """A busbar: a node with a name. ``n_pe_joined``: its N and PE bars are joined"""
+    n_pe_joined: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -63,6 +63,7 @@ For powerflow with diversity analysis, the diversity factors are defined at bus 
         self.fields['head_earthing'] = self.get_field_dict('heading', 'Earthing', '', '', status_inactivate=False)
         self.fields['earthing_system'] = busbar_earthing_field()
         self.fields.update(busbar_network_fields())
+        self.fields['n_pe_joined'] = self.get_field_dict('bool', 'N and PE joined here', '', False, status_inactivate=False)
         self.widths = []
         # Set parameters
         self.set_model_from_param()
@@ -81,7 +82,7 @@ For powerflow with diversity analysis, the diversity factors are defined at bus 
         
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
-        return (BusbarData(name=self.fields['ref']['value']),)
+        return (BusbarData(name=self.fields['ref']['value'], n_pe_joined=self.fields['n_pe_joined']['value']),)
         
     # Private functions
     
