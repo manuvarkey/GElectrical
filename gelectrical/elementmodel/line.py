@@ -704,7 +704,8 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         * Longer: the damage curve, which runs on to 1.45 times the rated current
           at 1 h. A neutral has the curve of a phase conductor at ``size`` times the
           current. The rating of the neutral is worked out in the same way (ADR 0040).
-        * Below 1.45 times the rated current: 1 h, the end of the curve.
+        * Below 1.45 times the rated current: 1 h, the end of the curve. A smaller
+          current is withstood for at least as long.
         * Without a rated current the curve ends at 10 s. The formula is used for
           longer times too. It gives a shorter time than the conductor withstands."""
         i_phase = i_a/size

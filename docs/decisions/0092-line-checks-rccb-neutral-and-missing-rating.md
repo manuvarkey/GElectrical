@@ -48,7 +48,8 @@ fault is that small. A new rule would report one cause twice.
 
 IEC 60364-4-43 431.2 asks for overcurrent detection in a neutral smaller than the phases, unless the device of the phases protects it against
 short circuit. This check shows whether it does. **Not verified** against the text, as in ADR 0091. The other condition of the clause, the
-largest neutral current in normal service, is rule L-07.
+largest neutral current in normal service, is rule L-07. *Correction (owner, 2026-12-27):* the two rules together do not replace
+the detection that the clause asks for in a smaller neutral. See [ADR 0091](0091-each-fault-with-the-curve-that-detects-it.md), *Clauses*, and backlog C128.
 
 | Verdict that moves, all projects | Before | After | Why |
 | --- | --- | --- | --- |

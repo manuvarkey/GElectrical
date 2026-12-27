@@ -2,7 +2,8 @@
 
 - Status: Parts 1 (C116, with C73) and 2 (C117) accepted as built (owner, 2026-12-27). Part 3 (C118) accepted as option B with a changed time limit (owner,
   2026-12-27) and built. Its values and verdicts were approved by the owner (2026-12-27).
-  Part 4 (C119) accepted as built (owner, 2026-12-27), no result of an existing project moves
+  Part 4 (C119) accepted as built (owner, 2026-12-27), no result of an existing project moves.
+  Correction of part 3 (owner, 2026-12-27): no exemption for faults up to 1.45 Iz, see *Part 5*. The time limit there is to be confirmed by the owner
 - Date: 2026-12-27
 - Related: [ADR 0086](0086-multiphase-zone-solver.md) (stage 3, L-N fault),
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md) addendum A2 (Ik min),
@@ -121,12 +122,13 @@ compared with the times of Table 41.1, which are for faults to earth.
 | Clause | Used for |
 | --- | --- |
 | IEC 60364-4-41, 411.3.2 | The times of Table 41.1 hold for a fault between a line conductor and an exposed conductive part or protective conductor. L-L and L-N are not such faults |
-| IEC 60364-4-43, 434.5.2 | A short circuit is cleared before the conductors reach their limiting temperature, t = (k S / I)². 5 s is how far the formula holds, not a required limit |
-| IEC 60364-4-43, 435.1 | A device that protects against overload, with enough breaking capacity, also protects the conductors after it against short circuit |
-| IEC 60364-4-43, 431.2 | A neutral smaller than the phase conductors needs overcurrent detection of its own, unless the device of the phases protects it |
+| IEC 60364-4-43, 434.5.2 | A short circuit is cleared before the conductors reach their limiting temperature, t = (k S / I)². 5 s is how far the formula holds, not a longest clearing time. Below 0.1 s, and for current-limiting devices, the let-through energy must be below k²S² |
+| IEC 60364-4-43, 435.1 | Coordination for overload (I2 up to 1.45 Iz) does **not** replace the check for short circuit. The thermal withstand, and tripping at the smallest fault current, still have to be verified. Breakers that do not limit the current, and parallel conductors, cannot be let off because In is not above Iz |
+| IEC 60364-4-43, 431.2 | A neutral smaller than the phase conductors needs overcurrent detection. Harmonics are an exception, also for a neutral as large as the phases. L-07 and L-09 together do not replace the detection. In IT with a distributed neutral (431.2.2) the neutral of every circuit needs detection, with exceptions |
 
-**Not verified**: 434.5.2, 435.1 and 431.2 are given from knowledge of the 2008 edition. The text was not at hand, and the 2023
-edition can have other numbers. The owner checks them.
+**Checked by the owner (2026-12-27)** against the standard: 434.5.2 is confirmed. 435.1 was read wrongly here at first, see *Part 5*. The table has the
+corrected reading. **Still open** with the owner: which edition to follow, and the wording of 431.2.1 and 431.2.2. The clause 431.2.3 that rule L-07 names
+fits the edition of 2008 and not that of 2023. No citation is changed until this is decided. A rule for the detection in the neutral is backlog C128.
 
 ### Decision
 
@@ -146,7 +148,7 @@ How long the conductors withstand the fault:
 | --- | --- |
 | (k S / I)² up to 5 s | This formula |
 | Smaller currents | Damage curve of the line, as L-04 uses it. It runs to 1.45 Iz at 3600 s |
-| Up to 1.45 Iz, rated current of the device not above Iz | No limit: left to the overload protection (433.1, 435.1) |
+| Above Iz, up to 1.45 Iz | 3600 s, whatever the rated current of the device is (*Part 5*) |
 | Up to Iz | No limit: the conductors carry it |
 
 For L-N, k S and Iz are those of the neutral if it is smaller. The curve of the neutral is that of a phase conductor, moved to
@@ -155,7 +157,7 @@ less than the cross-section does. Generic lines and bus trunking give no size of
 neutral of the material of the phases. A device faster than 0.1 s with let-through data is compared by its I²t, as in L-04.
 
 Many lines of the library have no short-time current rating (k S). L-09 is then *Not checked* and names it, unless the fault does not
-have to be cleared (the last two rows). A fault above Iz that is never cleared fails.
+have to be cleared (the last row). A fault above Iz that is never cleared fails.
 
 ### L-04 and L-09
 
@@ -163,7 +165,7 @@ have to be cleared (the last two rows). A fault above Iz that is never cleared f
 | --- | --- | --- |
 | Fault | All currents up to the largest at the origin | The smallest at the far end |
 | Conductor | Phase | Phase, and neutral for L-N |
-| Rated current of the device | Must not be above Iz | Counts only for currents near Iz |
+| Rated current of the device | Must not be above Iz | Does not count |
 | Fails alone | Overload protection missing, or energy too high at the origin | Neutral too small |
 
 With a full neutral, a line that passes L-04 with its curves passes L-09 too. Both can fail with a device that is too large. They are both kept,
@@ -197,7 +199,7 @@ By hand (`tests/engine/test_neutral_fault_rules.py`):
 | C16, L-N 100 A, cleared in 7.1 s. Phase conductors withstand 300 A for 1 s, full neutral | Passed |
 | The same with half a neutral: withstood for (150/100)² = 2.25 s | Failed |
 | C16, line of 20 A, 2 kA for 1 s: 60 A, cleared after more than 5 s | Passed (damage curve) |
-| Line of 20 A, 22 A between phase and neutral, C16 | Passed (overload protection) |
+| Line of 20 A, 22 A between phase and neutral, C16 | Failed (never cleared). Passed before *Part 5* |
 | Line of 20 A, 26 A, C32 | Failed (never cleared, no overload protection) |
 | RCBO C16 30 mA, L-L 100 A, line withstands 4 s | Failed. P-01 passes, as the residual current part clears L-G |
 | RCCB with a C100 breaker above, 500 A, line withstands 4 s | Failed. Passed with C16 |
@@ -237,3 +239,68 @@ All 23 projects, balanced and unbalanced: **no value and no verdict moves**, so 
 | L-04, line of 20 A, largest fault 25 A, C16 | Failed | Passed |
 | The same with C32 | Failed | Failed |
 | V-02, motor on that line | Failed | Failed |
+
+## Part 5: short circuit between Iz and 1.45 Iz (correction of part 3)
+
+### What was wrong
+
+Up to 1.45 Iz, L-09 passed every fault if the rated current of the device was not above Iz. The reason given was 435.1. The owner checked the clause
+on 2026-12-27: overload coordination does not replace the check for short circuit. A C16 breaker above a line of 20 A does not trip at
+22 A. A fault of this size stays on for good and overheats the line, and the rule passed.
+
+### Decision
+
+- The exemption is removed (approved by the owner, 2026-12-27). A fault above Iz that never trips the device fails.
+- A fault up to Iz has no time limit, as before.
+- Between Iz and 1.45 Iz the limit is **3600 s**. This is the built version and the recommendation. The owner has not confirmed it yet.
+- With a reduced neutral, L-09 checks all L-N faults on the line. The current just above the rating of the neutral is now one of them, as the time limit
+  begins there.
+
+### Time limit between Iz and 1.45 Iz
+
+The damage curve starts at 1.45 Iz with 3600 s and gives no value below it. t = (k S / I)² does not hold there, as heat leaves the conductor. The options:
+
+| | Limit | Basis | For and against |
+| --- | --- | --- | --- |
+| **A (built)** | 3600 s | A smaller current heats the conductor less. What it withstands at 1.45 Iz for 3600 s, it withstands at any smaller current for at least as long | No new value. On the safe side. Fails a device that takes between 1 h and 2 h, see B |
+| B | Conventional time of the device | 433.1 accepts a current of up to 1.45 Iz until the device operates within its conventional time: 1 h up to 63 A, 2 h above (IEC 60898-1), up to 4 h for large fuses (IEC 60269-1) | Agrees with 433.1. But the time then depends on the device and not on the conductor, and it is a rule for overload. It is the same reasoning as the exemption |
+| C | Heating with the time constant of the cable | Physics: the temperature rises from that at Iz towards a higher one | Exact. Needs the time constant for each cable and way of laying, which the app does not have |
+
+A and B differ only for a device rated above 63 A that takes longer than 1 h for a current of 1.45 In or less than 1.45 Iz. No existing project has such
+a case. The damage curve itself (1.45 Iz, 3600 s) is not changed. It is an assumption of the app from before this ADR, and L-04 uses it too.
+
+The limit steps at Iz, from none to 3600 s. The app has no data for what lies between.
+
+A line without a short-time current rating fails if the fault is never cleared, and is *Not checked* if it is, as for larger currents.
+
+### Values before and after
+
+All 24 projects of the comparison, balanced and unbalanced, load flow, with diversity and time series, at full precision: **no value and no verdict moves.**
+None of them has a fault between live conductors of less than 1.45 Iz.
+
+By hand (`tests/engine/test_neutral_fault_rules.py`), smallest L-N fault at the far end of a line with Iz = 20 A:
+
+| Fault | Device | Before | After |
+| --- | --- | --- | --- |
+| 18 A | C16 or C32 | Passed | Passed (up to Iz) |
+| 22 A | C16 | Passed | Failed. The curve starts at 1.45 x 16 = 23.2 A |
+| 26 A | C16 | Passed | Passed, cleared in about 490 s |
+| 28 A | C20 | Passed | Failed. The curve starts at 29 A |
+| 26 A | C32 | Failed | Failed |
+| 22 A, line without a short-time rating | C16 | Passed | Failed |
+| 26 A, line without a short-time rating | C16 | Passed | Not checked |
+| 18 A at the far end, larger ones nearer to the source, Iz = 40 A, half a neutral | C16 / C10 | Passed | Failed / passed |
+
+### Open: the same argument elsewhere
+
+These are not changed. The owner decides (backlog C130).
+
+1. **L-04, part 4 above.** Where the largest fault at the origin is not above 1.45 Iz, L-04 passes because the device is rated not above Iz. This is the argument
+   that is wrong for L-09. Such a fault may never be cleared. L-09 now fails the line if the smallest fault is above Iz and is never cleared. If the
+   smallest fault is not above Iz, no rule reports it.
+2. **L-04 in general** compares the curves from 1.45 Iz up. It says nothing on a fault between Iz and 1.45 Iz. For overload that is right (433.1).
+3. **Full neutral, and L-L.** L-09 checks the smallest fault only. If that one is not above Iz it passes, though a fault nearer to the source is
+   larger, and just above Iz the device may never clear it. Only a very long line for its rating has this.
+
+Recommendation: leave L-04 as the rule for overload and for the largest fault. Let L-09 also check the current just above Iz on every line whose smallest fault is
+below Iz, as it does now for a reduced neutral. That closes 1 and 3. No existing project would move.

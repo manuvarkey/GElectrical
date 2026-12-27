@@ -36,8 +36,11 @@ the conductors withstand it. Rule L-09 compares the two (ADR 0091).
 * Up to 5 s the time follows from t = (k S / I)². 5 s is how far this formula holds
   and not a limit: longer times are read from the damage curve
   (:meth:`~gelectrical.elementmodel.line.Line.withstand_time`).
-* A current that the conductors carry without a time limit, or that is left to the
-  overload protection, does not have to be cleared.
+* A current up to the current rating Iz is carried without a time limit, so it does not
+  have to be cleared. Every larger one does. A device that protects against overload may
+  leave up to 1.45 Iz on for a long time (433.1), and it does not follow that a fault of
+  this size is cleared. Its limit is 1 h, the time of the damage curve at 1.45 Iz: a
+  smaller current heats the conductor less, so it is withstood for at least as long.
 
 L-04 differs: it compares the whole trip curve with the damage curve of the phase
 conductors, up to the largest fault at the origin of the line. It knows neither
@@ -52,7 +55,7 @@ import math
 from ..core.expressions import ExpressionError
 from .disconnection import DEVICE_VALUES, DeviceView
 from .protectionduty import (LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, curve_clearing_time, fault_of, largest,
-                             node_faults, result_value)
+                             node_faults)
 from .ruleinfo import MissingData, NoCurve
 from .selectivity import curve_currents
 from .shortcircuitdata import CURVE_TIME_LIMIT, prospective_i2t
@@ -142,7 +145,8 @@ class ConductorHeating:
         A fault can occur anywhere on the line. Both the trip curve and the damage curve
         are straight between their points on a logarithmic chart, so the worst current is
         at such a point or at the end of the range. Just below a point the device takes
-        the longer time, for example below its instantaneous trip."""
+        the longer time, for example below its instantaneous trip. Just above the current
+        rating of the neutral the time limit begins, so this current is checked too."""
         device = self.network.base_elements[device_key]
         fault = carried_to(self.network.topology, fault_of(LINE_NEUTRAL, highest, vn_kv),
                            self.network.topology.sides(ekey).load, device_key)
@@ -152,7 +156,8 @@ class ConductorHeating:
         if ratio and model is not None:
             currents += [i_a/ratio for i_a in curve_currents(model.linestring_upper)]
         currents += [i_a*size for i_a in curve_currents(line.damage_model.linestring_upper)]
-        return [highest, *(i_a/1000*(1 - 1e-6) for i_a in currents if lowest < i_a/1000 <= highest)]
+        found = [i_a/1000*(1 - 1e-6) for i_a in currents] + [line.rated_current()*size/1000*(1 + 1e-6)]
+        return [highest, *(i_ka for i_ka in found if lowest < i_ka < highest)]
 
     def _times(self, ekey, line, device_key, fault, size, which):
         """The two times of one fault, with a conductor of ``size`` times the
@@ -170,15 +175,11 @@ class ConductorHeating:
         except ValueError:
             # The curve has no points: as good as no curve
             raise NoCurve('%s has no trip curve' % ref) from None
-        # Step 2: a current that does not have to be cleared. The conductors carry it,
-        # or it lies in the range that is left to the overload protection: up to 1.45
-        # times the rated current, if the device limits the current to the rated one.
-        # The current of the device is brought to the place of the fault first.
+        # Step 2: a current that the conductors carry does not have to be cleared. The
+        # rated current of the device does not count here: also a device that protects
+        # against overload can leave a fault above the rating on for good
         rated_a = line.rated_current()*size
         if i_a <= rated_a:
-            return clearing_s or NO_TRIP_TIME, math.inf
-        in_a = result_value(device.fields, 'In')
-        if i_a <= 1.45*rated_a and in_a and in_a*i_a <= rated_a*fault.seen_by(device):
             return clearing_s or NO_TRIP_TIME, math.inf
         # Many lines of the library have no short-time current rating. How long the
         # conductors withstand the fault is then not known. Only a fault above the rated

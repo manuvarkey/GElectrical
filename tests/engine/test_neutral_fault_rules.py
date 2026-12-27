@@ -230,14 +230,43 @@ def test_five_seconds_is_no_limit():
 
 @pytest.mark.parametrize('i_n, i_z, ln_min, verdict', [
     (16, 20, 0.018, 'passed'),   # carried without a time limit, and never tripped
-    (16, 20, 0.022, 'passed'),   # above the rating: left to the overload protection, 16 A <= 20 A
+    (16, 20, 0.022, 'failed'),   # above Iz, and below the curve of the device (1.45 x 16 = 23.2 A)
+    (16, 20, 0.026, 'passed'),   # above Iz, cleared within the hour
+    (20, 20, 0.028, 'failed'),   # the same with a device rated as the line: 1.45 x 20 = 29 A
     (32, 20, 0.018, 'passed'),   # carried without a time limit, whatever the device
     (32, 20, 0.026, 'failed'),   # no overload protection: 32 A > 20 A, the fault stays on
     (32, 20, 0.034, 'failed')])  # above 1.45 x 20 A, and below the curve of the device
 def test_a_fault_in_the_range_of_the_overload_protection(i_n, i_z, ln_min, verdict):
+    """The rated current of the device is not above that of the line (433.1), but this does not
+    show that a short circuit is cleared (434.5.2)"""
     net, k, nodes = circuit('A', ln_min=ln_min, Q1=i_n)
     cable(net, k, i_z=i_z)
     assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+
+
+def test_time_limit_just_above_the_rated_current():
+    """By hand: the damage curve starts at 1.45 x 20 = 29 A with 3600 s. A smaller current heats
+    the line less, so it is withstood for at least as long. The curve of a
+    C16 breaker starts at 1.45 x 16 = 23.2 A. At 26 A it takes 125/((26/23.2)^2 - 1) = 489 s."""
+    net, k, nodes = circuit('A', ln_min=0.026)
+    cable(net, k)
+    clearing_s, withstand_s = heating(net, k, nodes)
+    assert clearing_s == pytest.approx(125/((26/23.2)**2 - 1), rel=2e-2) and withstand_s == 3600
+    # A slow device decides: 1 h is the limit from 20 to 29 A
+    for t_s, verdict in ((3500, 'passed'), (3700, 'failed')):
+        points = [(21, t_s), (28, t_s), (28, 0.01), (50000, 0.01)]
+        net.model.base_elements[k['Q1']].line_protection_model = model(points, [(i*0.8, t*0.5) for i, t in points])
+        assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+
+
+def test_all_faults_above_the_rating_of_a_reduced_neutral():
+    """Half a neutral of a line of 40 A carries 20 A. At the far end 18 A flow, which it carries.
+    Nearer to the source a fault has 20 to 23.2 A, and C16 never clears it. C10 trips from
+    14.5 A on."""
+    for i_n, verdict in ((16, 'failed'), (10, 'passed')):
+        net, k, nodes = circuit('A', ln_min=0.018, ln_max=1, Q1=i_n)
+        cable(net, k, 0.5, i_z=40)
+        assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
 
 
 def test_a_line_without_a_rated_current():
@@ -254,7 +283,8 @@ def test_a_line_without_a_rated_current():
     (16, 20, 0.1, 'not checked'),    # cleared in seconds
     (16, 20, 1, 'not checked'),      # cleared at once
     (16, 20, 0.018, 'passed'),       # carried without a time limit
-    (16, 20, 0.022, 'passed'),       # left to the overload protection
+    (16, 20, 0.022, 'failed'),       # above the rated current and never cleared
+    (16, 20, 0.026, 'not checked'),  # above the rated current, cleared in minutes
     (32, 20, 0.034, 'failed'),       # above the rated current and never cleared
     (32, 0, 0.034, 'not checked')])  # no rated current either
 def test_a_line_without_a_short_time_current_rating(i_n, i_z, ln_min, verdict):
