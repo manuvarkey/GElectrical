@@ -5473,3 +5473,35 @@ several times when the package is loaded. The code is an exception of Free Pasca
 library handles itself. The tests go on and pass.
 
 Not run: the sidecar build and `sidecar-smoke`.
+
+## 2026-12-27: ADR 0086 stage 3, neutral, source impedances and L-N fault (branch `claude/adr-0086-stage-3-faults`)
+
+Results move ([ADR 0086](../decisions/0086-multiphase-zone-solver.md), *As built: stage 3*, with all values before and after).
+**The owner has not approved them yet. `tests/baseline/` is unchanged, so its tests fail as listed below.**
+
+### Results before and after
+
+All 21 sample and test projects at full precision (`tools/baseline/full_precision.py`), balanced and unbalanced, after each commit.
+
+| Commit | Existing results that move |
+| --- | --- |
+| Neutral in the L-PE fault | None |
+| Own impedances of each source | None |
+| IT second fault without earth (C115) | `cov_earth_faults`: one second fault current removed, E-18 *Not checked* for W6 and X6 |
+| Busbar field, L-N as a new result | None |
+| L-N in the rules | Ik max of 4 devices, Ik min of 7 devices, and the text *Disconnection time from* of these circuits |
+| Lines without the distance D between two sources | None |
+
+No rule changes from passed to failed or from failed to passed. Everything else is within 1e-9 relative or 1e-11 Ohm.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Engine tests, with L-N and L-PE by hand, `tests/neutral_faults` and OpenDSS | All pass, 24 expected failures |
+| Baseline tests (`tests/test_baseline.py`) | 20 projects differ, for the new field, the new results and the moved values above. Not accepted |
+| Service tests | 496 pass, 2 skipped. 20 compare with the same baseline and differ for the same reasons: 16 `test_analysis_baseline.py`, 3 `test_analysis_reports.py`, 1 `test_mcp.py` |
+| Frontend: `npm run check`, `npm run build-storybook` | Pass (327 and 95 tests) |
+| End to end (`npm run e2e`) | @@E2E@@ |
+
+Not run: the sidecar build and `sidecar-smoke`, and the checks on Windows.

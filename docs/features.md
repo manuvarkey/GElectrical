@@ -139,7 +139,16 @@ A load set to *As circuit* on a three-phase circuit has no phase yet. Rule V-05 
 
 The unbalanced power flow cannot be used with generators, impedances, inductances, Ward and XWard equivalents, 3-winding transformers, some transformer vector groups (such as Yyn), a load without a phase, or circuits whose phases do not fit. The program then uses the balanced power flow, says why, and shows no loading, losses or voltage drop for the circuits with one or two phases. The rules that need these values are listed as *Not checked*.
 
-**Short circuit.** A circuit with one phase shows the line to earth fault only, a circuit with two phases also the fault between them. The breaking capacity and selectivity checks use the larger of the three-phase and line to earth currents. The phase to neutral fault is not calculated yet. Close to a transformer it can be a little higher than these currents, so leave a margin in the breaking capacity there, above all in TT and IT systems. On a circuit with a neutral smaller than the phase conductor it can be smaller than the fault to earth.
+**Short circuit.** A circuit with one phase shows the line to earth fault (L-G) and the fault between phase and neutral (L-N). A circuit with two phases shows L-G and the fault between them. Breaking capacity, selectivity and let-through checks use the largest fault that can occur on the circuit. Close to a transformer this can be L-N.
+
+**Disconnection.** A circuit of phase and neutral must clear both L-G and L-N in time. With a neutral smaller than the phase conductor, L-N is often the smaller current. An RCCB does not see it, so the breaker or fuse above must clear it. *Disconnection time from* names the fault that decides.
+
+**Fault between phase and neutral.** *Isc (L-N, max)* and *Isc (L-N, min)* are shown up to 1 kV wherever there is a neutral. In an IT system set *Neutral distributed* at the source. The fault is not a fault to earth, so touch voltages and the earthing checks do not use it. The program shows no value, and the checks are listed as *Not checked*, where the data is not enough:
+
+- R0n and X0n of a line are not above its R and X.
+- N and PE of a line both connect two sources, and the *Return conductor distance D* is 0. Enter D, or choose *Neutral (PEN)* if it is one conductor.
+
+**N and PE joined at a board.** Set *N and PE joined here* at the busbar if the board has such a joint in addition to the one at the source. An earth fault then also returns through the neutral, so its current is higher. The distance between N and PE of a cable is not part of the cable data. The program takes it as the distance between phase and PE.
 
 **Projects of earlier versions** keep their results. Where a project has single-phase loads but no *Circuit phases*, the balanced power flow divides these loads over the three phases, so the current and voltage drop of their circuits are too low. A warning names the loads. Set *Circuit phases* at the start of these circuits to correct this.
 

@@ -2,7 +2,7 @@
 
 - Status: **Accepted in direction** (owner, 2026-12-26). Stage 1 is built, see *As built: stage 1*
   (baseline update approved by the owner, 2026-12-27). Stage 2 is built and moves no result, see *As built: stage 2*.
-  Stages 3 to 5 are not built. The results that move (section *Results that move*) still need the owner's approval, with values before and after
+  Stage 3 is built, see *As built: stage 3*. **Its values before and after still need the owner's approval.** Stages 4 and 5 are not built
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
   backlog C25 (option B), C31, C36, C98, C99, C07;
@@ -285,7 +285,7 @@ This ADR adds:
 | --- | --- | --- |
 | Lines, switching devices | *Circuit phases* | 1 |
 | Load 1ph, Motor 1ph, Static generator 1ph | *As circuit*, *A-B*, *B-C*, *C-A* in *Phase* | 1 |
-| Busbar | *N and PE joined here* | 3 (proposed, see *As built: stage 2*) |
+| Busbar | *N and PE joined here* | 3 |
 | Single-phase transformer | New element | 5 |
 
 The default of each new field gives the present behaviour, so none of them needs a migration. Only the changed
@@ -373,9 +373,9 @@ Where the text above left something open, or the code showed a reason to differ:
    is larger, as Ik1/Ik3 = 3·Z1/(2·Z1 + Z0) and the HV grid is in Z1 but not in Z0. Estimate: up to about
    1.11 (1.6 MVA, 100 MVA HV fault level, Z0/Z1 of the transformer 0.9). In TN the L-PE value largely covers
    this. In TT and IT it does not, so P-03, selectivity and let-through can use a value that is too low
-   there. The tooltip of *Ik max* says so. Stage 3 closes the gap with the L-N fault (backlog C114).
+   there. Closed in stage 3: these checks use the L-N fault (backlog C114).
 5. **IT circuits with one phase have no smallest fault current.** The first fault does not trip, and L-N comes
-   in stage 3. The rules that need it are *Not checked*.
+   in stage 3. The rules that need it are *Not checked*. Since stage 3 this holds only without *Neutral distributed*.
 6. **A-B to A does not fit.** The circuit A-B has no neutral.
 7. **Three phase loads on a circuit with one or two phases** fail V-05, and transformers there fail V-06.
 8. **SPN boards in the bundled blocks** stay on *Inherit*. They take the phase of the feeder they are placed
@@ -387,16 +387,16 @@ Where the text above left something open, or the code showed a reason to differ:
 solver; there is no second one beside it. `core/equipment.py` holds the new plain data: `Section` with its conductors
 and neutral, the poles of `SwitchData`, `SourceData` and `ZoneLoad`. No result of a project moves.
 
-### Present assumptions that the results keep
+### Assumptions that the results kept in stage 2
 
 The solver can do more than the results use. These places keep the assumption of the model before it, and
 stages 3 and 4 change them. The list is also in the text at the top of `model/zonesolver/__init__.py`.
 
 | Assumption | Where | Differs from | Ends in |
 | --- | --- | --- | --- |
-| Only the faulted phase and the PE take part. The neutral between two N-PE bonds is left out | `FAULT_LOOP_CONDUCTORS` in `solver.py` | D2, D3 | Stage 3 |
-| Sources are ideal, without Z1 and Z0 of their own | `ZoneModel.solve`, `ZoneSet` | D3 | Stage 3 |
-| The L-N and L-L loops are not used | `ZoneModel.faults` | D3 | Stage 3 |
+| Only the faulted phase and the PE take part. The neutral between two N-PE bonds is left out | `FAULT_LOOP_CONDUCTORS` in `solver.py` | D2, D3 | Ended in stage 3 |
+| Sources are ideal, without Z1 and Z0 of their own | `ZoneModel.solve`, `ZoneSet` | D3 | Ended in stage 3 |
+| The L-N and L-L loops are not used | `ZoneModel.faults` | D3 | L-N ended in stage 3. L-L comes from pandapower |
 | The load flow of a zone is not used | `ZoneModel.load_flow` | D4 | Stage 4 |
 
 ### What differs from the text above, or was left open there
@@ -407,14 +407,14 @@ stages 3 and 4 change them. The list is also in the text at the top of `model/zo
 2. **Coupling between phase and neutral** is not in D2. It is taken equal to the coupling between the phases. Only
    custom overhead lines give their own value, from the geometry.
 3. **Generic cables without a neutral.** The library has MV cables with a Z0n that is the value of the armour. They
-   count as lines with a neutral. This has no effect today. To be settled before stage 3 uses the neutral.
+   count as lines with a neutral. Settled in stage 3: no neutral above 1 kV.
 4. **Missing neutral data.** Where Z0n is not above Z1 the neutral is marked as unknown and left out of the
-   equations. Stage 3 has to read this mark and give *Not checked*, as the solver itself gives no message.
+   equations. Since stage 3 the faults that need it have no value.
 5. **PEN.** N and PE are joined at both ends of a PEN. If the PEN is not connected at both ends, the neutral counts as a
    conductor of its own.
 6. **Two transformers on one grid.** Each source has its own Z1 and Z0. The impedance of the grid is common to both,
    so it is counted once for each. In the example of *Evidence* the fault current is then 2593 A, not 2591 A (0.1 %).
-   Stage 3 has to settle this for weak grids.
+   Settled in stage 3, exact.
 7. **Cable temperature.** A line gives hot and cold conductors, as for the faults. The working temperature of the
    load flow comes with stage 4.
 
@@ -422,12 +422,12 @@ stages 3 and 4 change them. The list is also in the text at the top of `model/zo
 
 The second fault of an IT system gives a current where the exposed parts of a board have neither a protective conductor
 to the source nor an electrode. It is the value of an ideal connection to earth. It was so before, and is not
-changed here. Stage 3 corrects it (owner, 2026-12-27, backlog C115).
+changed here. Corrected in stage 3 (backlog C115).
 
 ### Field *N and PE joined here*
 
-The solver takes such a bond as input, and the tests use it. The field is **not** shown yet, because it would have no effect
-on any result. It appears in stage 3, together with the results that use it (owner, 2026-12-27).
+The solver takes such a bond as input, and the tests use it. The field came with stage 3, together with the results that use
+it (owner, 2026-12-27).
 
 ### Comparison with OpenDSS
 
@@ -439,6 +439,115 @@ in place of a joint without impedance.
 
 `ppm_antifloat` is a parameter of the transformer in OpenDSS, not a general setting, and no transformer
 is used here. The other settings under *Verification* are used as given there.
+
+## As built: stage 3 (2026-12-27)
+
+**The values below wait for the approval of the owner.** `tests/baseline/` is not changed.
+
+### What the results use now
+
+| Part | How |
+| --- | --- |
+| Neutral in the L-PE fault | `ZoneModel` solves with N where it joins two N-PE bonds. With one bond the neutral carries nothing, and the smaller system is solved as before |
+| Impedances of the sources | `powerengine/sourcenetwork.py` reduces pandapower's own matrices to the source nodes of each zone (point 1 below). The solver uses them in the real loop and in the loop it compares with |
+| L-N fault | Same pandapower run and same solver as L-PE. Shown up to 1 kV as *Isc (L-N, max)* and *Isc (L-N, min)*, at nodes with a neutral. In IT only with *Neutral distributed*. Not shown on a circuit between two phases |
+| P-01, P-02 of a circuit of phase and neutral | L-N and L-PE are both checked, each with its own current. L-N uses the line curve of a device, not the ground curve. An RCCB does not see it, so the overcurrent device above must clear it. The result names the slower fault |
+| P-01, P-02 of a two phase circuit | L-L and L-PE, as since stage 1 |
+| P-03, L-04, V-02, selectivity, let-through | Three phases: largest of Ik3, L-PE and L-N. Phase and neutral: L-N and L-PE. Two phases: L-L and L-PE |
+| *N and PE joined here* | Busbar field, default No. In a TT system the zone then counts as TN, as its PE reaches the star point |
+| IT second fault (C115) | Exposed parts with neither a PE to the source nor an electrode: no value, *Exposed parts: Not connected to earth*, and E-18 is *Not checked* |
+
+### Points settled before the results used them
+
+1. **Several sources behind one grid: exact.** The grid is no longer counted once for each source. The impedance matrix between
+   the source nodes comes from pandapower's sequence matrices (Kron reduction), so everything above the zone is in it,
+   shared parts included. The loops then equal those of pandapower within 1e-15 Ohm at grids of 500, 100, 20 and 5 MVA. The ideal
+   sources of before gave an L-PE current up to 12 % too low at the smaller transformer (250 and 1000 kVA, 30 m between them,
+   500 MVA).
+2. **Library cables whose Z0n belongs to the armour.** Zones above 1 kV have no neutral: no current in it and no
+   L-N fault. This covers all MV cables of the library. *Not covered:* a generic line with the default data of an 11 kV cable that
+   is used at LV, and MV lines with four wires.
+3. **Rounding of Z1 and Z0n to three decimals** changes the L-N loop of a cable by up to 0.01 % (up to 16 mm²), 0.09 %
+   (50 to 240 mm²) and 0.14 % (400 to 630 mm²). It stays, as both solvers then hold the same line.
+
+### Results of existing projects
+
+All 21 projects at full precision, balanced and unbalanced. Only the values below move. All others are within 1e-9
+relative or 1e-11 Ohm.
+
+| Change | Project, element | Result | Before | After | Reason |
+| --- | --- | --- | --- | --- | --- |
+| Neutral in L-PE | - | - | - | - | No existing project has a neutral between two bonds |
+| Impedances of the sources | - | - | - | - | No existing project has a zone with sources at two or more nodes |
+| C115 | `cov_earth_faults`, B9 | IT second fault, min | 2.036 kA | none | Exposed parts without earth |
+| C115 | same | Exposed parts | In groups | Not connected to earth | same |
+| L-N in the rules | `cov_earth_faults`, Q16 | Ik max | 26.499 kA | 26.888 kA (+1.5 %) | L-N above Ik3 at a Dyn transformer |
+| | Q17 | Ik max | 12.291 kA | 15.310 kA (+24.6 %) | L-N at a generator, X0 below X''d |
+| | `circuit_phases`, Q2 | Ik min | 0.731 kA | 0.523 kA (-28.5 %) | Neutral decides, its loop is longer than that of the PE |
+| | Q3, Q5, Q6 | Ik min | 0.516 kA | 0.327 kA (-36.6 %) | same |
+| | Q7 | Ik min | 0.952 kA | 0.782 kA (-17.8 %) | same |
+| | Q8, Q9 | Ik min | 0.336 kA | 0.231 kA (-31.1 %) | same |
+| | Q8, Q9 | Ik max | 2.651 kA | 1.631 kA (-38.5 %) | There is no three phase fault on a circuit of one phase |
+| | W2, W3, W5, W7 to W9 and their loads | Disconnection time from | Ik min ... | L-N fault ... | Names the fault that decides |
+
+New results, no value before: *Isc (L-N, max)* and *Isc (L-N, min)*. At the end of W10 in `cov_radial_lv` (node 10) the
+data gives no neutral impedance, and a text says so.
+
+**Rules that change:** E-18 for W6 and X6 of `cov_earth_faults`, from not applying to *Not checked* (C115). No rule changes
+from passed to failed or from failed to passed.
+
+### New test project `tests/neutral_faults`
+
+The neutral and the sources show here, as the existing projects have no such case. Before is the program of stage 2, which
+does not know the bond at B3.
+
+| Element | Result | Before | After | Reason |
+| --- | --- | --- | --- | --- |
+| B1 (1000 kVA) | L-PE max / min | 31.342 / 24.269 kA | 32.041 / 24.816 kA (+2.2 %) | Sources, neutral |
+| B2 (250 kVA) | L-PE max / min | 15.489 / 11.384 kA | 18.907 / 13.599 kA (+22 / +19 %) | same |
+| B3 (N and PE joined) | L-PE max / min | 4.173 / 2.473 kA | 6.402 / 3.845 kA (+53 / +55 %) | Current returns in N and PE |
+| Q4 (half a neutral) | Ik min | 0.760 kA | 0.651 kA (-14 %) | L-N decides |
+| Q5, Q6 (one phase) | Ik max | 22.081 kA | 18.907 kA (-14 %) | No Ik3 on this circuit |
+| Q9, Q10 (IT) | Ik max | 26.499 kA | 26.888 kA (+1.5 %) | L-N above Ik3 |
+| Q10 (IT, one phase) | Ik min | none | 0.327 kA | L-N, first value |
+
+The project is not a regression project until the owner accepts a baseline for it.
+
+### Comparison with hand calculations and OpenDSS
+
+| Case | Difference |
+| --- | --- |
+| Radial TN and TT with one source, IEC 60909-0 by hand, max and min | below 0.2 % |
+| `tests/neutral_faults` by hand: two transformers, second bond, half a neutral, TT, IT | below 0.2 % |
+| IEC TR 60909-4, table 4a, L-E currents | below 0.3 %, as before |
+| Two transformers with a strong and a weak grid (500 and 5 MVA), with and without a bond, OpenDSS | 0.001 % |
+| Transformer in parallel with a generator, OpenDSS | 0.01 % |
+
+The L-N fault next to a Dyn transformer is larger than Ik3: 1.015 times with a grid of 500 MVA, more than 1.05 times with
+100 MVA. P-03 uses it.
+
+### What differs from the text above, or was left open there
+
+1. **D2 only names Z0n that is not above Z1.** Two more cases have no data for the share of the neutral, and give no value: a line
+   without the distance D whose N and PE both join two sources, and an unknown neutral between two bonds. A
+   PEN is one conductor and needs no D. The example of IEC TR 60909-4 is therefore entered with *Neutral (PEN)*.
+2. **Three phase circuits** do not use L-N in P-01 and P-02, as D3 says. A neutral with half the cross-section on such a circuit
+   shows in the L-N result only.
+3. **L-N not known on a circuit:** *Ik max*, selectivity, P-03 and the rules with Ik min are *Not checked* there. The largest of the
+   remaining faults could be too low.
+4. **IT without *Neutral distributed*** has no L-N value. A circuit of phase and neutral there stays *Not checked*.
+5. **IT with an impedance to earth.** The solver now holds the impedance at the neutral point, so the second fault no
+   longer takes it out itself. No value moves.
+6. **RA of exposed parts** is worked out with the neutral open where its data is not known.
+7. **Coupling between N and PE** (D2) is stated in the user manual and not in the report.
+8. **Transformers on one MV busbar** have their enclosures joined there without impedance. This was so before. It carries a share of the
+   L-PE and L-N currents between their LV boards.
+9. **A grid at LV** uses its own Z0 for L-N too.
+10. **An MV zone fed back through transformers below it** does not count them as sources. Motors stay out of dZ (D3).
+
+### Found on the way, not corrected here
+
+Backlog C116 and C117.
 
 ## Verification
 
