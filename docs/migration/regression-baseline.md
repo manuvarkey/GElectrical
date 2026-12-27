@@ -127,7 +127,18 @@ changing display-node handling) requires:
 
 No update is pending.
 
-The last applied one, [ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md) (rules for faults between
+The last applied one, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 4 (N and PE in the unbalanced load
+flow), was approved by the owner and applied on 2026-12-27. Only unbalanced runs change. No rule goes from passed to failed or back:
+
+| File | Change |
+| --- | --- |
+| `pf.json`, `results.json`, `node_results.json` of `sample__sample`, `cov_static_generation`, `cov_multisheet`, `edge__unconnected` | Three phase loads and motors without a neutral are connected in delta. In the first two, values move by up to 0.017 % of loading |
+| Unbalanced runs of `cov_radial_lv` | They find a solution now, so all their files are new. 19 checks go from *Not checked* to passed |
+| `results.json`, `node_results.json` of the projects with an unbalanced run | New results *I PE*, *U N-PE* and *U PE*. IN only for a line with a neutral or PEN |
+| `status.json` of `cov_advanced`, `cov_impedance`, `cov_trafo3w`, `cov_xward` | Place of the error in the code. These runs failed before too |
+| `cov_neutral_currents` | New project |
+
+The one before, [ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md) (rules for faults between
 live conductors), was approved by the owner and applied on 2026-12-27. No verdict of an existing rule moves:
 
 | File | Change |
@@ -138,7 +149,7 @@ live conductors), was approved by the owner and applied on 2026-12-27. No verdic
 | `rules.json` of 10 projects | New rule L-09. W5 of `sample__sample` and W7 of `cov_earth_faults` fail it, W8 of `cov_earth_topology` and W13 of `cov_multisheet` are not checked |
 | `report.txt` of 13 projects | The same results and rules |
 
-The one before, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 3 (neutral, source impedances,
+Before that, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 3 (neutral, source impedances,
 L-N fault), was approved by the owner and applied on 2026-12-27. The values before and after are in the ADR
 (*As built: stage 3*). No other stored value moves:
 
@@ -422,7 +433,7 @@ errors):
 | `cov_xward` | Line-to-ground SC fails: `FloatingPointError` in `makeYbus` (zero sequence) |
 | `cov_trafo3w` | Line-to-ground SC fails: `AttributeError` (no vector group for `trafo3w`); 3-phase PF not implemented for `trafo3w` in pandapower |
 | `cov_generation` | 3-phase PF with a synchronous generator on the grid bus: pandapower 3.2.1 raised `KeyError: 'res_gen_3ph'`; since M1b (3.5.6) it completes with a singular matrix and `NaN` 3-phase results (recorded as is; handling not yet decided) |
-| `cov_radial_lv`, `cov_advanced` | 3-phase PF does not converge |
+| `cov_advanced` | 3-phase PF does not converge (`cov_radial_lv` did not either before ADR 0086 stage 4) |
 | `edge/empty`, `edge/islanded` | Diagnostics return critical errors; analysis stops |
 | `cov_generation`, `cov_static_generation`, `edge/missing_loadprofile` | Report export fails (`KeyError`) because a load profile value is not a key of the project load profiles (static generators default to `0`) |
 

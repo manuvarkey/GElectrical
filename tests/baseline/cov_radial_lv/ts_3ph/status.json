@@ -1,5 +1,5 @@
 {
- "completed": false,
+ "completed": true,
  "diagnostics_ret_code": -2,
  "file_settings_mode": false,
  "pf_method": "Time series",
@@ -18,24 +18,29 @@
    "step": "run_diagnostics"
   },
   {
-   "error": "LoadflowNotConverged: ",
-   "ok": false,
+   "ok": true,
    "step": "run_powerflow_timeseries"
+  },
+  {
+   "ok": true,
+   "step": "run_sym_sccalc"
+  },
+  {
+   "ok": true,
+   "step": "run_linetoground_sccalc"
+  },
+  {
+   "ok": true,
+   "step": "update_results"
+  },
+  {
+   "ok": true,
+   "step": "run_rulescheck"
   }
  ],
- "traceback": [
-  "<ROOT>/gelectrical/model/project.py:run_powerflow_timeseries",
-  "<ROOT>/gelectrical/model/pandapower.py:run_powerflow_timeseries",
-  "pandapower/timeseries/run_time_series.py:run_timeseries",
-  "pandapower/timeseries/run_time_series.py:run_loop",
-  "pandapower/timeseries/run_time_series.py:run_time_step",
-  "pandapower/timeseries/run_time_series.py:pf_not_converged",
-  "LoadflowNotConverged: "
- ],
  "warnings": [
-  "PyGTKDeprecationWarning: Using positional arguments with the GObject constructor has been deprecated. Please specify keyword(s) for \"label\" or use a class specific constructor. See: https://wiki.gnome.org/Projects/PyGObject/InitializerDeprecations",
+  "FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`",
   "pandapower.diagnostic.diagnostic_helpers: \n\n--------------- END OF PANDAPOWER DIAGNOSTIC ---------------\n",
-  "pandapower.diagnostic.diagnostic_helpers: \n\n---------------- PANDAPOWER DIAGNOSTIC TOOL ----------------\n",
-  "pandapower.timeseries.run_time_series: CalculationNotConverged at time step 0"
+  "pandapower.diagnostic.diagnostic_helpers: \n\n---------------- PANDAPOWER DIAGNOSTIC TOOL ----------------\n"
  ]
 }

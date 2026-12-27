@@ -65,7 +65,7 @@
     "q_mvar": 0.0048,
     "scaling": 1.0,
     "sn_mva": 0.008,
-    "type": "wye"
+    "type": "delta"
    },
    "3": {
     "__element": "1,11",
@@ -80,7 +80,7 @@
     "q_mvar": 0.0036,
     "scaling": 1.0,
     "sn_mva": 0.006,
-    "type": "wye"
+    "type": "delta"
    },
    "4": {
     "__element": "2,6",

@@ -208,6 +208,38 @@
    "unit": "",
    "value": "Grid substation earth"
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -222,7 +254,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.04860900145752318
+   "value": 0.04860736154346967
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -482,6 +514,38 @@
    "unit": "kA",
    "value": 68.78879339197015
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -496,7 +560,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.04860900145752318
+   "value": 0.04860736154346967
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -578,7 +642,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.03944680387924393
+   "value": 0.03942029406395875
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -594,7 +658,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.03943747292350963
+   "value": 0.0393909703814046
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -610,7 +674,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.039333206266704224
+   "value": 0.03940614608752924
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -626,7 +690,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.03944680387924393
+   "value": 0.03942029406395875
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -756,6 +820,38 @@
    "unit": "kA",
    "value": 19.23399951100237
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -770,7 +866,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.04861430392718226
+   "value": 0.04862653174760128
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -1030,6 +1126,38 @@
    "unit": "kA",
    "value": 68.78879339197015
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1044,7 +1172,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.04860900145752318
+   "value": 0.04860736154346967
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -1304,6 +1432,38 @@
    "unit": "kA",
    "value": 10.944894923761188
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1318,7 +1478,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.04866033276745212
+   "value": 0.04865866700399241
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -1578,6 +1738,38 @@
    "unit": "kA",
    "value": 68.78879339197015
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1592,7 +1784,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.04860900145752318
+   "value": 0.04860736154346967
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -1852,6 +2044,38 @@
    "unit": "kA",
    "value": 13.972037538179599
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.56
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1866,7 +2090,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.10656955590179121
+   "value": 0.10656299024327745
   },
   "vm_a_pu": {
    "alter_structure": false,

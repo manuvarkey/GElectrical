@@ -86,7 +86,7 @@
        23.0,
        22.9,
        23.3,
-       25.1,
+       25.0,
        26.0,
        22.6,
        21.6,
@@ -223,7 +223,7 @@
        0.02,
        0.0219,
        0.0362,
-       0.036,
+       0.0359,
        0.0357,
        0.0358,
        0.0328,
@@ -798,6 +798,88 @@
    "type": "float",
    "unit": "kA",
    "value": 0.0007
+  },
+  "i_pe_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I PE",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     0.0,
+     0.0,
+     0.1
+    ],
+    "Time (Hr)",
+    "I PE (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.0 | μ: 0.0 | 0.0]",
+    [
+     {
+      "mode": 1,
+      "title": "I PE",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    ]
+   ]
+  },
+  "i_pe_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I PE (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.0
   },
   "loading_percent": {
    "alter_structure": false,
@@ -1839,6 +1921,88 @@
    "type": "float",
    "unit": "kA",
    "value": 0.0007
+  },
+  "i_pe_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I PE",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     0.0,
+     0.0,
+     0.1
+    ],
+    "Time (Hr)",
+    "I PE (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.0 | μ: 0.0 | 0.0]",
+    [
+     {
+      "mode": 1,
+      "title": "I PE",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    ]
+   ]
+  },
+  "i_pe_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I PE (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.0
   },
   "loading_percent": {
    "alter_structure": false,
@@ -3233,7 +3397,7 @@
        0.0972,
        0.0979,
        0.1045,
-       0.119,
+       0.1189,
        0.132,
        0.2068,
        0.2057,
@@ -3243,12 +3407,12 @@
        0.2018,
        0.2007,
        0.2039,
-       0.2196,
+       0.2195,
        0.228,
        0.1983,
        0.1894,
        0.1705,
-       0.1649,
+       0.1648,
        0.1341,
        0.119
       ]
@@ -3302,7 +3466,7 @@
    "type": "graph",
    "unit": "kA",
    "value": [
-    "[0.04 | μ: 0.0696 | 0.1061]",
+    "[0.04 | μ: 0.0695 | 0.1061]",
     [
      {
       "mode": 1,
@@ -3315,12 +3479,12 @@
        0.04,
        0.04,
        0.0452,
-       0.0569,
+       0.0568,
        0.0685,
        0.07,
        0.0711,
        0.0732,
-       0.0743,
+       0.0742,
        0.0731,
        0.07,
        0.0689,
@@ -3328,11 +3492,11 @@
        0.0849,
        0.1061,
        0.1058,
-       0.0984,
+       0.0983,
        0.094,
        0.0897,
        0.0748,
-       0.0611
+       0.061
       ]
      }
     ]
@@ -3411,7 +3575,7 @@
        22.8,
        19.8,
        18.9,
-       17.1,
+       17.0,
        16.5,
        13.4,
        11.9
@@ -4360,88 +4524,6 @@
    "type": "float",
    "unit": "kA",
    "value": 0.0074
-  },
-  "i_n_ka": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "IN",
-   "click_to_edit_message": null,
-   "decimal": 4,
-   "graph_options": [
-    [
-     0,
-     23,
-     1
-    ],
-    [
-     0.0,
-     0.0,
-     0.1
-    ],
-    "Time (Hr)",
-    "IN (kA)",
-    {}
-   ],
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "graph",
-   "unit": "kA",
-   "value": [
-    "[0.0 | μ: 0.0 | 0.0]",
-    [
-     {
-      "mode": 1,
-      "title": "IN",
-      "xval": "range(0, 24)",
-      "yval": [
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0
-      ]
-     }
-    ]
-   ]
-  },
-  "i_n_ka_max": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "IN (max)",
-   "click_to_edit_message": null,
-   "decimal": 4,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kA",
-   "value": 0.0
   },
   "loading_percent": {
    "alter_structure": false,
@@ -5544,6 +5626,170 @@
    "unit": "V",
    "value": 239.6003617136947
   },
+  "u_n_pe_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     0.035,
+     0.095,
+     0.1
+    ],
+    "Time (Hr)",
+    "U N-PE (V)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "V",
+   "value": [
+    "[0.04 | μ: 0.06 | 0.09]",
+    [
+     {
+      "mode": 1,
+      "title": "U N-PE",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.04,
+       0.04,
+       0.04,
+       0.04,
+       0.04,
+       0.04,
+       0.05,
+       0.06,
+       0.06,
+       0.06,
+       0.07,
+       0.07,
+       0.07,
+       0.06,
+       0.06,
+       0.06,
+       0.08,
+       0.09,
+       0.09,
+       0.09,
+       0.08,
+       0.08,
+       0.07,
+       0.05
+      ]
+     }
+    ]
+   ]
+  },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE (max)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.09
+  },
+  "u_pe_v": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     0.0,
+     0.0,
+     0.1
+    ],
+    "Time (Hr)",
+    "U PE (V)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "V",
+   "value": [
+    "[0.0 | μ: 0.0 | 0.0]",
+    [
+     {
+      "mode": 1,
+      "title": "U PE",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    ]
+   ]
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE (max)",
+   "click_to_edit_message": null,
+   "decimal": 2,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "u_tp_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -5720,8 +5966,8 @@
      1
     ],
     [
-     5.999999999999994e-05,
-     0.00774
+     6.999999999999997e-05,
+     0.0076300000000000005
     ],
     "Time (Hr)",
     "I (max phase) (kA)",
@@ -5736,7 +5982,7 @@
    "type": "graph",
    "unit": "kA",
    "value": [
-    "[0.0007 | μ: 0.0034 | 0.0071]",
+    "[0.0007 | μ: 0.0034 | 0.007]",
     [
      {
       "mode": 1,
@@ -5760,7 +6006,7 @@
        0.0021,
        0.0021,
        0.0049,
-       0.0071,
+       0.007,
        0.007,
        0.0056,
        0.0056,
@@ -5786,7 +6032,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.0071
+   "value": 0.007
   },
   "i_n_ka": {
    "alter_structure": false,
@@ -5858,6 +6104,88 @@
    "alter_structure": false,
    "alter_values_dict": {},
    "caption": "IN (max)",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "kA",
+   "value": 0.0
+  },
+  "i_pe_ka": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I PE",
+   "click_to_edit_message": null,
+   "decimal": 4,
+   "graph_options": [
+    [
+     0,
+     23,
+     1
+    ],
+    [
+     0.0,
+     0.0,
+     0.1
+    ],
+    "Time (Hr)",
+    "I PE (kA)",
+    {}
+   ],
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "graph",
+   "unit": "kA",
+   "value": [
+    "[0.0 | μ: 0.0 | 0.0]",
+    [
+     {
+      "mode": 1,
+      "title": "I PE",
+      "xval": "range(0, 24)",
+      "yval": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    ]
+   ]
+  },
+  "i_pe_ka_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "I PE (max)",
    "click_to_edit_message": null,
    "decimal": 4,
    "max_chars": null,

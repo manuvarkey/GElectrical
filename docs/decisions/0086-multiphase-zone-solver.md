@@ -3,7 +3,7 @@
 - Status: **Accepted in direction** (owner, 2026-12-26). Stage 1 is built, see *As built: stage 1*
   (baseline update approved by the owner, 2026-12-27). Stage 2 is built and moves no result, see *As built: stage 2*.
   Stage 3 is built, see *As built: stage 3*. Its values before and after were approved by the owner (2026-12-27).
-  Stage 4 is built, see *As built: stage 4*; its values wait for the approval of the owner. Stage 5 is not built
+  Stage 4 is built, see *As built: stage 4*; its values were approved by the owner (2026-12-27). Stage 5 is not built
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
   backlog C25 (option B), C31, C36, C98, C99, C07;
@@ -574,7 +574,7 @@ The exchange as built has no model of the source of its own: E = V + Z·I takes 
 depend on Z, which only sets the number of passes. So the difference is gone. With all LV zones of the existing projects solved in turns, although
 pandapower's model holds there, voltages agree within 2e-7 pu, and loading within 1.4e-4 %.
 
-**2. A transformer between two solved zones** works. `tests/neutral_currents` has one of 63 kVA, 690/400 V, with a second N-PE bond
+**2. A transformer between two solved zones** works. `tests/projects/cov_neutral_currents` has one of 63 kVA, 690/400 V, with a second N-PE bond
 on both sides. The three networks there need 3 passes. OpenDSS, which solves each whole network at once, gives the same
 phase voltages within 0.02 V and the same U N-PE and U PE within 5 mV.
 
@@ -583,13 +583,13 @@ phase voltages within 0.02 V and the same U N-PE and U PE within 5 mV.
 | Case | Time |
 | --- | --- |
 | All existing projects that run unbalanced, sum | 20.6 s before, 24.4 s after |
-| `tests/neutral_currents`, the same loads each hour | 3 s, 1 run of pandapower for each hour after the first |
+| `tests/projects/cov_neutral_currents`, the same loads each hour | 3 s, 1 run of pandapower for each hour after the first |
 | The same with random loads of 0 to 150 % | 7 to 10 s, 4 runs for each hour |
 
 Every hour converged, and is the same as a single run within 0.4 mV and 0.4 mA.
 
 **4. Loads near the voltage limit.** One load at the end of a feeder has a largest power in closed form. The zone solver gives
-the exact voltage up to 99.9 % of it, and no solution at 100.1 %. In `tests/neutral_currents` all loads can be 8 times as large (lowest
+the exact voltage up to 99.9 % of it, and no solution at 100.1 %. In `tests/projects/cov_neutral_currents` all loads can be 8 times as large (lowest
 voltage 0.71 pu, 10 runs). At 9 times pandapower finds no solution in its first run, and the load flow stops with an error, as before.
 *Limit:* that first run has the model of pandapower also in the zones that it does not cover. Close to the voltage limit it
 can fail where the real zone still has a solution. That gives an error and never a wrong value.
@@ -653,9 +653,9 @@ passed.
 
 **Baseline.** 19 projects differ in `tests/test_baseline.py`: the values above, the new results, the type of the connection in the stored input
 tables, and for `cov_impedance`, `cov_trafo3w`, `cov_xward` and `cov_advanced` the length of the stored error text of a run that failed before too. The chart
-fixture `result-series.json` moves in two points by the last digit (motor of `sample`). Both wait for the approval of the owner.
+fixture `result-series.json` moves in two points by the last digit (motor of `sample`). Both were updated after the approval of the owner (2026-12-27).
 
-### New test project `tests/neutral_currents`
+### New test project `tests/projects/cov_neutral_currents`
 
 Before, the unbalanced load flow of this project did not converge, so the project had no load flow results.
 
@@ -668,13 +668,14 @@ Before, the unbalanced load flow of this project did not converge, so the projec
 | W21 and W24, on both sides of a transformer | IN / I PE | 7.7 / 4.9 A and 11.8 / 7.6 A |
 | B30, B31, no neutral at B31 | all | Not calculated, X32, X33 and X34 named |
 
-It is not a regression project until the owner accepts a baseline for it.
+The owner accepted it as a regression project (2026-12-27).
 
-### Questions for the owner
+### Answers of the owner (2026-12-27)
 
-1. **Open neutral.** Loads without a way back give no result. *Proposal:* a study for it with the loads as impedances at their rated voltage,
+1. **Open neutral.** Loads without a way back give no result, and the message names them: accepted. Still open (backlog C126): a study for it with the loads as impedances at their rated voltage,
    the usual model for a broken neutral. It shows which loads get too much voltage. It is not in the load flow now, as it changes what a load is.
-2. **The values above** for the baseline.
+2. **The values above** are approved for the baseline.
+3. **C124** (asynchronous motor) is corrected before stage 5.
 
 ### Found on the way, not corrected here
 

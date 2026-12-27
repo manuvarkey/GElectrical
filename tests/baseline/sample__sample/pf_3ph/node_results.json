@@ -30,7 +30,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.055930250540185966
+   "value": 0.055939218756776654
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -46,7 +46,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.07349971328216043
+   "value": 0.0734915234598077
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -62,7 +62,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.07349971328216043
+   "value": 0.0734915234598077
   },
   "epr_received_v": {
    "alter_structure": false,
@@ -302,7 +302,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016147399656409808
+   "value": 0.01613462714461659
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -642,6 +642,38 @@
    "unit": "V",
    "value": 239.6003617136947
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -656,7 +688,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.19813714099780935
+   "value": 0.19798041324461907
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -754,7 +786,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.055930250540185966
+   "value": 0.055939218756776654
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -770,7 +802,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.07349971328216043
+   "value": 0.0734915234598077
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -786,7 +818,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.07349971328216043
+   "value": 0.0734915234598077
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -914,7 +946,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.016147399656409808
+   "value": 0.01613462714461659
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -996,7 +1028,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.14502507163770417
+   "value": 0.14498788291186315
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -1012,7 +1044,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.05839936651750577
+   "value": 0.05839451884126845
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -1028,7 +1060,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.03400477814287228
+   "value": 0.034046452733321075
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -1044,7 +1076,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.14502507163770417
+   "value": 0.14498788291186315
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -1190,6 +1222,38 @@
    "unit": "",
    "value": "Return path model"
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.09
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1204,7 +1268,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.20555029150768905
+   "value": 0.20538769978875915
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -1286,7 +1350,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 2.897160349689244
+   "value": 2.89708952691349
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -1302,7 +1366,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 2.7960531434333546
+   "value": 2.7960481412884377
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -1318,7 +1382,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 2.7207815505379784
+   "value": 2.720856709623618
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -1334,7 +1398,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 2.897160349689244
+   "value": 2.89708952691349
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -1480,6 +1544,38 @@
    "unit": "",
    "value": "Return path model"
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.16
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1494,7 +1590,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.2130515156977338
+   "value": 0.21287778663882148
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -1510,7 +1606,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "pu < deg",
-   "value": "0.9599 < -29.84"
+   "value": "0.96 < -29.84"
   },
   "vm_b_pu": {
    "alter_structure": false,
@@ -1576,7 +1672,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 3.3545326036114886
+   "value": 3.3544562303586787
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -1592,7 +1688,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 3.251154273220294
+   "value": 3.251149180059997
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -1608,7 +1704,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 3.16734785492352
+   "value": 3.1674286085856522
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -1624,7 +1720,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 3.3545326036114886
+   "value": 3.3544562303586787
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -1770,6 +1866,38 @@
    "unit": "",
    "value": "Return path model"
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.17
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1784,7 +1912,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.21436076543381935
+   "value": 0.21418511015668876
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -1866,7 +1994,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.14502507163770417
+   "value": 0.14498788291186315
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -1882,7 +2010,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.05839936651750577
+   "value": 0.05839451884126845
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -1898,7 +2026,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.03400477814287228
+   "value": 0.034046452733321075
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -1914,7 +2042,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.14502507163770417
+   "value": 0.14498788291186315
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -2060,6 +2188,38 @@
    "unit": "",
    "value": "Return path model"
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.09
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2074,7 +2234,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.20555029150768905
+   "value": 0.20538769978875915
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -2156,7 +2316,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.14502507163770417
+   "value": 0.14498788291186315
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -2172,7 +2332,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.05839936651750577
+   "value": 0.05839451884126845
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -2188,7 +2348,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.03400477814287228
+   "value": 0.034046452733321075
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -2204,7 +2364,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.14502507163770417
+   "value": 0.14498788291186315
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -2414,6 +2574,38 @@
    "unit": "V",
    "value": 239.6003617136947
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.09
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "u_tp_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2492,7 +2684,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.20555029150768905
+   "value": 0.20538769978875915
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -2574,7 +2766,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.14502507163770417
+   "value": 0.14498788291186315
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -2590,7 +2782,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.05839936651750577
+   "value": 0.05839451884126845
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -2606,7 +2798,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.03400477814287228
+   "value": 0.034046452733321075
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -2622,7 +2814,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.14502507163770417
+   "value": 0.14498788291186315
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -2768,6 +2960,38 @@
    "unit": "",
    "value": "Return path model"
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.09
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2782,7 +3006,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.20555029150768905
+   "value": 0.20538769978875915
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -2864,7 +3088,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.14502507163770417
+   "value": 0.14498788291186315
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -2880,7 +3104,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.05839936651750577
+   "value": 0.05839451884126845
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -2896,7 +3120,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.03400477814287228
+   "value": 0.034046452733321075
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -2912,7 +3136,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.14502507163770417
+   "value": 0.14498788291186315
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -3058,6 +3282,38 @@
    "unit": "",
    "value": "Return path model"
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.09
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -3072,7 +3328,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.20555029150768905
+   "value": 0.20538769978875915
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -3442,7 +3698,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.005620178818175972
+   "value": 0.005615733288426972
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -3524,7 +3780,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.4203463008759343
+   "value": 0.41798981868707585
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -3540,7 +3796,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.33222012783474497
+   "value": 0.33111473918620504
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -3556,7 +3812,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.30328380854400905
+   "value": 0.30673288304167556
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -3572,7 +3828,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.4203463008759343
+   "value": 0.41798981868707585
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -3718,6 +3974,38 @@
    "unit": "",
    "value": "Return path model"
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.09
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -3732,7 +4020,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.2061835359536252
+   "value": 0.20595555554629763
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -3764,7 +4052,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "pu < deg",
-   "value": "0.9897 < -150.28"
+   "value": "0.9898 < -150.27"
   },
   "vm_c_pu": {
    "alter_structure": false,
@@ -3814,7 +4102,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.4203463008759343
+   "value": 0.41798981868707585
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -3830,7 +4118,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.33222012783474497
+   "value": 0.33111473918623346
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -3846,7 +4134,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.30328380854402326
+   "value": 0.30673288304166135
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -3862,7 +4150,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.4203463008759343
+   "value": 0.41798981868707585
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -4008,6 +4296,38 @@
    "unit": "",
    "value": "Return path model"
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.09
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -4022,7 +4342,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.2061835359536252
+   "value": 0.20595555554629763
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -4054,7 +4374,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "pu < deg",
-   "value": "0.9897 < -150.28"
+   "value": "0.9898 < -150.27"
   },
   "vm_c_pu": {
    "alter_structure": false,
@@ -4104,7 +4424,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.4203463008759343
+   "value": 0.41798981868707585
   },
   "delv_perc_b": {
    "alter_structure": false,
@@ -4120,7 +4440,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.33222012783474497
+   "value": 0.33111473918623346
   },
   "delv_perc_c": {
    "alter_structure": false,
@@ -4136,7 +4456,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.30328380854402326
+   "value": 0.30673288304166135
   },
   "delv_perc_max": {
    "alter_structure": false,
@@ -4152,7 +4472,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.4203463008759343
+   "value": 0.41798981868707585
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -4298,6 +4618,38 @@
    "unit": "",
    "value": "Return path model"
   },
+  "u_n_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U N-PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.09
+  },
+  "u_pe_v_max": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "U PE",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "V",
+   "value": 0.0
+  },
   "unbalance_perc": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -4312,7 +4664,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": 0.2061835359536252
+   "value": 0.20595555554629763
   },
   "vm_a_pu": {
    "alter_structure": false,
@@ -4344,7 +4696,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "pu < deg",
-   "value": "0.9897 < -150.28"
+   "value": "0.9898 < -150.27"
   },
   "vm_c_pu": {
    "alter_structure": false,

@@ -5600,7 +5600,8 @@ Frontend checks were not run again, as `master` changed nothing there.
 ## 2026-12-27: N and PE in the unbalanced load flow, ADR 0086 stage 4 (branch `claude/adr-0086-stage-4-load-flow`)
 
 [ADR 0086](../decisions/0086-multiphase-zone-solver.md), *As built: stage 4*, has the answers to the open questions, every moved value and
-the reasons. **The values wait for the approval of the owner.** The baseline is not changed.
+the reasons. The owner approved the values on 2026-12-27, and the
+baseline was updated after the checks below. The project became a regression project, `tests/projects/cov_neutral_currents.gepro`.
 
 ### Results before and after
 
@@ -5620,8 +5621,8 @@ rules (balanced and unbalanced), and the raw values of the load flow, the load f
 | Check | Result |
 | --- | --- |
 | All LV zones solved in turns, against pandapower alone, where its model holds | Voltage within 2e-7 pu, loading within 1.4e-4 % |
-| `tests/neutral_currents`, three networks with a second bond, two transformers and a transformer between two solved zones, against OpenDSS | Phase voltages within 0.02 V, U N-PE and U PE within 5 mV |
-| `tests/neutral_currents` without its second bond at B2, zone of B2 solved by pandapower and in turns | Same voltages within 1e-6 pu, also at the motor M5, which no neutral reaches, and the same voltage drop for V-01 (1.38 %, passed) |
+| `tests/projects/cov_neutral_currents`, three networks with a second bond, two transformers and a transformer between two solved zones, against OpenDSS | Phase voltages within 0.02 V, U N-PE and U PE within 5 mV |
+| `tests/projects/cov_neutral_currents` without its second bond at B2, zone of B2 solved by pandapower and in turns | Same voltages within 1e-6 pu, also at the motor M5, which no neutral reaches, and the same voltage drop for V-01 (1.38 %, passed) |
 | N and PE current behind a second bond, voltage drop of the neutral, by hand | Within 3 % (the hand calculation leaves out the coupling and the earth) |
 | Largest power of a feeder in closed form | Exact voltage up to 99.9 % of it, no solution at 100.1 % |
 | 24 hours with random loads, against single runs | Within 0.4 mV and 0.4 mA |
@@ -5633,6 +5634,7 @@ rules (balanced and unbalanced), and the raw values of the load flow, the load f
 | Engine tests | 1932 pass, 24 expected failures, 1 fails: `test_chart_fixtures_up_to_date`. Two points of `result-series.json` move by the last digit (motor of `sample`) |
 | Service tests | 515 pass, 2 skipped, 1 fails: the report text of `sample` in `test_analysis_reports.py`, which compares with the baseline |
 | Baseline tests (`tests/test_baseline.py`) | 48 pass, 19 projects differ. The kinds of difference were read: the new results, IN, the values of the motors in `sample`, `cov_static_generation` and `cov_radial_lv`, their connection in the stored tables, and the length of the stored error text of runs that failed before too |
+| After the update of the baseline and the chart fixture | All pass: engine 1936 (24 expected failures), baseline 70, services 518 (2 skipped), others 225 |
 | `npm run check`, `npm run build-storybook` | Pass (327 and 95 tests), with the Chromium of the container |
 | End to end (`npm run e2e`) | 46 pass. Two of `labels.spec.ts` fail because of the fonts of the container, as before |
 | Sidecar build and `sidecar-smoke` (Linux) | Pass |

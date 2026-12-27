@@ -1837,27 +1837,33 @@ Detailed results
 | Voltage unbalance
 | 0.13 %
 | 10
+| U N-PE
+| 0.0 V
+| 11
+| U PE
+| 0.0 V
+| 12
 | Isc (sym, max)
 | 3.01 kA
-| 11
+| 13
 | Isc (sym, min)
 | 1.87 kA
-| 12
+| 14
 | Isc (pk, max)
 | 4.35 kA
-| 13
+| 15
 | Isc (L-L, min)
 | 1.62 kA
-| 14
+| 16
 | Isc (L-G, max)
 | 1.26 kA
-| 15
+| 17
 | Isc (L-G, min)
 | 0.75 kA
-| 16
+| 18
 | Isc (L-N, max)
 | 1.59 kA
-| 17
+| 19
 | Isc (L-N, min)
 | 0.96 kA
 2 - Network Node
@@ -1892,27 +1898,33 @@ Detailed results
 | Voltage unbalance
 | 0.13 %
 | 10
+| U N-PE
+| 0.01 V
+| 11
+| U PE
+| 0.0 V
+| 12
 | Isc (sym, max)
 | 1.34 kA
-| 11
+| 13
 | Isc (sym, min)
 | 0.64 kA
-| 12
+| 14
 | Isc (pk, max)
 | 1.94 kA
-| 13
+| 15
 | Isc (L-L, min)
 | 0.55 kA
-| 14
+| 16
 | Isc (L-G, max)
 | 0.45 kA
-| 15
+| 17
 | Isc (L-G, min)
 | 0.21 kA
-| 16
+| 18
 | Isc (L-N, max)
 | 0.68 kA
-| 17
+| 19
 | Isc (L-N, min)
 | 0.32 kA
 3 - Network Node
@@ -1947,27 +1959,33 @@ Detailed results
 | Voltage unbalance
 | 0.37 %
 | 10
+| U N-PE
+| 2.35 V
+| 11
+| U PE
+| 0.0 V
+| 12
 | Isc (sym, max)
 | 0.54 kA
-| 11
+| 13
 | Isc (sym, min)
 | 0.31 kA
-| 12
+| 14
 | Isc (pk, max)
 | 0.78 kA
-| 13
+| 15
 | Isc (L-L, min)
 | 0.27 kA
-| 14
+| 16
 | Isc (L-G, max)
 | 0.27 kA
-| 15
+| 17
 | Isc (L-G, min)
 | 0.16 kA
-| 16
+| 18
 | Isc (L-N, max)
 | 0.27 kA
-| 17
+| 19
 | Isc (L-N, min)
 | 0.16 kA
 4 - Network Node
@@ -2002,27 +2020,33 @@ Detailed results
 | Voltage unbalance
 | 0.12 %
 | 10
+| U N-PE
+| 0.0 V
+| 11
+| U PE
+| 0.0 V
+| 12
 | Isc (sym, max)
 | 0.54 kA
-| 11
+| 13
 | Isc (sym, min)
 | 0.31 kA
-| 12
+| 14
 | Isc (pk, max)
 | 0.78 kA
-| 13
+| 15
 | Isc (L-L, min)
 | 0.27 kA
-| 14
+| 16
 | Isc (L-G, max)
 | 0.27 kA
-| 15
+| 17
 | Isc (L-G, min)
 | 0.16 kA
-| 16
+| 18
 | Isc (L-N, max)
 | 0.27 kA
-| 17
+| 19
 | Isc (L-N, min)
 | 0.16 kA
 5 - Network Node
@@ -2057,27 +2081,33 @@ Detailed results
 | Voltage unbalance
 | 0.59 %
 | 10
+| U N-PE
+| 3.89 V
+| 11
+| U PE
+| 0.0 V
+| 12
 | Isc (sym, max)
 | 3.01 kA
-| 11
+| 13
 | Isc (sym, min)
 | 1.87 kA
-| 12
+| 14
 | Isc (pk, max)
 | 4.35 kA
-| 13
+| 15
 | Isc (L-L, min)
 | 1.62 kA
-| 14
+| 16
 | Isc (L-G, max)
 | 1.26 kA
-| 15
+| 17
 | Isc (L-G, min)
 | 0.75 kA
-| 16
+| 18
 | Isc (L-N, max)
 | 1.59 kA
-| 17
+| 19
 | Isc (L-N, min)
 | 0.96 kA
 6 - Network Node
@@ -2112,30 +2142,36 @@ Detailed results
 | Voltage unbalance
 | 0.12 %
 | 10
+| U N-PE
+| 0.0 V
+| 11
+| U PE
+| 0.0 V
+| 12
 | Isc (sym, max)
 | 13.91 kA
-| 11
+| 13
 | Isc (sym, min)
 | 13.91 kA
-| 12
+| 14
 | Isc (pk, max)
 | 34.35 kA
-| 13
+| 15
 | Isc (L-L, min)
 | 12.05 kA
-| 14
+| 16
 | L-G return path
 | Grid substation earth
-| 15
+| 17
 | Isc (L-G, max)
 | 13.91 kA
-| 16
+| 18
 | Isc (L-G, min)
 | 13.91 kA
-| 17
+| 19
 | Isc (L-N, max)
 | 13.91 kA
-| 18
+| 20
 | Isc (L-N, min)
 | 13.91 kA
 B1 - Bus Bar
@@ -2170,33 +2206,39 @@ B1 - Bus Bar
 | Voltage unbalance
 | 0.12 %
 | 10
+| U N-PE
+| 0.0 V
+| 11
+| U PE
+| 0.0 V
+| 12
 | Isc (sym, max)
 | 13.91 kA
-| 11
+| 13
 | Isc (sym, min)
 | 13.91 kA
-| 12
+| 14
 | Isc (pk, max)
 | 34.35 kA
-| 13
+| 15
 | Isc (L-L, min)
 | 12.05 kA
-| 14
+| 16
 | L-G return path
 | Grid substation earth
-| 15
+| 17
 | Isc (L-G, max)
 | 13.91 kA
-| 16
+| 18
 | Isc (L-G, min)
 | 13.91 kA
-| 17
+| 19
 | Isc (L-N, max)
 | 13.91 kA
-| 18
+| 20
 | Isc (L-N, min)
 | 13.91 kA
-| 19
+| 21
 | Earthing system
 | TN-S (from G1)
 G1 - External Grid
@@ -2259,18 +2301,21 @@ W1 - LV Cable (IEC)
 | IN
 | 0.0 kA
 | 12
+| I PE
+| 0.0 kA
+| 13
 | Vn
 | 0.415 kV
-| 13
+| 14
 | Earthing system
 | TN-S (from G1)
-| 14
+| 15
 | Disconnection time limit
 | 5 s
-| 15
+| 16
 | Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
-| 16
+| 17
 | Disconnection time from
 | No protective device upstream
 W2 - LV Cable (IEC)
@@ -2311,18 +2356,21 @@ W2 - LV Cable (IEC)
 | IN
 | 0.0001 kA
 | 12
+| I PE
+| 0.0 kA
+| 13
 | Vn
 | 0.415 kV
-| 13
+| 14
 | Earthing system
 | TN-S (from G1)
-| 14
+| 15
 | Disconnection time limit
 | 5 s
-| 15
+| 16
 | Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
-| 16
+| 17
 | Disconnection time from
 | No protective device upstream
 W3 - LV Cable (IEC)
@@ -2363,18 +2411,21 @@ W3 - LV Cable (IEC)
 | IN
 | 0.0042 kA
 | 12
+| I PE
+| 0.0 kA
+| 13
 | Vn
 | 0.415 kV
-| 13
+| 14
 | Earthing system
 | TN-S (from G1)
-| 14
+| 15
 | Disconnection time limit
 | 5 s
-| 15
+| 16
 | Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
-| 16
+| 17
 | Disconnection time from
 | No protective device upstream
 W4 - LV Cable (IEC)
@@ -2415,18 +2466,21 @@ W4 - LV Cable (IEC)
 | IN
 | 0.0431 kA
 | 12
+| I PE
+| 0.0 kA
+| 13
 | Vn
 | 0.415 kV
-| 13
+| 14
 | Earthing system
 | TN-S (from G1)
-| 14
+| 15
 | Disconnection time limit
 | 5 s
-| 15
+| 16
 | Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
-| 16
+| 17
 | Disconnection time from
 | No protective device upstream
 W5 - LV Cable (IEC)
@@ -2467,18 +2521,21 @@ W5 - LV Cable (IEC)
 | IN
 | 0.0001 kA
 | 12
+| I PE
+| 0.0 kA
+| 13
 | Vn
 | 0.415 kV
-| 13
+| 14
 | Earthing system
 | TN-S (from G1)
-| 14
+| 15
 | Disconnection time limit
 | 5 s
-| 15
+| 16
 | Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
-| 16
+| 17
 | Disconnection time from
 | No protective device upstream
 X1 - Load 3ph

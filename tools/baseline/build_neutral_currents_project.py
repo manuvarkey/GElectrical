@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build ``tests/neutral_currents/neutral_currents.gepro`` (ADR 0086 D4) through the
+"""Build ``tests/projects/cov_neutral_currents.gepro`` (ADR 0086 D4) through the
 services::
 
     pixi run -e test python tools/baseline/build_neutral_currents_project.py
@@ -9,8 +9,8 @@ not cover: a second connection of N and PE at a sub-board, two transformers with
 cable between their boards, a transformer between two boards with a second connection
 each, and a board that no neutral reaches.
 
-``tests/engine/test_neutral_currents_project.py`` checks it. It is not one of the
-regression projects (``tests/projects/``) until the owner accepts a baseline for it.
+It is one of the regression projects. ``tests/engine/test_neutral_currents_project.py``
+checks its values against hand calculations and OpenDSS.
 """
 
 import os
@@ -22,7 +22,7 @@ from build_circuit_phases_project import cable_1ph  # noqa: E402  (sets up the p
 from build_earthing_project import cable, mcb, source_column, ROOT  # noqa: E402
 from build_neutral_faults_project import PE_CORE, PeBuilder, top_ports, wire  # noqa: E402
 
-OUT = os.path.join(ROOT, 'tests', 'neutral_currents', 'neutral_currents.gepro')
+OUT = os.path.join(ROOT, 'tests', 'projects', 'cov_neutral_currents.gepro')
 
 
 def one_phase(b, at, number, phase, sn_kva, area=6, length_km=0.02):

@@ -51,7 +51,7 @@
     "q_mvar": 0.0018,
     "scaling": 1.0,
     "sn_mva": 0.003,
-    "type": "wye"
+    "type": "delta"
    }
   }
  },

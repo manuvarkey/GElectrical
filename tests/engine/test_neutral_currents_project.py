@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The project ``tests/neutral_currents`` (ADR 0086 D4): zones that pandapower and
+"""The project ``tests/projects/cov_neutral_currents.gepro`` (ADR 0086 D4): zones that pandapower and
 the zone solver solve in turns. Checked by hand and against OpenDSS, which solves each
 whole network at once."""
 
@@ -23,7 +23,7 @@ from gelectrical.model.studyresults import NOTE_OPEN_NEUTRAL
 from gelectrical.model.zonesolver import ReturnPathModel, ZoneSet
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PROJECT = os.path.join(ROOT, 'tests', 'neutral_currents', 'neutral_currents.gepro')
+PROJECT = os.path.join(ROOT, 'tests', 'projects', 'cov_neutral_currents.gepro')
 ALL_LV_LINES = {'W%d' % k for k in (2, 3, 4, 6, 10, 12, 13, 21, 22, 24, 25, 26)}
 
 
