@@ -135,9 +135,15 @@ def input_values_attribute(obj, name):
 
 
 class NodeFaultView:
-    """The faults at a node as the rules read them (``n``). ``ik_max``: the largest
-    fault (kA) that can occur on its circuit (:attr:`NodeFaults.ik_max`). *Not
-    checked* where it is not known."""
+    """The faults at a node as the rules read them (``n``), in kA. *Not checked*
+    where a value is not known.
+
+    * ``ik_max``: the largest fault that can occur on its circuit
+      (:attr:`NodeFaults.ik_max`),
+    * ``ik_single_max``: the largest fault of one phase, to earth or to the neutral,
+      as far as these are known,
+    * ``neutral_known``: True, or *Not checked* where a fault between phase and
+      neutral can occur but has no value."""
 
     def __init__(self, node, over):
         self.faults = NodeFaults(node.res_fields)
@@ -146,12 +152,19 @@ class NodeFaultView:
     def ik_max(self):
         if self.faults.ik3_max is None:
             raise MissingData(RESULT_NAMES['ikss_ka_3ph_max'] + self.where)
+        return self.neutral_known() and self.faults.ik_max
+
+    def ik_single_max(self):
+        return self.faults.single_max
+
+    def neutral_known(self):
         if self.faults.neutral_unknown:
             raise MissingData('fault current between phase and neutral' + self.where)
-        return self.faults.ik_max
+        return True
 
 
-NODE_VALUES = {'ik_max': NodeFaultView.ik_max}
+NODE_VALUES = {'ik_max': NodeFaultView.ik_max, 'ik_single_max': NodeFaultView.ik_single_max,
+               'neutral_known': NodeFaultView.neutral_known}
 
 
 def node_fault_view_attribute(obj, name):
@@ -327,7 +340,8 @@ ELECTRICAL_RULES = (
     # its curve reaches 0.1 s, and below that its let-through I²t at the largest
     # fault against k²S² (Icw² x 1 s for bus trunking).
     # If a transformer lies between the device and the line, the device sees
-    # only a part of an L-G fault current (lg_share). It then takes longer to
+    # only a part of the current of a fault of one phase, L-G or L-N (lg_share, the
+    # same for both, as one LV phase carries the current). It then takes longer to
     # trip, so its curve is also checked with the currents divided by that part.
     # The device currents (its curve, its rated current and the current up to
     # which its curve is checked) are converted to the voltage of the line by
@@ -343,12 +357,12 @@ ELECTRICAL_RULES = (
                                                   'to_line': 'd.to_line', 'lg_share': 'd.lg_share'}),
                  # Fault at the origin of the line: largest current
                  'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_max)*1000',
-                                               'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
+                                               'single_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_single_max)*1000'})},
          check="device.curve.contains(line.curve, curve='upper', direction='right', "
                "i_max=fault.ik_max_a if p.lt_i2t is None else min(fault.ik_max_a, p.lt_curve_i_max*device.to_line), "
                "scale=device.to_line) "
-               "and (device.lg_share >= 1 or not fault.ik1_max_a > 0 or device.curve.contains(line.curve, curve='upper', direction='right', "
-               "i_max=fault.ik1_max_a, scale=device.to_line/device.lg_share)) "
+               "and (device.lg_share >= 1 or not fault.single_max_a > 0 or device.curve.contains(line.curve, curve='upper', direction='right', "
+               "i_max=fault.single_max_a, scale=device.to_line/device.lg_share)) "
                "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and line.rating_a >= device.rated_a*device.to_line "
                "and p.lt_known"),
     # L-05, L-06: the protective conductor withstands the earth fault for the
@@ -395,19 +409,23 @@ ELECTRICAL_RULES = (
     # T-02: the HV device must clear before the damage curve for both fault
     # types, up to the largest faults on the LV side. The damage curve is in
     # amperes at the rated LV voltage, so the device currents are referred to
-    # it. For an LV line to earth fault the HV device sees only a share
-    # (lg_share, 1/sqrt(3) for Dyn), so its curve shifts right by 1/share
-    # (backlog C10).
+    # it. For an LV fault of one phase, to earth or to the neutral, the HV device
+    # sees only a share (lg_share, 1/sqrt(3) for Dyn), so its curve shifts right by
+    # 1/share (backlog C10). In TT and IT the fault to earth is small, and the one to
+    # the neutral decides (ADR 0091), so the larger of the two is checked. Last,
+    # neutral_known: without a value for the fault to the neutral the rule is not
+    # checked, unless another fault fails it.
     Rule('T-02', 'Transformer protection by upstream breaker', 'IEC 60076-5; IEEE C57.109', ['element_transformer'],
          inputs={'transformer': Each(SELF, {'damage_curve': 'e.damage_model.linestring_upper_log'}),
                  'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_lv': 'd.to_lv',
                                                   'lg_share': 'd.lg_share'}),
                  'fault': Each(DOWNSTREAM_NODE, {'ik3_max_a': 'e.r.ikss_ka_3ph_max*1000',
-                                                 'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
+                                                 'single_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_single_max)*1000'}),
+                 'neutral_known': Each(DOWNSTREAM_NODE, 'n.neutral_known')},
          check="device.curve.contains(transformer.damage_curve, curve='upper', direction='right', i_max=fault.ik3_max_a, "
                "scale=device.to_lv) and "
-               "(not fault.ik1_max_a > 0 or device.curve.contains(transformer.damage_curve, curve='upper', direction='right', "
-               "i_max=fault.ik1_max_a, scale=device.to_lv/device.lg_share))"),
+               "(not fault.single_max_a > 0 or device.curve.contains(transformer.damage_curve, curve='upper', direction='right', "
+               "i_max=fault.single_max_a, scale=device.to_lv/device.lg_share)) and neutral_known"),
     # T-03: the inrush current of the transformer does not trip the HV device
     Rule('T-03', 'Transformer inrush current coordination with upstream breaker', None, ['element_transformer'],
          inputs={'transformer': Each(SELF, {'inrush_curve': 'e.damage_model.linestring_lower_log'}),
@@ -460,18 +478,18 @@ ELECTRICAL_RULES = (
          inputs={'drop_perc': Each(UPSTREAM_NODE, 'e.r.delv_perc_max')},
          check='drop_perc <= sr.max_voltage_drop', limit=('max_voltage_drop', '%')),
     # V-02: the device that clears a fault protects the motor, up to the largest
-    # fault at its terminals; checked again with the share of an L-G fault that
-    # the device sees through a transformer, as in L-04
+    # fault at its terminals; checked again with the share of a fault of one
+    # phase that the device sees through a transformer, as in L-04
     Rule('V-02', 'Motor protection by upstream breaker', 'IEC 60947-4-1', constants.MOTOR_ELEMENT_CODES,
          inputs={'motor_curve': Each(SELF, 'e.damage_model.linestring_upper_log'),
                  'device': Each(CLEARING_DEVICE, {'curve': 'd.line_curve', 'to_line': 'd.to_line',
                                                   'lg_share': 'd.lg_share'}),
                  'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_max)*1000',
-                                               'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'})},
+                                               'single_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_single_max)*1000'})},
          check="device.curve.contains(motor_curve, curve='upper', direction='right', i_max=fault.ik_max_a, "
                "scale=device.to_line) "
-               "and (device.lg_share >= 1 or not fault.ik1_max_a > 0 or device.curve.contains(motor_curve, curve='upper', "
-               "direction='right', i_max=fault.ik1_max_a, scale=device.to_line/device.lg_share))"),
+               "and (device.lg_share >= 1 or not fault.single_max_a > 0 or device.curve.contains(motor_curve, curve='upper', "
+               "direction='right', i_max=fault.single_max_a, scale=device.to_line/device.lg_share))"),
     # V-03: the starting current of the motor does not trip the device
     Rule('V-03', 'Motor inrush current coordination with upstream breaker', 'IEC 60947-4-1',
          constants.MOTOR_ELEMENT_CODES,

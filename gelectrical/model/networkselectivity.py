@@ -25,7 +25,7 @@ from .topology import LINE_CURVE
 
 FAULT_ANY = 'max'                 # the larger of the two (no transformer between)
 FAULT_3PH = '3ph'
-FAULT_LG = 'lg'
+FAULT_LG = 'lg'                   # of one phase: L-G or L-N, the larger one
 
 
 @dataclass(frozen=True)
@@ -35,7 +35,7 @@ class Case:
     upstream: tuple               # key of the upstream device
     pair: Pair
     ik_a: float                   # largest fault at the lower device
-    share: float                  # part of an L-G fault seen above a transformer, else 1
+    share: float                  # part of a fault of one phase seen above a transformer, else 1
     fault: str                    # FAULT_*
 
     def check(self):

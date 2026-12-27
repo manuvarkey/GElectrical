@@ -554,9 +554,9 @@ export type StudyStatus = "passed" | "failed" | "warning" | "not_checked" | "pro
 
 /** How a check stands over the fault current, for one type of fault. Currents are in A at `vn_kv`. */
 export interface StudyStrip {
-  /** Largest of both, three phase, or L-G fault. */
+  /** Largest of all, three phase, or a fault of one phase (L-G or L-N, the larger). */
   fault: "max" | "3ph" | "lg";
-  /** Part of the fault current that the upper device sees (L-G fault behind a transformer). */
+  /** Part of the fault current that the upper device sees (L-G or L-N fault behind a transformer). */
   share: number;
   vn_kv: number | null;
   i_max_a: number;

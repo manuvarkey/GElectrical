@@ -285,7 +285,7 @@ Each rule has an ID by group: L lines, T transformers, P protection and selectiv
   - Checks whether tranformers are loaded within the permissible limit.
 * - T-02
   - Transformer protection by upstream breaker
-  - Checks whether transformers are protected satifactorily by upstream breaker/ fuse elements. A transformer is considered as protected if the damage curve of the transformer is lying above the breaker operating curve upto the available value of fault current.
+  - Checks whether transformers are protected satifactorily by upstream breaker/ fuse elements. A transformer is considered as protected if the damage curve of the transformer is lying above the breaker operating curve upto the available value of fault current. A fault of one phase on the LV side (L-G or L-N, the larger one) is checked too. Behind a Dyn transformer the device on the HV side sees only 58 % of its current, so it takes longer to trip.
 * - T-03
   - Transformer inrush current coordination with upstream breaker
   - Checks whether the upstream breaker/ fuse element of tranformers do not operate during transformer startup. This is considered satisfied if the starting curve of the transformer is lying below the breaker operating curve.

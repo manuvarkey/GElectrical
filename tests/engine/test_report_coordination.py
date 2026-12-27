@@ -135,7 +135,7 @@ def test_figure_of_a_fuse_above_a_transformer(sample):
     fuse = [curve for curve in plot.panels[0].curves if curve.closed and curve.colour == plot.names[0][1]]
     assert [curve.faint for curve in fuse] == [False, True]
     assert fuse[1].points[0][0]/fuse[0].points[0][0] == pytest.approx(math.sqrt(3), rel=1e-3)
-    assert [bar.label for bar in plot.bars] == ['Q1 → A1-Q1', 'L-G', 'Q1 → T1', 'L-G', 'Q1 → W5', 'L-G']
+    assert [bar.label for bar in plot.bars] == ['Q1 → A1-Q1', 'L-G, L-N', 'Q1 → T1', 'L-G, L-N', 'Q1 → W5', 'L-G, L-N']
     # The bars have the status and the ends of the strips, moved to the common voltage
     strip = next(c for c in checks if c['group'] == 'protection')['strips'][0]
     parts = [part for part in plot.bars[2].parts if part[2] != NONE]

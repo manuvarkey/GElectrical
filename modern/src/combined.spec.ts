@@ -176,7 +176,7 @@ describe("combined coordination view", () => {
   it("has a short name for each bar, with the rest in its read-out", () => {
     const { rows } = combinedData(view, study);
     expect(rows.map((row) => [row.label, row.title, !!row.first])).toEqual([
-      ["F1 → Q1", "F1 → Q1, line to ground fault", true],
+      ["F1 → Q1", "F1 → Q1, fault of one phase (L-G or L-N)", true],
       ["Q1 → W1", "Q1 → W1", true],
     ]);
     expect(rows[0]!.detail).toEqual([
@@ -202,7 +202,7 @@ describe("combined coordination view", () => {
     const parts = partial.strips[0]!.intervals;
     const both = { ...partial, strips: [strip({ fault: "3ph", intervals: parts }), partial.strips[0]!] };
     const { rows } = combinedData(view, { ...study, checks: [both] });
-    expect(rows.map((row) => row.label)).toEqual(["F1 → Q1", "L-G"]);
+    expect(rows.map((row) => row.label)).toEqual(["F1 → Q1", "L-G, L-N"]);
   });
 
   it("moves the currents of the checks to the voltage of the curves", () => {

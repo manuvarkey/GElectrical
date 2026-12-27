@@ -1,6 +1,6 @@
 # 0091. Each type of fault is checked with the curve that detects it
 
-- Status: Part 1 (C116) built, no result of an existing project moves, awaiting owner approval
+- Status: Parts 1 (C116) and 2 (C117) built, no result of an existing project moves, awaiting owner approval
 - Date: 2026-12-27
 - Related: [ADR 0086](0086-multiphase-zone-solver.md) (stage 3, L-N fault),
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md) addendum A2 (Ik min),
@@ -58,3 +58,50 @@ Where it does show, by hand (`tests/engine/test_neutral_fault_rules.py`), limit 
 | RCCB with a C100 breaker above, L-L 500 A, TT or IT | Passed (RCCB) | Failed. The breaker needs 1000 A |
 | The same with a C16 breaker above | Passed | Passed |
 | RCCB with nothing above | Passed | Failed. No overcurrent protection |
+
+## Part 2: fault of one LV phase as the device on the HV side sees it (C117)
+
+### What was wrong
+
+T-02, and the part of L-04 and V-02 for a device on the other side of a transformer, checked the three phase fault and the
+L-PE fault. Behind a Dyn transformer the HV device sees only 1/sqrt(3) of the current of one LV phase, so this is often the
+harder case. In TT and IT the L-PE current is very small or 0, while L-N carries as much current as L-PE in a TN system. In
+IT the case was not checked at all. In TT the rules failed whatever the device was (see below).
+
+### Decision
+
+- The larger of L-PE and L-N is checked. Both flow in one LV phase, so the HV lines carry the same share of them: 1/sqrt(3) for
+  Dyn and Yzn, 2/3 for Yyn, 1 for YNyn.
+- L-N counts where it has a value: up to 1 kV with a neutral, in IT only with *Neutral distributed*.
+- Where the neutral is not known, T-02 is *Not checked*, unless another fault fails it. L-04 and V-02 did this already.
+- The coordination view uses the same current. Its second bar and curve are named *L-G, L-N*.
+- Selectivity uses L-N already since stage 3 of ADR 0086. P-01 and P-02 of a circuit of phase and neutral carry L-N through
+  the transformer too.
+
+### Values before and after
+
+All 23 projects as in part 1: **no value and no verdict moves.** T-02 fails before and after at every
+transformer in them. In the report, the second bar of the protection
+coordination reads *L-G, L-N*, not *L-G*.
+
+By hand (`tests/engine/test_single_phase_faults_beyond_a_transformer.py`): 1 MVA, 3 phase fault 26.5 kA, L-N 26.9 kA. The HV
+device protects the transformer, line or motor with a margin of 20 % if it sees the whole current:
+
+| System, vector group | L-PE | T-02 before | T-02 after | L-04 and V-02 before | after |
+| --- | --- | --- | --- | --- | --- |
+| TN, Dyn | 26.9 kA | Failed | Failed | Failed | Failed |
+| TT, Dyn | 20 A | Failed, for a wrong reason | Failed | Failed, for a wrong reason | Failed |
+| IT with neutral, Dyn | 0 | Passed | Failed | Passed | Failed |
+| IT without neutral, Dyn | 0 | Passed | Passed | Passed | Passed |
+| TT, YNyn | 20 A | Failed, wrongly | Passed | Passed | Passed |
+
+TT before: a fault current below the start of the damage curve fails the check, though it does no damage. With L-N as the
+larger current this no longer decides in TT. It can still do so elsewhere, and is recorded as backlog C119.
+
+### Comparison
+
+| Checked | With | Difference |
+| --- | --- | --- |
+| Currents in the HV lines for L-PE, L-N and L-L, four vector groups | Symmetrical components by hand | below 1e-12 |
+| L-N at the LV terminals of a Dyn transformer in TN, TT and IT, largest and smallest | IEC 60909-0 by hand | below 0.2 % |
+| Same, with the currents in the HV lines | OpenDSS | below 0.1 % (fault), 0.01 % (HV lines) |

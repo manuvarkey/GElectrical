@@ -88,7 +88,7 @@ const HELP = [
   ["Bars", "Currents at which a check is met (tick), not met (cross) or not proven (question mark)."],
   ["Tinted range", "The bar of the selected check, on the graph that decides it."],
   ["Faint curves", "Above the largest fault current of the device."],
-  ["Second faint curve", "Where a device above a transformer trips on an L-G fault below it."],
+  ["Second faint curve", "Where a device above a transformer trips on a fault of one phase (L-G or L-N) below it."],
   ["Is", "Selectivity limit: up to this current only the lower device trips."],
   ["Ik min", "Not known for faults on the other side of a transformer."],
   ["Ground", "Earth faults with the ground and line curves of both devices. The first to act counts."],

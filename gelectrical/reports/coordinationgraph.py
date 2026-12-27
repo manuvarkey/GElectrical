@@ -143,7 +143,7 @@ class _Builder:
         # Largest fault of each device. A curve that stands for several is pale
         # only above the largest of them.
         self.faults = {item['ekey']: item['ik_max_a']*self.scale(item['vn_kv']) for item in ranges if item['ik_max_a']}
-        # An upper device sees only a part of an L-G fault behind a transformer:
+        # An upper device sees only a part of an L-G or L-N fault behind a transformer:
         # for that fault its line curve lies further to the right
         self.shifts = {check['device']: 1/strip['share'] for check in checks for strip in check['strips']
                        if strip['fault'] == FAULT_LG and strip['share'] < 1}
@@ -210,7 +210,7 @@ class _Builder:
         return Panel(_PANEL_NAMES[panel], y_limits, tuple(curves), tuple(levels))
 
     def _element_curves(self, item, points):
-        """The curve of an element, with a second one for L-G faults if needed"""
+        """The curve of an element, with a second one for faults of one phase if needed"""
         key, role = self._key(item), item['role']
         self.shown.add(key)
         if self.first[key] != key:
@@ -224,7 +224,7 @@ class _Builder:
             self.notes['faded'] = 'Pale: above the largest fault current'
         if role == ROLE_DEVICE and item['curve'] != 'pcurve_g' and key in self.shifts:
             out.append(replace(curve, points=tuple((x*self.shifts[key], y) for x, y in points), faint=True))
-            self.notes['shifted'] = 'Pale, second curve: as seen for an L-G fault below the transformer'
+            self.notes['shifted'] = 'Pale, second curve: as seen for an L-G or L-N fault below the transformer'
         if role in (ROLE_DAMAGE, ROLE_STARTING):
             self.notes[role] = 'Damage curve' if role == ROLE_DAMAGE else 'Inrush or starting current'
         return out
@@ -283,7 +283,7 @@ def _bar(check, strip, index, scale, x_limits, elements, first):
     parts.append((strip['i_max_a']*scale, x_limits[1], NONE, '> Ik max'))
     limit = strip['is_a'] if strip['is_a'] is not None and strip['is_a'] < strip['i_max_a'] else None
     # A second strip of a check is for its line to ground fault
-    return Bar('L-G' if index else pair_name(check, elements), tuple(part for part in parts if part[1] > part[0]),
+    return Bar('L-G, L-N' if index else pair_name(check, elements), tuple(part for part in parts if part[1] > part[0]),
                limit*scale if limit is not None else None, first)
 
 

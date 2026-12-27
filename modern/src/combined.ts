@@ -160,7 +160,7 @@ interface Placement {
   /** Largest fault of a device on the axis: its curve is drawn faint above it. */
   fadeFrom: (uid: string | null) => number | undefined;
   /**
-   * An upper device sees only a part of an L-G fault behind a transformer: its
+   * An upper device sees only a part of an L-G or L-N fault behind a transformer: its
    * curve for that fault lies further to the right, by this factor.
    */
   shifts: Map<string, number>;
@@ -226,7 +226,7 @@ function stackedPanel(
       panel.bands.push({ id: key, label, group, points, fadeFrom: fadeFrom(item.uid), faint: other });
       if (shift) {
         const moved = points.map(([x, y]) => [x * shift, y] as [number, number]);
-        panel.bands.push({ id: `${key}.lg`, label: `${label} (L-G)`, group, points: moved, faint: !other });
+        panel.bands.push({ id: `${key}.lg`, label: `${label} (L-G, L-N)`, group, points: moved, faint: !other });
       }
     } else if (item.role === "let-through") {
       panel.series.push({ id: key, label, group, points, fadeFrom: fadeFrom(item.uid), showPoints: true });
@@ -410,14 +410,16 @@ function combinedRows(
       const strips = check.strips.filter((strip) => strip.intervals.length);
       strips.forEach((strip, index) => {
         const at = scale(strip.vn_kv);
-        const fault = FAULT_NAMES[strip.fault];
+        // Only the checks for earth faults are about L-G alone
+        const single = strip.fault === "lg" && check.group !== "earth";
+        const fault = single ? "fault of one phase (L-G or L-N)" : FAULT_NAMES[strip.fault];
         const limit = limitOf(strip);
         const below = BELOW[check.group];
         const device = ranges.get(check.device);
         rows.push({
           id: checkId(check),
-          // A second strip is of the same check, for a line to ground fault
-          label: index ? "L-G" : checkName(check, refs),
+          // A second strip is of the same check, for a fault of one phase
+          label: index ? "L-G, L-N" : checkName(check, refs),
           title: `${checkName(check, refs)}${fault ? `, ${fault}` : ""}`,
           detail: [
             { label: "Result", value: check.verdict },
