@@ -91,6 +91,7 @@
                 outlined
                 options-dense
                 hide-bottom-space
+                :transition-duration="LIST_ANIMATION"
                 :for="row.id"
                 :model-value="row.mixed ? null : stringValue(row.field.code)"
                 :options="options(row.field)"
@@ -126,6 +127,7 @@
               outlined
               options-dense
               hide-bottom-space
+              :transition-duration="LIST_ANIMATION"
               :for="row.id"
               :model-value="row.mixed ? null : stringValue(row.field.code)"
               :options="options(row.field)"
@@ -320,6 +322,13 @@ export interface EuiPropertyInspectorProps {
   /** Screen reader text of the changed marker. */
   changedLabel?: string;
 }
+
+/**
+ * Lists open and close at once (ms). Quasar holds back a focus request while a list is moving. If a list was opened
+ * again during that time, the request ran later and took the focus from where the user had gone on, so that
+ * shortcuts such as Ctrl+C did nothing.
+ */
+const LIST_ANIMATION = 0;
 
 const props = withDefaults(defineProps<EuiPropertyInspectorProps>(), {
   errors: () => ({}),

@@ -62,6 +62,39 @@ async function spaceAt(page: Page, x: number, y: number, z: number) {
 const draw = (page: Page, type: string) => page.getByTestId(`draw-${type}`);
 const command = (page: Page, id: string) => page.locator(`.eui-ribbon [data-command="${id}"]`);
 
+// A list opened again right after a choice took the focus back from the plan, so that shortcuts did nothing
+test("the plan keeps the focus after a list of the properties", async ({ page }) => {
+  await startApp(page);
+  const session = await activeSession(page.request);
+  const networks = [{ name: "Substation earth", r_earth: 10, notes: "" }];
+  await backend(page.request, "earthnetworks.set", { networks, links: [] }, session);
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+  await page.getByTestId("layout-first").click();
+  await page.getByTestId("layout-add-network").selectOption({ label: "Substation earth" });
+  await draw(page, "equipment").click();
+  for (const [x, y] of [
+    [2, 2],
+    [4, 2],
+    [4, 3],
+    [2, 3],
+    [2, 2],
+  ] as const)
+    await click(page, x, y);
+  await expect.poll(async () => (await layoutOf(page)).outlines.length).toBe(1);
+  await click(page, 3, 2);
+  const connected = page.getByTestId("design-properties").locator('[data-field="network"] .q-field');
+  await expect(connected).toContainText("Nothing: isolated metal");
+  for (const name of ["Nothing: not metal", "Substation earth"]) {
+    await connected.click();
+    await page.getByRole("option", { name }).click();
+  }
+  await click(page, 3, 2);
+  await expect(plan(page)).toBeFocused();
+  // Longer than the lists of Quasar are animated, as the focus was taken only after that
+  await page.waitForTimeout(600);
+  await expect(plan(page)).toBeFocused();
+});
+
 test("draws a layout, calculates it and shows the touch voltage", async ({ page }) => {
   await startApp(page);
   const session = await activeSession(page.request);
