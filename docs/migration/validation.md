@@ -5466,6 +5466,10 @@ corrections, touch voltages, earth potentials, IT faults and rule messages.
 | Engine tests | 1735 pass, 24 expected failures (before: 1643 and 24) |
 | Service tests | 515 pass, 2 skipped (as before) |
 | Baseline and other tests | 292 pass (as before) |
+| Quality workflow on GitHub, run 52067690841: Linux, Windows, frontend, e2e | All four jobs pass. Windows: 1734 engine tests pass, 1 skipped, 24 expected failures; 515 service tests pass, 2 skipped |
 
-Not run: the frontend checks (the frontend is not changed), the sidecar build and `sidecar-smoke`, and any test on
-Windows. The lock file has a ready built `dss-python` package for Windows.
+`dss-python` installs and runs on Linux and Windows. On Windows, pytest prints "Windows fatal exception: code 0xe0465043"
+several times when the package is loaded. The code is an exception of Free Pascal, the language of OpenDSS, which the
+library handles itself. The tests go on and pass.
+
+Not run: the sidecar build and `sidecar-smoke`.

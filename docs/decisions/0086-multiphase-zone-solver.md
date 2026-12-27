@@ -431,8 +431,8 @@ on any result. Proposed: it appears in stage 3, together with the results that u
 
 ### Comparison with OpenDSS
 
-`dss-python` 0.15.7 is in the test environment only. It runs on Linux with Python 3.14. For Windows and macOS the lock file has
-ready built packages. The tests compare loads from phase to neutral and phase to phase, one and two bonds, an interrupted neutral, a
+`dss-python` 0.15.7 is in the test environment only. It installs and runs on Linux and Windows with Python 3.14 (checked on
+GitHub). For macOS the lock file has ready built packages, not tried. The tests compare loads from phase to neutral and phase to phase, one and two bonds, an interrupted neutral, a
 PEN, two sources with their own impedances, and L-L, L-N and L-PE faults. Load flow: within 0.000002 V
 and 0.00003 A. Fault currents: within 0.0004 %, which comes from the small resistances that OpenDSS needs
 in place of a joint without impedance.
