@@ -894,7 +894,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 12.925 kA, cleared by A1-Q4"
+   "value": "L-G fault 13.753 kA, cleared by A1-Q4"
   },
   "disc_time_limit": {
    "alter_structure": false,

@@ -207,10 +207,10 @@ Rules check
 | 2
 | 4
 | Not checked
-| 1
+| 2
 | 1
 | Passed
-| 22
+| 23
 | 24
 Rules check
 Overview
@@ -224,10 +224,10 @@ Overview
 | 2
 | 4
 | Not checked
-| 1
+| 2
 | 1
 | Passed
-| 22
+| 23
 | 24
 Failed
 These checks are not met.
@@ -300,6 +300,11 @@ These checks could not be made because data is missing. They are neither met nor
 | Standard
 | Missing data
 | Elements
+| L-09
+| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
+| short circuit results at the load end
+| W13
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
@@ -333,6 +338,10 @@ Passed
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
+| W1, W2, W12, W21
+| L-09
+| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
 | W1, W2, W12, W21
 | T-01
 | Transformer loading % < 100%
@@ -561,7 +570,7 @@ Standards
 | IEC 60364-4-41
 | E-06, E-08, E-10, E-11, E-12, E-13, E-17, E-18, E-26, E-28, P-01, P-02
 | IEC 60364-4-43
-| L-02, L-04, L-05, L-07, P-03
+| L-02, L-04, L-05, L-07, L-09, P-03
 | IEC 60364-4-44
 | E-03, E-15, E-22, E-27
 | IEC 60364-4-46
@@ -3381,6 +3390,7 @@ Loads
 Protection coordination
 Each figure shows one protection device with the devices, lines, transformers and motors below it. A bar shows the result of a check over the fault current: a tick where it is met, a cross where it is not, a question mark where it is not proven. The black mark on a bar is the selectivity limit Is.
 Not shown, as they protect only lines and no check fails: Q12, Q13.
+Of these, a line could not be checked below: Q13.
 Q0
 [img]
 | Check

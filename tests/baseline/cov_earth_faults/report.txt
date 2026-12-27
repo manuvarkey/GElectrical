@@ -292,7 +292,7 @@ Rules check
 | Rules
 | Elements
 | Failed
-| 22
+| 23
 | 42
 | Warnings
 | 8
@@ -301,7 +301,7 @@ Rules check
 | 2
 | 10
 | Passed
-| 22
+| 23
 | 53
 Rules check
 Overview
@@ -309,7 +309,7 @@ Overview
 | Rules
 | Elements
 | Failed
-| 22
+| 23
 | 42
 | Warnings
 | 8
@@ -318,7 +318,7 @@ Overview
 | 2
 | 10
 | Passed
-| 22
+| 23
 | 53
 Failed
 These checks are not met.
@@ -346,6 +346,10 @@ These checks are not met.
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
 | W3, W4, W5, W6
+| L-09
+| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
+| W7
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
@@ -534,6 +538,10 @@ Passed
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
 | W1, W2, W7, W8, W9, W10
+| L-09
+| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
+| W1, W2, W3, W4, W5, W6, W8, W9, W10
 | T-01
 | Transformer loading % < 100%
 | IEC 60076-7
@@ -763,7 +771,7 @@ Standards
 | IEC 60364-4-41
 | E-06, E-08, E-10, E-11, E-12, E-13, E-17, E-18, E-26, E-28, P-01, P-02
 | IEC 60364-4-43
-| L-02, L-04, L-05, L-07, P-03
+| L-02, L-04, L-05, L-07, L-09, P-03
 | IEC 60364-4-44
 | E-03, E-15, E-22, E-27
 | IEC 60364-4-46
@@ -5557,7 +5565,7 @@ Lines
 | 0.00
 |
 | 0.40
-| L-03, L-04, E-17
+| L-03, L-04, L-09 +1
 | W8
 | 22 → 23
 | 1
@@ -6453,7 +6461,7 @@ Protection devices
 | 16.0
 | 10
 | 30.62
-| 0.73
+| 0.52
 |
 | P-03
 | Q16
@@ -6964,7 +6972,7 @@ Q14
 |
 | 26.50
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker; L-09 Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
 Detailed results
 1 - Network Node
 | Sl.No.
@@ -10156,7 +10164,7 @@ Q15 - Circuit Breaker
 | 30.62 kA
 | 4
 | Ik min
-| 0.73 kA
+| 0.52 kA
 Q16 - Circuit Breaker
 | Sl.No.
 | Description
@@ -10406,7 +10414,7 @@ W2 - LV Cable (IEC)
 | 0.01 s
 | 13
 | Disconnection time from
-| Ik min 1.296 kA, cleared by Q2
+| L-G fault 1.296 kA, cleared by Q2
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -10640,7 +10648,7 @@ W8 - LV Cable (IEC)
 | 0.01 s
 | 13
 | Disconnection time from
-| Ik min 0.733 kA, cleared by Q15
+| L-G fault 0.733 kA, cleared by Q15
 – : the calculation gave no result.
 W9 - LV Cable (IEC)
 | Sl.No.
@@ -10778,7 +10786,7 @@ X2 - Load 3ph
 | 0.01 s
 | 8
 | Disconnection time from
-| Ik min 1.296 kA, cleared by Q3
+| L-G fault 1.296 kA, cleared by Q3
 X3 - Load 3ph
 | Sl.No.
 | Description
@@ -10922,7 +10930,7 @@ X8 - Load 3ph
 | 0.01 s
 | 8
 | Disconnection time from
-| Ik min 0.733 kA, cleared by Q15
+| L-G fault 0.733 kA, cleared by Q15
 X9 - Load 3ph
 | Sl.No.
 | Description

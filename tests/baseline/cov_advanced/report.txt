@@ -177,7 +177,7 @@ Rules check
 | 1
 | 1
 | Passed
-| 16
+| 17
 | 11
 Rules check
 Overview
@@ -194,7 +194,7 @@ Overview
 | 1
 | 1
 | Passed
-| 16
+| 17
 | 11
 Failed
 These checks are not met.
@@ -272,6 +272,10 @@ Passed
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
+| W1, W2, W7
+| L-09
+| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
 | W1, W2, W7
 | P-01
 | Automatic disconnection of line within the permitted time
@@ -476,7 +480,7 @@ Standards
 | IEC 60364-4-41
 | E-06, E-08, E-10, E-11, E-12, E-13, E-17, E-18, E-26, E-28, P-01, P-02
 | IEC 60364-4-43
-| L-02, L-04, L-05, L-07, P-03
+| L-02, L-04, L-05, L-07, L-09, P-03
 | IEC 60364-4-44
 | E-03, E-15, E-22, E-27
 | IEC 60364-4-46
@@ -2296,7 +2300,7 @@ Loads
 | Flat
 | 0.00
 | 11.13
-| 0.01
+| 0.00
 | 5.00
 | V-02
 | X1
@@ -3096,10 +3100,10 @@ M9 - Motor 3ph
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 40 A: distribution time
 | 8
 | Disconnection time
-| 0.01 s
+| 0.001 s
 | 9
 | Disconnection time from
-| Ik min 9.638 kA, cleared by Q8
+| L-G fault 11.129 kA, cleared by Q8
 Q1 - Circuit Breaker
 | Sl.No.
 | Description

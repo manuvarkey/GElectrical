@@ -1,8 +1,8 @@
 # 0091. Each type of fault is checked with the curve that detects it
 
 - Status: Parts 1 (C116, with C73) and 2 (C117) accepted as built (owner, 2026-12-27). Part 3 (C118) accepted as option B with a changed time limit (owner,
-  2026-12-27) and built. Its values and verdicts await the owner's approval. Part 4 (C119) decided
-  (owner, 2026-12-27) and built, no result of an existing project moves
+  2026-12-27) and built. Its values and verdicts were approved by the owner (2026-12-27).
+  Part 4 (C119) accepted as built (owner, 2026-12-27), no result of an existing project moves
 - Date: 2026-12-27
 - Related: [ADR 0086](0086-multiphase-zone-solver.md) (stage 3, L-N fault),
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md) addendum A2 (Ik min),

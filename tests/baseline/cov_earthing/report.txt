@@ -215,7 +215,7 @@ Rules check
 | 1
 | 4
 | Passed
-| 28
+| 29
 | 28
 Rules check
 Overview
@@ -232,7 +232,7 @@ Overview
 | 1
 | 4
 | Passed
-| 28
+| 29
 | 28
 Failed
 These checks are not met.
@@ -366,6 +366,10 @@ Passed
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
 | W1, W2, W3, W4, W7
+| L-09
+| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
+| W1, W2, W3, W4, W5, W6, W7
 | T-01
 | Transformer loading % < 100%
 | IEC 60076-7
@@ -619,7 +623,7 @@ Standards
 | IEC 60364-4-41
 | E-06, E-08, E-10, E-11, E-12, E-13, E-17, E-18, E-26, E-28, P-01, P-02
 | IEC 60364-4-43
-| L-02, L-04, L-05, L-07, P-03
+| L-02, L-04, L-05, L-07, L-09, P-03
 | IEC 60364-4-44
 | E-03, E-15, E-22, E-27
 | IEC 60364-4-46
@@ -6096,7 +6100,7 @@ W7 - LV Cable (IEC)
 | 0.01 s
 | 13
 | Disconnection time from
-| Ik min 0.524 kA, cleared by Q8
+| L-G fault 0.524 kA, cleared by Q8
 – : the calculation gave no result.
 X1 - Load 3ph
 | Sl.No.
@@ -6253,4 +6257,4 @@ X6 - Load 3ph
 | 0.01 s
 | 8
 | Disconnection time from
-| Ik min 0.524 kA, cleared by Q8
+| L-G fault 0.524 kA, cleared by Q8

@@ -127,7 +127,18 @@ changing display-node handling) requires:
 
 No update is pending.
 
-The last applied one, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 3 (neutral, source impedances,
+The last applied one, [ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md) (rules for faults between
+live conductors), was approved by the owner and applied on 2026-12-27. No verdict of an existing rule moves:
+
+| File | Change |
+| --- | --- |
+| `results.json` of `cov_earth_faults` | Ik min of Q15 from 0.733 to 0.524 kA, as it includes the fault between phase and neutral |
+| `results.json` of `cov_advanced` | Disconnection time of M9 from 0.01 to 0.001 s in the balanced runs, as only the earth fault counts |
+| `results.json` of 5 projects | Text *Disconnection time from* names the earth fault |
+| `rules.json` of 10 projects | New rule L-09. W5 of `sample__sample` and W7 of `cov_earth_faults` fail it, W8 of `cov_earth_topology` and W13 of `cov_multisheet` are not checked |
+| `report.txt` of 13 projects | The same results and rules |
+
+The one before, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 3 (neutral, source impedances,
 L-N fault), was approved by the owner and applied on 2026-12-27. The values before and after are in the ADR
 (*As built: stage 3*). No other stored value moves:
 

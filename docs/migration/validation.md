@@ -5533,6 +5533,7 @@ Not run: the sidecar build and `sidecar-smoke`, checks on Windows, the Sphinx bu
 
 [ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md), parts 3 and 4. The baseline is not accepted: the values and
 verdicts of part 3 await the owner's approval.
+The owner approved the values on 2026-12-27, and the baseline was updated after the checks below.
 
 ### Results before and after
 
