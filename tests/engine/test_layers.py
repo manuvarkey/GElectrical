@@ -82,6 +82,11 @@ def test_only_the_power_engine_uses_pandapower():
     assert {path for path in users if not path.startswith('model/powerengine/')} == {'reports/document/context.py'}
 
 
+def test_the_engine_does_not_use_opendss():
+    # It is in the test environment only (ADR 0086), so the packaged app has none
+    assert not _users(_engine_imports(), 'dss')
+
+
 def test_only_the_studies_use_the_power_engine():
     users = _users(_engine_imports(), POWER_ENGINE)
     assert users and all(path.startswith('model/studies/') for path in users)

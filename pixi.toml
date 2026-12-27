@@ -90,6 +90,12 @@ baseline-accept-wording = "python tools/baseline/accept_wording.py"
 build-test-projects = "python tools/baseline/build_projects.py"
 build-blocks = "python tools/build_blocks.py"
 
+# OpenDSS, an independent solver to compare the zone solver with (ADR 0086). It
+# is compiled and only on PyPI: an exception the owner accepted for the tests.
+# Never add it to another environment, so that it is not shipped.
+[feature.test.pypi-dependencies]
+dss-python = "==0.15.7"
+
 # Bundle feature (milestone M5, ADR 0010): PyInstaller onedir sidecar built
 # from exactly the default environment's packages (same solve group).
 [feature.bundle.dependencies]

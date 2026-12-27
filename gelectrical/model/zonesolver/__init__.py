@@ -18,8 +18,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-"""Earth-fault return path and earth electrodes (ADR 0038; IT second
-fault, ADR 0039).
+"""Zone solver: earth-fault return path and earth electrodes (ADR 0038; IT second
+fault, ADR 0039), with all conductors of a zone (ADR 0086).
 
 The current of a line-to-earth fault flows back to its sources through the
 metallic return conductors of the lines (PE, PEN, armour, external CPE) and
@@ -28,35 +28,41 @@ fault loop per line, so this module works out how much the electrodes and
 the earth change that loop, and hands the change back as a correction of
 the zero-sequence impedance.
 
-How it works, for each zone (nodes joined by lines and switches, ending at
-transformers; LV and MV alike):
+A zone is the nodes joined by lines and switches, ending at transformers; LV and
+MV alike. Its conductors are L1, L2, L3, N and PE, and all voltages are measured
+against remote earth. How it works, for each zone:
 
-1. Build a network with two layers, a phase layer and a return layer. All
-   voltages are measured against remote earth.
-2. Each line or switch becomes a :class:`Section`:
+1. Each line or switch becomes a :class:`Section`, the impedance matrix of its
+   conductors with the Carson earth terms:
 
-   - COUPLED: a line with a metallic return and conductor data. It joins
-     both layers through its 2x2 impedance matrix [[Z_cc, Z_cs],
-     [Z_cs, Z_ss]] (Carson earth terms).
+   - COUPLED: a line with a metallic return and conductor data. Its phases, N
+     and PE are coupled with each other.
    - PHASE: a line with a metallic return but no conductor data. It is its
-     fault loop Z_m in the phase layer, with the return ends joined.
+     fault loop Z_m in the phases, with the PE ends joined.
    - EARTH: a line without a metallic return. It is its loop with earth
      return Z_cc; the current comes back through the earth.
-   - ZERO: a closed switching device. It joins both layers of its two ends.
+   - ZERO: a closed switching device. It joins all conductors of its two ends.
    - BOND: an open switching device (or the unselected way of a
      changeover). Its phases are open but the protective conductor runs
-     through, so it joins the return layers of its ends only (ADR 0048).
+     through (ADR 0048), and the neutral too unless its poles switch it
+     (ADR 0053).
 
-3. Earth networks (ADR 0047, :mod:`earthnetworks`) connect the layers to
-   earth. Each network is a node with a shunt 1/R to remote earth (0: an
-   ideal earth), joined without impedance to the return layer at the nodes
+   The neutral of a line is a conductor of its own, or the PE where it is a PEN
+   (N and PE are then joined at both ends), or there is none.
+
+2. A source is a voltage behind its Z1 and Z0, with its star point on the N of its
+   node. An ideal source has no impedance: its phases are joined to the star point.
+
+3. Earth networks (ADR 0047, :mod:`earthnetworks`) connect the conductors to
+   earth. Each network is a point with a shunt 1/R to remote earth (0: an
+   ideal earth), joined without impedance to the PE at the nodes
    whose exposed parts are on it (busbar electrodes RA, the substation earth
-   RE at both sides of a transformer) and to the phase side of the source
-   nodes whose neutral is on it. A source whose neutral and exposed parts
-   share a network is bonded: phase and return are joined there. A source
+   RE at both sides of a transformer) and to the star point of the sources
+   whose neutral is on it. A source whose neutral and exposed parts
+   share a network is bonded: N and PE are joined there. A source
    with an isolated neutral is not joined, so a zone fed only by such
    sources has no earth-fault current (the first fault of an IT system). A
-   part of the return layer with no network and no bonded source has *no
+   part of the PE with no network and no bonded source has *no
    earth return path*: a fault there drives no earth-fault current. The
    solver still ties such a part to earth at one node, only so that the
    equations can be solved; a single tie carries no current for faults
@@ -65,19 +71,30 @@ transformers; LV and MV alike):
    (ADR 0081): for them the inverse of their resistance matrix stands in
    place of the shunts 1/R. A fault current from one to the other meets
    R1 + R2 - 2*R12, and a current into one raises the other.
-4. For a fault at node F, inject a unit current between the phase and return
-   nodes of F. The voltage between them is the loop impedance seen from F.
-5. Do the same on the simple network pandapower uses (every line as its
-   fault loop Z_m, no electrodes). The difference of the two is the
-   correction of the fault loop; the zero-sequence correction is three
+4. For a fault at node F, inject a unit current between the two faulted conductors
+   of F. The voltage between them is the loop impedance seen from F.
+5. For the line to earth fault, do the same on the simple network pandapower uses
+   (every line as its fault loop Z_m, no electrodes). The difference of the two is
+   the correction of the fault loop; the zero-sequence correction is three
    times that.
 
 One matrix solve per zone handles all its fault nodes, so meshed networks
 and parallel sources need nothing special.
 
+**What the results of a project use today.** The solver can do more than the
+results show. Until stage 3 of ADR 0086 they keep these assumptions of the model
+before it:
+
+* only the faulted phase and the PE take part
+  (:data:`~.solver.FAULT_LOOP_CONDUCTORS`), so the neutral is left out where it
+  joins two N-PE bonds, and so are the currents in the other phases,
+* every source is ideal (:meth:`ZoneModel.solve`, :class:`ZoneSet`),
+* faults to the neutral (:meth:`ZoneModel.faults`) and the load flow of a zone
+  (:meth:`ZoneModel.load_flow`, stage 4) are not used.
+
 Zones that share an earth network, have networks coupled through the soil, or
 are joined by an open switching device, are solved together: the zone being
-solved gets the return layers of the others attached (:class:`ZoneEarth`). A zone without supply beyond
+solved gets the PE and N of the others attached (:class:`ZoneEarth`). A zone without supply beyond
 an open device is attached this way: it carries earth current only.
 A transformer's substation earth RE serves both of its sides this way: the
 LV PEN and electrodes are in parallel with RE for an HV fault, and the

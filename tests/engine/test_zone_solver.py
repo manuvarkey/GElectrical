@@ -1,0 +1,256 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The zone solver with the conductors L1, L2, L3, N and PE against hand
+calculations (ADR 0086 stage 2). ``test_zone_solver_opendss.py`` compares the
+same zones with OpenDSS."""
+
+import math
+
+import numpy as np
+import pytest
+
+from gelectrical.core.equipment import (BOND_SECTION, EARTH, OPEN_NEUTRAL_SECTION, OWN_NEUTRAL, ZERO_SECTION, Section,
+                                        SourceData)
+from gelectrical.model.zonesolver import FAULT_LOOP_CONDUCTORS, Load, ZoneModel, zone_earth
+
+from .zone_cases import (ALL, E, FEEDER_LOADS, U_N, Z_BETWEEN, Z_SELF, Z_SELF_PE, line, line_without_neutral, pen_line,
+                         transformer, zone)
+
+KM = 0.15
+Z, Z_PE, M = Z_SELF*KM, Z_SELF_PE*KM, Z_BETWEEN*KM
+SOURCE = transformer(250e3)
+Z_S = (2*SOURCE.z1 + SOURCE.z0)/3        # loop of a phase through the star point
+A = complex(-0.5, math.sqrt(3)/2)
+
+
+def close(value, **kw):
+    return pytest.approx(value, rel=1e-9, **kw)
+
+
+def impedance_load(node, a, b, z):
+    u = E if b == 'N' else U_N
+    return Load(node=node, a=a, b=b, s_va=u**2/z.conjugate(), u_v=u, constant_power=False)
+
+
+# Fault loops
+
+def test_phase_to_pe_and_phase_to_neutral_loops():
+    # One N-PE bond, at the source: all the current comes back in the one conductor
+    model = zone(line(KM), {1: 10}, r_source=0)
+    assert model.faults('L1', 'N').loop(1) == close(Z_S + 2*Z - 2*M)
+    model = zone(line(KM))
+    assert model.faults('L1', 'PE').loop(1) == close(Z_S + Z + Z_PE - 2*M)
+    # The three phases are alike
+    for phase in ('L2', 'L3'):
+        assert model.faults(phase, 'PE').loop(1) == close(model.faults('L1', 'PE').loop(1))
+    # At the source itself the loop is that of the source
+    assert model.faults('L1', 'PE').loop(0) == model.faults('L1', 'N').loop(0) == close(Z_S)
+
+
+def test_line_to_line_loop():
+    assert zone(line(KM)).faults('L1', 'L2').loop(1) == close(2*(SOURCE.z1 + Z - M))
+
+
+def test_second_bond_puts_neutral_and_pe_in_parallel():
+    faults = zone(line(KM), bonds=[1]).faults('L1', 'PE')
+    # Two loops with the phase in common: phase and N, phase and PE. One earth
+    # electrode only, so no current in the earth
+    z_n, z_pe, z_both = 2*Z - 2*M, Z + Z_PE - 2*M, Z - M
+    total = z_n + z_pe - 2*z_both
+    assert faults.loop(1) == close(Z_S + (z_n*z_pe - z_both**2)/total)
+    currents = faults.state(1).line_currents(0)
+    # The currents are those of 1 A put in at L1, so from node 1 to the source
+    assert currents['L1'] == close(-1)
+    assert currents['N'] == close((z_pe - z_both)/total)
+    assert currents['PE'] == close((z_n - z_both)/total)
+    assert currents['L2'] == close(0, abs=1e-12) and currents['L3'] == close(0, abs=1e-12)
+    # Both faults are the same there
+    assert zone(line(KM), bonds=[1]).faults('L1', 'N').loop(1) == close(faults.loop(1))
+
+
+def test_earth_shares_the_fault_with_the_pe():
+    faults = zone(line(KM), {1: 10}).faults('L1', 'PE')
+    # The PE (with its earth return) in parallel with 1 and 10 Ohm in the earth
+    z_pe, z_earth = Z_PE - M, 11 + M
+    # Loop 1: phase and PE. Loop 2: PE and the two electrodes
+    loops = np.array([[Z_S + Z + Z_PE - 2*M, -(Z_PE - M)], [-(Z_PE - M), Z_PE + 11]])
+    assert z_pe + z_earth == close(loops[1, 1])
+    i = np.linalg.solve(loops, [1, 0])
+    assert faults.loop(1) == close(1/i[0])
+    soil = faults.state(1).soil_currents()
+    assert soil['E:1'] == close(-i[1]/i[0]) and soil['S:0'] == close(i[1]/i[0])
+
+
+def test_pen_is_neutral_and_protective_conductor():
+    model = zone(pen_line(KM))
+    loop = Z_S + Z + Z_PE - 2*M
+    assert model.faults('L1', 'PE').loop(1) == close(loop) == model.faults('L1', 'N').loop(1)
+    # A load leads its neutral current through it, so N and PE have one voltage,
+    # which is not 0 (source star point earthed through 1 Ohm, without current)
+    z = 2+0.5j
+    state = model.load_flow([impedance_load(1, 'L1', 'N', z)])
+    i = E/(loop + z)
+    assert state.line_currents(0)['PE'] == close(-i) and 'N' not in state.line_currents(0)
+    assert state.voltage('N', 1) == state.voltage('PE', 1) == close(i*(Z_PE - M))
+
+
+def test_line_without_neutral_has_no_neutral_fault():
+    faults = zone(line_without_neutral(KM)).faults('L1', 'N')
+    assert faults.loop(1) is None and faults.loop(0) == close(Z_S)
+    assert zone(line_without_neutral(KM)).faults('L1', 'PE').loop(1) == close(Z_S + Z + Z_PE - 2*M)
+
+
+def test_isolated_source():
+    # IT: a first fault has no loop, except through the earth network of another
+    # source. A fault to the neutral has one
+    nodes = [0, 1]
+    earth = zone_earth(nodes, {1: 10}, {})
+    model = ZoneModel(nodes, [(0, 1, line(KM))], earth, conductors=ALL, sources={0: [SOURCE]})
+    assert model.faults('L1', 'PE').loop(1) is None
+    assert model.faults('L1', 'N').loop(1) == close(Z_S + 2*Z - 2*M)
+
+
+# Sources in parallel with their own impedances
+
+def test_two_sources_at_one_busbar():
+    big = transformer(1000e3)
+    model = ZoneModel([0], [], zone_earth([0], {}, {0: 1}), conductors=ALL, sources={0: [SOURCE, big]})
+    z1, z0 = (1/(1/a + 1/b) for a, b in ((SOURCE.z1, big.z1), (SOURCE.z0, big.z0)))
+    faults = model.faults('L1', 'N')
+    assert faults.loop(0) == close((2*z1 + z0)/3)
+    # Their shares. The phases without a fault carry current from one to the other
+    state = faults.state(0)
+    first, second = (state.source_currents(0, k) for k in (0, 1))
+    assert first['L1'] + second['L1'] == close(-1)
+    share_1, share_0 = z1/SOURCE.z1, z0/SOURCE.z0
+    assert first['L1'] == close(-(2*share_1 + share_0)/3)
+    assert first['L2'] == close(-(share_0 - share_1)/3) == close(-second['L2'])
+
+
+def test_two_sources_joined_by_a_line():
+    # Sequence networks: the fault is at source 0, source 2 is behind the line.
+    # Only source 0 is earthed, so nothing flows in the earth
+    big, km = transformer(1000e3), 0.3
+    cable = Section(EARTH, z_cc=Z_SELF*km, z_pp=Z_BETWEEN*km, neutral=OWN_NEUTRAL, z_nn=Z_SELF*km, z_cn=Z_BETWEEN*km)
+    model = ZoneModel([0, 2], [(0, 2, cable)], zone_earth([0, 2], {}, {0: 1}), conductors=ALL, sources={0: [SOURCE], 2: [big]})
+    z1_line = (Z_SELF - Z_BETWEEN)*km
+    z0_line = z1_line + 3*(Z_SELF - Z_BETWEEN)*km
+    z1 = 1/(1/SOURCE.z1 + 1/(big.z1 + z1_line))
+    z0 = 1/(1/SOURCE.z0 + 1/(big.z0 + z0_line))
+    assert model.faults('L1', 'N').loop(0) == close((2*z1 + z0)/3)
+
+
+# Load flow
+
+def test_neutral_voltage_of_a_single_phase_load():
+    z = 2+0.5j
+    state = zone(line(KM)).load_flow([impedance_load(1, 'L1', 'N', z)])
+    i = E/(Z_S + 2*Z - 2*M + z)
+    currents = state.line_currents(0)
+    assert currents['L1'] == close(i) and currents['N'] == close(-i) and currents['PE'] == close(0, abs=1e-9)
+    # The PE has no current, but the phase and the neutral couple into it alike
+    assert state.voltage('PE', 1) == close(0, abs=1e-9)
+    assert state.voltage('N', 1) == close(i*(Z - M))
+    # Two bonds: the PE takes a part of the neutral current
+    bonded = zone(line(KM), bonds=[1]).load_flow([impedance_load(1, 'L1', 'N', z)])
+    currents = bonded.line_currents(0)
+    assert currents['PE']/currents['N'] == close((Z - M)/(Z_PE - M))
+    assert bonded.voltage('N', 1) == bonded.voltage('PE', 1)
+
+
+def test_broken_neutral():
+    loads = {'L1': 2+0.5j, 'L2': 6+1j, 'L3': 20+3j}
+    state = zone(line_without_neutral(KM)).load_flow([impedance_load(1, c, 'N', z) for c, z in loads.items()])
+    # Millman: the phase currents add up to 0, so only the positive sequence
+    # impedance of source and line counts
+    e = dict(zip(loads, (E, E*A**2, E*A)))
+    y = {c: 1/(SOURCE.z1 + Z - M + z) for c, z in loads.items()}
+    star = sum(e[c]*y[c] for c in loads)/sum(y.values())
+    currents = state.line_currents(0)
+    for c, z in loads.items():
+        assert currents[c] == close((e[c] - star)*y[c])
+        assert state.voltage(c, 1) - state.voltage('N', 1) == close((e[c] - star)*y[c]*z)
+    # The lightly loaded phase gets far too much voltage
+    assert abs(state.voltage('L3', 1) - state.voltage('N', 1)) > 1.3*E
+
+
+def test_phase_to_phase_load():
+    z = 5+1j
+    state = zone(line(KM)).load_flow([impedance_load(1, 'L1', 'L2', z)])
+    i = E*(1 - A**2)/(2*(SOURCE.z1 + Z - M) + z)
+    currents = state.line_currents(0)
+    assert currents['L1'] == close(i) and currents['L2'] == close(-i)
+    assert currents['N'] == close(0, abs=1e-9) and state.voltage('N', 1) == close(0, abs=1e-9)
+
+
+@pytest.mark.parametrize('section, bonds', [(line(KM), []), (line(KM), [1]), (pen_line(KM), [])])
+def test_constant_power_and_what_the_zone_takes_from_its_source(section, bonds):
+    loads = [Load(node=1, a=c, b='N', s_va=s, u_v=E) for c, s in zip(('L1', 'L2', 'L3'), FEEDER_LOADS)]
+    loads.append(Load(node=1, a='L2', b='L3', s_va=5e3+1e3j, u_v=U_N))
+    state = zone(section, bonds=bonds).load_flow(loads)
+    # The power at the source is that of the loads and the losses of the line
+    taken = state.zone_load(0)
+    currents = state.line_currents(0)
+    losses = sum((state.voltage(c, 0) - state.voltage(c, 1))*i.conjugate() for c, i in currents.items())
+    assert complex(sum(taken.p_mw), sum(taken.q_mvar))*1e6 == pytest.approx(sum(load.s_va for load in loads) + losses, rel=1e-6)
+    assert losses.real > 0
+
+
+def test_values_of_the_prototype():
+    """Neutral and PE currents of ADR 0086, *Evidence*"""
+    def run(section, **kw):
+        loads = [Load(node=1, a=c, b='N', s_va=s, u_v=E, constant_power=kw.pop(c, True))
+                 for c, s in zip(('L1', 'L2', 'L3'), FEEDER_LOADS)]
+        return zone(section, {1: 10}, **kw).load_flow(loads).line_currents(0)
+    assert abs(run(line(KM))['N']) == pytest.approx(69.2, abs=0.05)
+    bonded = run(line(KM), bonds=[1])
+    assert abs(bonded['N']) == pytest.approx(45.6, abs=0.05) and abs(bonded['PE']) == pytest.approx(23.3, abs=0.05)
+
+
+def test_load_without_a_solution():
+    # More power than the line can carry: no value, not a wrong one
+    assert zone(line(5)).load_flow([Load(node=1, a='L1', b='N', s_va=300e3, u_v=E)]) is None
+
+
+def test_ideal_sources_have_no_load_flow():
+    model = ZoneModel([0, 1], [(0, 1, line(KM))], zone_earth([0, 1], {}, {0: 1}), conductors=ALL)
+    with pytest.raises(ValueError):
+        model.load_flow([])
+    with pytest.raises(ValueError):
+        zone(line(KM)).solve()
+
+
+# The present earth fault results are a part of the same equations
+
+def test_present_correction_is_exact_with_one_bond():
+    # One source and one N-PE bond: the neutral and the other phases carry no
+    # fault current, so leaving them out changes nothing
+    nodes, sections = [0, 1, 2], [(0, 1, line(KM)), (1, 2, line(0.05))]
+    earth = zone_earth(nodes, {1: 10, 2: 30}, {0: 1})
+    present = ZoneModel(nodes, sections, earth)
+    assert present.conductors == FAULT_LOOP_CONDUCTORS
+    full = ZoneModel(nodes, sections, earth, conductors=ALL)
+    a, b = present.solve(), full.solve()
+    for node in nodes:
+        assert b.dz[node] == pytest.approx(a.dz[node], abs=1e-12)
+        assert b.voltages[node] == {k: pytest.approx(v, abs=1e-12) for k, v in a.voltages[node].items()}
+
+
+def test_neutral_of_switching_devices():
+    # Source 0 - device - board 1, and the other way of the neutral. Only a device
+    # that switches the neutral takes it away when open
+    def loop(device, a, b):
+        model = ZoneModel([0, 1], [(0, 1, device)], zone_earth([0, 1], {}, {0: 1}), conductors=ALL, sources={0: [SOURCE]})
+        return model.faults(a, b).loop(1)
+    assert loop(ZERO_SECTION, 'L1', 'N') == close(Z_S)
+    for device in (BOND_SECTION, OPEN_NEUTRAL_SECTION):
+        assert loop(device, 'L1', 'PE') is None
+    # N and PE are bonded at the source: joined at the board only through the device
+    assert loop(BOND_SECTION, 'N', 'PE') == 0
+    assert loop(OPEN_NEUTRAL_SECTION, 'N', 'PE') is None
+
+
+def test_source_data_gives_z1_and_z0():
+    source = SourceData(z1=0.1+0.2j, z0=0.3+0.1j, e_v=E)
+    model = ZoneModel([0], [], zone_earth([0], {}, {0: 0}), conductors=ALL, sources={0: [source]})
+    assert model.faults('L1', 'L2').loop(0) == close(2*source.z1)
+    assert model.faults('L1', 'N').loop(0) == close((2*source.z1 + source.z0)/3)
