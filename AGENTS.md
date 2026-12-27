@@ -90,6 +90,9 @@ A06 and A07. Do not start migration milestone work unless the user asks.
   [ADR 0015](docs/decisions/0015-python-and-pandapower-versions.md),
   [ADR 0016](docs/decisions/0016-weasyprint-windows-executable.md)); mirror
   its dependency bounds in `[dependencies]` when conda-forge solves them.
+  One exception, accepted by the owner: `dss-python` (OpenDSS, compiled) in the
+  `test` environment only. It checks the zone solver, and is never shipped or
+  imported by the engine ([ADR 0086](docs/decisions/0086-multiphase-zone-solver.md)).
 - Node.js 24 with npm workspaces; run `npm ci` at the root. Versions are
   exact: `npm install -w <workspace> <pkg>@<version>` and commit
   `package-lock.json`.

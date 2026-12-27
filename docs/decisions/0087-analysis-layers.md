@@ -208,7 +208,8 @@ differ from the text above, or were left open by it:
 - **Equipment data holds what is used today.** Values that only ADR 0086 needs are left out, as nothing would
   test them: the conductors of a line as a list, the neutral conductor, and the poles of a switch.
   A line gives the return path model its phase and protective conductor as a `Section`, from
-  `return_path_section`. `SourceData` and `ZoneLoad` (D5) come with ADR 0086 too.
+  `return_path_section`. `SourceData` and `ZoneLoad` (D5) come with ADR 0086 too. *All of these were added with
+  ADR 0086 stage 2 (2026-12-27).*
 - **Loads with one power and with a power for each phase have separate classes**: `LoadData` and
   `PhaseLoadData`, and the same for static generators. pandapower works out P and Q of a balanced
   load from S and the power factor. Splitting it into phases first could change the last digit.

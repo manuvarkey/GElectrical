@@ -5430,3 +5430,42 @@ it has no approved baseline yet.
 The e2e tests ran with an older Chromium than the one pinned.
 
 Not run: the packaged application, its sidecar build and `sidecar-smoke`.
+
+## 2026-12-27: ADR 0086 stage 2, zone solver with all conductors (branch `claude/adr-0086-stage-2-zone-solver`)
+
+The solver in `model/zonesolver/` has the conductors L1, L2, L3, N and PE and replaces the return path solver
+([ADR 0086](../decisions/0086-multiphase-zone-solver.md), *As built: stage 2*). **No result moves**, and `tests/baseline/` is
+unchanged.
+
+### Results before and after
+
+All 21 sample and test projects, saved at full precision before the first change: element and node results,
+corrections, touch voltages, earth potentials, IT faults and rule messages.
+
+| | Value |
+| --- | --- |
+| Numbers compared | 17751 |
+| Identical to the last digit | 17170 |
+| Largest difference | 1.2e-12 (relative 2e-15) |
+| Differences above 1e-9 | 0 |
+| Return path questions, all projects together | 28 to 31 ms before, 41 to 44 ms after. An analysis of one project takes about 1 s |
+| Zone of 400 nodes | 94 ms before, 96 ms after |
+
+### Checks of the solver
+
+| Check | Result |
+| --- | --- |
+| Hand calculations (`test_zone_solver.py`): L-PE and L-N loops, second N-PE bond, neutral voltage, broken neutral, phase to phase load, PEN, two sources in parallel | 21 pass |
+| Conductors of each line type, poles of the devices, changeover with three and four poles (`test_zone_conductors.py`) | 37 pass |
+| The same zones against OpenDSS (`test_zone_solver_opendss.py`) | 33 pass. Load flow within 1.6e-6 V and 2.7e-5 A, fault currents within 3.1e-6 of the value |
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 1735 pass, 24 expected failures (before: 1643 and 24) |
+| Service tests | 515 pass, 2 skipped (as before) |
+| Baseline and other tests | 292 pass (as before) |
+
+Not run: the frontend checks (the frontend is not changed), the sidecar build and `sidecar-smoke`, and any test on
+Windows. The lock file has a ready built `dss-python` package for Windows.

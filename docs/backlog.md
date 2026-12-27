@@ -32,8 +32,8 @@ phase 4 dropped; every earthing rule E-01 to E-27 is in the baseline
 | C21 | HV share of an LV earth fault through two transformer stages: chart marker only | Low |
 | C71 | Selectivity for an L-L fault across a Dyn transformer | Low |
 | C73 | Earth fault curve used for an L-L Ik min in the same circuit | Low |
-| C25 option B | Separate neutral as a layer of the return path model ([ADR 0086](decisions/0086-multiphase-zone-solver.md), accepted in direction) | Low |
-| C31 | Own loop impedance per source in multi-source zones ([ADR 0086](decisions/0086-multiphase-zone-solver.md) D3, accepted in direction) | Low |
+| C25 option B | Separate neutral as a layer of the return path model ([ADR 0086](decisions/0086-multiphase-zone-solver.md), accepted in direction). The solver has the neutral since stage 2, the results use it from stage 3 | Low |
+| C31 | Own loop impedance per source in multi-source zones ([ADR 0086](decisions/0086-multiphase-zone-solver.md) D3, accepted in direction). The solver takes such sources since stage 2, the results use them from stage 3 | Low |
 | C33 | Overhead earth wire earthed at every tower | Low |
 
 1. C07 three-winding transformer zero sequence (also E07 *Also open*).
@@ -385,6 +385,7 @@ Each changes engineering results or adds a model, so each needs an ADR.
 | C112 | Unbalanced power flow with diversity: the power that a busbar takes off for a three phase asymmetric load in *delta* is given back between phase and neutral, not between the phases. The phase currents above the busbar are then not quite right. Correcting it moves results | Found with [ADR 0086](decisions/0086-multiphase-zone-solver.md) stage 1 | **Open**: needs the owner's decision, as results move |
 | C113 | V-08 does not see the laying method *1 phase with neutral* of a custom geometry line | [ADR 0086](decisions/0086-multiphase-zone-solver.md) stage 1 | **Open** |
 | C114 | Largest fault on a circuit of phase and neutral: the L-N fault is not calculated, and close to a Dyn transformer it is larger than Ik3 (estimate: up to about 1.11 times). In TN the L-PE value largely covers it. In TT and IT, P-03, selectivity and let-through can use a value that is too low | [ADR 0086](decisions/0086-multiphase-zone-solver.md), *As built: stage 1*, point 4 | **Open**: closed by stage 3 (L-N fault) |
+| C115 | IT system, second fault at a board whose exposed parts have no protective conductor to the source and no electrode: a second fault current is shown as if the parts had an ideal connection to earth (example: 1.82 kA). Only the warning E-18 says that RA is not given. The value should be *Not checked* or missing. Correcting it moves results | Found with [ADR 0086](decisions/0086-multiphase-zone-solver.md) stage 2 | **Open**: needs the owner's decision |
 
 ## Q. Quality foundations
 

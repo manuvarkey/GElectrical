@@ -22,6 +22,8 @@ how to follow them.
   dependencies with `pixi add` and commit `pixi.toml` and `pixi.lock`. Use
   `pixi add --pypi` only for pure-Python packages missing or outdated on
   conda-forge (pandapower, [ADR 0015](decisions/0015-python-and-pandapower-versions.md)).
+  One exception: `dss-python` is compiled, and is in the test environment only
+  ([ADR 0086](decisions/0086-multiphase-zone-solver.md)).
   Target Python 3.14 from M1b.
 - JavaScript (current since M6): Node.js 24 LTS (`.nvmrc`) with npm; `npm ci`
   at the repository root installs all workspaces (`modern`, `packages/*`).

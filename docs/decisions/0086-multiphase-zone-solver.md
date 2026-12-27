@@ -1,8 +1,8 @@
 # 0086. Multiphase zone solver beside pandapower, and single-phase circuits
 
 - Status: **Accepted in direction** (owner, 2026-12-26). Stage 1 is built, see *As built: stage 1*
-  (baseline update approved by the owner, 2026-12-27). Stages 2 to 5 are not built. The results that move
-  (section *Results that move*) still need the owner's approval, with values before and after
+  (baseline update approved by the owner, 2026-12-27). Stage 2 is built and moves no result, see *As built: stage 2*.
+  Stages 3 to 5 are not built. The results that move (section *Results that move*) still need the owner's approval, with values before and after
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
   backlog C25 (option B), C31, C36, C98, C99, C07;
@@ -285,7 +285,7 @@ This ADR adds:
 | --- | --- | --- |
 | Lines, switching devices | *Circuit phases* | 1 |
 | Load 1ph, Motor 1ph, Static generator 1ph | *As circuit*, *A-B*, *B-C*, *C-A* in *Phase* | 1 |
-| Busbar | *N and PE joined here* | 3 |
+| Busbar | *N and PE joined here* | 3 (proposed, see *As built: stage 2*) |
 | Single-phase transformer | New element | 5 |
 
 The default of each new field gives the present behaviour, so none of them needs a migration. Only the changed
@@ -380,6 +380,65 @@ Where the text above left something open, or the code showed a reason to differ:
 7. **Three phase loads on a circuit with one or two phases** fail V-05, and transformers there fail V-06.
 8. **SPN boards in the bundled blocks** stay on *Inherit*. They take the phase of the feeder they are placed
    on. The three phase boards have their ways on A, B and C.
+
+## As built: stage 2 (2026-12-27)
+
+`model/zonesolver/solver.py` solves a zone with L1, L2, L3, N and PE against earth. It replaces the return path
+solver; there is no second one beside it. `core/equipment.py` holds the new plain data: `Section` with its conductors
+and neutral, the poles of `SwitchData`, `SourceData` and `ZoneLoad`. No result of a project moves.
+
+### Present assumptions that the results keep
+
+The solver can do more than the results use. These places keep the assumption of the model before it, and
+stages 3 and 4 change them. The list is also in the text at the top of `model/zonesolver/__init__.py`.
+
+| Assumption | Where | Differs from | Ends in |
+| --- | --- | --- | --- |
+| Only the faulted phase and the PE take part. The neutral between two N-PE bonds is left out | `FAULT_LOOP_CONDUCTORS` in `solver.py` | D2, D3 | Stage 3 |
+| Sources are ideal, without Z1 and Z0 of their own | `ZoneModel.solve`, `ZoneSet` | D3 | Stage 3 |
+| The L-N and L-L loops are not used | `ZoneModel.faults` | D3 | Stage 3 |
+| The load flow of a zone is not used | `ZoneModel.load_flow` | D4 | Stage 4 |
+
+### What differs from the text above, or was left open there
+
+1. **The neutral of a line comes from Z1 and Z0n**, for cables of known construction too, not from the
+   cross-section. These are the values that pandapower gets, rounded to three decimals. The two solvers then hold
+   the same line, and the matrix gives back Z1, Z0n and Z0g.
+2. **Coupling between phase and neutral** is not in D2. It is taken equal to the coupling between the phases. Only
+   custom overhead lines give their own value, from the geometry.
+3. **Generic cables without a neutral.** The library has MV cables with a Z0n that is the value of the armour. They
+   count as lines with a neutral. This has no effect today. To be settled before stage 3 uses the neutral.
+4. **Missing neutral data.** Where Z0n is not above Z1 the neutral is marked as unknown and left out of the
+   equations. Stage 3 has to read this mark and give *Not checked*, as the solver itself gives no message.
+5. **PEN.** N and PE are joined at both ends of a PEN. If the PEN is not connected at both ends, the neutral counts as a
+   conductor of its own.
+6. **Two transformers on one grid.** Each source has its own Z1 and Z0. The impedance of the grid is common to both,
+   so it is counted once for each. In the example of *Evidence* the fault current is then 2593 A, not 2591 A (0.1 %).
+   Stage 3 has to settle this for weak grids.
+7. **Cable temperature.** A line gives hot and cold conductors, as for the faults. The working temperature of the
+   load flow comes with stage 4.
+
+### Found on the way
+
+The second fault of an IT system gives a current where the exposed parts of a board have neither a protective conductor
+to the source nor an electrode. It is the value of an ideal connection to earth. It was so before, and is not
+changed here (backlog C115).
+
+### Field *N and PE joined here*: open point for the owner
+
+The solver takes such a bond as input, and the tests use it. The field is **not** shown yet, because it would have no effect
+on any result. Proposed: it appears in stage 3, together with the results that use it.
+
+### Comparison with OpenDSS
+
+`dss-python` 0.15.7 is in the test environment only. It runs on Linux with Python 3.14. For Windows and macOS the lock file has
+ready built packages. The tests compare loads from phase to neutral and phase to phase, one and two bonds, an interrupted neutral, a
+PEN, two sources with their own impedances, and L-L, L-N and L-PE faults. Load flow: within 0.000002 V
+and 0.00003 A. Fault currents: within 0.0004 %, which comes from the small resistances that OpenDSS needs
+in place of a joint without impedance.
+
+`ppm_antifloat` is a parameter of the transformer in OpenDSS, not a general setting, and no transformer
+is used here. The other settings under *Verification* are used as given there.
 
 ## Verification
 
