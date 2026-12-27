@@ -5589,3 +5589,9 @@ The same 23 projects, at full precision, balanced and unbalanced, against `fafa7
 
 Not run: the sidecar build and `sidecar-smoke`, checks on Windows, the Sphinx build. Clause 431.2 of IEC 60364-4-43 was not compared with
 the text of the standard.
+
+**After taking in `master` (`71a52591`, baseline of C116 to C119).** Engine tests 1911 pass, 24 expected failures. Service tests and
+`test_baseline_wording.py`: 512 pass, 2 skipped, 12 fail. Baseline tests: 49 pass, 18 fail. All 30 failures come from the new caption
+of L-09: with the old caption, in a copy, the baseline tests and both service files that compare with the baseline all pass. The two verdicts that
+move are in `neutral_faults`, which has no baseline. At full precision only the texts of the rounding fix of `master` move.
+Frontend checks were not run again, as `master` changed nothing there.
