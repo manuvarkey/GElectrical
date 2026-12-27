@@ -121,3 +121,19 @@ def source_powers(power_network):
         voltage = phase_voltages(net, bus)
         powers[joined[bus]] += voltage*np.conj(phase_currents(load, voltage))/1e6
     return {tuple(rows): powers[node] for node, rows in grids.items()}
+
+
+def grid_powers(power_network):
+    """``{ekey: MVA of the three phases}`` of the grids whose power in the results of
+    pandapower is not right (:func:`source_powers`). Several grids at one node share the
+    power equally, as in a balanced run."""
+    net = power_network.net
+    result = {}
+    for rows, power in source_powers(power_network).items():
+        share = power/len(rows)
+        for row in rows:
+            values = net.res_ext_grid_3ph.loc[row]
+            own = np.array([complex(values['p_%s_mw' % phase], values['q_%s_mvar' % phase]) for phase in 'abc'])
+            if not np.array_equal(own, share, equal_nan=True):
+                result[power_network.ekeys['ext_grid', row]] = share
+    return result

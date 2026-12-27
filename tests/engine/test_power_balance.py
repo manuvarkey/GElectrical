@@ -19,7 +19,7 @@ from gelectrical.model.powerengine.powerbalance import PowerLeftOut, check_power
 from gelectrical.model.studies import LoadFlowStudy, PowerNetworks, TimeSeriesStudy
 from gelectrical.model.zonesolver import ReturnPathModel, ZoneSet
 
-from .test_circuit_phases import key, make, network, source, wire
+from .test_circuit_phases import breaker, key, make, network, source, wire
 
 E_V = 415/math.sqrt(3)
 Z_PHASE, Z_NEUTRAL = 0.1 + 0.02j, 0.15 + 0.03j
@@ -217,3 +217,55 @@ def test_a_power_that_does_not_arrive_in_the_result_stops_the_run():
 def test_the_motor_cannot_be_placed_in_a_project():
     # It is kept in the engine only (ADR 0051), so no project had the error
     assert generator.Motor.code not in ELEMENT_MODELS
+
+
+# Power of the grid (backlog C123)
+
+def grid_power(result, net, ref='G1'):
+    """Power (kVA) of a grid by phase"""
+    values = result.elements[key(net, ref)].values
+    return np.array([complex(values['p_%s_mw' % c], values['q_%s_mvar' % c]) for c in 'abc'])*1e3
+
+
+@pytest.mark.parametrize('in_turns', [False, True])
+@pytest.mark.parametrize('name', ELEMENTS)
+def test_the_grid_has_the_power_of_an_element_at_its_own_node(monkeypatch, name, in_turns):
+    if in_turns:
+        monkeypatch.setattr(ZoneSet, 'neutral_shares_current', lambda *_args: True)
+    behind = make(load.Load, ref='X2', sn_kva=9, cos_phi=1)
+    net = network((source(), 1), (line(), 1, 2), (behind, 2), (element(name), 1))
+    result = run(net)
+    _cls, _values, kind, powers = ELEMENTS[name]
+    i, _u = by_hand('wye', [3]*3)
+    line_phase = 3 + abs(i[0])**2*Z_PHASE/1e3
+    # The source is stiff. Between two phases each of them gives its voltage times the current
+    turn = cmath.exp(-2j*math.pi/3)
+    e = E_V*np.array([1, turn, turn**2])
+    s = np.array(powers, dtype=complex)*1e3
+    if kind == 'delta':
+        branch = np.conj(s/(e - np.roll(e, -1)))
+        own = e*np.conj(branch - np.roll(branch, 1))/1e3
+    else:
+        own = s/1e3
+    assert abs(grid_power(result, net) - own - line_phase).max() < 2e-3
+    assert abs(grid_power(result, net).sum() - sum(powers) - 3*line_phase) < 2e-3
+
+
+@pytest.mark.parametrize('in_turns', [False, True])
+def test_grids_at_one_node_share_the_power_as_in_the_balanced_run(monkeypatch, in_turns):
+    if in_turns:
+        monkeypatch.setattr(ZoneSet, 'neutral_shares_current', lambda *_args: True)
+    net = network((source(), 1), (source(ref='G2'), 3), (breaker('Q1'), 1, 3), (line(), 1, 2), (element('load'), 2),
+                  (make(load.Load, ref='X2', sn_kva=10, cos_phi=0.8), 3))
+    result = run(net)
+    values = run(net, False).elements[key(net, 'G1')].values
+    balanced = complex(values['p_mw'], values['q_mvar'])*1e3
+    for ref in ('G1', 'G2'):
+        assert abs(grid_power(result, net, ref) - balanced/3).max() < 1e-3
+    assert abs(2*balanced - 30*(0.8 + 0.6j)) < 1     # the loads, and the losses in the line
+
+
+def test_diversity_at_the_node_of_the_grid():
+    board = make(busbar.BusBar, ref='B1', DF=0.5)
+    net = network((source(), 1), (line(), 1, 2), (board, 1), (element('load'), 1))
+    assert abs(grid_power(run(net, True, True), net).sum() - 10*(0.8 + 0.6j)) < 1e-3

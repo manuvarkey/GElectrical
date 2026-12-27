@@ -245,8 +245,8 @@ class ZoneBorder:
         ``loads`` are those of the network in this run.
 
         The current of a grid is what the lines, transformers and loads at its node
-        take. pandapower's own result for a grid lacks loads at the same node. Of
-        several grids at one node the first gets all of it."""
+        take. pandapower's own result for a grid lacks loads at the same node.
+        Several grids at one node share it equally."""
         net = self.power_network.net
         currents, grids = {}, {}
         # Step 1: the transformers, and the grids without a value yet
@@ -254,7 +254,7 @@ class ZoneBorder:
             border = self.index[node]
             if side is None:
                 currents[node, ekey, side] = np.zeros(3, dtype=complex)
-                grids.setdefault(border, (node, ekey, side))
+                grids.setdefault(border, []).append((node, ekey, side))
             else:
                 values = net.res_trafo_3ph.loc[row]
                 power = _complex_power(values, 'p_%s_' + side + '_mw', 'q_%s_' + side + '_mvar')
@@ -277,9 +277,10 @@ class ZoneBorder:
                 taken[border] += phase_currents(load, voltages[border])
 
         # Step 3: the grids give what the transformers do not
-        for border, key in grids.items():
-            currents[key] = taken[border] - sum(current for (node, _ekey, side), current in currents.items()
-                                                if side is not None and self.index[node] == border)
+        for border, keys in grids.items():
+            rest = taken[border] - sum(current for (node, _ekey, side), current in currents.items()
+                                       if side is not None and self.index[node] == border)
+            currents.update(dict.fromkeys(keys, rest/len(keys)))
         return currents
 
     # The loads at the border nodes

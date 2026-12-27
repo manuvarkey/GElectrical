@@ -90,6 +90,8 @@ class UnbalancedLoadFlow:
                 self.border.reset(self.failed)
                 self._run_pandapower()
         nodes, elements = loadflow.results(self.power_network, True)
+        for ekey, power in powerbalance.grid_powers(self.power_network).items():
+            elements[ekey][1].update(self._phase_powers(power))
         zoneexchange.add_powers(self.power_network, self.taken_out, elements)
         if self.failed:
             network = self.power_network.network
@@ -252,8 +254,12 @@ class UnbalancedLoadFlow:
     @staticmethod
     def _grid_values(group, node, ekey):
         """Power of a grid at a node of a zone solved in turns. pandapower's own value
-        lacks the loads at the node of the grid, and so also the added ones."""
-        power = group.phase_voltages(node)*np.conj(group.source_currents(node, ekey))/1e6
+        contains the added loads."""
+        return UnbalancedLoadFlow._phase_powers(group.phase_voltages(node)*np.conj(group.source_currents(node, ekey))/1e6)
+
+    @staticmethod
+    def _phase_powers(power):
+        """The power (MVA) of the three phases in the words of pandapower"""
         return {name % phase: value for k, phase in enumerate('abc')
                 for name, value in (('p_%s_mw', power[k].real), ('q_%s_mvar', power[k].imag))}
 

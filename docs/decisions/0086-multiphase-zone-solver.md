@@ -709,7 +709,7 @@ cannot be opened. The two motors of the load group are loads and were right.
 | Loads, both motors of the load group, static generators, shunts, capacitors | Right |
 | Ward equivalent | pandapower has only the impedance part of it. The run stopped with an internal error, as there is no result table for it. Now the message names the element. An element that is out of service still gives the internal error (C36) |
 | Generator, XWard, impedance, inductance, 3-winding transformer | As before (C36, C99) |
-| Element at the node of the grid | Its power is missing in the result of the grid only (C123) |
+| Element at the node of the grid | Its power was missing in the result of the grid only (C123, next section) |
 
 **Diversity and time series.** A time series scales the motor with its load profile, balanced and unbalanced alike. The diversity factor of a
 busbar does not hold for this motor, as it is not one of the loads that the factor counts. This is the same in both runs and was not changed.
@@ -721,6 +721,38 @@ busbar does not hold for this motor, as it is not one of the loads that the fact
 | OpenDSS, beside a load of 8 kVA on phase A | Voltage below 1 mV, current below 2 mA |
 
 **Results of existing projects.** All 24 projects of the comparison, balanced and unbalanced, load flow, with diversity and time series: no value and no verdict moves.
+
+## As built: power of the grid (C123, 2026-12-27)
+
+**What was wrong.** In an unbalanced run pandapower works out the power of a grid from the voltages and the admittances of the lines,
+transformers and shunts at its node. Two errors follow, in the result of the grid only. Currents and voltages are right.
+
+- Loads and static generators at the node of the grid, also behind closed switches, are missing.
+- With several grids at one node, each one gets the power of all of them. Two grids then show twice the power that is used. This was found with C123.
+
+The cause is not that of C124: no element is left out of the calculation. But the check of C124 needs the right power of the grids, so
+both use the same function (`source_powers`).
+
+**Decision.** The powers of the elements at the node of the grid are added, for each phase at its voltage there. Several grids at one node share the
+power equally, as in the balanced run. This holds in zones solved in turns too, where the first grid got all of it.
+
+**Results of existing projects**, unbalanced: the powers of the grids below. Balanced: nothing. No verdict moves.
+
+| Project, grid | Value | Before | After |
+| --- | --- | --- | --- |
+| `cov_static_generation`, G1 | P (MW) | 0.0236 | 0.0046, as balanced |
+| | PF | 0.8 | 0.28, as balanced |
+| | P in A, B, C (MW) | 0.0106, 0.0065, 0.0065 | 0.0056, -0.0025, 0.0015 |
+| | Time series: highest P (MW), lowest PF | 0.0236, 0.8 | 0.0046, 0.04 |
+| `edge__many_sheets`, G1 | P (MW), also highest in the time series | 0.008 | 0.0096 |
+| | P in A, B, C (MW) | 0.0027 each | 0.0032 each |
+| `edge__missing_loadprofile`, G1 | P (MW), also highest in the time series | 0.004 | 0.0056 |
+| | P in A (MW) | 0.0013 | 0.0029 |
+
+The runs with diversity move by the same values. The results hold these powers to 0.1 kW.
+
+By hand (`tests/engine/test_power_balance.py`): each type of element at the node of the grid beside a line with a load, by phase, solved by pandapower
+alone and in turns: below 2 VA. Two grids at one node: half of the balanced result each.
 
 ## Verification
 
