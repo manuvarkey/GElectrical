@@ -133,6 +133,13 @@ def test_the_disconnection_time_is_for_faults_to_earth_only():
         assert rule_result(net, nodes, 'P-01', 'W1', k) == rule_result(net, nodes, 'P-02', 'X1', k) == 'passed'
 
 
+def test_equal_faults_are_named_alike_on_every_computer():
+    # L-N and L-G next to a source: equal, but for the last digit of either
+    for ln_min in (2*(1 - 1e-15), 2, 2*(1 + 1e-15)):
+        net, k, nodes = circuit('A', ln_min=ln_min, lg_min=2)
+        assert parts(net, nodes, EARTHING).time(k['X1'])[1] == 'Ik min 2.000 kA, cleared by Q1'
+
+
 def test_no_disconnection_time_where_no_earth_fault_is_to_be_cleared():
     net, k, nodes = circuit('ABC')
     system = SimpleNamespace(node_system=dict.fromkeys(range(1, 5), 'IT'), line_faults={}, node_zone={}, frequency_hz=50)

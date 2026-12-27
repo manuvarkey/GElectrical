@@ -2046,7 +2046,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "s",
-   "value": 0.01
+   "value": 0.001
   },
   "disc_time_basis": {
    "alter_structure": false,
@@ -2078,7 +2078,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 9.638 kA, cleared by Q8"
+   "value": "L-G fault 11.129 kA, cleared by Q8"
   },
   "disc_time_limit": {
    "alter_structure": false,

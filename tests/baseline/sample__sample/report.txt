@@ -177,7 +177,7 @@ Rules check
 | Rules
 | Elements
 | Failed
-| 13
+| 14
 | 12
 | Warnings
 | 2
@@ -186,7 +186,7 @@ Rules check
 | 0
 | 0
 | Passed
-| 22
+| 23
 | 17
 Rules check
 Overview
@@ -194,7 +194,7 @@ Overview
 | Rules
 | Elements
 | Failed
-| 13
+| 14
 | 12
 | Warnings
 | 2
@@ -203,7 +203,7 @@ Overview
 | 0
 | 0
 | Passed
-| 22
+| 23
 | 17
 Failed
 These checks are not met.
@@ -227,6 +227,10 @@ These checks are not met.
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
 | W1, W5
+| L-09
+| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
+| W5
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
@@ -314,6 +318,10 @@ Passed
 | Bus trunking peak withstand current > Peak fault current
 | IEC 61439-6
 | W5
+| L-09
+| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
+| W2, W3, W4
 | T-01
 | Transformer loading % < 100%
 | IEC 60076-7
@@ -538,7 +546,7 @@ Standards
 | IEC 60364-4-41
 | E-06, E-08, E-10, E-11, E-12, E-13, E-17, E-18, E-26, E-28, P-01, P-02
 | IEC 60364-4-43
-| L-02, L-04, L-05, L-07, P-03
+| L-02, L-04, L-05, L-07, L-09, P-03
 | IEC 60364-4-44
 | E-03, E-15, E-22, E-27
 | IEC 60364-4-46
@@ -2357,7 +2365,7 @@ Lines
 | 13.75
 | 41.47
 | 5.00
-| L-04, L-05, L-06 +1
+| L-04, L-05, L-06 +2
 Transformers
 | Reference
 | Name
@@ -2867,7 +2875,7 @@ Q1
 |
 | 20.09
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker; L-09 Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
 | Inrush and starting
 | T1
 | Passed
@@ -4452,4 +4460,4 @@ Pc: [0.0 | μ: 0.0 | 0.0]
 | 0.02 s
 | 10
 | Disconnection time from
-| Ik min 12.925 kA, cleared by A1-Q4
+| L-G fault 13.753 kA, cleared by A1-Q4

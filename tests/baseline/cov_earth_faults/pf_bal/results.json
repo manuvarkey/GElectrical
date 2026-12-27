@@ -7292,7 +7292,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.7332449024710583
+   "value": 0.5237527255909766
   },
   "vn_kv": {
    "alter_structure": false,
@@ -7375,7 +7375,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 0.733 kA, cleared by Q15"
+   "value": "L-G fault 0.733 kA, cleared by Q15"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -7570,7 +7570,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 0.733 kA, cleared by Q15"
+   "value": "L-G fault 0.733 kA, cleared by Q15"
   },
   "disc_time_limit": {
    "alter_structure": false,
