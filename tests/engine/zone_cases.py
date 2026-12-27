@@ -9,7 +9,7 @@ import math
 from dataclasses import replace
 
 from gelectrical.core.equipment import (COUPLED, NO_NEUTRAL, OWN_NEUTRAL, PEN_NEUTRAL, Section, SourceData)
-from gelectrical.model.zonesolver import ZoneModel, zone_earth
+from gelectrical.model.zonesolver import ZoneLoadFlow, ZoneModel, zone_earth
 
 U_N = 415
 E = U_N/math.sqrt(3)
@@ -55,3 +55,8 @@ def zone(section, electrodes=None, r_source=1, bonds=(), second=False, unbonded=
         sources[2], earths[2] = [transformer(1000e3)], 2
     return ZoneModel(nodes, sections, zone_earth(nodes, electrodes or {}, earths, unbonded), conductors=conductors,
                      sources=sources, bonds=bonds)
+
+
+def load_flow(model, loads):
+    """State of the zone with ``loads``, None if there is no solution"""
+    return ZoneLoadFlow(model, loads).solve(loads)

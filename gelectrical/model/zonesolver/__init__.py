@@ -91,7 +91,11 @@ in a fault, so the neutral is a second way back where it joins two N-PE bonds.
 * A neutral whose impedance is not known gives no value where the result
   depends on it (:meth:`ZoneSet.uncertain_nodes`).
 * A zone above 1 kV has no neutral conductor (:class:`ZoneSet`).
-* The load flow of a zone (:meth:`ZoneModel.load_flow`) is not used yet (stage 4).
+
+**Load flow** (ADR 0086 stage 4, unbalanced only). :class:`LoadFlowZones` adds N and PE to
+the result of pandapower in the zones up to 1 kV. Zones that the one return path of
+pandapower does not cover are solved with all conductors, in turns with pandapower
+(``studies/unbalanced.py``).
 
 Zones that share an earth network, have networks coupled through the soil, or
 are joined by an open switching device, are solved together: the zone being
@@ -104,12 +108,15 @@ voltage they receive is the fault voltage of rule E-15 (ADR 0045).
 The modules of the package, each using only the ones above it:
 
 * ``solver``: the equations of one zone.
+* ``loadflow``: the load flow of a zone, and which zones need it.
 * ``zones``: the zones of a network and the earth networks they share.
 * ``model``: the questions answered for a network.
 """
 
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model  # noqa: F401
 from .model import (WORKED_TN, WORKED_TT, ReturnPathModel, _solidly_earthed, metallic_groups)  # noqa: F401
-from .solver import (Load, ZoneEarth, ZoneFaults, ZoneModel, ZoneSolution, ZoneState,  # noqa: F401
+from ...core.equipment import Load  # noqa: F401
+from .loadflow import LoadFlowZones, ZoneLoadFlow  # noqa: F401
+from .solver import (ZoneEarth, ZoneFaults, ZoneModel, ZoneSolution, ZoneState,  # noqa: F401
                      node_earths, zone_earth)
 from .zones import Zone, ZoneSet, analysis_earth_model, earth_zones, line_section, zone_groups  # noqa: F401

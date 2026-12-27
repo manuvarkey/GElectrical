@@ -28,6 +28,7 @@ from dataclasses import replace
 
 import pandapower as pp
 
+from ...core.equipment import MotorData
 from .translation import translate
 
 log = logging.getLogger(__name__)
@@ -84,6 +85,15 @@ class PowerNetwork:
     def node_voltages(self):
         """``{gnode: kV}``: nominal voltages"""
         return {self.nodes[bus]: vn_kv for bus, vn_kv in self.net.bus['vn_kv'].items()}
+
+    def is_motor(self, row):
+        """True if the row ``(table, index)`` is a three phase motor"""
+        return isinstance(self.equipment.get(row), MotorData)
+
+    def line_limit_ka(self, ekey):
+        """Current (kA) of a line at 100 % loading, all parallel circuits"""
+        line = self.net.line.loc[self.elements[ekey][1]]
+        return line.max_i_ka*line.df*line.parallel
 
     # View for the reports
 

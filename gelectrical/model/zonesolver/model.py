@@ -42,6 +42,7 @@ from ...core import constants
 from ...core.equipment import BOND, NO_NEUTRAL, PE, PEN_NEUTRAL, PHASE, PHASES, ZERO, N
 from ..earthnetworks import BODY, NEUTRAL, neutral_isolated, winding_system
 from ..earthvoltages import BASIS_GRID, BASIS_ISOLATED, BASIS_MODEL, BASIS_NO_NEUTRAL_DATA, BASIS_NO_RETURN, BASIS_UNSOLVED
+from .loadflow import LoadFlowZones
 from .solver import earth_current, node_earths, soil_currents
 from .zones import ZoneSet, analysis_earth_model
 
@@ -120,6 +121,22 @@ class ReturnPathModel:
         self.source_networks = source_networks
         for zone_set in self._zone_sets.values():
             zone_set.use_source_networks(source_networks)
+
+    # Load flow (ADR 0086 D4)
+
+    def neutral_nodes(self):
+        """The nodes that a neutral or PEN joins to the star point of a source"""
+        zone_set = self.zone_set()
+        return {node for index in range(len(zone_set.zones)) for node in zone_set.neutral_nodes(index)}
+
+    def low_voltage_nodes(self):
+        """The nodes of the zones up to 1 kV"""
+        zone_set = self.zone_set()
+        return {node for zone, low in zip(zone_set.zones, zone_set.has_neutral) if low for node in zone.nodes}
+
+    def load_flow_zones(self, loads, supplied, source_data):
+        """The :class:`LoadFlowZones` of the network, which names the arguments"""
+        return LoadFlowZones(self.zone_set(), loads, supplied, source_data)
 
     # Line to earth fault (ADR 0038, 0043)
 

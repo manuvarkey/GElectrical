@@ -3,6 +3,7 @@
 calculations (ADR 0086 stage 2). ``test_zone_solver_opendss.py`` compares the
 same zones with OpenDSS."""
 
+import cmath
 import math
 
 import numpy as np
@@ -13,7 +14,7 @@ from gelectrical.core.equipment import (BOND_SECTION, EARTH, L1, N, OPEN_NEUTRAL
 from gelectrical.model.zonesolver import Load, ZoneModel, zone_earth
 
 from .zone_cases import (ALL, E, FEEDER_LOADS, U_N, Z_BETWEEN, Z_SELF, Z_SELF_PE, line, line_without_neutral, pen_line,
-                         transformer, zone)
+                         load_flow, transformer, zone)
 
 KM = 0.15
 Z, Z_PE, M = Z_SELF*KM, Z_SELF_PE*KM, Z_BETWEEN*KM
@@ -87,7 +88,7 @@ def test_pen_is_neutral_and_protective_conductor():
     # A load leads its neutral current through it, so N and PE have one voltage,
     # which is not 0 (source star point earthed through 1 Ohm, without current)
     z = 2+0.5j
-    state = model.load_flow([impedance_load(1, 'L1', 'N', z)])
+    state = load_flow(model, [impedance_load(1, 'L1', 'N', z)])
     i = E/(loop + z)
     assert state.line_currents(0)['PE'] == close(-i) and 'N' not in state.line_currents(0)
     assert state.voltage('N', 1) == state.voltage('PE', 1) == close(i*(Z_PE - M))
@@ -143,7 +144,7 @@ def test_two_sources_joined_by_a_line():
 
 def test_neutral_voltage_of_a_single_phase_load():
     z = 2+0.5j
-    state = zone(line(KM)).load_flow([impedance_load(1, 'L1', 'N', z)])
+    state = load_flow(zone(line(KM)), [impedance_load(1, 'L1', 'N', z)])
     i = E/(Z_S + 2*Z - 2*M + z)
     currents = state.line_currents(0)
     assert currents['L1'] == close(i) and currents['N'] == close(-i) and currents['PE'] == close(0, abs=1e-9)
@@ -151,7 +152,7 @@ def test_neutral_voltage_of_a_single_phase_load():
     assert state.voltage('PE', 1) == close(0, abs=1e-9)
     assert state.voltage('N', 1) == close(i*(Z - M))
     # Two bonds: the PE takes a part of the neutral current
-    bonded = zone(line(KM), bonds=[1]).load_flow([impedance_load(1, 'L1', 'N', z)])
+    bonded = load_flow(zone(line(KM), bonds=[1]), [impedance_load(1, 'L1', 'N', z)])
     currents = bonded.line_currents(0)
     assert currents['PE']/currents['N'] == close((Z - M)/(Z_PE - M))
     assert bonded.voltage('N', 1) == bonded.voltage('PE', 1)
@@ -159,7 +160,7 @@ def test_neutral_voltage_of_a_single_phase_load():
 
 def test_broken_neutral():
     loads = {'L1': 2+0.5j, 'L2': 6+1j, 'L3': 20+3j}
-    state = zone(line_without_neutral(KM)).load_flow([impedance_load(1, c, 'N', z) for c, z in loads.items()])
+    state = load_flow(zone(line_without_neutral(KM)), [impedance_load(1, c, 'N', z) for c, z in loads.items()])
     # Millman: the phase currents add up to 0, so only the positive sequence
     # impedance of source and line counts
     e = dict(zip(loads, (E, E*A**2, E*A)))
@@ -175,7 +176,7 @@ def test_broken_neutral():
 
 def test_phase_to_phase_load():
     z = 5+1j
-    state = zone(line(KM)).load_flow([impedance_load(1, 'L1', 'L2', z)])
+    state = load_flow(zone(line(KM)), [impedance_load(1, 'L1', 'L2', z)])
     i = E*(1 - A**2)/(2*(SOURCE.z1 + Z - M) + z)
     currents = state.line_currents(0)
     assert currents['L1'] == close(i) and currents['L2'] == close(-i)
@@ -186,7 +187,7 @@ def test_phase_to_phase_load():
 def test_constant_power_and_what_the_zone_takes_from_its_source(section, bonds):
     loads = [Load(node=1, a=c, b='N', s_va=s, u_v=E) for c, s in zip(('L1', 'L2', 'L3'), FEEDER_LOADS)]
     loads.append(Load(node=1, a='L2', b='L3', s_va=5e3+1e3j, u_v=U_N))
-    state = zone(section, bonds=bonds).load_flow(loads)
+    state = load_flow(zone(section, bonds=bonds), loads)
     # The power at the source is that of the loads and the losses of the line
     taken = state.zone_load(0)
     currents = state.line_currents(0)
@@ -200,7 +201,7 @@ def test_values_of_the_prototype():
     def run(section, **kw):
         loads = [Load(node=1, a=c, b='N', s_va=s, u_v=E, constant_power=kw.pop(c, True))
                  for c, s in zip(('L1', 'L2', 'L3'), FEEDER_LOADS)]
-        return zone(section, {1: 10}, **kw).load_flow(loads).line_currents(0)
+        return load_flow(zone(section, {1: 10}, **kw), loads).line_currents(0)
     assert abs(run(line(KM))['N']) == pytest.approx(69.2, abs=0.05)
     bonded = run(line(KM), bonds=[1])
     assert abs(bonded['N']) == pytest.approx(45.6, abs=0.05) and abs(bonded['PE']) == pytest.approx(23.3, abs=0.05)
@@ -208,13 +209,13 @@ def test_values_of_the_prototype():
 
 def test_load_without_a_solution():
     # More power than the line can carry: no value, not a wrong one
-    assert zone(line(5)).load_flow([Load(node=1, a='L1', b='N', s_va=300e3, u_v=E)]) is None
+    assert load_flow(zone(line(5)), [Load(node=1, a='L1', b='N', s_va=300e3, u_v=E)]) is None
 
 
 def test_ideal_sources_have_no_load_flow():
     model = ZoneModel([0, 1], [(0, 1, line(KM))], zone_earth([0, 1], {}, {0: 1}), conductors=ALL)
     with pytest.raises(ValueError):
-        model.load_flow([])
+        load_flow(model, [])
 
 
 # Corrections: the actual loop less the loop of pandapower's sequence networks
@@ -307,3 +308,28 @@ def test_source_data_gives_z1_and_z0():
     model = ZoneModel([0], [], zone_earth([0], {}, {0: 0}), conductors=ALL, sources={0: [source]})
     assert model.faults('L1', 'L2').loop(0) == close(2*source.z1)
     assert model.faults('L1', 'N').loop(0) == close((2*source.z1 + source.z0)/3)
+
+
+# Loads near the voltage limit (ADR 0086 D4)
+
+@pytest.mark.parametrize('bonds', [(), (1,)])
+@pytest.mark.parametrize('angle', [0, 0.5])
+def test_load_flow_up_to_the_voltage_limit(bonds, angle):
+    # One load from L1 to N at the board. Its loop has one impedance Z, so with s = Z*conj(S)
+    # |U|^4 + (2*Re(s) - E^2)*|U|^2 + |s|^2 = 0. The largest power has equal roots
+    model = zone(line(0.15), electrodes={1: 10}, bonds=bonds)
+
+    def voltage(power):
+        loads = [Load(node=1, a='L1', b='N', s_va=power*cmath.exp(1j*angle), u_v=E, constant_power=True)]
+        state = load_flow(model, loads)
+        return None if state is None else state.voltage('L1', 1) - state.voltage('N', 1)
+
+    u_open, u = voltage(1e-6), voltage(1000)
+    z = (u_open - u)/(1000*cmath.exp(1j*angle)/u).conjugate()
+    turned = z*cmath.exp(-1j*angle)
+    limit = abs(u_open)**2/(2*(abs(z) + turned.real))
+    for share in (0.5, 0.9, 0.99, 0.999):
+        s = turned*share*limit
+        b = abs(u_open)**2 - 2*s.real
+        assert abs(voltage(share*limit)) == pytest.approx(math.sqrt((b + math.sqrt(b*b - 4*abs(s)**2))/2), rel=2e-3)
+    assert voltage(1.001*limit) is None and voltage(1.5*limit) is None

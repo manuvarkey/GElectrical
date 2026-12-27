@@ -15,6 +15,7 @@ from gelectrical.elementmodel import busbar, generator, grid, impedance, line, l
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.model.studies import LoadFlowStudy, PowerNetworks, TimeSeriesStudy, choose_load_flow
 from gelectrical.model.studyresults import StudyResults, SymmetricalFault, SymmetricalFaultResult
+from gelectrical.model.zonesolver import ReturnPathModel
 from gelectrical.persistence import migrations
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -215,7 +216,7 @@ def results_of(net, three_phase=True, diversity=False):
     power = PowerNetworks(net, 50, 'load_flow').load_flow
     results = StudyResults()
     results.add_network(power.node_voltages, power.elements, net.circuit_phases)
-    results.add_load_flow(LoadFlowStudy(power, three_phase, diversity).run())
+    results.add_load_flow(LoadFlowStudy(power, ReturnPathModel(net, 50, 100), three_phase, diversity).run())
     return results
 
 
@@ -281,11 +282,11 @@ def test_loads_joined_to_the_grid_without_a_line():
     assert float(results.node_results[2]['vm_a_pu']['value'].split(' < ')[0]) == pytest.approx(1)
     # The same for the hours of a day
     profile = constants.default_load_profile()
-    series = TimeSeriesStudy(PowerNetworks(net, 50, 'load_flow').load_flow, profile, True).run()
+    series = TimeSeriesStudy(PowerNetworks(net, 50, 'load_flow').load_flow, ReturnPathModel(net, 50, 100), profile, True).run()
     assert set(series.nodes) == {1, 2, 3}
     power = PowerNetworks(net, 50, 'load_flow').load_flow
     buses = len(power.net.bus)
-    LoadFlowStudy(power, True, False).run()
+    LoadFlowStudy(power, ReturnPathModel(net, 50, 100), True, False).run()
     assert len(power.net.bus) == buses and power.net.line.empty     # nothing is left behind
 
 

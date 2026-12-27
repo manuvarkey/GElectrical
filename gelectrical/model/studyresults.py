@@ -50,6 +50,13 @@ from .circuitphases import letters
 from .earthvoltages import BASIS_NO_NEUTRAL_FAULT
 
 
+# Why load flow results are missing, as shown with the results of a node or element
+NOTE_NOT_CONVERGED = 'Not calculated: no solution was found for this part of the network'
+NOTE_NO_DATA = 'Not calculated: the data of a neutral or protective conductor is not known'
+NOTE_OPEN_NEUTRAL = 'Not calculated: no neutral conductor reaches some of the loads'
+NOTE_NO_NEUTRAL = 'IN not calculated: the impedance of a neutral is not known'
+
+
 # Plain values of the runs
 
 class ElementFlow(NamedTuple):
@@ -57,6 +64,20 @@ class ElementFlow(NamedTuple):
     'line', 'trafo', 'load', ... Powers are in MW and MVAr, currents in kA."""
     kind: str
     values: dict  # {quantity: value}, in a time series {quantity: [value of each hour]}
+
+
+class UnsolvedZones(NamedTuple):
+    """Zones without a load flow result, and with them all that is supplied together
+    with them. ``reason`` is NOTE_NOT_CONVERGED, NOTE_NO_DATA or
+    NOTE_OPEN_NEUTRAL. ``busbars`` are those of the zones, ``causes`` the lines with
+    missing data or the loads without a neutral, ``nodes`` and ``ekeys`` what has no
+    result, ``hours`` those of a time series."""
+    reason: str
+    busbars: tuple
+    causes: tuple
+    nodes: tuple
+    ekeys: tuple
+    hours: tuple = ()
 
 
 @dataclass
@@ -67,17 +88,22 @@ class LoadFlowResult:
     ``va_degree``) and the voltage drop from the source of the voltage zone in
     percent (``drop``). An unbalanced run has them for each phase (``vm_a_pu``,
     ``va_a_degree``, ``drop_a``, ...), and between two phases (``vm_ab_pu``, ...)
-    if there are circuits between them. ``elements`` is ``{ekey: ElementFlow}``."""
+    if there are circuits between them. It also has the voltages of N and PE in V
+    (``u_n_pe_v``, ``u_pe_v``) where they exist. ``elements`` is ``{ekey:
+    ElementFlow}``. A line has ``i_n_ka`` and ``i_pe_ka`` for the conductors that it
+    has, None where the value is not known. ``unsolved`` holds the :class:`UnsolvedZones`: their nodes and
+    elements are not in the result."""
     three_phase: bool
     nodes: dict
     elements: dict
+    unsolved: tuple = ()
 
 
 @dataclass
 class TimeSeriesResult(LoadFlowResult):
     """A load flow for each of the hours ``hours``. Every value is a list with
     one entry for each hour."""
-    hours: range
+    hours: range = range(0)
 
 
 class SymmetricalFault(NamedTuple):
@@ -261,11 +287,15 @@ _UNBALANCED = {
              _Field('loading_percent_max', '% Loading', '%', 1, 'loading_percent'),
              _Field('pl_mw_max', 'P loss', 'MW', 5, _phases('pl_%s_mw'), _rounded_sum),
              _Field('pl_perc_max', '% P Loss', '%', 2, _phases('pl_%s_mw') + ' ' + _phases('p_%s_from_mw'), _percentage),
-             # Phase and neutral currents, all parallel circuits (ADR 0040;
-             # i_n_ka is the larger of the two ends)
+             # Phase, neutral and PE currents, all parallel circuits (ADR 0040, 0086)
              _Field('i_ka_max', 'I (max phase)', 'kA', 4, _phases('i_%s_ka'), _rounded_max),
-             _Field('i_n_ka_max', 'IN', 'kA', 4, 'i_n_ka')),
+             _Field('i_n_ka_max', 'IN', 'kA', 4, 'i_n_ka'),
+             _Field('i_pe_ka_max', 'I PE', 'kA', 4, 'i_pe_ka')),
 }
+# Voltages of N and PE of a node in an unbalanced run
+_NODE_RETURN = (_Field('u_n_pe_v_max', 'U N-PE', 'V', 2, 'u_n_pe_v'), _Field('u_pe_v_max', 'U PE', 'V', 2, 'u_pe_v'))
+# Values that only some lines and nodes have
+_OPTIONAL = frozenset(('i_n_ka', 'i_pe_ka', 'u_n_pe_v', 'u_pe_v'))
 
 
 @functools.lru_cache
@@ -281,7 +311,8 @@ def _line_of_circuit(letters):
               _Field('pl_mw_max', 'P loss', 'MW', 5, loss, _rounded_sum),
               _Field('pl_perc_max', '% P Loss', '%', 2, loss + ' ' + p, _percentage),
               _Field('i_ka_max', 'I (max phase)', 'kA', 4, _phases('i_%s_ka', letters), _rounded_max))
-    return fields + ((_Field('i_n_ka_max', 'IN', 'kA', 4, 'i_n_ka'),) if len(letters) == 1 else ())
+    returns = _UNBALANCED['line'][-2:]
+    return fields + (returns if len(letters) == 1 else returns[1:])
 
 
 # What a balanced run cannot give for a circuit with one or two phases: it
@@ -403,7 +434,8 @@ _UNBALANCED_SERIES = {
                        _hourly_percentage, ('max',)),
              # Phase and neutral currents, maximum over the time steps (ADR 0040)
              _Combined('i_ka', 'I (max phase)', 'kA', 4, _phases('i_%s_ka'), _hourly_largest, ('max',)),
-             *_graph_and_stats(_Curve('i_n_ka', 'IN', 'kA', 4, 'i_n_ka'))),
+             *_graph_and_stats(_Curve('i_n_ka', 'IN', 'kA', 4, 'i_n_ka')),
+             *_graph_and_stats(_Curve('i_pe_ka', 'I PE', 'kA', 4, 'i_pe_ka'))),
 }
 _BALANCED_NODE_SERIES = _graph_and_stats(_Curve('drop', 'ΔV', '%', 2, 'delv_perc'))
 
@@ -419,11 +451,14 @@ def _line_series_of_circuit(letters):
                _Combined('pl_mw', 'P Loss', 'MW', 5, loss, _hourly_sum, ('max',)),
                _Combined('pl_perc', '% P Loss', '%', 2, loss + ' ' + p, _hourly_percentage, ('max',)),
                _Combined('i_ka', 'I (max phase)', 'kA', 4, _phases('i_%s_ka', letters), _hourly_largest, ('max',)))
-    return entries + (_graph_and_stats(_Curve('i_n_ka', 'IN', 'kA', 4, 'i_n_ka')) if len(letters) == 1 else ())
+    returns = _UNBALANCED_SERIES['line'][-4:]
+    return entries + (returns if len(letters) == 1 else returns[2:])
 
 
 _UNBALANCED_NODE_SERIES = (tuple(_Curve('drop_%s' % phase, 'ΔV%s' % phase, '%', 2, 'delv_perc_%s' % phase) for phase in 'abc'),
                            _Combined('delv_perc', 'ΔV', '%', 2, _phases('drop_%s'), _hourly_maximum, ('max',)))
+_NODE_RETURN_SERIES = (*_graph_and_stats(_Curve('u_n_pe_v', 'U N-PE', 'V', 2, 'u_n_pe_v')),
+                       *_graph_and_stats(_Curve('u_pe_v', 'U PE', 'V', 2, 'u_pe_v')))
 
 
 def _quantities(entries):
@@ -437,17 +472,25 @@ def _quantities(entries):
     return tuple(dict.fromkeys(names))
 
 
-def series_quantities(three_phase, circuits=()):
-    """``{kind: quantities}`` that a time series has to keep for each hour, for a
-    balanced or an unbalanced run. Other kinds of element have no hourly results.
-    ``circuits``: the phases (A, A-B, ...) of the circuits with one or two phases,
-    whose lines need the values of each phase."""
-    kept = {kind: _quantities(entries) for kind, entries in
-            (_UNBALANCED_SERIES if three_phase else _BALANCED_SERIES).items()}
-    if three_phase:
-        for phases in sorted(circuits):
-            kept['line'] = tuple(dict.fromkeys(kept['line'] + _quantities(_line_series_of_circuit(letters(phases)))))
-    return kept
+def series_quantities():
+    """``{kind: quantities}`` that a balanced time series has to keep for each hour.
+    Other kinds of element have no hourly results."""
+    return {kind: _quantities(entries) for kind, entries in _BALANCED_SERIES.items()}
+
+
+def _present(entries, values):
+    """``entries`` of a field table or a series without the optional quantities that
+    ``values`` does not have"""
+    def quantity(entry):
+        if isinstance(entry, _Stats):
+            return entry.curve.quantity
+        return entry.quantities if isinstance(entry, (_Field, _Combined)) else entry[0].quantity
+    return [entry for entry in entries if quantity(entry) not in _OPTIONAL or _known(values.get(quantity(entry)))]
+
+
+def _known(value):
+    """False for None, and for a series with None in it"""
+    return value is not None and not (isinstance(value, list) and None in value)
 
 
 def _without(entries, codes):
@@ -570,6 +613,7 @@ class StudyResults:
         self.load_flow = None  # LoadFlowResult or TimeSeriesResult
         self.symmetrical_faults = None
         self.earth_faults = None
+        self.return_path = None  # ReturnPathModel of the runs, which share its zones
         self.load_flow_choice = None  # LoadFlowChoice: how the load flow was run, and why
         self._node_phases = {}  # {gnode: phases} and {ekey: phases} of the circuits with one or
         self._element_phases = {}  # two phases, None where the phases are not clear
@@ -625,11 +669,35 @@ class StudyResults:
             phases = self._node_phases.get(gnode, constants.PHASES_ABC)
             if result.three_phase or phases == constants.PHASES_ABC:
                 _put_node_voltages(self._node(gnode), values, result.three_phase, phases)
+                self._put_values(self._node(gnode), self._node_returns(_NODE_RETURN, phases), values)
         for ekey, (kind, values) in result.elements.items():
-            fields = self.element_results[ekey]
-            for item in self._entries(ekey, kind, result.three_phase, (_BALANCED, _UNBALANCED), _line_of_circuit):
-                value = item.how([values[quantity] for quantity in item.quantities.split()], item.decimals)
-                fields[item.code] = get_field_dict('float', item.caption, item.unit, value)
+            self._put_values(self.element_results[ekey], self._entries(
+                ekey, kind, result.three_phase, (_BALANCED, _UNBALANCED), _line_of_circuit), values)
+        self._add_notes(result)
+
+    @staticmethod
+    def _put_values(fields, entries, values):
+        for item in _present(entries, values):
+            value = item.how([values[quantity] for quantity in item.quantities.split()], item.decimals)
+            fields[item.code] = get_field_dict('float', item.caption, item.unit, value)
+
+    @staticmethod
+    def _node_returns(entries, phases):
+        """``entries`` of the voltages of N and PE. A circuit of two phases has no neutral."""
+        return entries[len(entries)//2:] if '-' in (phases or '') else entries
+
+    def _add_notes(self, result):
+        """Say why results are missing"""
+        def note(fields, text):
+            fields['load_flow_note'] = get_field_dict('str', 'Load flow', '', text)
+        for item in result.unsolved:
+            for gnode in item.nodes:
+                note(self._node(gnode), item.reason)
+            for ekey in item.ekeys:
+                note(self.element_results[ekey], item.reason)
+        for ekey, (_kind, values) in result.elements.items():
+            if 'i_n_ka' in values and not _known(values['i_n_ka']):
+                note(self.element_results[ekey], NOTE_NO_NEUTRAL)
 
     def add_time_series(self, result):
         """Graphs and largest values of a :class:`TimeSeriesResult`"""
@@ -644,10 +712,14 @@ class StudyResults:
             else:
                 continue
             _put_series(self._node(gnode), entries, values, result.hours)
+            if result.three_phase:
+                returns = self._node_returns(_NODE_RETURN_SERIES, phases)
+                _put_series(self._node(gnode), _present(returns, result.nodes[gnode]), result.nodes[gnode], result.hours)
         for ekey, (kind, values) in result.elements.items():
             entries = self._entries(ekey, kind, result.three_phase, (_BALANCED_SERIES, _UNBALANCED_SERIES),
                                     _line_series_of_circuit)
-            _put_series(self.element_results[ekey], entries, values, result.hours)
+            _put_series(self.element_results[ekey], _present(entries, values), values, result.hours)
+        self._add_notes(result)
 
     def add_symmetrical_faults(self, result, show_impedances=False):
         """Fault currents of a :class:`SymmetricalFaultResult`"""

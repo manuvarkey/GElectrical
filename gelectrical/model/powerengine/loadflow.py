@@ -33,6 +33,8 @@ import networkx as nx
 import pandapower as pp
 from pandapower import control, topology
 
+NotConverged = pp.LoadflowNotConverged
+
 # Tables with the power of loads and static generators -> their columns, P then Q
 POWER_COLUMNS = {
     'sgen': ('p_mw', 'q_mvar'),
@@ -138,14 +140,25 @@ def run_load_flow(power_network, three_phase):
     Switches have no results."""
     net = power_network.net
     if three_phase:
-        with solvable(net):
-            pp.runpp_3ph(net, run_control=True)
+        run_unbalanced(power_network)
     else:
         # Transformers with an on-load tap changer get a controller
         for row in net.trafo.index:
             if net.trafo.at[row, 'oltc']:
                 control.DiscreteTapControl.from_tap_step_percent(net, row, 1, order=1)
         pp.runpp(net, run_control=True, calculate_voltage_angles=True)
+    return results(power_network, three_phase)
+
+
+def run_unbalanced(power_network):
+    """One run of the unbalanced load flow of pandapower"""
+    with solvable(power_network.net):
+        pp.runpp_3ph(power_network.net, run_control=True)
+
+
+def results(power_network, three_phase):
+    """The results of the last run, as :func:`run_load_flow` gives them"""
+    net = power_network.net
     suffix = '_3ph' if three_phase else ''
 
     def values(kind, row):

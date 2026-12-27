@@ -420,16 +420,30 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
                 'r0n': self.fields['r0n_ohm_per_km']['value']/k,
                 'r0g': self.fields['r0g_ohm_per_km']['value']/k}
 
+    def resistances_of_case(self, case):
+        """``(resistances, factor)``: the resistances (Ohm/km) as in
+        :meth:`sc_resistances`, and the factor that brings them to the temperature
+        of ``case``:
+
+        * 'max', the largest fault current: 20 degC.
+        * 'min', the smallest: the conductor end temperature, as pandapower does.
+        * 'load', the load flow: the working temperature. R and R0n are the values
+          that pandapower gets for its load flow, with their decimals. The
+          protective conductor is taken at the temperature of the phases."""
+        r = self.sc_resistances()
+        if case == 'load':
+            r_1, r_0n = self.fields['r_ohm_per_km']['value'], self.fields['r0n_ohm_per_km']['value']
+            factor = r_1/r['r'] if r['r'] else 1
+            return {'r': r_1, 'r0n': r_0n, 'r0g': r_0n if self.has_pen() else r['r0g']*factor}, 1
+        return r, 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+
     def loop_impedance(self, case='max'):
         """Line to earth fault loop impedance (2*Z1 + Z0)/3 of the whole line
-        (Ohm, parallel circuits included).
-
-        Resistances are taken at 20 degC for the maximum case and at the
-        conductor end temperature for the minimum case, as pandapower does."""
-        r = self.sc_resistances()
-        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        (Ohm, parallel circuits included), with the resistances of ``case``
+        (:meth:`resistances_of_case`)."""
+        r, k_t = self.resistances_of_case(case)
         x_1 = self.fields['x_ohm_per_km']['value']
-        r_0, x_0 = self.earth_fault_z0()
+        r_0, x_0 = self.earth_fault_z0(r)
         z_m = complex((2*r['r'] + r_0)/3*k_t, (2*x_1 + x_0)/3)
         return z_m*self.fields['length_km']['value']/max(self.fields['parallel']['value'], 1)
 
@@ -441,14 +455,15 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         except (KeyError, TypeError):
             return default
 
-    def earth_fault_z0(self):
+    def earth_fault_z0(self, resistances=None):
         """Zero sequence (R0, X0) in Ohm/km at 20 degC for the earth fault
         models: R0g, X0g as entered or worked out by the line type. A generic
         line whose return conductor is not connected at both ends returns
         through earth: its earth return Z0 = Z1 + 3*Z_cs at the distance D,
         as for bus trunking (ADR 0047 2d, 2e). With circuits in parallel, an
-        earth return includes their coupling through the earth (C30)."""
-        r = self.sc_resistances()
+        earth return includes their coupling through the earth (C30).
+        ``resistances``: other values than those at 20 degC."""
+        r = resistances or self.sc_resistances()
         if self.has_return_data() and self.return_bonding() != 'both':
             z_0 = self.earth_return_z0_per_km()
         else:
@@ -480,8 +495,7 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         that their sum is the loop with the return conductor alone,
         (2*Z1 + Z0g)/3. With a PEN, Z0n takes the place of Z0g. Resistances at the temperature of the case, as
         loop_impedance."""
-        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
-        r = self.sc_resistances()
+        r, k_t = self.resistances_of_case(case)
         x_1 = self.fields['x_ohm_per_km']['value']
         r_0 = r[self.return_field('r0')[:3]]
         x_0 = self.fields[self.return_field('x0')]['value']
@@ -501,16 +515,16 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
 
     def return_path_section(self, f_hz, rho_ohm_m, case='max', connected=False):
         """All conductors of the line (:class:`Section`) for the largest fault
-        current ('max', cold conductors) or the smallest ('min', hot ones).
+        current ('max', cold conductors), the smallest ('min', hot ones) or the load
+        flow ('load', working temperature).
 
         The phase and the protective conductor are those of
         :meth:`phase_and_return_section`, which says what ``connected`` is. Z1 and
         Z0n add the coupling between the phases and the neutral (ADR 0086 D2),
         with the values and decimals that pandapower gets."""
         section = self.phase_and_return_section(f_hz, rho_ohm_m, case, connected)
-        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        r, k_t = self.resistances_of_case(case)
         scale = self.fields['length_km']['value']/self.parallel_circuits()
-        r = self.sc_resistances()
         z_1 = complex(r['r']*k_t, self.fields['x_ohm_per_km']['value'])*scale
         z_0n = complex(r['r0n']*k_t, self.fields['x0n_ohm_per_km']['value'])*scale if self.has_neutral() else None
         # A PEN that is not connected at both ends is no protective conductor
@@ -586,7 +600,7 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         if values is None:
             return self.loop_impedance(case)
         r_1, x_1, r_0, x_0 = values
-        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        _r, k_t = self.resistances_of_case(case)
         z_m = complex((2*r_1 + r_0)/3*k_t, (2*x_1 + x_0)/3)
         return z_m*self.fields['length_km']['value']/max(self.fields['parallel']['value'], 1)
 
@@ -1167,8 +1181,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
 
         # Step 1: metallic fault loop per km (same as loop_impedance, or as
         # metallic_loop_impedance for a CPE connected at one end only)
-        r = self.sc_resistances()
-        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        r, k_t = self.resistances_of_case(case)
         if one_end:
             r_1, x_1, r_0, x_0 = self.metallic_values
             r = {'r': r_1}
@@ -1767,9 +1780,9 @@ Use this element for overhead lines where parameters of the line are not known b
             d_cs = self.screen_distance()*1000
 
         # Step 3: coupled section from the loop per km of one circuit
-        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
+        r, k_t = self.resistances_of_case(case)
         section = section_from_loop(z_m*max(self.fields['parallel']['value'], 1)/max(self.fields['length_km']['value'], 1e-9),
-                                    self.sc_resistances()['r']*k_t, self.fields['conductor_cross_section']['value'],
+                                    r['r']*k_t, self.fields['conductor_cross_section']['value'],
                                     d_cs, self.fields['length_km']['value'], self.fields['parallel']['value'],
                                     f_hz, self.soil_resistivity(rho_ohm_m))
         # Step 4: coupling between parallel circuits through the earth (C30)
@@ -2201,8 +2214,8 @@ Creates a bus trunking element with known parameters.
             return Section(EARTH, self.loop_impedance(case))
         # Step 1: resistances at the temperature of the case, as loop_impedance
         # (catalogue R brought to 20 degC first, as sc_resistances does)
-        k_t = 1 if case == 'max' else 1 + 0.004*(self.fields['endtemp_degree']['value'] - 20)
         k_r = self.resistance_temperature_factor()
+        k_t = k_r if case == 'load' else self.resistances_of_case(case)[1]
         r_1 = self.fields['r_ohm_per_km']['value']/k_r
         x_1 = self.fields['x_ohm_per_km']['value']
         # Step 2: the impedance of the return conductor itself (PE or PEN)

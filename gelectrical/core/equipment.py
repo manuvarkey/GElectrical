@@ -342,6 +342,21 @@ class ZoneLoad:
     q_mvar: tuple
 
 
+@dataclass(frozen=True, kw_only=True)
+class Load:
+    """A load at a node between the conductors ``a`` and ``b``: phase and N, or two
+    phases. ``s_va`` is its power (complex, VA) at the voltage ``u_v`` (V) between
+    them, negative for a generator that feeds a fixed power. With
+    ``constant_power`` it takes this power at any voltage, otherwise it is an
+    impedance."""
+    node: object
+    a: str
+    b: str
+    s_va: complex
+    u_v: float
+    constant_power: bool = True
+
+
 # Conductors of a line or switching device ------------------------------------
 
 L1, L2, L3, N, PE = 'L1', 'L2', 'L3', 'N', 'PE'
@@ -396,7 +411,10 @@ class Section:
       it and the protective conductor.
 
     Each includes the earth return, as a conductor and the earth form its loop.
-    ``neutral`` says what the neutral is (OWN_NEUTRAL and so on)."""
+    ``neutral`` says what the neutral is (OWN_NEUTRAL and so on).
+
+    ``y_1`` and ``y_0`` are the capacitance and leakage of the line (1/Ohm), for the
+    positive and the zero sequence. Only a load flow uses them."""
     kind: str = ZERO
     z_cc: complex = 0j
     z_ss: complex = 0j
@@ -406,6 +424,8 @@ class Section:
     z_nn: complex = 0j
     z_cn: complex = 0j
     z_ns: complex = 0j
+    y_1: complex = 0j
+    y_0: complex = 0j
 
     @property
     def metallic(self):
@@ -447,6 +467,10 @@ class Section:
         """Impedance matrix (Ohm) of ``conductors``, a part of
         :attr:`conductors`. The others carry no current."""
         return np.array([[self._impedance(a, b) for b in conductors] for a in conductors], dtype=complex)
+
+    def z_between_phases_and(self, conductor):
+        """Impedance between a phase and ``conductor`` (N or PE), 0 for a phase"""
+        return {N: self.z_cn, PE: self.z_cs}.get(conductor, 0j)
 
     def _impedance(self, a, b):
         if a == b:

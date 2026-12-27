@@ -31,6 +31,7 @@ from typing import NamedTuple
 
 from ...core import constants
 from ..powerengine.loadflow import unbalanced_obstacles
+from ..studyresults import NOTE_NO_DATA, NOTE_OPEN_NEUTRAL
 
 TITLE = 'Load Flow'
 NAMES_SHOWN = 20  # names in one message. The message selects all the elements
@@ -49,6 +50,10 @@ class LoadFlowChoice(NamedTuple):
     three_phase: bool
     solves_circuits: bool
     messages: tuple
+
+    def with_unsolved(self, network, unsolved):
+        """This choice with the messages of the parts that have no result"""
+        return self._replace(messages=(*self.messages, *unsolved_messages(network, unsolved)))
 
     def diagnostics(self):
         """The messages as a group of diagnostic messages"""
@@ -94,6 +99,29 @@ def choose_load_flow(power_network, unbalanced_setting):
            for element in network.base_elements.values()):
         text += ' On-load tap changers are not simulated: the taps stay at the set position.'
     return LoadFlowChoice(True, True, (Message(text, 'info', tuple(sorted(starts))),))
+
+
+def unsolved_messages(network, unsolved):
+    """``[Message]`` of the parts of the network without a load flow result
+    (:class:`UnsolvedZones`)"""
+    messages = []
+    for item in unsolved:
+        where = _names(network, item.busbars) if item.busbars else 'part of the network'
+        when = ' at %s h' % ', '.join(map(str, item.hours)) if item.hours else ''
+        if item.reason == NOTE_NO_DATA:
+            text = ('The load flow was not calculated for %s, because the current is shared between neutral and '
+                    'protective conductors, and these lines lack data for it: %s. Enter the impedance of the neutral, '
+                    'and the distance between phase and protective conductor.' % (where, _names(network, item.causes)))
+        elif item.reason == NOTE_OPEN_NEUTRAL:
+            text = ('The load flow was not calculated for %s, because these loads are connected from phase to neutral, '
+                    'but no neutral conductor reaches them: %s. Their voltages are not defined.'
+                    % (where, _names(network, item.causes)))
+        else:
+            text = ('The load flow found no solution for %s%s. The loads may be too large for the lines.'
+                    % (where, when))
+        text += ' All that is supplied together with it has no load flow results, and the rules that need them are not checked.'
+        messages.append(Message(text, 'warning', tuple(sorted(item.busbars or item.ekeys))))
+    return messages
 
 
 def _divided_loads(network):

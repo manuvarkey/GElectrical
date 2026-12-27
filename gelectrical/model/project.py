@@ -568,13 +568,28 @@ class ProjectModel:
         self.results.load_flow_choice = choose_load_flow(self.power_networks.load_flow, setting)
         return self.results.load_flow_choice.three_phase
 
+    def _add_unsolved(self, result):
+        """Say which parts of the network the load flow could not solve"""
+        choice = self.results.load_flow_choice
+        self.results.load_flow_choice = choice.with_unsolved(self.networkmodel, result.unsolved)
+
+    def _return_path(self):
+        """The :class:`ReturnPathModel` of the network with the present settings. The load
+        flow and the earth faults use the same one."""
+        self.results.return_path = ReturnPathModel.of_project(self.networkmodel, self.get_project_fields(full=True),
+                                                              self.results.return_path)
+        return self.results.return_path
+
     def run_powerflow(self, pf_type):
         """Run power flow"""
         if self.status['power_model']:
             from .studies import LoadFlowStudy
             three_phase = self._choose_load_flow()
-            study = LoadFlowStudy(self.power_networks.load_flow, three_phase, pf_type == 'Power flow with diversity')
-            self.results.add_load_flow(study.run())
+            study = LoadFlowStudy(self.power_networks.load_flow, self._return_path(), three_phase,
+                                  pf_type == 'Power flow with diversity')
+            result = study.run()
+            self.results.add_load_flow(result)
+            self._add_unsolved(result)
             log.info('ProjectModel - run_powerflow%s - calculation run', ' (3ph)' if three_phase else '')
             self.status['power_analysis'] = True
         else:
@@ -585,8 +600,10 @@ class ProjectModel:
         if self.status['power_model']:
             from .studies import TimeSeriesStudy
             three_phase = self._choose_load_flow()
-            study = TimeSeriesStudy(self.power_networks.load_flow, self.loadprofiles, three_phase)
-            self.results.add_time_series(study.run())
+            study = TimeSeriesStudy(self.power_networks.load_flow, self._return_path(), self.loadprofiles, three_phase)
+            result = study.run()
+            self.results.add_time_series(result)
+            self._add_unsolved(result)
             log.info('ProjectModel - run_powerflow_timeseries%s - calculation run', ' (3ph)' if three_phase else '')
             self.status['power_analysis'] = True
         else:
@@ -614,8 +631,8 @@ class ProjectModel:
         if self.status['power_model']:
             from .studies import EarthFaultStudy
             settings = self.get_project_fields(full=True)
-            return_path = ReturnPathModel.of_project(self.networkmodel, settings)
-            study = EarthFaultStudy(self.power_networks.earth_fault, self._fault_settings(settings['Simulation']), return_path)
+            study = EarthFaultStudy(self.power_networks.earth_fault, self._fault_settings(settings['Simulation']),
+                                    self._return_path())
             self.results.add_earth_faults(study.run(), settings['Simulation']['show_impedances']['value'])
             self.status['power_analysis'] = True
             log.info('ProjectModel - run_linetoground_sccalc - calculation run')

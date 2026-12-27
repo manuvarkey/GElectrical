@@ -32,6 +32,7 @@ from ...core import constants
 from ..circuitphases import letters
 from ..powerengine import loadflow
 from ..studyresults import ElementFlow, LoadFlowResult
+from .unbalanced import UnbalancedLoadFlow
 
 # {quantity of the voltage drop: voltage it comes from}, for a balanced and an unbalanced run
 DROPS = {False: {'drop': 'vm_pu'}, True: {'drop_a': 'vm_a_pu', 'drop_b': 'vm_b_pu', 'drop_c': 'vm_c_pu'}}
@@ -61,19 +62,27 @@ def voltage_drop(vm_pu, origin_vm_pu):
 class LoadFlowStudy:
     """One load flow of ``power_network`` (:class:`PowerNetwork`).
 
-    ``three_phase``: unbalanced run. ``diversity``: with the diversity factors
+    ``return_path`` is the :class:`ReturnPathModel` of the network. An unbalanced run
+    needs it for N and PE. ``three_phase``: unbalanced run. ``diversity``: with the diversity factors
     of the busbars. Run it once only, as the diversity is put into the network."""
 
-    def __init__(self, power_network, three_phase=False, diversity=False):
+    def __init__(self, power_network, return_path, three_phase=False, diversity=False):
         self.power_network = power_network
+        self.return_path = return_path
         self.three_phase = three_phase
         self.diversity = diversity
 
     def run(self):
         """The :class:`LoadFlowResult`"""
-        if self.diversity:
-            loadflow.add_injections(self.power_network, self.diversity_injections(), self.three_phase)
-        nodes, elements = loadflow.run_load_flow(self.power_network, self.three_phase)
+        unsolved = ()
+        if self.three_phase:
+            with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
+                self._add_diversity()
+                nodes, elements = run.run()
+                unsolved = run.unsolved()
+        else:
+            self._add_diversity()
+            nodes, elements = loadflow.run_load_flow(self.power_network, False)
         drops = dict(DROPS[self.three_phase])
         if self.three_phase:
             for pair in circuit_pairs(self.power_network):
@@ -85,7 +94,12 @@ class LoadFlowStudy:
             for gnode, values in nodes.items():
                 origins = self.power_network.voltage_origins.get(gnode, ())
                 values[drop] = voltage_drop(values[voltage], [nodes[origin][voltage] for origin in origins])
-        return LoadFlowResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()})
+        return LoadFlowResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()},
+                              unsolved)
+
+    def _add_diversity(self):
+        if self.diversity:
+            loadflow.add_injections(self.power_network, self.diversity_injections(), self.three_phase)
 
     def diversity_injections(self):
         """``[(gnode, P, Q, connection)]``: the power that the diversity factor of each
@@ -125,6 +139,9 @@ class LoadFlowStudy:
         return injections
 
     def between_phases(self, ekey):
-        """True for a single phase load between two phases"""
-        data = self.power_network.equipment[self.power_network.elements[ekey]]
-        return '-' in (getattr(data, 'phase', None) or '')
+        """True for a single phase load between two phases, and for a load of three equal
+        phases without a neutral"""
+        table, row = self.power_network.elements[ekey]
+        data = self.power_network.equipment[table, row]
+        return '-' in (getattr(data, 'phase', None) or '') or (
+            table == 'load' and self.power_network.net.load.at[row, 'type'] == 'delta')

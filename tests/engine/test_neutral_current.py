@@ -81,3 +81,23 @@ def test_rule_skipped_without_neutral_or_asymmetric_results():
     cable = new_cable(neutral_xsec=1, cpe='Neutral')
     passes, fails = _check(cable, 0, 0)
     assert CAPTION in passes
+
+
+def test_a_time_series_compares_the_currents_of_the_same_hour():
+    from gelectrical.model import rulescheck
+    from gelectrical.model.analysiscontext import AnalysisContext
+    rules = {CAPTION: rulescheck.electrical_rules[CAPTION]}
+    cable = new_cable(conductor_cross_section=16, neutral_xsec=1, perc_3rd_harm=20)
+    rating = cable.neutral_rating_ka
+
+    def check(neutral, phase):
+        cable.res_fields = {code: {'type': 'graph', 'value': ['', [{'yval': [value*rating for value in values]}]]}
+                            for code, values in (('i_n_ka', neutral), ('i_ka', phase))}
+        cable.res_fields.update({code + '_max': {'value': max(values)*rating}
+                                 for code, values in (('i_n_ka', neutral), ('i_ka', phase))})
+        return rulescheck.rules_check(AnalysisContext(_Network(cable)), {}, {}, rules)[:2]
+    # IN 0.9 in one hour and 0.6*1.2 in another: 0.90 and 0.72, but 1.15 for both together
+    passes, fails = check([0.9, 0.0], [0.0, 1.2])
+    assert CAPTION in passes and CAPTION not in fails
+    passes, fails = check([0.9, 0.0], [1.2, 0.0])
+    assert CAPTION in fails and CAPTION not in passes

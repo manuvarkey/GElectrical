@@ -24,9 +24,10 @@
 """Time series study"""
 
 from ..graph import GraphModel
-from ..powerengine.timeseries import run_time_series
+from ..powerengine.timeseries import HourlyPowers, run_time_series
 from ..studyresults import ElementFlow, TimeSeriesResult, series_quantities
 from .loadflow import DROPS, circuit_pairs, pair_voltage, voltage_drop
+from .unbalanced import UnbalancedLoadFlow
 
 HOURS = range(24)
 
@@ -35,36 +36,61 @@ class TimeSeriesStudy:
     """A load flow of ``power_network`` (:class:`PowerNetwork`) for each hour of
     a day, with the ``load_profiles`` of the project.
 
-    ``three_phase``: unbalanced run. The hours are run by pandapower's own time
-    series function, which keeps the parts of the network that do not change."""
+    ``return_path`` as for :class:`LoadFlowStudy`. ``three_phase``: unbalanced run,
+    one hour after the other. The hours of a balanced run are left to pandapower's own
+    time series function, which keeps the parts of the network that do not change."""
 
-    def __init__(self, power_network, load_profiles, three_phase=False):
+    def __init__(self, power_network, return_path, load_profiles, three_phase=False):
         self.power_network = power_network
+        self.return_path = return_path
         self.load_profiles = load_profiles
         self.three_phase = three_phase
 
     def run(self):
         """The :class:`TimeSeriesResult`"""
         drops = dict(DROPS[self.three_phase])
-        wanted = tuple(drops.values())
         pairs = circuit_pairs(self.power_network) if self.three_phase else []
-        if pairs:
-            # The voltage between two phases needs the angles as well
-            wanted += tuple('va_%s_degree' % phase for phase in 'abc')
-        circuits = set(self.power_network.network.circuit_phases.reduced_nodes().values())
-        voltages, elements = run_time_series(self.power_network, self.three_phase, self.load_factors(), HOURS,
-                                             wanted, series_quantities(self.three_phase, circuits))
+        unsolved = ()
+        if self.three_phase:
+            voltages, elements, unsolved = self._run_unbalanced()
+        else:
+            voltages, elements = run_time_series(self.power_network, self.load_factors(), HOURS, tuple(drops.values()),
+                                                 series_quantities())
         for pair in pairs:
             for values in voltages.values():
                 values['vm_%s_pu' % pair] = [pair_voltage(*hour)[0] for hour in zip(
                     *(values[name % phase] for phase in pair for name in ('vm_%s_pu', 'va_%s_degree')))]
             drops['drop_' + pair] = 'vm_%s_pu' % pair
-        nodes = {}
+        nodes = {gnode: {name: values[name] for name in ('u_n_pe_v', 'u_pe_v') if name in values}
+                 for gnode, values in voltages.items()}
         for gnode, values in voltages.items():
             origins = [voltages[origin] for origin in self.power_network.voltage_origins[gnode]]
-            nodes[gnode] = {drop: [voltage_drop(vm_pu, [origin[voltage][hour] for origin in origins])
-                                   for hour, vm_pu in enumerate(values[voltage])] for drop, voltage in drops.items()}
-        return TimeSeriesResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()}, HOURS)
+            nodes[gnode].update({drop: [voltage_drop(vm_pu, [origin[voltage][hour] for origin in origins])
+                                   for hour, vm_pu in enumerate(values[voltage])] for drop, voltage in drops.items()})
+        return TimeSeriesResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()},
+                                unsolved, HOURS)
+
+    def _run_unbalanced(self):
+        """``(nodes, elements, unsolved)`` of an unbalanced load flow for each hour. What
+        has no result in one of the hours is left out."""
+        hourly, unsolved = [], {}
+        powers = HourlyPowers(self.power_network, self.load_factors())
+        with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
+            for hour in HOURS:
+                powers.set(hour)
+                hourly.append(run.run())
+                for item in run.unsolved():
+                    unsolved.setdefault(item, []).append(hour)
+
+        def series(first, *others):
+            return {name: [first[name], *(other[name] for other in others)]
+                    for name in first if all(name in other for other in others)}
+
+        nodes, elements = ({key: [hour[part][key] for hour in hourly] for key in hourly[0][part]
+                            if all(key in hour[part] for hour in hourly)} for part in (0, 1))
+        return ({gnode: series(*values) for gnode, values in nodes.items()},
+                {ekey: (flows[0][0], series(*(values for _kind, values in flows))) for ekey, flows in elements.items()},
+                tuple(item._replace(hours=tuple(hours)) for item, hours in unsolved.items()))
 
     def load_factors(self):
         """``{ekey: [factor of each hour]}`` of the elements with a load profile.

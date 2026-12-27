@@ -102,6 +102,7 @@ def capture_project(path):
 
 def save(filename, projects):
     projects = projects or [*default_projects(), os.path.join(ROOT, 'tests', 'circuit_phases', 'circuit_phases.gepro'),
+                            os.path.join(ROOT, 'tests', 'neutral_currents', 'neutral_currents.gepro'),
                             os.path.join(ROOT, 'tests', 'neutral_faults', 'neutral_faults.gepro')]
     captured = {}
     # A process for each project, so that they do not share any state

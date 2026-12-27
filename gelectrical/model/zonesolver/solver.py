@@ -240,20 +240,6 @@ class ZoneSolution:
     networks: dict = field(default_factory=dict)
 
 
-@dataclass(frozen=True, kw_only=True)
-class Load:
-    """A load at a node between the conductors ``a`` and ``b``: phase and N, or two
-    phases. ``s_va`` is its power (complex, VA) at the voltage ``u_v`` (V) between
-    them. With ``constant_power`` it takes this power at any voltage, otherwise it
-    is an impedance."""
-    node: object
-    a: str
-    b: str
-    s_va: complex
-    u_v: float
-    constant_power: bool = True
-
-
 class ZoneModel:
     """One zone for one case (the largest or the smallest fault current).
 
@@ -274,9 +260,12 @@ class ZoneModel:
     ``feeder``   : :class:`SourceNetwork` of all the source nodes together, in place
                    of ``sources``. It holds what the sources have in common
     ``neutral_impedances``: ``{(node, earth network): Ohm}`` between a star point and
-                   its network, where there is one. It needs a ``feeder``
+                   its network, where there is one. A fault needs a ``feeder``
+                   for it
     ``bonds``    : nodes where N and PE are joined, apart from the sources and the
                    ends of a PEN
+    ``known``    : nodes whose phase currents are known, so that only their N and PE
+                   are solved. They have no phases here and no sources (load flow)
     ``neutral_joins``: (a, b) pairs of nodes whose N is joined without impedance.
                    This is for the test whether a neutral without data has any
                    effect (:meth:`ZoneSet.uncertain_nodes`)
@@ -299,10 +288,10 @@ class ZoneModel:
     is no conductor, so it changes neither ``points`` nor ``parts``."""
 
     def __init__(self, nodes, sections, earth, phase_joins=(), conductors=CONDUCTORS, sources=None, bonds=(),
-                 feeder=None, neutral_impedances=None, neutral_joins=()):
+                 feeder=None, neutral_impedances=None, neutral_joins=(), known=()):
         self._inputs = dict(nodes=nodes, sections=sections, earth=earth, phase_joins=phase_joins, conductors=conductors,
                             sources=sources, bonds=bonds, feeder=feeder, neutral_impedances=neutral_impedances,
-                            neutral_joins=neutral_joins)
+                            neutral_joins=neutral_joins, known=known)
         self.nodes = list(nodes)
         self.sections = sections
         self.earth = earth
@@ -313,16 +302,19 @@ class ZoneModel:
             sources = {node: () for node in feeder.nodes}
         self.sources = {node: (None,) for node, _uid in earth.neutral} if sources is None else dict(sources)
         self.bonds = tuple(bonds)
+        self.known = frozenset(known)
         self.neutral_joins = tuple(neutral_joins)
         # Impedances between a star point and its earth network, as
         # [(node, uid, Ohm)]. Other neutrals are on their network directly
         self.neutral_links = [(node, uid, z) for (node, uid), z in (neutral_impedances or {}).items()
-                              if z and feeder is not None and (node, uid) in earth.neutral]
+                              if z and (node, uid) in earth.neutral]
 
         # Step 1: the conductors with an impedance, as [(u, w, Section,
-        # conductors)]. Attached zones have no phases, so their lines have none
-        own = [(u, w, sec, self.conductors) for u, w, sec in sections]
-        attached = [(u, w, sec, tuple(c for c in self.conductors if c not in PHASES)) for u, w, sec in earth.sections]
+        # conductors)]. Attached zones have no phases, so their lines have none, and
+        # neither have the lines at the nodes ``known``
+        returns = tuple(c for c in self.conductors if c not in PHASES)
+        own = [(u, w, sec, returns if u in self.known else self.conductors) for u, w, sec in sections]
+        attached = [(u, w, sec, returns) for u, w, sec in earth.sections]
         self.links = [(u, w, sec, tuple(c for c in sec.conductors if c in active)) for u, w, sec, active in own + attached]
 
         # Step 2: merge the points that are joined without impedance, earth
@@ -441,7 +433,8 @@ class ZoneModel:
         in the order of their first key, so that the equations are the same
         whichever member represents a group."""
         points = self.points
-        keys = [(c, node) for node in self.nodes for c in self.conductors if c in conductors]
+        keys = [(c, node) for node in self.nodes for c in self.conductors
+                if c in conductors and not (c in PHASES and node in self.known)]
         keys += [(c, node) for node in self.earth.attached for c in self.conductors if c in conductors and c not in PHASES]
         if set(PHASES) & set(conductors):
             keys += [(N, node) for node in self.sources]
@@ -477,6 +470,13 @@ class ZoneModel:
         for a, b, y in self.mutual:
             equations.add_mutual(a, b, y)
         return equations
+
+    def induced(self, index, phase_current):
+        """Voltage (V) that the phases of the section ``index`` induce in its other
+        conductors, ``phase_current`` (A) the sum of their currents. For a line whose
+        phases are not part of the equations."""
+        _u, _w, sec, active = self.links[index]
+        return np.array([sec.z_between_phases_and(c) for c in active], dtype=complex)*phase_current
 
     def _impedance_sources(self):
         """``(node, SourceData)`` of the sources that are not ideal"""
@@ -837,56 +837,6 @@ class ZoneModel:
         return ZoneSolution({node: voltage((PE, node))}, {node: voltages},
                             {node: transfer} if transfer is not None else {}, {node: networks})
 
-    # Load flow
-
-    def load_flow(self, loads, tolerance_v=1e-6, max_passes=100):
-        """:class:`ZoneState` with the voltages of the sources and the ``loads``
-        (:class:`Load`), or None if it does not converge or cannot be solved. An
-        ideal source has no voltage of its own, so every source needs its
-        :class:`SourceData`.
-
-        A load of constant power is its impedance at rated voltage, and a current
-        that makes up the difference to its power. That current follows the
-        voltage from pass to pass, and the equations stay the same."""
-        if any(source is None for sources in self.sources.values() for source in sources):
-            raise ValueError('A load flow needs the voltage and impedances of each source')
-        points = self.points
-        ground = self.ground | self._floating_ties(self._islands(loads))
-        equations = self._equations([rep for rep in self._all_points(CONDUCTORS) if rep not in ground], CONDUCTORS)
-        if equations is None:
-            return None
-        ends = [(points[(load.a, load.node)], points[(load.b, load.node)]) for load in loads]
-        y_loads = [(load.s_va/load.u_v**2).conjugate() for load in loads]
-        for (a, b), y in zip(ends, y_loads):
-            if y:
-                equations.add_branch(a, b, 1/y)
-
-        # The voltage of a source as a current into its phases, Y*E
-        fixed = []
-        phases = active_phases(self.conductors)
-        for node, source in self._impedance_sources():
-            currents = np.linalg.solve(source_matrix(source, phases), source_voltages(source, phases))
-            fixed += [(points[(c, node)], i) for c, i in zip(phases, currents)]
-            fixed.append((points[(N, node)], -currents.sum()))
-
-        # Repeat until no voltage changes any more
-        before, extra = None, []
-        for _ in range(max_passes):
-            x = equations.solve([fixed + extra])
-            if x is None:
-                return None
-            if before is not None and (not x.size or np.abs(x - before).max() <= tolerance_v):
-                return ZoneState(self, equations, x, 0)
-            before, extra = x, []
-            for load, (a, b), y in zip(loads, ends, y_loads):
-                u = equations.voltage(x, 0, a) - equations.voltage(x, 0, b)
-                if load.constant_power and load.s_va:
-                    if not u:
-                        return None
-                    i = y*u - (load.s_va/u).conjugate()
-                    extra += [(a, i), (b, -i)]
-        return None
-
 
 def active_phases(conductors):
     """The phases among ``conductors``"""
@@ -908,9 +858,9 @@ def source_matrix(source, phases):
     return phase_matrix(np.array([[source.z1]], dtype=complex), np.array([[source.z0]], dtype=complex), phases)
 
 
-def source_voltages(source, phases):
-    """Voltage (V) from the star point of a :class:`SourceData` to each of ``phases``"""
-    return np.array([source.e_v*_TURN**PHASES.index(c) for c in phases], dtype=complex)
+def source_voltages(source):
+    """Voltage (V) from the star point of a :class:`SourceData` to L1, L2 and L3"""
+    return source.e_v*_TURN**np.arange(3)
 
 
 @dataclass
@@ -920,7 +870,10 @@ class ZoneState:
     equations: _NodalEquations
     x: np.ndarray
     column: int
-    with_sources: bool = True  # False: the voltages of the sources are 0
+    emfs: dict = field(default_factory=dict)  # {(node, index of the source): voltages (V) of L1,
+                               # L2 and L3 behind its impedance}. 0 where there is none
+    drives: dict = field(default_factory=dict)  # {index of a section: sum of its phase currents
+                               # (A)}, where the phases are not part of the equations
 
     def voltage(self, conductor, node):
         """Voltage to remote earth (V) of a conductor at a node"""
@@ -932,15 +885,15 @@ class ZoneState:
         u, w, sec, active = self.model.links[index]
         if not active:
             return {}
-        drop = np.array([self.voltage(c, u) - self.voltage(c, w) for c in active])
+        drop = np.array([self.voltage(c, u) - self.voltage(c, w) for c in active]) - self.model.induced(
+            index, self.drives.get(index, 0))
         return dict(zip(active, np.linalg.solve(sec.matrix(active), drop).tolist()))
 
     def source_currents(self, node, index=0):
         """``{phase: A}`` that the source ``index`` of a node feeds into the zone"""
         source, phases = self.model.sources[node][index], active_phases(self.model.conductors)
         drop = np.array([self.voltage(N, node) - self.voltage(c, node) for c in phases])
-        if self.with_sources:
-            drop = drop + source_voltages(source, phases)
+        drop = drop + self.emfs.get((node, index), np.zeros(3))[[PHASES.index(c) for c in phases]]
         return dict(zip(phases, np.linalg.solve(source_matrix(source, phases), drop).tolist()))
 
     def zone_load(self, node, index=0):
@@ -988,7 +941,7 @@ class ZoneFaults:
         """:class:`ZoneState` of the fault at ``node``. Its currents are those of a
         current of 1 A that is put in at ``a``, so they flow the other way than
         in the fault."""
-        return ZoneState(self.model, self.equations, self.x, self.columns[node], with_sources=False)
+        return ZoneState(self.model, self.equations, self.x, self.columns[node])
 
 
 def soil_currents(voltages, earth):

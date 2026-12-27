@@ -34,6 +34,8 @@
 :class:`ZoneSet` holds the zones of a network for one set of nodes and gathers
 what the solver needs for each of them."""
 
+import copy
+import math
 from dataclasses import dataclass, field, replace
 
 from networkx.utils import UnionFind
@@ -41,7 +43,7 @@ from networkx.utils import UnionFind
 from ...core import constants
 from ...core.equipment import (BOND_SECTION, CONDUCTORS, COUPLED, L1, N, NO_NEUTRAL, OPEN_NEUTRAL_SECTION,
                                OWN_NEUTRAL, PE, PEN_NEUTRAL, PHASE, UNKNOWN_NEUTRAL, ZERO_SECTION, BusbarData, GeneratorData,
-                               GridData, SwitchData, Transformer3wData, TransformerData)
+                               GridData, LineData, SwitchData, Transformer3wData, TransformerData)
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model
 from .solver import ZoneEarth, ZoneModel, network_key
 
@@ -49,10 +51,16 @@ from .solver import ZoneEarth, ZoneModel, network_key
 def line_section(element, f_hz, rho_ohm_m, case):
     """Conductors (:class:`Section`) of a two-node element in its closed position:
     lines describe their own, everything else (switching devices) joins
-    all conductors"""
-    if element.code in constants.LINE_ELEMENT_CODES and hasattr(element, 'return_path_section'):
-        return element.return_path_section(f_hz, rho_ohm_m, case)
-    return ZERO_SECTION
+    all conductors. For the case 'load' with the capacitance of the line."""
+    if element.code not in constants.LINE_ELEMENT_CODES or not hasattr(element, 'return_path_section'):
+        return ZERO_SECTION
+    section = element.return_path_section(f_hz, rho_ohm_m, case)
+    if case != 'load':
+        return section
+    data = next(data for data in element.equipment() if isinstance(data, LineData))
+    scale, omega = data.length_km*data.parallel, 2*math.pi*f_hz
+    return replace(section, y_1=complex(data.g_us_per_km*1e-6, omega*data.c_nf_per_km*1e-9)*scale,
+                   y_0=1j*omega*data.c0n_nf_per_km*1e-9*scale)
 
 
 def open_section(element):
@@ -208,6 +216,27 @@ def _returns_side_by_side(section):
     return replace(section, kind=COUPLED, z_cc=z_1 + m, z_pp=m, z_cn=m, z_cs=m, z_ns=m, z_nn=z_n + m, z_ss=z_pe + m)
 
 
+def _missing_data(section):
+    """True for a line whose data leaves a part of its impedances open"""
+    return section.neutral == UNKNOWN_NEUTRAL or section.kind == PHASE and section.neutral == OWN_NEUTRAL
+
+
+def _with_known_neutral(section, factor=0.01):
+    """A neutral without data as a conductor, its impedance ``factor`` times that of a
+    phase. Only to test whether a result depends on it."""
+    if section.neutral != UNKNOWN_NEUTRAL:
+        return section
+    z_cn = section.z_pp
+    return replace(section, neutral=OWN_NEUTRAL, z_cn=z_cn, z_ns=section.z_cs if section.kind == COUPLED else z_cn,
+                   z_nn=z_cn + factor*section.z_1)
+
+
+def _with_other_limits(section):
+    """The other limit of what the data of a line leaves open"""
+    section = _with_known_neutral(section, 100)
+    return _returns_side_by_side(section) if section.kind == PHASE else section
+
+
 class ZoneSet:
     """The zones of a network for one set of nodes, with their sections and
     earth connections.
@@ -220,7 +249,8 @@ class ZoneSet:
     ``zones`` is a list of :class:`Zone`. ``groups`` is ``{zone index: [indices
     of the zones in its group]}`` (:func:`zone_groups`). The methods take the
     index of a zone in this list, and the case: 'max' for the largest fault
-    current (cold conductors) or 'min' for the smallest (hot conductors). Each
+    current (cold conductors), 'min' for the smallest (hot conductors) or 'load' for
+    a load flow (conductors at working temperature). Each
     answer is worked out when it is first asked for, and then kept.
 
     A zone above 1 kV has no neutral conductor. The library has the zero sequence
@@ -241,10 +271,15 @@ class ZoneSet:
         self.conductors = conductors
         self.sources = sources or {}
         self.source_networks = source_networks or {}
-        self.zones = earth_zones(network, nodes)
-        self.groups = zone_groups(earth_model, self.zones)
         self._windings = {(node, ekey): source_winding(network.base_elements[ekey], suffix)
                           for node, ekey, suffix in network.source_windings()}
+        self._use_zones(earth_zones(network, nodes))
+
+    def _use_zones(self, zones):
+        """Work out what follows from the ``zones``"""
+        network = self.network
+        self.zones = zones
+        self.groups = zone_groups(self.earth_model, zones)
         self.has_neutral = [self._zone_has_neutral(zone) for zone in self.zones]
         joined = {node for ekey, element in network.base_elements.items() for node in network.element_nodes(ekey) or ()
                   if any(isinstance(data, BusbarData) and data.n_pe_joined for data in element.equipment())}
@@ -253,6 +288,20 @@ class ZoneSet:
                             for zone, has_neutral in zip(self.zones, self.has_neutral)]
         self._sections = {}  # (zone index, case) -> sections
         self._models = {}  # (zone index, case) -> ZoneModel
+
+    def merged(self, members):
+        """The same zones with those of the indices ``members`` as one, which comes
+        first. It is for a load flow: a load current of one zone can return through
+        the conductors of another one, so they are solved together."""
+        parts = [self.zones[index] for index in members]
+        one = Zone(sorted(node for zone in parts for node in zone.nodes),
+                   [branch for zone in parts for branch in zone.branches],
+                   {node: ekeys for zone in parts for node, ekeys in zone.sources.items()},
+                   sorted({bond for zone in parts for bond in zone.bonds}, key=str))
+        others = [zone for index, zone in enumerate(self.zones) if index not in members]
+        result = copy.copy(self)
+        result._use_zones([one, *others])
+        return result
 
     def _zone_has_neutral(self, zone):
         """False for a zone above 1 kV"""
@@ -291,6 +340,65 @@ class ZoneSet:
                                           conductors=self.conductors, sources=sources, feeder=feeder,
                                           neutral_impedances=self._neutral_impedances(index) if feeder else None)
         return self._models[key]
+
+    # Load flow (ADR 0086 D4)
+
+    def load_flow_models(self, index, sources, known):
+        """The :class:`ZoneModel` of a zone for a load flow, one or two of them.
+
+        ``sources`` is ``{node: [SourceData]}``, ``known`` are the nodes whose phase
+        currents come from pandapower. There are two models if a line has data
+        missing (:meth:`uncertain_nodes`): each takes the missing part at one of its
+        limits. A value counts only where both give the same."""
+        model = self.model(index, 'load')
+        limits = [model.changed(sources=sources, known=known, neutral_impedances=self._neutral_impedances(index),
+                                sections=[(u, w, change(sec)) for u, w, sec in model.sections],
+                                earth=replace(model.earth, sections=tuple((u, w, change(sec)) for u, w, sec in model.earth.sections)))
+                  for change in (_with_known_neutral, _with_other_limits)]
+        differ = any(_missing_data(sec) for _u, _w, sec in (*model.sections, *model.earth.sections))
+        return limits if differ else limits[:1]
+
+    def lines_without_data(self, index):
+        """The lines of a zone for which :meth:`load_flow_models` has two models"""
+        return {ekey for (_u, _w, ekey), (_a, _b, sec) in zip(self.zones[index].branches, self.sections(index, 'load'))
+                if _missing_data(sec)}
+
+    def neutral_nodes(self, index):
+        """The nodes of a zone that the neutral or PEN joins to the star point of one
+        of its sources"""
+        zone = self.zones[index]
+        joined = UnionFind(zone.nodes)
+        for u, w, sec in self.sections(index, 'load'):
+            if sec.neutral != NO_NEUTRAL:
+                joined.union(u, w)
+        fed = {joined[node] for node in zone.sources} if self.has_neutral[index] else set()
+        return {node for node in zone.nodes if joined[node] in fed}
+
+    def neutral_shares_current(self, index):
+        """True if a neutral conductor of the zone is joined to the PE or to earth at two
+        or more places. The load current then returns through both. Places that a
+        switching device joins are one."""
+        model = self.model(index, 'load')
+        points, nodes = model.points, [*model.nodes, *model.earth.attached]
+        sections = [*model.sections, *model.earth.sections]
+        # Step 1: the places, and the places that a neutral conductor joins. A PEN is
+        # joined at both ends, but it is one conductor and no way beside the PE
+        places = UnionFind(nodes)
+        for u, w, sec in sections:
+            if N in sec.joined:
+                places.union(u, w)
+        joined = UnionFind(places[node] for node in nodes)
+        for u, w, sec in sections:
+            if sec.neutral in (OWN_NEUTRAL, UNKNOWN_NEUTRAL) and N not in sec.joined:
+                joined.union(places[u], places[w])
+        # Step 2: count the places with a bond on each neutral
+        earthed = {points[(PE, node)] for node in nodes} | {points[network_key(uid)] for uid in model.earth.networks}
+        links = {node for node, _uid, _z in model.neutral_links}
+        bonded = {}
+        for node in nodes:
+            if points[(N, node)] in earthed or node in links:
+                bonded.setdefault(joined[places[node]], set()).add(places[node])
+        return any(len(bonded.get(joined[places[node]], ())) > 1 for node in model.nodes)
 
     # Sources
 

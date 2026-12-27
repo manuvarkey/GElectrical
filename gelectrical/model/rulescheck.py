@@ -31,6 +31,7 @@ from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .circuitphases import CircuitView, circuit_view_attribute
 from .protection import ProtectionModel
 from .protectionduty import NodeFaults
+from .studyresults import NOTE_NO_DATA, NOTE_NO_NEUTRAL, NOTE_NOT_CONVERGED, NOTE_OPEN_NEUTRAL
 from . import earthingrules
 from . import conductorheating
 from . import disconnection
@@ -164,6 +165,44 @@ class NodeFaultView:
         return True
 
 
+class LoadFlowView:
+    """The load flow of a line as the rules read it (``l``).
+
+    * ``unbalanced``: True if it had an unbalanced load flow,
+    * ``neutral_ka``: current of the neutral with the third harmonic of the phases,
+      as the rms sum of IN and 3*h*I. In a time series both are those of the same hour,
+      and the largest value of the day counts."""
+
+    def __init__(self, element):
+        self.results, self.fields = element.res_fields, element.fields
+
+    def unbalanced(self):
+        return 'i_n_ka_max' in self.results or 'load_flow_note' in self.results
+
+    def neutral_ka(self):
+        if 'i_n_ka_max' not in self.results or 'i_ka_max' not in self.results:
+            raise MissingData(RESULT_NAMES['i_n_ka_max'])
+        harmonic = 3*self.fields['perc_3rd_harm']['value']/100
+        neutral, phase = (self._values(code) for code in ('i_n_ka', 'i_ka'))
+        return max((i_n**2 + (harmonic*i)**2)**0.5 for i_n, i in zip(neutral, phase))
+
+    def _values(self, code):
+        """The value of each hour, or the one value of a single load flow"""
+        if code in self.results:
+            return self.results[code]['value'][1][0]['yval']
+        return [self.results[code + '_max']['value']]
+
+
+LOAD_FLOW_VALUES = {'unbalanced': LoadFlowView.unbalanced, 'neutral_ka': LoadFlowView.neutral_ka}
+
+
+def load_flow_view_attribute(obj, name):
+    """Attribute resolver of :class:`LoadFlowView` for rule expressions"""
+    if name in LOAD_FLOW_VALUES:
+        return LOAD_FLOW_VALUES[name](obj)
+    raise ExpressionError('Unknown load flow value %r' % name)
+
+
 NODE_VALUES = {'ik_max': NodeFaultView.ik_max, 'ik_single_max': NodeFaultView.ik_single_max,
                'neutral_known': NodeFaultView.neutral_known}
 
@@ -179,7 +218,7 @@ def node_fault_view_attribute(obj, name):
 # results (``e.f``, ``e.r``), element variables such as ``e.damage_model``,
 # settings (``sr``, ``ss``), the earthing values of the element (``g``), its
 # let-through values (``p``, ADR 0059), the phases of its circuit (``c``, ADR
-# 0086), the largest fault at a node (``n``, only in node inputs), the faults of
+# 0086), its load flow (``l``), the largest fault at a node (``n``, only in node inputs), the faults of
 # the element as a device above it sees them and the voltage ratios (``d``, only in clearing device
 # and overcurrent device inputs), the protection model queries, and the named values of the rule
 # inputs (``line.rating_a``). No rule works out a voltage ratio itself
@@ -190,6 +229,7 @@ RULES_POLICY = FIELD_POLICY.extend(
                 InputValues: input_values_attribute,
                 CircuitView: circuit_view_attribute,
                 NodeFaultView: node_fault_view_attribute,
+                LoadFlowView: load_flow_view_attribute,
                 disconnection.DeviceView: disconnection.device_view_attribute,
                 conductorheating.OvercurrentView: conductorheating.overcurrent_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
@@ -248,6 +288,11 @@ NO_DATA = 'data for this check'
 # Results that a balanced load flow does not give for a circuit with one or two phases
 LOAD_FLOW_RESULTS = ('loading_percent_max', 'pl_perc_max', 'delv_perc_max', 'i_n_ka_max', 'i_ka_max')
 NO_UNBALANCED_RUN = 'unbalanced load flow, which a circuit with one or two phases needs'
+# Why a load flow result is not there (the notes of the load flow)
+NOT_CALCULATED = {NOTE_NOT_CONVERGED: 'load flow result, as no solution was found for this part of the network',
+                  NOTE_NO_DATA: 'load flow result, as data of a neutral or protective conductor is not known',
+                  NOTE_OPEN_NEUTRAL: 'load flow result, as no neutral conductor reaches some of the loads',
+                  NOTE_NO_NEUTRAL: 'IN, as the impedance of a neutral is not known'}
 
 
 def missing_reason(expression, element, over):
@@ -273,6 +318,8 @@ def missing_reason(expression, element, over):
         if field is None:
             if not element.res_fields:
                 return 'analysis results' + whose
+            if code in LOAD_FLOW_RESULTS and 'load_flow_note' in element.res_fields:
+                return NOT_CALCULATED[element.res_fields['load_flow_note']['value']] + whose
             if code in LOAD_FLOW_RESULTS and 'circuit_phases' in element.res_fields:
                 return NO_UNBALANCED_RUN
             return RESULT_NAMES.get(code, code) + whose
@@ -404,14 +451,15 @@ ELECTRICAL_RULES = (
                "cpe_rating_a / max(device.curve.get_time(fault.ik1_min_a*device.from_far_end*device.lg_share))**0.5 > fault.ik1_min_a"),
     # L-07: neutral current IN = power-flow neutral current and 3rd-harmonic
     # current 3*h*I (rms sum, different frequencies) against the neutral rating
-    # (IEC 60364-4-43 431.2.3, ADR 0040). Asymmetric power flow only: the
-    # condition is false without the i_n_ka_max result. A circuit of one phase
+    # (IEC 60364-4-43 431.2.3, ADR 0040), in a time series hour by hour
+    # (ADR 0086). Only for an unbalanced load flow. A circuit of one phase
     # and neutral always needs it: Not checked without the result.
     Rule('L-07', 'Neutral current < Neutral conductor rating', _IEC_43 + '431.2.3', ['element_line_cable'],
-         when="(c.to_neutral or e.r.i_n_ka_max >= 0) and (e.f.neutral_xsec > 0 or e.f.cpe == 'Neutral')",
+         when="(c.to_neutral or l.unbalanced) and (e.f.neutral_xsec > 0 or e.f.cpe == 'Neutral')",
          inputs={'line': Each(SELF, {'in_ka': 'e.r.i_n_ka_max', 'harmonic_perc': 'e.f.perc_3rd_harm',
-                                     'i_ka': 'e.r.i_ka_max', 'neutral_rating_ka': 'e.neutral_rating_ka * e.f.parallel'})},
-         check='(line.in_ka**2 + (3*line.harmonic_perc/100*line.i_ka)**2)**0.5 <= line.neutral_rating_ka'),
+                                     'i_ka': 'e.r.i_ka_max', 'neutral_ka': 'l.neutral_ka',
+                                     'neutral_rating_ka': 'e.neutral_rating_ka * e.f.parallel'})},
+         check='line.neutral_ka <= line.neutral_rating_ka'),
     # L-08: the cut-off peak of a current-limiting upstream device (ADR 0059)
     Rule('L-08', 'Bus trunking peak withstand current > Peak fault current', 'IEC 61439-6', ['element_line_bus'],
          inputs={'withstand_a': Each(SELF, 'e.f.i_pk * e.f.parallel * 1000'),
@@ -614,8 +662,9 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
     Every expression can read ``sr`` and ``ss`` (rules and simulation
     settings), ``g``, the earthing values of the element being checked (see
     ``earthingrules.EarthingView``), ``p``, its let-through values (see
-    ``letthrough.LetThroughView``), and ``c``, the phases of its circuit (see
-    ``circuitphases.CircuitView``).
+    ``letthrough.LetThroughView``), ``c``, the phases of its circuit (see
+    ``circuitphases.CircuitView``), and ``l``, its load flow
+    (:class:`LoadFlowView`).
     """
 
     # Rule expressions are code defined: an expression the policy rejects is
@@ -697,7 +746,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
     def check_rule(rule, eid, element, g, p, c):
         """Result of one rule for one element: ``(PASSED|FAILED, None)``,
         ``(NOT_CHECKED, reason)`` or None where the rule does not apply"""
-        base = {'sr': sr, 'ss': ss, 'g': g, 'p': p, 'c': c}
+        base = {'sr': sr, 'ss': ss, 'g': g, 'p': p, 'c': c, 'l': LoadFlowView(element)}
 
         # Step 1: does the rule apply to the element? Missing data here means
         # that it does not (for example L-07 without an unbalanced power flow).

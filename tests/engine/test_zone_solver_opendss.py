@@ -20,7 +20,8 @@ from dss import DSS
 from gelectrical.core.equipment import PEN_NEUTRAL, SourceNetwork
 from gelectrical.model.zonesolver import Load, ZoneModel, zone_earth
 
-from .zone_cases import (ALL, E, FEEDER_LOADS, SECOND_LOADS, U_N, line, line_without_neutral, pen_line, transformer, zone)
+from .zone_cases import (ALL, E, FEEDER_LOADS, SECOND_LOADS, U_N, line, line_without_neutral, load_flow, pen_line,
+                         transformer, zone)
 
 TERMINAL = {c: k for k, c in enumerate(ALL, 1)}
 KM = 0.15
@@ -162,7 +163,7 @@ LOAD_FLOWS = {
 def test_load_flow(case):
     values, loads = LOAD_FLOWS[case]
     model = zone(**values)
-    state, other = model.load_flow(loads, tolerance_v=1e-9), Circuit(model, loads)
+    state, other = load_flow(model, loads), Circuit(model, loads)
     for node in model.nodes:
         for c in model.conductors:
             assert state.voltage(c, node) == pytest.approx(other.voltage(c, node), abs=2e-4), (node, c)

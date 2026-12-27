@@ -883,10 +883,26 @@ RESULT_TOOLTIPS = {
     'i_ka_max': ('Current of the most loaded phase of {el}, all parallel circuits together.',
                  'Highest current of the most loaded phase of {el} over the time series, all parallel circuits '
                  'together.'),
-    'i_n_ka': ('Neutral current of {el}, the larger of its two ends.',
-               'Neutral current of {el}, the larger of its two ends, at each time step.'),
-    'i_n_ka_max': ('Neutral current of {el}, the larger of its two ends.',
-                   'Highest neutral current of {el} over the time series, the larger of its two ends.'),
+    'i_n_ka': ('Current in the neutral or PEN of {el}, all parallel circuits together.',
+               'Current in the neutral or PEN of {el}, all parallel circuits together, at each time step.'),
+    'i_n_ka_max': ('Current in the neutral or PEN of {el}, all parallel circuits together.',
+                   'Highest current in the neutral or PEN of {el} over the time series, all parallel circuits '
+                   'together.'),
+    'i_pe_ka': ('Load current in the protective conductor of {el}, without a fault.',
+                'Load current in the protective conductor of {el}, without a fault, at each time step.'),
+    'i_pe_ka_max': ('Load current in the protective conductor of {el}, without a fault.',
+                    'Highest load current in the protective conductor of {el} over the time series, without a fault.'),
+    'u_n_pe_v': ('Voltage between neutral and protective conductor at {el}, without a fault.',
+                 'Voltage between neutral and protective conductor at {el}, without a fault, at each time step.'),
+    'u_n_pe_v_max': ('Voltage between neutral and protective conductor at {el}, without a fault.',
+                     'Highest voltage between neutral and protective conductor at {el} over the time series, without a '
+                     'fault.'),
+    'u_pe_v': ('Voltage of the protective conductor to remote earth at {el}, without a fault.',
+               'Voltage of the protective conductor to remote earth at {el}, without a fault, at each time step.'),
+    'u_pe_v_max': ('Voltage of the protective conductor to remote earth at {el}, without a fault.',
+                   'Highest voltage of the protective conductor to remote earth at {el} over the time series, without a '
+                   'fault.'),
+    'load_flow_note': ('Why load flow results of {el} are missing.', None),
 }
 
 _LINE_CODES = ('element_line', 'element_line_cable', 'element_line_custom', 'element_line_bus')
