@@ -205,7 +205,7 @@ PARTIAL_SELECTIVITY = 'Partial selectivity with upstream device'
 # smallest (at the far end, where the device takes longest to clear)
 CPE_MAX = 'Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)'
 CPE_MIN = 'Protective conductor withstands the minimum earth fault at the far end (longest clearing time)'
-HEATING = 'Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat'
+HEATING = 'Short circuits (L-L, L-N) are cleared before the line conductors overheat'
 DISC_LINE = 'Automatic disconnection of line within the permitted time'
 DISC_LOAD = 'Automatic disconnection of load within the permitted time'
 # Heading for elements that could not be checked because of an error in the code
@@ -414,7 +414,8 @@ ELECTRICAL_RULES = (
     # L-09: the smallest fault between live conductors (L-L, and L-N with a neutral),
     # at the far end of the line, is cleared before the conductors reach the highest
     # temperature they withstand (ADR 0091, model/conductorheating.py). For L-N the
-    # size of the neutral counts. L-04 looks at the largest fault at the origin and at
+    # size of the neutral counts. With a reduced neutral all L-N faults up to the largest at
+    # the origin are checked (ADR 0092). L-04 looks at the largest fault at the origin and at
     # the phase conductors only. Without overcurrent protection above, L-04 fails
     # already, so this rule does not apply.
     Rule('L-09', HEATING, _IEC_43 + '434.5.2, 431.2', constants.LINE_ELEMENT_CODES,

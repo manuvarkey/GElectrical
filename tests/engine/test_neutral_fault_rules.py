@@ -16,7 +16,7 @@ from gelectrical.model.rulescheck import rules_check
 
 from .test_protection_parts import MCB, feeder, parts
 from .test_rule_errors import ALL_RULES
-from .test_selectivity import _Node
+from .test_selectivity import _Node, model
 
 RCCB = dict(type='LV breakers', subtype='RCCB')
 
@@ -158,6 +158,51 @@ def test_half_a_neutral():
         assert rule_result(net, nodes, 'L-09', 'W1', k) == ('passed' if clearing_s <= withstand_s else 'failed')
         assert withstand or withstand_s > 5
     assert rule_result(net, nodes, 'L-04', 'W1', k) is not None
+
+
+def test_largest_fault_with_half_a_neutral():
+    """C121. By hand: C16 clears in 0.01 s. Half a neutral of a line of 800 A for 1 s withstands
+    400^2 = 160000 A2s, the phase conductors 640000. In 0.01 s, 3 kA carries 90000 A2s and 7 kA
+    490000: only the let-through energy could show that the neutral withstands this."""
+    for neutral, ln_max, verdict in ((0.5, 3, 'passed'), (0.5, 7, 'not checked'), (1, 7, 'passed'), (2, 7, 'passed'),
+                                     (0.5, None, 'not checked'), (1, None, 'passed')):
+        net, k, nodes = circuit('ABC', ln_max=ln_max)
+        cable(net, k, neutral, i_sc=0.8)
+        assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+        if verdict == 'not checked':
+            with pytest.raises(MissingData) as error:
+                heating(net, k, nodes)
+            assert error.value.reason == ('largest fault current between phase and neutral at the source end' if ln_max is None
+                                          else 'let-through energy (I²t) of Q1 for the largest fault')
+
+
+def test_let_through_energy_of_the_largest_fault_with_a_reduced_neutral():
+    # The same line. The energy that Q1 lets through at 7 kA decides
+    for neutral in (0.5, 0.2):
+        net, k, nodes = feeder(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2], MCB), ('W1', 'line_cable', [2, 3]),
+                               ('X1', 'load', [3]), let_through=('Q1',), Q1=16)
+        for node in nodes.values():
+            node.update(values(ln_min=1, ln_max=7))
+        cable(net, k, neutral, i_sc=0.8)
+        energy = AnalysisContext(net.model, node_results=nodes).let_through.energy(k['W1'], k['Q1'], 7)
+        assert 25600 < energy < 160000     # (0.2 x 800)^2 and (0.5 x 800)^2
+        assert rule_result(net, nodes, 'L-09', 'W1', k) == ('passed' if neutral == 0.5 else 'failed')
+
+
+def test_the_worst_fault_can_lie_between_the_ends_of_the_line():
+    """A breaker with a short time delay of 0.3 s up to 12 kA, and 0.02 s above. By hand, half a
+    neutral of 10 kA for 1 s withstands 5000^2 = 25e6 A2s. At the far end 5 kA carries
+    5000^2 x 0.3 = 7.5e6, at the origin 14 kA carries 14000^2 x 0.02 = 3.9e6. Just below 12 kA
+    it is 12000^2 x 0.3 = 43e6. The full conductor withstands 100e6."""
+    for neutral, verdict in ((0.5, 'failed'), (1, 'passed')):
+        net, k, nodes = circuit('ABC', ln_min=5, ln_max=14)
+        cable(net, k, neutral, i_z=300, i_sc=10)
+        points = [(200, 3600), (1000, 100), (1000, 0.3), (12000, 0.3), (12000, 0.02), (50000, 0.02)]
+        net.model.base_elements[k['Q1']].line_protection_model = model(points, [(i*0.8, t*0.5) for i, t in points])
+        assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+        if neutral == 0.5:
+            clearing_s, withstand_s = heating(net, k, nodes)
+            assert (clearing_s, withstand_s) == (pytest.approx(0.3), pytest.approx(25e6/12000**2, rel=1e-4))
 
 
 def test_five_seconds_is_no_limit():

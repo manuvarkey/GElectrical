@@ -30,6 +30,9 @@ far end of the line, has the longest time. For each device above a line,
 the conductors withstand it. Rule L-09 compares the two (ADR 0091).
 
 * L-N flows in the neutral too, so the smaller of phase and neutral counts.
+* With a neutral smaller than the phase conductors all L-N faults on the line are
+  checked, up to the largest one at its origin (ADR 0092). No other rule does this: L-04
+  has the curve of the phase conductors.
 * Up to 5 s the time follows from t = (k S / I)². 5 s is how far this formula holds
   and not a limit: longer times are read from the damage curve
   (:meth:`~gelectrical.elementmodel.line.Line.withstand_time`).
@@ -38,7 +41,8 @@ the conductors withstand it. Rule L-09 compares the two (ADR 0091).
 
 L-04 differs: it compares the whole trip curve with the damage curve of the phase
 conductors, up to the largest fault at the origin of the line. It knows neither
-the smallest fault that can occur nor the neutral.
+the smallest fault that can occur nor the neutral. For a full neutral it covers the
+larger faults here too.
 
 Rule expressions read these values as ``d`` (:class:`OvercurrentView`).
 """
@@ -50,15 +54,19 @@ from .disconnection import DEVICE_VALUES, DeviceView
 from .protectionduty import (LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, curve_clearing_time, fault_of, largest,
                              node_faults, result_value)
 from .ruleinfo import MissingData, NoCurve
+from .selectivity import curve_currents
 from .shortcircuitdata import CURVE_TIME_LIMIT, prospective_i2t
 
 # Up to this time (s) the withstand time follows from the cross-section alone
 ADIABATIC_TIME = 5
+# A neutral below this part of the phase conductor is a reduced one. The size of some
+# lines follows from rounded resistances, so a full neutral can come out just below 1.
+REDUCED_NEUTRAL = 0.99
 
 
 class ConductorHeating:
     """Clearing and withstand times of the smallest faults between the live
-    conductors of the lines.
+    conductors of the lines, and of the larger L-N faults where the neutral is reduced.
 
     ``fault_zones`` is the :class:`faultzones.FaultZones` of the network and
     ``let_through`` its :class:`letthrough.LetThrough`."""
@@ -89,8 +97,10 @@ class ConductorHeating:
             for phases, i_ka in self.fault_zones.node_min_faults(gnode).items():
                 if phases in (LINE_LINE, LINE_NEUTRAL):
                     lowest[phases] = min(i_ka, lowest.get(phases, i_ka))
+        vn_kv = largest(node.vn_kv for node in nodes)
         missing = []
-        if any(node.neutral_unknown for node in nodes):
+        neutral_unknown = any(node.neutral_unknown for node in nodes)
+        if neutral_unknown:
             missing.append('smallest fault current between phase and neutral at the load end')
         # Step 2: the two times for each, the worst first
         found = []
@@ -101,12 +111,24 @@ class ConductorHeating:
                 if size is None:
                     missing.append('cross-section of the neutral')
                     continue
-            fault = fault_of(phases, i_ka, largest(node.vn_kv for node in nodes))
             try:
                 # The current is the same in both conductors, so the smaller one counts
-                found.append(self._times(ekey, line, device_key, fault, min(size, 1)))
+                found.append(self._times(ekey, line, device_key, fault_of(phases, i_ka, vn_kv), min(size, 1), 'smallest'))
             except MissingData as error:
                 missing.append(error.reason)
+        # Step 3: the larger L-N faults, where the neutral is smaller than the phases
+        size = line.neutral_size()
+        if size is not None and size < REDUCED_NEUTRAL and (LINE_NEUTRAL in lowest or neutral_unknown):
+            origin = node_faults(self.fault_zones.node_results, self.network.topology.sides(ekey).source, line)
+            highest = largest(node.ikn_max for node in origin)
+            if highest is None or any(node.neutral_unknown for node in origin):
+                missing.append('largest fault current between phase and neutral at the source end')
+            else:
+                for i_ka in self._neutral_currents(ekey, line, device_key, lowest.get(LINE_NEUTRAL, highest), highest, vn_kv, size):
+                    try:
+                        found.append(self._times(ekey, line, device_key, fault_of(LINE_NEUTRAL, i_ka, vn_kv), size, 'largest'))
+                    except MissingData as error:
+                        missing.append(error.reason)
         worst = max(found, key=lambda times: times[0]/times[1], default=None)
         if worst is not None and worst[0] > worst[1]:
             return worst
@@ -114,9 +136,27 @@ class ConductorHeating:
             raise MissingData('; '.join(dict.fromkeys(missing)) or 'short circuit results at the load end')
         return worst
 
-    def _times(self, ekey, line, device_key, fault, size):
+    def _neutral_currents(self, ekey, line, device_key, lowest, highest, vn_kv, size):
+        """The L-N fault currents (kA) above ``lowest`` to check, up to ``highest``.
+
+        A fault can occur anywhere on the line. Both the trip curve and the damage curve
+        are straight between their points on a logarithmic chart, so the worst current is
+        at such a point or at the end of the range. Just below a point the device takes
+        the longer time, for example below its instantaneous trip."""
+        device = self.network.base_elements[device_key]
+        fault = carried_to(self.network.topology, fault_of(LINE_NEUTRAL, highest, vn_kv),
+                           self.network.topology.sides(ekey).load, device_key)
+        ratio = fault.seen_by(device)/(highest*1000) if highest else 0
+        model = fault.curve_of(device)
+        currents = []
+        if ratio and model is not None:
+            currents += [i_a/ratio for i_a in curve_currents(model.linestring_upper)]
+        currents += [i_a*size for i_a in curve_currents(line.damage_model.linestring_upper)]
+        return [highest, *(i_a/1000*(1 - 1e-6) for i_a in currents if lowest < i_a/1000 <= highest)]
+
+    def _times(self, ekey, line, device_key, fault, size, which):
         """The two times of one fault, with a conductor of ``size`` times the
-        cross-section of a phase conductor"""
+        cross-section of a phase conductor. ``which`` names the fault: smallest or largest."""
         # Step 1: how long the device takes
         device = self.network.base_elements[device_key]
         ref = device.fields['ref']['value']
@@ -161,7 +201,7 @@ class ConductorHeating:
             if energy is not None:
                 return energy/i_a**2, withstand_s
             if prospective_i2t(fault.i_ka) > withstand_s*i_a**2*(1 + 1e-9):
-                raise MissingData('let-through energy (I²t) of %s for the smallest fault' % ref)
+                raise MissingData('let-through energy (I²t) of %s for the %s fault' % (ref, which))
         return clearing_s, withstand_s
 
 
