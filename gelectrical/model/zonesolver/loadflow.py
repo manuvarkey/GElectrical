@@ -30,6 +30,7 @@
 
 import warnings
 
+import networkx as nx
 import numpy as np
 from scipy.linalg import lu_factor, lu_solve
 
@@ -250,6 +251,21 @@ class GroupLoadFlow:
         loads = self.own(loads)
         self.solvers = [ZoneLoadFlow(model, loads) for model in self.models]
         self._states = [None]*len(self.models)
+        self.nearest_neutral = self._nearest_neutrals()
+
+    def _nearest_neutrals(self):
+        """``{node: node}``: the nearest node that the neutral reaches, along the phases. It is
+        the node itself where the neutral reaches it."""
+        phases = nx.Graph()
+        phases.add_nodes_from(self.nodes)
+        for u, w, section in self.sections:
+            if PHASES[0] in section.conductors + section.joined:
+                length = abs(section.z_1)
+                if not phases.has_edge(u, w) or length < phases[u][w]['weight']:
+                    phases.add_edge(u, w, weight=length)
+        if not self.neutral_nodes:
+            return {}
+        return {node: path[0] for node, path in nx.multi_source_dijkstra_path(phases, self.neutral_nodes).items()}
 
     def own(self, loads):
         """Those of ``loads`` in the zones that are solved here"""
@@ -314,8 +330,10 @@ class GroupLoadFlow:
 
     def reference(self, node):
         """The point that the voltage of the phases at a node counts from: the N of the
-        node, or of a source where no neutral reaches the node"""
-        return (N, node if node in self.neutral_nodes else next(iter(self.sources)))
+        node, or of the nearest node with a neutral where none reaches it. pandapower
+        does the same: no zero sequence current flows on from there, so the zero
+        sequence voltage stays as it is. Without any neutral it is the N of a source."""
+        return (N, self.nearest_neutral.get(node, next(iter(self.sources))))
 
     def phase_voltages(self, node):
         """Voltages (V) of L1, L2 and L3 at a node to its N"""

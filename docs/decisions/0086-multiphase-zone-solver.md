@@ -617,7 +617,11 @@ in the existing projects is below 0.02 % of loading (next section).
 7. **U N-PE and U PE** are shown up to 1 kV, where a neutral reaches the node, and where the PE reaches an earth.
 8. **Losses** of a line in a zone solved in turns are those of all its conductors, N and PE included, divided over the phases by the square of their
    currents.
-9. **L-07 in a time series** compares IN and the third harmonic of the same hour. Before, it took the largest of each over the day.
+9. **Reference of the phase voltages.** At a node with a neutral they count from its N. Where no neutral reaches the node, they count from the N of the
+   nearest node that has one, along the phases. pandapower does the same: no zero sequence current flows on from there, so the zero sequence voltage
+   stays as it is. So the voltage and the voltage drop do not depend on which program solves the zone. Rule V-01 of a motor or
+   load without a neutral uses this voltage drop. It includes the voltage of the neutral up to that node, which such a load does not feel itself.
+10. **L-07 in a time series** compares IN and the third harmonic of the same hour. Before, it took the largest of each over the day.
 
 ### Results of existing projects
 
@@ -631,6 +635,7 @@ run unbalanced, and it gets the new results). Unbalanced:
 | | same | Voltage unbalance | 0.20618 % (node 9) | 0.20596 % | same |
 | | nodes 4, 8, 9 | Voltage | 0.9599, 0.9897 pu | 0.9600, 0.9898 pu | same |
 | | W5 | I, IN | 0.2654, 0.1065 kA | 0.2653, 0.1064 kA | same |
+| | W2, plain and with diversity | IN | 0.0001 kA | 0 | same: only the motor gave W2 a zero sequence current |
 | | W2 | Pc entering | 0.0028 MW | 0.0029 MW | same |
 | | W2 | Loading before rounding | | up to 0.017 % less or more | same |
 | Three phase load or generator without a neutral in delta | `cov_static_generation`, node 6 and next to it | Voltage drop | 0.03945 % | 0.03942 % | same |
@@ -658,6 +663,7 @@ Before, the unbalanced load flow of this project did not converge, so the projec
 | --- | --- | --- |
 | W2, second bond at B2 | IN / I PE | 13.2 / 8.5 A, together the 21.7 A that the phases do not balance |
 | B2 | U PE | 0.59 V |
+| Motor M5, no neutral, behind B2 | Voltage A / B / C, drop for V-01 | 1.0295 / 1.0359 / 1.0383 pu, 1.23 % |
 | W10, between two transformers | IN / I PE | 7.2 / 3.9 A |
 | W21 and W24, on both sides of a transformer | IN / I PE | 7.7 / 4.9 A and 11.8 / 7.6 A |
 | B30, B31, no neutral at B31 | all | Not calculated, X32, X33 and X34 named |

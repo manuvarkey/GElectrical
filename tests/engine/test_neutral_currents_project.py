@@ -38,9 +38,8 @@ def names(model):
             if 'ref' in element.fields}
 
 
-@pytest.fixture(scope='module')
-def project():
-    model = load()
+def analysed(model):
+    """The results and rules of ``model``, by reference"""
     result = pipeline.run_analysis(model)
     model.run_rulescheck()
     keys, network = names(model), model.networkmodel
@@ -51,6 +50,11 @@ def project():
         node=lambda ref, terminal=0: model.results.node_results[network.gnode_element_mapping_inverted[keys[ref]][terminal]],
         checks=lambda ref: {found.rule.id: found.status for found in model.analysis.rule_results if found.ekey == keys[ref]},
         reasons=lambda ref: {found.rule.id: found.reason for found in model.analysis.rule_results if found.ekey == keys[ref]})
+
+
+@pytest.fixture(scope='module')
+def project():
+    return analysed(load())
 
 
 # The study alone, for values at full precision
@@ -256,6 +260,15 @@ def test_whole_networks_against_opendss():
 
 # The two solvers in turns
 
+def _without_second_bond(model):
+    """Take the bond at B2 out. The model of pandapower then holds for the zone of B2, where
+    the motor M5 has no neutral and the loads beside it are unbalanced."""
+    for sheet in model.drawing_models:
+        for element in sheet.elements:
+            if element.fields.get('ref', {}).get('value') == 'B2':
+                element.fields['n_pe_joined']['value'] = False
+
+
 def _phases(values):
     return np.array([values['vm_%s_pu' % p]*np.exp(1j*np.radians(values['va_%s_degree' % p])) for p in 'abc'])
 
@@ -273,7 +286,34 @@ def test_solving_in_turns_gives_the_result_of_pandapower(monkeypatch, name):
         with study(model, network) as run:
             results.append(run.run())
             assert not run.failed and bool(run.zones.solved) == in_turns
-    (nodes, elements), (other_nodes, other_elements) = results
+    _assert_same(*results)
+
+
+def test_solving_in_turns_gives_the_same_voltage_at_a_node_without_a_neutral(monkeypatch):
+    # Beside the unbalanced loads at B2 the motor M5 has no neutral. Its voltage counts from
+    # the N of B2, the last one before it, whichever program solves the zone
+    results, drops = [], []
+    for in_turns in (False, True):
+        if in_turns:
+            monkeypatch.setattr(ZoneSet, 'neutral_shares_current', lambda *_args: True)
+        model = load()
+        _without_second_bond(model)
+        network = power_network(model)
+        keys = names(model)
+        with study(model, network) as run:
+            results.append(run.run())
+            motor, = network.network.element_nodes(keys['M5'])
+            assert (motor in {node for group in run.zones.solved for node in group.solved_nodes}) == in_turns
+        # Rule V-01 takes the voltage drop of the node of the motor
+        found = analysed(model)
+        assert found.checks('M5')['V-01'] == 'passed'
+        drops.append(found.node('M5')['delv_perc_max']['value'])
+    _assert_same(*results)
+    assert drops[0] == pytest.approx(drops[1], abs=1e-4)
+
+
+def _assert_same(result, other):
+    (nodes, elements), (other_nodes, other_elements) = result, other
     for gnode, values in nodes.items():
         if math.isnan(values['vm_a_pu']):
             continue

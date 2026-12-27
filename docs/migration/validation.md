@@ -5621,6 +5621,7 @@ rules (balanced and unbalanced), and the raw values of the load flow, the load f
 | --- | --- |
 | All LV zones solved in turns, against pandapower alone, where its model holds | Voltage within 2e-7 pu, loading within 1.4e-4 % |
 | `tests/neutral_currents`, three networks with a second bond, two transformers and a transformer between two solved zones, against OpenDSS | Phase voltages within 0.02 V, U N-PE and U PE within 5 mV |
+| `tests/neutral_currents` without its second bond at B2, zone of B2 solved by pandapower and in turns | Same voltages within 1e-6 pu, also at the motor M5, which no neutral reaches, and the same voltage drop for V-01 (1.38 %, passed) |
 | N and PE current behind a second bond, voltage drop of the neutral, by hand | Within 3 % (the hand calculation leaves out the coupling and the earth) |
 | Largest power of a feeder in closed form | Exact voltage up to 99.9 % of it, no solution at 100.1 % |
 | 24 hours with random loads, against single runs | Within 0.4 mV and 0.4 mA |
@@ -5629,7 +5630,7 @@ rules (balanced and unbalanced), and the raw values of the load flow, the load f
 
 | Check | Result |
 | --- | --- |
-| Engine tests | 1931 pass, 24 expected failures, 1 fails: `test_chart_fixtures_up_to_date`. Two points of `result-series.json` move by the last digit (motor of `sample`) |
+| Engine tests | 1932 pass, 24 expected failures, 1 fails: `test_chart_fixtures_up_to_date`. Two points of `result-series.json` move by the last digit (motor of `sample`) |
 | Service tests | 515 pass, 2 skipped, 1 fails: the report text of `sample` in `test_analysis_reports.py`, which compares with the baseline |
 | Baseline tests (`tests/test_baseline.py`) | 48 pass, 19 projects differ. The kinds of difference were read: the new results, IN, the values of the motors in `sample`, `cov_static_generation` and `cov_radial_lv`, their connection in the stored tables, and the length of the stored error text of runs that failed before too |
 | `npm run check`, `npm run build-storybook` | Pass (327 and 95 tests), with the Chromium of the container |
