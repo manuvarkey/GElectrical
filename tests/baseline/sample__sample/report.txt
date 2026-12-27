@@ -228,7 +228,7 @@ These checks are not met.
 | IEC 60364-5-54 543.1.2
 | W1, W5
 | L-09
-| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
 | W5
 | T-02
@@ -319,7 +319,7 @@ Passed
 | IEC 61439-6
 | W5
 | L-09
-| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
 | W2, W3, W4
 | T-01
@@ -2875,7 +2875,7 @@ Q1
 |
 | 20.09
 |
-| L-04 Line protection by upstream breaker; L-09 Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| L-04 Line protection by upstream breaker; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | Inrush and starting
 | T1
 | Passed

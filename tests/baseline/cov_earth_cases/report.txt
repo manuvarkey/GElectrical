@@ -348,7 +348,7 @@ Passed
 | IEC 60364-5-54 543.1.2
 | W3, W4, W9
 | L-09
-| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
 | W2, W3, W4, W5, W9
 | T-01

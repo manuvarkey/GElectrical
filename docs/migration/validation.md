@@ -5564,8 +5564,9 @@ and baseline tests: the same results as above. Frontend checks were not run agai
 
 ## 2026-12-27: line checks, C120, C121 and C122 (branch `claude/line-checks-c120-c122`)
 
-[ADR 0092](../decisions/0092-line-checks-rccb-neutral-and-missing-rating.md). The baseline is not accepted: the verdicts await the owner's
-approval.
+[ADR 0092](../decisions/0092-line-checks-rccb-neutral-and-missing-rating.md). The owner approved the
+verdicts on 2026-12-27. After the checks below the new caption of L-09 was taken in with `baseline-accept-wording`. No value or
+verdict in the baseline moves.
 
 ### Results before and after
 

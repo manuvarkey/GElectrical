@@ -120,7 +120,7 @@
   ],
   [
    {
-    "message": "L-09 Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nElements: W5",
+    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nElements: W5",
     "type": "warning"
    },
    [
@@ -525,7 +525,7 @@
    ]
   ],
   [
-   "L-09 Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nElements: W4, W3, W2",
+   "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nElements: W4, W3, W2",
    [
     [
      "element",

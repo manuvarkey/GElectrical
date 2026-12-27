@@ -347,7 +347,7 @@ These checks are not met.
 | IEC 60364-5-54 543.1.2
 | W3, W4, W5, W6
 | L-09
-| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
 | W7
 | T-02
@@ -539,7 +539,7 @@ Passed
 | IEC 60364-5-54 543.1.2
 | W1, W2, W7, W8, W9, W10
 | L-09
-| Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
 | W1, W2, W3, W4, W5, W6, W8, W9, W10
 | T-01
@@ -6972,7 +6972,7 @@ Q14
 |
 | 26.50
 |
-| L-04 Line protection by upstream breaker; L-09 Smallest short circuit (L-L, L-N) at the far end is cleared before the conductors overheat
+| L-04 Line protection by upstream breaker; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat
 Detailed results
 1 - Network Node
 | Sl.No.

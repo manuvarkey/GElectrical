@@ -1,6 +1,6 @@
 # 0092. Line checks: RCCB above, reduced neutral, missing short-time current rating
 
-- Status: Built, awaiting the owner's approval of the verdicts
+- Status: Accepted (owner, 2026-12-27), built
 - Date: 2026-12-27
 - Related: [ADR 0091](0091-each-fault-with-the-curve-that-detects-it.md), [ADR 0077](0077-line-rule-beyond-the-damage-curve.md),
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md); backlog C120, C121, C122

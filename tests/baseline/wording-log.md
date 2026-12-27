@@ -13,3 +13,7 @@ Wording-only baseline updates made with `tools/baseline/accept_wording.py` (regr
 ## 2026-12-23: P-03 caption: device breaking capacity > maximum fault current (it said the opposite of the check)
 
 54 files in 10 projects: cov_advanced, cov_earth_cases, cov_earth_faults, cov_earth_topology, cov_earthing, cov_generation, cov_multisheet, cov_radial_lv, cov_static_generation, sample__sample
+
+## 2026-12-27: New caption of rule L-09, which now also checks the larger L-N faults with a reduced neutral (ADR 0092, owner approved 2026-12-27)
+
+62 files in 10 projects: cov_advanced, cov_earth_cases, cov_earth_faults, cov_earth_topology, cov_earthing, cov_generation, cov_multisheet, cov_radial_lv, cov_static_generation, sample__sample. The lists of passed rules were changed by hand (the tool does not read them), the caption only
