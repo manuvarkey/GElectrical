@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build ``tests/projects/phases/circuit_phases.gepro`` (ADR 0086 D5) through the
+"""Build ``tests/circuit_phases/circuit_phases.gepro`` (ADR 0086 D5) through the
 services::
 
     pixi run -e test python tools/baseline/build_circuit_phases_project.py
@@ -10,7 +10,7 @@ supply on phase A and one on phase C. A sub-board on phase C with diversity
 feeds two loads.
 
 ``tests/engine/test_circuit_phases.py`` checks it against hand calculations. It
-is not one of the regression projects (``tests/projects/*.gepro``) until the
+is not one of the regression projects (``tests/projects/``) until the
 owner accepts a baseline for it.
 """
 
@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from build_earthing_project import Builder, cable, mcb, ROOT  # noqa: E402  (sets up the path and environment)
 
-OUT = os.path.join(ROOT, 'tests', 'projects', 'phases', 'circuit_phases.gepro')
+OUT = os.path.join(ROOT, 'tests', 'circuit_phases', 'circuit_phases.gepro')
 
 
 def cable_1ph(ref, area, **extra):
@@ -30,7 +30,7 @@ def cable_1ph(ref, area, **extra):
 
 def build(runtime, unbalanced=False, method='Power flow'):
     b = Builder(runtime)
-    _, (_g1, _t1, b1) = b.chain((96, 40), [
+    _, (_g1, _t1, b1) = b.chain((560, 40), [
         ('element_grid', dict(ref='G1')),
         ('element_transformer', dict(ref='T1')),
         ('element_busbar', dict(ref='B1', n_btm=7, width=12)),

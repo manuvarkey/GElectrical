@@ -5374,3 +5374,58 @@ Run time of all 21 projects together, build to results, old and new code measure
 | Time series, unbalanced | 40.0 s | 35.1 s |
 
 Not run: frontend checks (no change there), the packaged application and its sidecar build.
+
+## 2026-12-27: ADR 0086 stage 1, circuits with one or two phases (branch `claude/adr-0086-stage-1-circuit-phases`)
+
+### Results of existing projects
+
+The 21 projects of the regression baseline were captured with the old and the new code and compared file by
+file: 704 files are byte for byte the same, among them all results, node results, pandapower tables, curves
+and drawings. The files that differ, and why, are in
+[regression baseline §6.1](regression-baseline.md#61-pending-baseline-update-current). The baseline is not
+changed: the owner decides.
+
+### Hand calculations
+
+`tests/engine/test_circuit_phases.py`, 415 V stiff supply, line with R + jX = 2 + j0.2 Ohm for a phase and
+3 + j0.3 Ohm for the neutral, load of 2 kVA with power factor 0.9. The hand value solves S = U·I* over the
+loop of the two conductors.
+
+| Case | Checked against the hand value |
+| --- | --- |
+| Load on A, B or C to neutral | Loading, I, IN = I, losses of both conductors, voltage drop against 415/√3 V |
+| Load between A-B, B-C or C-A | Loading, I, losses, voltage and its angle, voltage drop against 415 V; no neutral current |
+| Static generator between B and C | I and voltage rise |
+| Diversity 0.5 on a load between A and B | I and voltage drop of the feeder at half the load |
+
+The tolerances are the decimals that the results are shown with. The same file covers the topology (inherit,
+changeover in both positions, open devices, parallel ways, transformer), the choice of the load flow and its
+messages, the results that are left out, the rules, hidden Ik3 and Ik2, and old files.
+
+New test project `tests/circuit_phases/circuit_phases.gepro` (`tools/baseline/build_circuit_phases_project.py`):
+circuits on A, B, C and A-B, a changeover between A and C, and a board on C. It is outside `tests/projects/`, as
+it has no approved baseline yet.
+
+### Found on the way
+
+- pandapower 3.5.6 stops with an error in the unbalanced load flow if nothing but closed switches lies between
+  the loads and the grid. Before, this was met only with the project setting *unbalanced*. Now such a network is solved
+  with an unloaded line added for the run, which changes no result.
+- A command sent directly after undo was refused, as the app did not know the new revision yet (this is the
+  e2e test of the earthing design that failed now and then). Corrected in the app. A unit test fails without the
+  correction and passes with it.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Engine and service tests, each file in a process of its own | All pass but 12, which compare with the baseline: the new field and the rules V-05 and V-08 |
+| `tests/test_baseline.py` | 19 projects differ as listed, one of them also in wording |
+| `npm run check`, `npm run build-storybook` | Pass |
+| `npm run e2e` | 45 of 47 pass. The two tests of `labels.spec.ts` fail with the same values on master: browser and fonts of the machine used |
+| All 90 bundled blocks (`BLOCKS=all`), placed, supplied, loaded and analysed | Pass |
+| `pixi run headless` on the new test project | Completes |
+
+The e2e tests ran with an older Chromium than the one pinned.
+
+Not run: the packaged application, its sidecar build and `sidecar-smoke`.

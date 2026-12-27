@@ -18,7 +18,7 @@ from gelectrical.model.studyresults import StudyResults, SymmetricalFault, Symme
 from gelectrical.persistence import migrations
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PROJECT = os.path.join(ROOT, 'tests', 'projects', 'phases', 'circuit_phases.gepro')
+PROJECT = os.path.join(ROOT, 'tests', 'circuit_phases', 'circuit_phases.gepro')
 PHASES = {'A': 0, 'B': -120, 'C': 120}
 
 
