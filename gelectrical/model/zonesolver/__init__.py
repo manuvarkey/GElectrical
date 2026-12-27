@@ -73,24 +73,25 @@ against remote earth. How it works, for each zone:
    R1 + R2 - 2*R12, and a current into one raises the other.
 4. For a fault at node F, inject a unit current between the two faulted conductors
    of F. The voltage between them is the loop impedance seen from F.
-5. For the line to earth fault, do the same on the simple network pandapower uses
-   (every line as its fault loop Z_m, no electrodes). The difference of the two is
-   the correction of the fault loop; the zero-sequence correction is three
-   times that.
+5. For the line to earth fault, do the same on the simple network pandapower uses:
+   one network for each of Z1 and Z0, with every line as its own Z1 and Z0 and no
+   electrodes; the loop is (2*Z1 + Z0)/3. The difference of the two is the
+   correction of the fault loop; the zero-sequence correction is three times that.
 
 One matrix solve per zone handles all its fault nodes, so meshed networks
 and parallel sources need nothing special.
 
-**What the results of a project use today.** The solver can do more than the
-results show. Until stage 3 of ADR 0086 they keep these assumptions of the model
-before it:
+**What the results of a project use** (ADR 0086 stage 3). All conductors take part
+in a fault, so the neutral is a second way back where it joins two N-PE bonds.
 
-* only the faulted phase and the PE take part
-  (:data:`~.solver.FAULT_LOOP_CONDUCTORS`), so the neutral is left out where it
-  joins two N-PE bonds, and so are the currents in the other phases,
-* every source is ideal (:meth:`ZoneModel.solve`, :class:`ZoneSet`),
-* faults to the neutral (:meth:`ZoneModel.faults`) and the load flow of a zone
-  (:meth:`ZoneModel.load_flow`, stage 4) are not used.
+* Sources: with one source node the source impedance is the same in both
+  networks of step 5 and drops out, so an ideal source is exact. A zone with
+  two or more source nodes, or with an impedance in a neutral point, gets the
+  matrix of all that feeds it (:class:`SourceNetwork`).
+* A neutral whose impedance is not known gives no value where the result
+  depends on it (:meth:`ZoneSet.uncertain_nodes`).
+* A zone above 1 kV has no neutral conductor (:class:`ZoneSet`).
+* The load flow of a zone (:meth:`ZoneModel.load_flow`) is not used yet (stage 4).
 
 Zones that share an earth network, have networks coupled through the soil, or
 are joined by an open switching device, are solved together: the zone being
@@ -109,6 +110,6 @@ The modules of the package, each using only the ones above it:
 
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model  # noqa: F401
 from .model import (WORKED_TN, WORKED_TT, ReturnPathModel, _solidly_earthed, metallic_groups)  # noqa: F401
-from .solver import (FAULT_LOOP_CONDUCTORS, Load, ZoneEarth, ZoneFaults, ZoneModel, ZoneSolution, ZoneState,  # noqa: F401
+from .solver import (Load, ZoneEarth, ZoneFaults, ZoneModel, ZoneSolution, ZoneState,  # noqa: F401
                      node_earths, zone_earth)
 from .zones import Zone, ZoneSet, analysis_earth_model, earth_zones, line_section, zone_groups  # noqa: F401

@@ -39,10 +39,10 @@ from dataclasses import replace
 from networkx.utils import UnionFind
 
 from ...core import constants
-from ...core.equipment import BOND, PHASE, ZERO
+from ...core.equipment import BOND, PE, PHASE, PHASES, ZERO
 from ..earthnetworks import BODY, NEUTRAL, neutral_isolated
-from ..earthvoltages import BASIS_GRID, BASIS_ISOLATED, BASIS_MODEL, BASIS_NO_RETURN, BASIS_UNSOLVED
-from .solver import ZoneModel, earth_current, node_earths, soil_currents
+from ..earthvoltages import BASIS_GRID, BASIS_ISOLATED, BASIS_MODEL, BASIS_NO_NEUTRAL_DATA, BASIS_NO_RETURN, BASIS_UNSOLVED
+from .solver import earth_current, node_earths, soil_currents
 from .zones import ZoneSet, analysis_earth_model
 
 log = logging.getLogger(__name__)
@@ -68,6 +68,7 @@ class ReturnPathModel:
         self.f_hz = f_hz
         self.rho_ohm_m = rho_ohm_m
         self.default_system = default_system
+        self.source_networks = {}  # {case: [SourceNetwork]}, see use_source_networks
         self._zone_sets = {}  # frozenset of nodes -> ZoneSet
 
     @classmethod
@@ -101,8 +102,23 @@ class ReturnPathModel:
         share one."""
         key = frozenset(self.network.global_nodes if nodes is None else nodes)
         if key not in self._zone_sets:
-            self._zone_sets[key] = ZoneSet(self.network, self.earth_model, key, self.f_hz, self.rho_ohm_m)
+            self._zone_sets[key] = ZoneSet(self.network, self.earth_model, key, self.f_hz, self.rho_ohm_m,
+                                           source_networks=self.source_networks)
         return self._zone_sets[key]
+
+    # Impedances of the sources (ADR 0086 D3)
+
+    def source_networks_needed(self, node_vn_kv):
+        """The zones that need the impedances of their sources
+        (:meth:`ZoneSet.source_networks_needed`), ``node_vn_kv`` as in
+        :meth:`corrections`"""
+        return self.zone_set({g for g, vn in node_vn_kv.items() if vn is not None}).source_networks_needed()
+
+    def use_source_networks(self, source_networks):
+        """Work with ``source_networks`` ``{case: [SourceNetwork]}`` of those zones
+        from now on. Without them all sources are ideal."""
+        self.source_networks = source_networks
+        self._zone_sets = {}
 
     # Line to earth fault (ADR 0038, 0043)
 
@@ -265,7 +281,8 @@ class ReturnPathModel:
                 # far node; its return layer touches nothing but the conductor
                 earth = zone_set.model(index, case).earth
                 earth = replace(earth, nodes=earth.nodes | {end})
-                model = ZoneModel(list(zone.nodes) + [end], sections, earth, phase_joins=((end, far),))
+                model = zone_set.model(index, case).changed(nodes=list(zone.nodes) + [end], sections=sections,
+                                                            earth=earth, phase_joins=((end, far),))
                 entry[case] = model.open_end_correction(end, source_end)
                 if entry[case] is None:
                     log.warning('zonesolver - open end of line %s not solved', ekey)
@@ -336,7 +353,9 @@ class ReturnPathModel:
             # Step 1: solve the zone with its sources solidly earthed
             zone_min = zone_set.model(index, 'min')
             earth = _solidly_earthed(zone_min.earth, zone.sources)
-            solved = ZoneModel(zone.nodes, zone_min.sections, earth).solve()
+            # The second fault is between two phases, through the protective
+            # conductors. The neutral has no part in it
+            solved = zone_min.changed(earth=earth, conductors=(*PHASES, PE)).solve()
             if solved is None:
                 # No result rather than one without the electrodes
                 log.warning('zonesolver - it_second_fault - zone of nodes %s not solved', sorted(zone.nodes)[:5])
@@ -497,11 +516,11 @@ def _simple_correction(r_a):
     return _correction(complex(3*r_a, 0), complex(3*r_a, 0))
 
 
-def _unsolved_correction():
-    """Entry of a node whose return path could not be solved: no
-    earth-fault current, and the basis says why. A made-up estimate in its
+def _unsolved_correction(basis=BASIS_UNSOLVED):
+    """Entry of a node whose return path could not be solved, or depends on
+    data that is not there: no earth-fault current, and the basis says why. A made-up estimate in its
     place could pass a check that the network fails (ADR 0066 section 3)."""
-    return _correction(basis=BASIS_UNSOLVED, unsolved=True)
+    return _correction(basis=basis, unsolved=True)
 
 
 def _no_return_correction(basis=BASIS_NO_RETURN):
@@ -537,16 +556,18 @@ def _zone_corrections(zone_set, index, r_a):
     no_return = zone_max.no_return_nodes()
     results = {g: _no_return_correction() for g in no_return}
 
-    # Step 4: no electrode in the zone and ideal sources: the metallic return
-    # alone, no correction. Electrodes of zones attached through a shared
-    # network meet this zone at its own (ideal) earth and change nothing;
-    # those beyond an open switching device do (ADR 0048).
+    # Step 4: no electrode in the zone, one source node with an ideal earth and
+    # a neutral that takes no part: the metallic return alone, no correction.
+    # Electrodes of zones attached through a shared network meet this zone at
+    # its own (ideal) earth and change nothing; those beyond an open switching
+    # device do (ADR 0048).
     # This shortcut is kept on purpose (ADR 0066 section 4). pandapower's
     # loop is then the metallic loop, which is what such a zone has. A full
     # solve would add the small earth coupling of parallel return routes
     # (backlog C77), and so move results of these zones.
     beyond_open_device = zone.bonds and any(node in earth_max.attached for node, _uid in earth_max.body)
-    if not zone_electrodes and not any(sources.values()) and not beyond_open_device:
+    if (not zone_electrodes and not any(sources.values()) and not beyond_open_device
+            and zone_max.feeder is None and not zone_max.neutral_takes_part()):
         results.update({g: _correction() for g in zone.nodes if g not in no_return})
         return results
 
@@ -560,13 +581,17 @@ def _zone_corrections(zone_set, index, r_a):
         results.update({g: _unsolved_correction() for g in zone.nodes if g not in no_return})
         return results
 
-    # Step 6: the nodes earthed through a resistance, for the earth current
+    # Step 6: nodes whose loop needs the impedance of a neutral that is not known
+    unknown = zone_set.uncertain_nodes(index, 'max', PE) | zone_set.uncertain_nodes(index, 'min', PE)
+    results.update({g: _unsolved_correction(BASIS_NO_NEUTRAL_DATA) for g in unknown if g not in no_return})
+
+    # Step 7: the nodes earthed through a resistance, for the earth current
     earth = {g: r for g, r in zone_electrodes.items() if r}
     earth.update({node: r for node, r in sources.items() if r and node not in earth})
     results.update({g: _correction(3*solved_max.dz[g], 3*solved_min.dz[g], BASIS_MODEL, solved_max.voltages[g],
                                    earth, transfer=solved_max.transfer.get(g),
                                    **_network_currents(g, solved_max, earth_max))
-                    for g in zone.nodes if g not in no_return})
+                    for g in zone.nodes if g not in no_return and g not in unknown})
     return results
 
 

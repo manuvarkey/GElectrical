@@ -168,6 +168,9 @@ class _Simple:
         self.code = code
         self.fields = {k: {'value': v} for k, v in values.items()}
 
+    def equipment(self):
+        return ()
+
 
 def _busbar(networks, r_electrode):
     """Busbar with a local electrode (none for 0), a network of ``networks``"""

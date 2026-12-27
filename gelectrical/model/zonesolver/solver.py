@@ -38,13 +38,6 @@ from ...core.equipment import CONDUCTORS, L1, N, PE, PEN_NEUTRAL, PHASES, ZERO, 
 
 log = logging.getLogger(__name__)
 
-# The conductors that take part in the line to earth fault of a project: the
-# faulted phase and the protective conductor. The other phases and the neutral
-# carry no fault current. This is an assumption of the present results. It is
-# not exact where a neutral joins two N-PE bonds, and goes with stage 3 of
-# ADR 0086, which solves the fault with all CONDUCTORS.
-FAULT_LOOP_CONDUCTORS = (L1, PE)
-
 # L2 and L3 against L1
 _TURN = complex(-0.5, -math.sqrt(3)/2)
 
@@ -76,7 +69,10 @@ class _NodalEquations:
     def add_coupled(self, ends_u, ends_w, z_matrix):
         """Coupled branches ``ends_u[k]-ends_w[k]``, one for each conductor k, with
         the impedance matrix ``z_matrix``"""
-        y_matrix = np.linalg.inv(z_matrix)
+        self.add_admittances(ends_u, ends_w, np.linalg.inv(z_matrix))
+
+    def add_admittances(self, ends_u, ends_w, y_matrix):
+        """The same with the inverse of the impedance matrix"""
         for k1, (u1, w1) in enumerate(zip(ends_u, ends_w)):
             for k2, (u2, w2) in enumerate(zip(ends_u, ends_w)):
                 y = y_matrix[k1, k2]
@@ -275,8 +271,15 @@ class ZoneModel:
     ``sources``  : ``{node: [SourceData or None]}`` of the source nodes. None is an
                    ideal source, without impedance. By default there is an ideal
                    one at each node with an earthed star point
+    ``feeder``   : :class:`SourceNetwork` of all the source nodes together, in place
+                   of ``sources``. It holds what the sources have in common
+    ``neutral_impedances``: ``{(node, earth network): Ohm}`` between a star point and
+                   its network, where there is one. It needs a ``feeder``
     ``bonds``    : nodes where N and PE are joined, apart from the sources and the
                    ends of a PEN
+    ``neutral_joins``: (a, b) pairs of nodes whose N is joined without impedance.
+                   This is for the test whether a neutral without data has any
+                   effect (:meth:`ZoneSet.uncertain_nodes`)
 
     A node of the zone has one point for each conductor, for example ('PE', node).
     An earth network is the point ('earth', uid). The star point of a source is on
@@ -295,14 +298,26 @@ class ZoneModel:
     A soil coupling between earth networks (ADR 0081) is in the equations only. It
     is no conductor, so it changes neither ``points`` nor ``parts``."""
 
-    def __init__(self, nodes, sections, earth, phase_joins=(), conductors=FAULT_LOOP_CONDUCTORS, sources=None, bonds=()):
+    def __init__(self, nodes, sections, earth, phase_joins=(), conductors=CONDUCTORS, sources=None, bonds=(),
+                 feeder=None, neutral_impedances=None, neutral_joins=()):
+        self._inputs = dict(nodes=nodes, sections=sections, earth=earth, phase_joins=phase_joins, conductors=conductors,
+                            sources=sources, bonds=bonds, feeder=feeder, neutral_impedances=neutral_impedances,
+                            neutral_joins=neutral_joins)
         self.nodes = list(nodes)
         self.sections = sections
         self.earth = earth
         self.phase_joins = tuple(phase_joins)
         self.conductors = tuple(c for c in CONDUCTORS if c in conductors)
+        self.feeder = feeder
+        if feeder is not None:
+            sources = {node: () for node in feeder.nodes}
         self.sources = {node: (None,) for node, _uid in earth.neutral} if sources is None else dict(sources)
         self.bonds = tuple(bonds)
+        self.neutral_joins = tuple(neutral_joins)
+        # Impedances between a star point and its earth network, as
+        # [(node, uid, Ohm)]. Other neutrals are on their network directly
+        self.neutral_links = [(node, uid, z) for (node, uid), z in (neutral_impedances or {}).items()
+                              if z and feeder is not None and (node, uid) in earth.neutral]
 
         # Step 1: the conductors with an impedance, as [(u, w, Section,
         # conductors)]. Attached zones have no phases, so their lines have none
@@ -324,6 +339,10 @@ class ZoneModel:
         self.parts = UnionFind([self.points[(PE, node)] for node in self.nodes])
         self._join_parts(self.parts, (N, PE))
         self.earthed = {self.parts[rep] for rep in self.ground | set(self.shunts)}
+
+    def changed(self, **inputs):
+        """The same zone with other ``inputs``, named as for the class"""
+        return ZoneModel(**{**self._inputs, **inputs})
 
     def _join_points(self, sections):
         """Merge the points that are joined without impedance: those of a closed
@@ -350,10 +369,15 @@ class ZoneModel:
             points[network_key(uid)]
         for node, uid in earth.body:
             points.union((PE, node), network_key(uid))
+        apart = {(node, uid) for node, uid, _z in self.neutral_links}
         for node, uid in earth.neutral:
-            points.union((N, node), network_key(uid))
+            if (node, uid) not in apart:
+                points.union((N, node), network_key(uid))
         for node in self.bonds:
             points.union((N, node), (PE, node))
+        if N in self.conductors:
+            for a, b in self.neutral_joins:
+                points.union((N, a), (N, b))
         for node, sources in self.sources.items():
             if None in sources:
                 for c in phases:
@@ -372,8 +396,15 @@ class ZoneModel:
             for c in active:
                 if c in conductors:
                     parts.union(points[(c, u)], points[(c, w)])
-        for a, b, _z in self.earth.links:
-            parts.union(points[network_key(a)], points[network_key(b)])
+        for a, b, _z in self._earth_branches():
+            parts.union(a, b)
+
+    def _earth_branches(self):
+        """``[(point, point, Ohm)]``: the earth links between networks, and the
+        impedances between a star point and its network"""
+        points = self.points
+        return ([(points[network_key(a)], points[network_key(b)], z) for a, b, z in self.earth.links]
+                + [(points[(N, node)], points[network_key(uid)], z) for node, uid, z in self.neutral_links])
 
     def _earth_connections(self):
         """``(ground, shunts, mutual)``: points joined straight to earth
@@ -430,17 +461,17 @@ class ZoneModel:
                 ends_u, ends_w = ([points[(c, node)] for c in active] for node in (u, w))
                 if ends_u != ends_w:
                     equations.add_coupled(ends_u, ends_w, sec.matrix(active))
-            for node, source in self._impedance_sources():
-                phases = [c for c in active_phases(self.conductors) if c in conductors]
+            phases = [c for c in active_phases(self.conductors) if c in conductors]
+            for nodes, y1, _y0, y0_star in self._source_admittances():
                 if phases:
-                    equations.add_coupled([points[(N, node)]]*len(phases), [points[(c, node)] for c in phases],
-                                          source_matrix(source, phases))
+                    equations.add_admittances([points[(N, node)] for node in nodes for _c in phases],
+                                              [points[(c, node)] for node in nodes for c in phases],
+                                              phase_matrix(y1, y0_star, phases))
         except np.linalg.LinAlgError:
             return None
-        for a, b, z in self.earth.links:
-            ra, rb = points[network_key(a)], points[network_key(b)]
-            if ra != rb:
-                equations.add_branch(ra, rb, z)
+        for a, b, z in self._earth_branches():
+            if a != b:
+                equations.add_branch(a, b, z)
         for rep, g in self.shunts.items():
             equations.add_shunt(rep, g)
         for a, b, y in self.mutual:
@@ -451,19 +482,60 @@ class ZoneModel:
         """``(node, SourceData)`` of the sources that are not ideal"""
         return [(node, source) for node, sources in self.sources.items() for source in sources if source is not None]
 
-    def _islands(self, loads=()):
-        """Union-find of the merged points that conductors, sources, earth links and
+    def _source_admittances(self):
+        """``[(nodes, y1, y0, y0_star)]`` of the sources that are not ideal, with
+        matrices between the nodes as in :class:`SourceNetwork`"""
+        blocks = []
+        for node, source in self._impedance_sources():
+            y1, y0 = (np.linalg.inv(np.array([[z]], dtype=complex)) for z in (source.z1, source.z0))
+            blocks.append(((node,), y1, y0, y0))
+        if self.feeder is not None:
+            blocks.append((self.feeder.nodes, self.feeder.y1, self.feeder.y0, self.feeder.y0_star))
+        return blocks
+
+    def neutral_takes_part(self):
+        """True if the neutral is joined to the PE or to an earth network at more than
+        one place, so that it takes a share of an earth fault current"""
+        points = self.points
+        if N not in self.conductors:
+            return False
+        # Step 1: the places where a neutral meets a PE or an earth network
+        earthed = {points[(PE, node)] for node in [*self.nodes, *self.earth.attached]}
+        earthed |= {points[network_key(uid)] for uid in self.earth.networks}
+        earthed |= {points[(N, node)] for node, _uid, _z in self.neutral_links}
+        # Step 2: two of them that a neutral conductor joins
+        neutrals = UnionFind()
+        for u, w, _sec, active in self.links:
+            if N in active:
+                neutrals.union(points[(N, u)], points[(N, w)])
+        found = [neutrals[rep] for rep in earthed if rep in neutrals.parents]
+        return len(found) > len(set(found))
+
+    def _islands(self, loads=(), conductors=CONDUCTORS):
+        """Union-find of the merged points that ``conductors``, sources, earth links and
         ``loads`` join. No current flows from one island to another, except
         through the earth."""
         points = self.points
-        islands = UnionFind(self._all_points(CONDUCTORS))
-        self._join_parts(islands, CONDUCTORS)
-        for node, _source in self._impedance_sources():
+        islands = UnionFind(self._all_points(conductors))
+        self._join_parts(islands, conductors)
+        for node in [*(node for node, _source in self._impedance_sources()), *(self.feeder.nodes if self.feeder else ())]:
             for c in active_phases(self.conductors):
-                islands.union(points[(c, node)], points[(N, node)])
+                if c in conductors:
+                    islands.union(points[(c, node)], points[(N, node)])
         for load in loads:
             islands.union(points[(load.a, load.node)], points[(load.b, load.node)])
         return islands
+
+    def _reached(self, conductors):
+        """Function that tells if a fault somewhere in the zone, with a current in
+        ``conductors`` only, can give a point a voltage: a conductor or the soil
+        joins it to the zone"""
+        points = self.points
+        islands = self._islands(conductors=conductors)
+        for a, b, _y in self.mutual:
+            islands.union(a, b)
+        start = {islands[points[(c, node)]] for node in self.nodes for c in self.conductors if c in conductors}
+        return lambda key: islands[points[key]] in start
 
     def _floating_ties(self, islands):
         """One point of each island that reaches no earth network, the one nearest
@@ -541,21 +613,16 @@ class ZoneModel:
     def solve(self):
         """Loop impedance corrections of the zone for the line to earth fault.
 
-        The present results take every source as ideal, here and in pandapower's
-        network that they are compared with (:meth:`_solve_reference`). Stage 3 of
-        ADR 0086 gives each source its own impedances in both.
-
         Returns a :class:`ZoneSolution`, or None if the zone has no earthed
         source or the network cannot be solved."""
-        nodes, points, earth = self.nodes, self.points, self.earth
+        nodes, earth = self.nodes, self.earth
         loops = self._loops()
         if loops is None:
             return None
-        faults, reference, reference_nodes, x_ref = loops
+        faults, reference = loops
 
         # Step 3: correction = actual loop - pandapower's loop
-        dz = {node: complex(faults.loop(node) - reference.voltage(x_ref, col, reference_nodes[node]))
-              for col, node in enumerate(nodes)}
+        dz = {node: complex(faults.loop(node) - reference[node]) for node in nodes}
 
         # Step 4: voltage at each earthed node, for the earth current split
         observed = _observed_earths(*node_earths(earth))
@@ -563,22 +630,32 @@ class ZoneModel:
                     for node in nodes}
 
         # Step 5: PE voltage at every attached node (the voltage an
-        # HV earth fault passes on to the LV exposed parts)
+        # HV earth fault passes on to the LV exposed parts). A zone that only a
+        # neutral earth joins (TT) passes nothing on to its exposed parts
+        reached = self._reached(CONDUCTORS)
         transfer = {}
         if earth.attached:
-            transfer = {node: {k: faults.voltage(node, (PE, k)) for k in sorted(earth.attached, key=str)} for node in nodes}
+            attached = [k for k in sorted(earth.attached, key=str) if reached((PE, k))]
+            transfer = {node: {k: faults.voltage(node, (PE, k)) for k in attached} for node in nodes}
 
         # Step 6: voltage of every earth network
-        networks = {node: {uid: faults.voltage(node, network_key(uid)) for uid, r in earth.networks.items() if r}
-                    for node in nodes}
+        uids = [uid for uid, r in earth.networks.items() if r and reached(network_key(uid))]
+        networks = {node: {uid: faults.voltage(node, network_key(uid)) for uid in uids} for node in nodes}
         return ZoneSolution(dz, voltages, transfer, networks)
 
+    def neutral_corrections(self):
+        """``{node: Ohm}``: loop of the fault between phase and neutral minus
+        pandapower's loop of the line to earth fault, so that one run of pandapower
+        serves both. Only the nodes that a neutral reaches are in it. None if the
+        equations cannot be solved."""
+        faults, reference = self.faults(L1, N), self._reference_loops(self.sources)
+        if faults is None or reference is None:
+            return None
+        return {node: complex(faults.loop(node) - reference[node]) for node in self.nodes if faults.loop(node) is not None}
+
     def _loops(self):
-        """Steps 1 and 2 of :meth:`solve`: ``(faults, reference, reference_nodes,
-        x_ref)``, or None if the zone has no earthed source or a network cannot be
-        solved"""
-        if self._impedance_sources():
-            raise ValueError('The correction of the fault loop takes the sources as ideal')
+        """Steps 1 and 2 of :meth:`solve`: ``(faults, {node: pandapower's loop})``, or
+        None if the zone has no earthed source or a network cannot be solved"""
         _electrodes, sources, _unbonded = node_earths(self.earth)
         if not sources:
             return None
@@ -589,18 +666,15 @@ class ZoneModel:
         earthed = {islands[rep] for rep in self.ground | set(self.shunts)}
         if any(islands[points[(L1, node)]] not in earthed for node in self.nodes):
             return None
-        # (The PE of a node without an earth return path is taken as earthed. The
-        # line to earth fault does not use its value, but the second fault of an
-        # IT system does: present assumption, backlog C115)
+        # (The PE of a node without an earth return path is taken as earthed. No
+        # result uses its value: :meth:`no_return_nodes` names these nodes)
         faults = self.faults(L1, PE, through_ties=True)
         if faults is None:
             return None
 
-        # Step 2: pandapower's network: one layer of fault loops, sources solidly earthed
-        reference, reference_nodes, x_ref = self._solve_reference(sources)
-        if x_ref is None:
-            return None
-        return faults, reference, reference_nodes, x_ref
+        # Step 2: pandapower's network
+        reference = self._reference_loops(sources)
+        return None if reference is None else (faults, reference)
 
     def open_end_correction(self, end, source_end):
         """Correction of the open-end fault place (ADR 0066 section 2b).
@@ -619,15 +693,18 @@ class ZoneModel:
         loops = self._loops()
         if loops is None:
             return None
-        faults, reference, reference_nodes, x_ref = loops
-        z_ref = reference.voltage(x_ref, self.nodes.index(source_end), reference_nodes[source_end])
-        return complex(faults.loop(end) - z_ref)
+        faults, reference = loops
+        return complex(faults.loop(end) - reference[source_end])
 
-    def _solve_reference(self, sources):
-        """pandapower's view of the zone: one layer, each line as its fault loop,
-        closed switches merged, open ones left out, sources solidly earthed.
-        Returns ``(equations, merged nodes, solution)`` for a unit current at
-        each node."""
+    def _reference_loops(self, sources):
+        """``{node: (2*Z1 + Z0)/3}``: the fault loops as pandapower works them out, or
+        None if they cannot be solved.
+
+        pandapower solves one network for the positive and one for the zero
+        sequence. Each line has its Z1 and the Z0 of its fault loop there, closed
+        switches are merged and open ones left out. The sources are those of the
+        actual network, with the impedances of their neutral points in Z0. An ideal
+        source at one of the nodes ``sources`` is the 0 V reference."""
         nodes, sections = self.nodes, self.sections
         merged = UnionFind(nodes)
         for u, w, sec in sections:
@@ -636,15 +713,25 @@ class ZoneModel:
         # pandapower has no open end: there the line reaches the far node
         for a, b in self.phase_joins:
             merged.union(a, b)
-        ground = {merged[node] for node in sources}
-        equations = _NodalEquations([rep for rep in dict.fromkeys(merged[node] for node in nodes)
-                                     if rep not in ground])
-        for u, w, sec in sections:
-            a, b = merged[u], merged[w]
-            if sec.conductors and a != b:
-                equations.add_branch(a, b, sec.z_loop)
-        x = equations.solve([[(merged[node], 1)] for node in nodes])
-        return equations, merged, x
+        ground = {merged[node] for node in sources if None in self.sources.get(node, ())}
+        unknown = [rep for rep in dict.fromkeys(merged[node] for node in nodes) if rep not in ground]
+        voltages = []
+        for sequence in (1, 0):
+            equations = _NodalEquations(unknown)
+            for u, w, sec in sections:
+                a, b = merged[u], merged[w]
+                if sec.conductors and a != b:
+                    equations.add_branch(a, b, sec.z_1 if sequence else sec.z_0)
+            try:
+                for ends, y1, y0, _y0_star in self._source_admittances():
+                    equations.add_admittances([None]*len(ends), [merged[node] for node in ends], y1 if sequence else y0)
+            except np.linalg.LinAlgError:
+                return None
+            x = equations.solve([[(merged[node], 1)] for node in nodes])
+            if x is None:
+                return None
+            voltages.append([equations.voltage(x, col, merged[node]) for col, node in enumerate(nodes)])
+        return {node: (2*z1 + z0)/3 for node, z1, z0 in zip(nodes, *voltages)}
 
     # Impedance of the protective conductors to earth
 
@@ -652,10 +739,12 @@ class ZoneModel:
         """``(unknown, equations)``: the nodal equations of the PE and N conductors
         alone, with no current in the phase conductors.
 
-        Only the earthed return parts are in them; ideal earths are the 0 V
-        reference. ``unknown`` lists the merged points that have an equation,
-        in a fixed order (:meth:`_all_points`)."""
-        unknown = [rep for rep in self._all_points((N, PE)) if self.parts[rep] in self.earthed and rep not in self.ground]
+        Ideal earths are the 0 V reference. A part that reaches no earth network
+        carries no current; one point of it is tied to earth so that the equations
+        can be solved. ``unknown`` lists the merged points that have an
+        equation, in a fixed order (:meth:`_all_points`)."""
+        reference = self.ground | self._floating_ties(self._islands(conductors=(N, PE)))
+        unknown = [rep for rep in self._all_points((N, PE)) if rep not in reference]
         return unknown, self._equations(unknown, (N, PE))
 
     def return_impedances(self):
@@ -678,7 +767,8 @@ class ZoneModel:
             log.warning('zonesolver - return_impedances - return layer of nodes %s not solved', sorted(self.nodes)[:5])
         else:
             for col, rep in enumerate(unknown):
-                impedance[rep] = float(abs(equations.voltage(x, col, rep)))
+                if self.parts[rep] in self.earthed:
+                    impedance[rep] = float(abs(equations.voltage(x, col, rep)))
         return {node: impedance.get(points[(PE, node)]) for node in self.nodes}
 
     # Fault into the protective conductor at a node (grid fault place, ADR 0066)
@@ -726,8 +816,10 @@ class ZoneModel:
         voltages.setdefault(node, voltage((PE, node)))
         # The current is put in at the PE here and drawn from it in
         # solve(): the sign is turned, so that both have the same direction
-        transfer = {k: -voltage((PE, k)) for k in sorted(earth.attached, key=str)} if earth.attached else None
-        networks = {uid: -voltage(network_key(uid)) for uid, r in earth.networks.items() if r}
+        reached = self._reached((N, PE))
+        transfer = ({k: -voltage((PE, k)) for k in sorted(earth.attached, key=str) if reached((PE, k))}
+                    if earth.attached else None)
+        networks = {uid: -voltage(network_key(uid)) for uid, r in earth.networks.items() if r and reached(network_key(uid))}
         return ZoneSolution({node: voltage((PE, node))}, {node: voltages},
                             {node: transfer} if transfer is not None else {}, {node: networks})
 
@@ -787,11 +879,19 @@ def active_phases(conductors):
     return [c for c in conductors if c in PHASES]
 
 
+def phase_matrix(z1, z0, phases):
+    """Impedance matrix (Ohm) of ``phases`` at each of several nodes, from the matrices
+    ``z1`` and ``z0`` between the nodes: (Z0 + 2*Z1)/3 for a phase with itself,
+    (Z0 - Z1)/3 for two different phases. The same holds for admittances."""
+    own, between = (z0 + 2*z1)/3, (z0 - z1)/3
+    same = np.eye(len(phases))
+    return np.kron(own, same) + np.kron(between, 1 - same)
+
+
 def source_matrix(source, phases):
     """Impedance matrix (Ohm) of ``phases`` of a :class:`SourceData`, between its
-    star point and its terminals: (Z0 + 2*Z1)/3 for a phase, (Z0 - Z1)/3 between two"""
-    own, between = (source.z0 + 2*source.z1)/3, (source.z0 - source.z1)/3
-    return np.array([[own if a == b else between for b in phases] for a in phases], dtype=complex)
+    star point and its terminals"""
+    return phase_matrix(np.array([[source.z1]], dtype=complex), np.array([[source.z0]], dtype=complex), phases)
 
 
 def source_voltages(source, phases):

@@ -25,6 +25,7 @@
 
 import copy
 import math
+from dataclasses import replace
 from typing import NamedTuple
 
 import pandapower as pp
@@ -120,13 +121,14 @@ def equivalent_grid(generator, vn_kv, c_max, c_min):
     return values
 
 
-def with_equivalent_grids(power_network, ekeys, lv_tol_percent):
+def with_equivalent_grids(power_network, ekeys, lv_tol_percent, neutral_impedances=True):
     """A copy of the pandapower network in which the generators ``ekeys`` are
     grids with the same impedances, for the line to earth fault (ADR 0084).
 
     pandapower gives every generator the same fixed zero-sequence impedance
     (1000 + j1000 per MVA, about 244 Ohm at 415 V), which is close to an open
-    circuit, and has no input for the real value. A grid (``ext_grid``) has one."""
+    circuit, and has no input for the real value. A grid (``ext_grid``) has one.
+    ``neutral_impedances`` False leaves out those between neutral point and earth."""
     net = power_network.net
     generators = [row for (table, row), ekey in power_network.ekeys.items() if table == 'gen' and ekey in ekeys]
     if not generators:
@@ -135,7 +137,10 @@ def with_equivalent_grids(power_network, ekeys, lv_tol_percent):
     for row in generators:
         bus = net.gen.at[row, 'bus']
         vn_kv = net.bus.at[bus, 'vn_kv']
+        generator = power_network.equipment['gen', row]
+        if not neutral_impedances:
+            generator = replace(generator, z_neutral_ohm=0j)
         pp.create_ext_grid(net, bus=bus, name=net.gen.at[row, 'name'],
-                           **equivalent_grid(power_network.equipment['gen', row], vn_kv, *voltage_factors(vn_kv, lv_tol_percent)))
+                           **equivalent_grid(generator, vn_kv, *voltage_factors(vn_kv, lv_tol_percent)))
     net.gen = net.gen.drop(index=generators)
     return net

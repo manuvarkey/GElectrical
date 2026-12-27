@@ -36,6 +36,7 @@ BASIS_MODEL = 'Return path model'
 BASIS_NO_RETURN = 'No earth return path'  # ADR 0043 decision 6
 BASIS_ISOLATED = 'Isolated neutral'        # no earthed source in the zone
 BASIS_UNSOLVED = 'Not solved: no earth fault current'  # model could not be solved (ADR 0066 §3)
+BASIS_NO_NEUTRAL_DATA = 'Neutral impedance of a line not known: no earth fault current'  # not worked out (ADR 0086)
 BASIS_GRID = 'Grid substation earth'       # grid fault place: into the return layer at the grid bus (ADR 0066)
 
 

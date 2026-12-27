@@ -34,15 +34,16 @@
 :class:`ZoneSet` holds the zones of a network for one set of nodes and gathers
 what the solver needs for each of them."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from networkx.utils import UnionFind
 
 from ...core import constants
-from ...core.equipment import (BOND_SECTION, COUPLED, N, OPEN_NEUTRAL_SECTION, PE, PEN_NEUTRAL, ZERO_SECTION,
-                               SwitchData)
+from ...core.equipment import (BOND_SECTION, CONDUCTORS, COUPLED, EARTH, L1, N, NO_NEUTRAL, OPEN_NEUTRAL_SECTION,
+                               OWN_NEUTRAL, PE, PEN_NEUTRAL, PHASE, UNKNOWN_NEUTRAL, ZERO_SECTION, GeneratorData, GridData,
+                               SwitchData, Transformer3wData, TransformerData)
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model
-from .solver import FAULT_LOOP_CONDUCTORS, ZoneEarth, ZoneModel, network_key
+from .solver import ZoneEarth, ZoneModel, network_key
 
 
 def line_section(element, f_hz, rho_ohm_m, case):
@@ -59,6 +60,19 @@ def open_section(element):
     too unless its poles switch it (ADR 0048, 0053)"""
     switched = any(isinstance(data, SwitchData) and data.switches_neutral for data in element.equipment())
     return OPEN_NEUTRAL_SECTION if switched else BOND_SECTION
+
+
+def source_winding(element, suffix):
+    """``(kV, Ohm)`` of a source winding: the nominal voltage of the network on it,
+    and the impedance between its neutral point and earth"""
+    for data in element.equipment():
+        if isinstance(data, (GridData, GeneratorData)):
+            return data.vn_kv, getattr(data, 'z_neutral_ohm', 0j)
+        if isinstance(data, TransformerData):
+            return data.vn_lv_sys_kv, data.z_neutral_ohm
+        if isinstance(data, Transformer3wData):
+            return (data.vn_mv_sys_kv if suffix == '_mv' else data.vn_lv_sys_kv), 0j
+    return None, 0j
 
 
 # Zones of the network
@@ -196,22 +210,36 @@ class ZoneSet:
     current (cold conductors) or 'min' for the smallest (hot conductors). Each
     answer is worked out when it is first asked for, and then kept.
 
-    ``conductors`` are those that take part (:data:`~.solver.FAULT_LOOP_CONDUCTORS`
-    for the present results). ``sources`` is ``{(gnode, ekey): SourceData}`` with
-    the voltage and impedances of the sources. A source that is not in it is
-    ideal, as all of them are in the present results (until ADR 0086 stage 3)."""
+    A zone above 1 kV has no neutral conductor. The library has the zero sequence
+    impedance of its cables with the return in the armour or screen, also as
+    Z0n, and that would be taken for a neutral.
 
-    def __init__(self, network, earth_model, nodes, f_hz, rho_ohm_m, conductors=FAULT_LOOP_CONDUCTORS, sources=None):
+    ``conductors`` are those that take part. ``sources`` is ``{(gnode, ekey):
+    SourceData}`` with the voltage and impedances of the sources.
+    ``source_networks`` is ``{case: [SourceNetwork]}`` of the zones that need one
+    (:meth:`source_networks_needed`). A source that is in neither is ideal."""
+
+    def __init__(self, network, earth_model, nodes, f_hz, rho_ohm_m, conductors=CONDUCTORS, sources=None,
+                 source_networks=None):
         self.network = network
         self.earth_model = earth_model
         self.f_hz = f_hz
         self.rho_ohm_m = rho_ohm_m
         self.conductors = conductors
         self.sources = sources or {}
+        self.source_networks = source_networks or {}
         self.zones = earth_zones(network, nodes)
         self.groups = zone_groups(earth_model, self.zones)
+        self._windings = {(node, ekey): source_winding(network.base_elements[ekey], suffix)
+                          for node, ekey, suffix in network.source_windings()}
+        self.has_neutral = [self._zone_has_neutral(zone) for zone in self.zones]
         self._sections = {}  # (zone index, case) -> sections
         self._models = {}  # (zone index, case) -> ZoneModel
+
+    def _zone_has_neutral(self, zone):
+        """False for a zone above 1 kV"""
+        voltages = [self._windings[node, ekey][0] for node, ekeys in zone.sources.items() for ekey in ekeys]
+        return all(vn_kv is None or vn_kv <= constants.LV_LIMIT_KV for vn_kv in voltages)
 
     def sections(self, index, case):
         """``[(u, w, Section)]`` of the branches of a zone, with the open
@@ -221,20 +249,97 @@ class ZoneSet:
             zone = self.zones[index]
             sections = [(u, w, line_section(self.network.base_elements[ekey], self.f_hz, self.rho_ohm_m, case))
                         for u, w, ekey in zone.branches]
-            self._sections[key] = sections + [(u, w, open_section(self.network.base_elements[ekey]))
-                                              for u, w, ekey in zone.inner_bonds()]
+            sections += [(u, w, open_section(self.network.base_elements[ekey])) for u, w, ekey in zone.inner_bonds()]
+            if not self.has_neutral[index]:
+                sections = [(u, w, replace(sec, neutral=NO_NEUTRAL)) for u, w, sec in sections]
+            self._sections[key] = sections
         return self._sections[key]
 
     def model(self, index, case):
         """The :class:`ZoneModel` of a zone, with its own earth networks and the
-        protective conductors of the other zones of its group attached"""
+        protective conductors and neutrals of the other zones of its group attached.
+
+        A neutral without data (UNKNOWN_NEUTRAL) carries no current in it.
+        :meth:`uncertain_nodes` says where that matters."""
         key = (index, case)
         if key not in self._models:
             zone = self.zones[index]
             sources = {node: [self.sources.get((node, ekey)) for ekey in ekeys] for node, ekeys in zone.sources.items()}
+            feeder = next((f for f in self.source_networks.get(case, ()) if set(f.nodes) <= set(zone.sources)), None)
             self._models[key] = ZoneModel(zone.nodes, self.sections(index, case), self._earth(index, case),
-                                          conductors=self.conductors, sources=sources)
+                                          conductors=self.conductors, sources=sources, feeder=feeder,
+                                          neutral_impedances=self._neutral_impedances(index) if feeder else None)
         return self._models[key]
+
+    # Sources
+
+    def source_networks_needed(self):
+        """``[(source nodes, ekeys of the zone's lines and switching devices)]`` of the
+        zones that need the impedances of their sources: those with two or more
+        source nodes, and those with an impedance in a neutral point.
+
+        With one source node each fault current goes through the same source
+        impedance, in the actual network and in pandapower's. It drops out of the
+        correction, so an ideal source gives the exact result."""
+        return [(sorted(zone.sources, key=str), sorted({ekey for _u, _w, ekey in zone.branches}))
+                for index, zone in enumerate(self.zones) if len(zone.sources) > 1 or self._neutral_impedances(index)]
+
+    def _neutral_impedances(self, index):
+        """``{(node, earth network): Ohm}`` between the star points of a zone and earth.
+        Empty above 1 kV: the star points of two transformers are not joined
+        there, so each impedance stays in the Z0 of its own source."""
+        zone = self.zones[index]
+        if not self.has_neutral[index]:
+            return {}
+        # The star points at one node are joined by the neutral busbar, so their
+        # impedances to the same earth network are in parallel
+        values = {}
+        for c in self.earth_model.connections:
+            if c.kind == NEUTRAL and c.ekey in zone.sources.get(c.gnode, ()):
+                values.setdefault((c.gnode, c.network), []).append(self._windings[c.gnode, c.ekey][1])
+        return {key: 1/sum(1/z for z in found) for key, found in values.items() if all(found)}
+
+    # Neutrals without data
+
+    def uncertain_nodes(self, index, case, conductor):
+        """The nodes of a zone at which the loop between L1 and ``conductor`` (PE or N)
+        depends on line data that is not there. Their fault gets no value.
+
+        The loop is worked out again with the unknown part at its other limit. A
+        node where both give the same does not depend on it:
+
+        * a neutral whose impedance is not known: open, and without impedance,
+        * a line without the distance to its return conductor (PHASE). It has the
+          impedance of the whole loop, but not how it is shared between the phase and
+          the return conductor. That is enough until the neutral and the PE share a
+          current, so it is worked out with only one of the two."""
+        model = self.model(index, case)
+        everywhere = [*self.sections(index, case), *model.earth.sections]
+        # Step 1: the variants of the zone
+        variants = []
+        unknown = [(u, w) for u, w, sec in everywhere if sec.neutral == UNKNOWN_NEUTRAL]
+        if unknown:
+            variants.append(model.changed(neutral_joins=unknown))
+        if any(sec.kind == PHASE and sec.neutral == OWN_NEUTRAL for _u, _w, sec in everywhere) and model.neutral_takes_part():
+            def one_return(sections):
+                change = {'neutral': NO_NEUTRAL} if conductor == PE else {'kind': EARTH}
+                return [(u, w, replace(sec, **change) if sec.kind == PHASE else sec) for u, w, sec in sections]
+            variants.append(model.changed(sections=one_return(model.sections),
+                                          earth=replace(model.earth, sections=tuple(one_return(model.earth.sections)))))
+        if not variants:
+            return set()
+
+        # Step 2: the nodes at which one of them gives another loop
+        faults = [m.faults(L1, conductor, through_ties=conductor == PE) for m in (model, *variants)]
+        if None in faults:
+            return set(model.nodes)
+        nodes = set()
+        for node in model.nodes:
+            loops = [f.loop(node) for f in faults]
+            if any((z is None) != (loops[0] is None) for z in loops) or (
+                    loops[0] is not None and any(abs(z - loops[0]) > 1e-9*max(abs(loops[0]), 1e-3) for z in loops)):
+                nodes.add(node)
+        return nodes
 
     def _earth(self, index, case):
         """:class:`ZoneEarth` of a zone: its own earth networks, and the protective
@@ -290,8 +395,12 @@ class ZoneSet:
         zone_of = {node: i for i in members for node in zones[i].nodes}
         zone_of.update({node: -1 for node in zone_nodes})
         bonds = {bond for z in [zone, *(zones[i] for i in members)] for bond in z.bonds}
-        sections += [(u, w, open_section(self.network.base_elements[ekey])) for u, w, ekey in sorted(bonds, key=str)
-                     if u in zone_of and w in zone_of and zone_of[u] != zone_of[w]]
+        for u, w, ekey in sorted(bonds, key=str):
+            if u in zone_of and w in zone_of and zone_of[u] != zone_of[w]:
+                section = open_section(self.network.base_elements[ekey])
+                if not all(self.has_neutral[index if zone_of[node] < 0 else zone_of[node]] for node in (u, w)):
+                    section = replace(section, neutral=NO_NEUTRAL)
+                sections.append((u, w, section))
 
         # Step 2: their earth connections: the exposed parts, and the neutrals of
         # the sources (grids excluded). The neutral of a bonded source is on the

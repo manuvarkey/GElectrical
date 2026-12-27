@@ -319,6 +319,21 @@ class SourceData:
     e_v: complex = 0j
 
 
+@dataclass(frozen=True, eq=False, kw_only=True)
+class SourceNetwork:
+    """All that feeds a zone, seen from its source nodes ``nodes``: admittance
+    matrices (1/Ohm) between them, with the zone itself taken away.
+
+    An element beside the diagonal comes from what two sources have in common, for
+    example one grid behind two transformers. ``y1`` and ``y0`` are the matrices of
+    the positive and zero sequence. ``y0_star`` is ``y0`` without the impedances
+    between the neutral points and earth: what a fault to the neutral meets."""
+    nodes: tuple
+    y1: np.ndarray
+    y0: np.ndarray
+    y0_star: np.ndarray
+
+
 @dataclass(frozen=True, kw_only=True)
 class ZoneLoad:
     """The power that a zone takes from a source, for the phases L1, L2 and L3"""
@@ -402,6 +417,16 @@ class Section:
         if self.kind == COUPLED:
             return self.z_cc - 2*self.z_cs + self.z_ss
         return self.z_cc
+
+    @property
+    def z_1(self):
+        """Positive sequence impedance: a phase less its coupling with another"""
+        return self.z_cc - self.z_pp
+
+    @property
+    def z_0(self):
+        """Zero sequence impedance of the earth fault loop (2*Z1 + Z0)/3 = z_loop"""
+        return 3*self.z_loop - 2*self.z_1
 
     @property
     def conductors(self):

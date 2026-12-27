@@ -10,8 +10,9 @@ import pytest
 
 from gelectrical.core import constants, equipment
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
-from gelectrical.core.equipment import (CONDUCTORS, COUPLED, EARTH, L1, N, NO_NEUTRAL, OWN_NEUTRAL, PE, PEN_NEUTRAL,
+from gelectrical.core.equipment import (COUPLED, EARTH, L1, N, NO_NEUTRAL, OWN_NEUTRAL, PE, PEN_NEUTRAL,
                                         PHASE, UNKNOWN_NEUTRAL, SourceData)
+from gelectrical.model.earthvoltages import BASIS_NO_NEUTRAL_DATA
 from gelectrical.model.zonesolver import ReturnPathModel, ZoneSet
 from gelectrical.model.zonesolver.zones import open_section
 
@@ -150,15 +151,16 @@ def test_poles_of_an_open_device(poles, switched):
 
 # Two TN-S sources, each with its own N-PE bond, on a changeover switch (ADR 0053)
 
-def two_bonds(poles):
+def two_bonds(poles, w1=None):
     """T1 (node 2) - W1 - 4, generator G2 (3) - W2 - 5, changeover K1 (6: 4 or 5),
-    W3 - board (7)"""
+    W3 - board (7). ``w1``: another line for W1"""
     net, k = Net(), {}
     k['G1'] = net.add(new('element_grid', ref='G1'), 1)
     k['T1'] = net.add(new('element_transformer', ref='T1', earthing_system='TN-S'), 1, 2)
     k['G2'] = net.add(new('element_generator', ref='G2', earthing_system='TN-S', neutral_earthing='Solid'), 3)
     for ref, ends, size, km in (('W1', (2, 4), 240, 0.05), ('W2', (3, 5), 240, 0.03), ('W3', (6, 7), 16, 0.04)):
-        k[ref] = net.add(cable(ref=ref, conductor_cross_section=size, cpe_cross_section=size/2, length_km=km), *ends)
+        line = cable(ref=ref, conductor_cross_section=size, cpe_cross_section=size/2, length_km=km)
+        k[ref] = net.add(w1 if w1 and ref == 'W1' else line, *ends)
     changeover = new('element_co_switch', ref='K1')
     changeover.set_text_field_value('poles', poles)
     k['K1'] = net.add(changeover, 6, 4, 5)
@@ -171,13 +173,18 @@ def two_bonds(poles):
 
 
 def full_zones(net, model, sources=None):
-    return ZoneSet(net.model, model.earth_model, net.model.global_nodes, F, RHO, conductors=CONDUCTORS, sources=sources)
+    return ZoneSet(net.model, model.earth_model, net.model.global_nodes, F, RHO, sources=sources)
+
+
+def without_neutral(net, model):
+    """The zones as the results before ADR 0086 stage 3 had them"""
+    return ZoneSet(net.model, model.earth_model, net.model.global_nodes, F, RHO, conductors=(L1, PE))
 
 
 @pytest.mark.parametrize('poles, second_path', [('TPN', False), ('TP', True)])
 def test_neutral_of_a_changeover_joins_the_second_bond(poles, second_path):
     net, _k, model = two_bonds(poles)
-    present, full = model.zone_set(), full_zones(net, model)
+    present, full = without_neutral(net, model), full_zones(net, model)
     index = next(i for i, zone in enumerate(full.zones) if 7 in zone.nodes)
     zone = full.model(index, 'max')
     # The other source, and the HV side through the substation earth of T1
@@ -185,7 +192,7 @@ def test_neutral_of_a_changeover_joins_the_second_bond(poles, second_path):
     faults = zone.faults(L1, PE)
     dz, dz_present = zone.solve().dz, present.model(index, 'max').solve().dz
     if not second_path:
-        # One bond in use: exactly the present result
+        # One bond in use: exactly the result without the neutral
         assert all(dz[node] == pytest.approx(dz_present[node], abs=1e-12) for node in dz)
         return
     # The neutral takes a good part of the fault current, so the loop is smaller
@@ -193,9 +200,9 @@ def test_neutral_of_a_changeover_joins_the_second_bond(poles, second_path):
     assert 0.1 < abs(currents[N]/currents[L1]) < 0.6
     loop, loop_present = (abs(z.faults(L1, PE).loop(6)) for z in (zone, present.model(index, 'max')))
     assert 0.7*loop_present < loop < 0.98*loop_present
-    # The present results leave the neutral out: stage 3 brings it in
+    # The results of a project have it
     result = model.corrections({node: 11 if node == 1 else 0.4 for node in net.model.global_nodes})
-    assert result[6]['max'] == pytest.approx(3*dz_present[6], abs=1e-12)
+    assert result[6]['max'] == pytest.approx(3*dz[6], abs=1e-12)
 
 
 def test_sources_of_a_network_with_their_impedances():
@@ -208,3 +215,56 @@ def test_sources_of_a_network_with_their_impedances():
     assert zone.faults(L1, N).loop(2) == pytest.approx((2*source.z1 + source.z0)/3)
     w1 = net.model.base_elements[k['W1']].return_path_section(F, RHO)
     assert zone.faults(L1, N).loop(4) == pytest.approx((2*source.z1 + source.z0)/3 + w1.z_cc - 2*w1.z_cn + w1.z_nn)
+
+
+# Neutrals without data (ADR 0086 stage 3): no value rather than an assumed one
+
+VOLTAGES = {1: 11, **dict.fromkeys((2, 3, 4, 5, 6, 7), 0.4)}
+
+
+@pytest.mark.parametrize('line', [dict(r0n_ohm_per_km=0.2), dict(return_distance_mm=0)])
+def test_neutral_without_data_between_two_bonds(line):
+    """W1 without the impedance of its neutral, or without the distance that tells how
+    the loop is shared between phase and PE"""
+    net, _k, model = two_bonds('TP', w1=generic(ref='W1', **line))
+    result = model.corrections(VOLTAGES)
+    for node in (4, 6, 7):
+        assert result[node]['unsolved'] and result[node]['basis'] == BASIS_NO_NEUTRAL_DATA, node
+    # At T1 itself N and PE are joined: the way over W1 does not matter there
+    assert not result[2]['unsolved']
+    # The neutral switched: one bond in use, and nothing depends on it
+    net, _k, model = two_bonds('TPN', w1=generic(ref='W1', **line))
+    result = model.corrections(VOLTAGES)
+    assert not any(result[node]['unsolved'] for node in result)
+    # The loop to the neutral needs its impedance also then, beyond W1 only
+    zones = model.zone_set()
+    index = next(i for i, zone in enumerate(zones.zones) if 7 in zone.nodes)
+    unknown = {4, 6, 7} if 'r0n_ohm_per_km' in line else set()
+    assert zones.uncertain_nodes(index, 'max', N) == unknown
+
+
+def test_no_neutral_above_1_kv():
+    # The library gives the armour of an MV cable as Z0n. It is no neutral
+    net = Net()
+    net.add(new('element_grid', ref='G1'), 1)
+    net.add(generic(ref='W1'), 1, 2)
+    net.add(new('element_transformer', ref='T1'), 2, 3)
+    net.build()
+    zones = ReturnPathModel(net.model, F, RHO).zone_set()
+    index = next(i for i, zone in enumerate(zones.zones) if 1 in zone.nodes)
+    ((_u, _w, section),) = zones.sections(index, 'max')
+    assert zones.has_neutral[index] is False and section.neutral == NO_NEUTRAL
+    assert zones.model(index, 'max').faults(L1, N).loop(2) is None
+    assert zones.has_neutral[1 - index]
+
+
+def test_zones_that_need_the_impedances_of_their_sources():
+    # One source node: no. The changeover closed on both ways would join two
+    net, _k, model = two_bonds('TP')
+    assert model.source_networks_needed(VOLTAGES) == []
+    net = Net()
+    keys = [net.add(new('element_grid', ref='G1'), 1), net.add(new('element_transformer', ref='T1'), 1, 2),
+            net.add(new('element_transformer', ref='T2'), 1, 3), net.add(cable(ref='W1'), 2, 3)]
+    net.build()
+    model = ReturnPathModel(net.model, F, RHO)
+    assert model.source_networks_needed(VOLTAGES) == [([2, 3], [keys[3]])]

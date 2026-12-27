@@ -8,9 +8,9 @@ import math
 import numpy as np
 import pytest
 
-from gelectrical.core.equipment import (BOND_SECTION, EARTH, OPEN_NEUTRAL_SECTION, OWN_NEUTRAL, ZERO_SECTION, Section,
-                                        SourceData)
-from gelectrical.model.zonesolver import FAULT_LOOP_CONDUCTORS, Load, ZoneModel, zone_earth
+from gelectrical.core.equipment import (BOND_SECTION, EARTH, L1, N, OPEN_NEUTRAL_SECTION, OWN_NEUTRAL, PE, ZERO_SECTION,
+                                        Section, SourceData, SourceNetwork)
+from gelectrical.model.zonesolver import Load, ZoneModel, zone_earth
 
 from .zone_cases import (ALL, E, FEEDER_LOADS, U_N, Z_BETWEEN, Z_SELF, Z_SELF_PE, line, line_without_neutral, pen_line,
                          transformer, zone)
@@ -215,19 +215,72 @@ def test_ideal_sources_have_no_load_flow():
     model = ZoneModel([0, 1], [(0, 1, line(KM))], zone_earth([0, 1], {}, {0: 1}), conductors=ALL)
     with pytest.raises(ValueError):
         model.load_flow([])
-    with pytest.raises(ValueError):
-        zone(line(KM)).solve()
 
 
-# The present earth fault results are a part of the same equations
+# Corrections: the actual loop less the loop of pandapower's sequence networks
 
-def test_present_correction_is_exact_with_one_bond():
+def loop_of_sequences(z1, z0):
+    return (2*z1 + z0)/3
+
+
+def test_source_impedance_drops_out_with_one_source():
+    # The same fault current goes through the source in both networks
+    ideal = zone(line(KM), {1: 10}, bonds=[1]).changed(sources=None)
+    real = zone(line(KM), {1: 10}, bonds=[1])
+    for node in (0, 1):
+        assert real.solve().dz[node] == pytest.approx(ideal.solve().dz[node], rel=1e-9, abs=1e-12)
+
+
+def test_correction_with_two_sources_of_their_own_impedance():
+    # Two different transformers, joined by a line: the loop that pandapower has, plus
+    # the correction, is the loop of the whole network
+    model = zone(line(KM), {1: 10}, second=True)
+    section, tie = line(KM), line(0.03)
+    s0, s2 = model.sources[0][0], model.sources[2][0]
+
+    def seen(which, node):
+        a, b = (getattr(s, which) for s in (s0, s2))
+        z_tie, z_line = (getattr(sec, 'z_' + which[1]) for sec in (tie, section))
+        source = a*(b + z_tie)/(a + b + z_tie)
+        return source + (z_line if node else 0)
+    solved, faults = model.solve(), model.faults(L1, PE)
+    for node in (0, 1):
+        present = loop_of_sequences(seen('z1', node), seen('z0', node))
+        assert present + solved.dz[node] == close(faults.loop(node))
+
+
+def test_common_impedance_of_two_sources():
+    # A grid behind two transformers. As a matrix it is exact: the same loop as one
+    # source with the grid and both transformers in parallel, with the two on one node
+    z_grid, z_t = 0.004 + 0.02j, 0.003 + 0.009j
+    z1 = np.array([[z_grid + z_t, z_grid], [z_grid, z_grid + z_t]])
+    y1, y0 = np.linalg.inv(z1), np.eye(2)/z_t
+    feeder = SourceNetwork(nodes=(0, 2), y1=y1, y0=y0, y0_star=y0)
+    sections = [(0, 1, line(KM)), (0, 2, ZERO_SECTION)]
+    model = ZoneModel([0, 1, 2], sections, zone_earth([0, 1, 2], {}, {0: 0, 2: 0}), feeder=feeder)
+    assert model.faults(L1, N).loop(0) == close(loop_of_sequences(z_grid + z_t/2, z_t/2))
+    assert model.faults('L1', 'L2').loop(0) == close(2*(z_grid + z_t/2))
+
+
+def test_impedance_in_the_neutral_point():
+    # Zn between star point and earth: in the loop to earth, not in the loop to the neutral
+    source, z_n = SOURCE, 0.5 + 0.2j
+    y1, y0, star = (np.array([[1/z]]) for z in (source.z1, source.z0 + 3*z_n, source.z0))
+    earth = zone_earth([0, 1], {}, {0: 0})
+    (key,) = [(node, uid) for node, uid in earth.neutral]
+    model = ZoneModel([0, 1], [(0, 1, line(KM))], earth, feeder=SourceNetwork(nodes=(0,), y1=y1, y0=y0, y0_star=star),
+                      neutral_impedances={key: z_n})
+    assert model.solve().dz[1] == pytest.approx(0, abs=1e-12)
+    assert model.faults(L1, PE).loop(0) == close(Z_S + z_n)
+    assert model.faults(L1, N).loop(1) == close(Z_S + 2*Z - 2*M)
+
+
+def test_neutral_and_other_phases_carry_nothing_with_one_bond():
     # One source and one N-PE bond: the neutral and the other phases carry no
     # fault current, so leaving them out changes nothing
     nodes, sections = [0, 1, 2], [(0, 1, line(KM)), (1, 2, line(0.05))]
     earth = zone_earth(nodes, {1: 10, 2: 30}, {0: 1})
-    present = ZoneModel(nodes, sections, earth)
-    assert present.conductors == FAULT_LOOP_CONDUCTORS
+    present = ZoneModel(nodes, sections, earth, conductors=(L1, PE))
     full = ZoneModel(nodes, sections, earth, conductors=ALL)
     a, b = present.solve(), full.solve()
     for node in nodes:
