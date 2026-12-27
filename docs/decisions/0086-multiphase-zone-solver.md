@@ -422,12 +422,12 @@ stages 3 and 4 change them. The list is also in the text at the top of `model/zo
 
 The second fault of an IT system gives a current where the exposed parts of a board have neither a protective conductor
 to the source nor an electrode. It is the value of an ideal connection to earth. It was so before, and is not
-changed here (backlog C115).
+changed here. Stage 3 corrects it (owner, 2026-12-27, backlog C115).
 
-### Field *N and PE joined here*: open point for the owner
+### Field *N and PE joined here*
 
 The solver takes such a bond as input, and the tests use it. The field is **not** shown yet, because it would have no effect
-on any result. Proposed: it appears in stage 3, together with the results that use it.
+on any result. It appears in stage 3, together with the results that use it (owner, 2026-12-27).
 
 ### Comparison with OpenDSS
 
