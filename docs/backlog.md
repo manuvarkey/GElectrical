@@ -384,6 +384,7 @@ Each changes engineering results or adds a model, so each needs an ADR.
 | C111 | *Shift Degree*, *Vector Group* and the HV and LV symbols of a transformer are separate inputs, and nothing checks that they agree. Proposed: a warning in the diagnostics when the shift does not fit the vector group, no change of stored values. Can be built with the open check of C107 | [ADR 0087](decisions/0087-analysis-layers.md) | **Open** |
 | C112 | Unbalanced power flow with diversity: the power that a busbar takes off for a three phase asymmetric load in *delta* is given back between phase and neutral, not between the phases. The phase currents above the busbar are then not quite right. Correcting it moves results | Found with [ADR 0086](decisions/0086-multiphase-zone-solver.md) stage 1 | **Open**: needs the owner's decision, as results move |
 | C113 | V-08 does not see the laying method *1 phase with neutral* of a custom geometry line | [ADR 0086](decisions/0086-multiphase-zone-solver.md) stage 1 | **Open** |
+| C114 | Largest fault on a circuit of phase and neutral: the L-N fault is not calculated, and close to a Dyn transformer it is larger than Ik3 (estimate: up to about 1.11 times). In TN the L-PE value largely covers it. In TT and IT, P-03, selectivity and let-through can use a value that is too low | [ADR 0086](decisions/0086-multiphase-zone-solver.md), *As built: stage 1*, point 4 | **Open**: closed by stage 3 (L-N fault) |
 
 ## Q. Quality foundations
 

@@ -321,7 +321,7 @@ def test_faults_that_cannot_occur_are_not_shown(phases, shown):
     results.add_symmetrical_faults(SymmetricalFaultResult({2: SymmetricalFault(10, 8, 20, 7, 1j, 1j)}))
     node = results.node_results[2]
     assert [record['code'] for record in result_fields(node) if 'ss_ka' in record['code']] == shown
-    # Kept as an upper limit for the checks against the largest fault
+    # Kept for the checks against the largest fault
     assert node['ikss_ka_3ph_max']['value'] == 10
 
 

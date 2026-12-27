@@ -648,8 +648,9 @@ class StudyResults:
                 _put_impedance(fields, 'zk_ohm_min', 'Z12 (sym, min)', fault.z1_min)
             # A circuit with one or two phases has no three phase fault, so it is
             # not shown there. The values are kept for the checks against the
-            # largest fault: the fault between the conductors of such a circuit is
-            # not larger, and its own current is not calculated yet (ADR 0086)
+            # largest fault, as the phase to neutral fault is not calculated yet
+            # (ADR 0086). Close to a transformer that one can be a little higher
+            # than the three phase fault (backlog C114). A line to line fault is not
             phases = self._node_phases.get(gnode) or constants.PHASES_ABC
             shown = phases == constants.PHASES_ABC
             for code, caption, value in (('ikss_ka_3ph_max', 'Isc (sym, max)', fault.ik3_max),

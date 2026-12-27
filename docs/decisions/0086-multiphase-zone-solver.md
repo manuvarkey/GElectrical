@@ -367,9 +367,13 @@ Where the text above left something open, or the code showed a reason to differ:
 3. **The project setting *unbalanced* without any circuit of one or two phases** works as before, except
    that an open phase stops it. The elements that pandapower does not support are still only a note there (C36).
 4. **Ik3 is hidden on circuits with one or two phases, but kept inside the program.** Breaking capacity,
-   selectivity and let-through checks go on using it as the upper limit. The L-PE current alone could be too
-   low, for example in TT and IT, until stage 3 gives the L-N fault. On a phase to phase circuit this limit
-   is up to 15 % above Ik2. *Ik max* of the devices has a tooltip that says it is an upper limit.
+   selectivity and let-through checks go on using the largest of the calculated faults, Ik3 or L-PE. The L-PE current
+   alone could be much too low, for example in TT and IT. On a phase to phase circuit Ik3 is about 15 % above
+   Ik2. On a circuit of phase and neutral it is not an upper limit: close to a Dyn transformer the L-N fault
+   is larger, as Ik1/Ik3 = 3·Z1/(2·Z1 + Z0) and the HV grid is in Z1 but not in Z0. Estimate: up to about
+   1.11 (1.6 MVA, 100 MVA HV fault level, Z0/Z1 of the transformer 0.9). In TN the L-PE value largely covers
+   this. In TT and IT it does not, so P-03, selectivity and let-through can use a value that is too low
+   there. The tooltip of *Ik max* says so. Stage 3 closes the gap with the L-N fault (backlog C114).
 5. **IT circuits with one phase have no smallest fault current.** The first fault does not trip, and L-N comes
    in stage 3. The rules that need it are *Not checked*.
 6. **A-B to A does not fit.** The circuit A-B has no neutral.

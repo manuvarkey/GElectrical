@@ -55,8 +55,9 @@ TOOLTIP_K2S2_PE = 'Energy (k²S²) the protective conductor withstands.'
 TOOLTIP_LT_NOTE = 'Let-through chart of the upstream device used for a voltage below the system voltage.'
 TOOLTIP_IP_CUT = ('Peak current the upstream device lets through for the largest three phase fault'
                   ' at the start of the bus trunking.')
-TOOLTIP_IK_MAX_REDUCED = ('Upper limit of the fault current at the terminals of this device: the three phase or line to'
-                          ' earth value, maximum case. The fault in this circuit is not larger.')
+TOOLTIP_IK_MAX_REDUCED = ('Largest of the calculated fault currents at the terminals of this device: three phase or line to'
+                          ' earth, maximum case. In a circuit with neutral, the fault between phase and neutral is not'
+                          ' calculated yet. Close to a transformer it can be a little higher.')
 TOOLTIP_IK_MAX = ('Largest fault current at the terminals of this device: three phase or line to earth,'
                   ' maximum case.')
 # Disconnection time of a line or load (ADR 0064): the time that rules P-01

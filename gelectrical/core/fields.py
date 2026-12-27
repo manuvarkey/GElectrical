@@ -151,7 +151,7 @@ def get_field_dict(field_type, caption, unit, value,
 def shown_value(results, code):
     """Value of the result ``code``, None if there is none or if it is not shown.
     A result that cannot occur in a circuit is not shown (``status_enable``), but
-    is kept where the checks use it as an upper limit (ADR 0086)."""
+    is kept where the checks use it as the largest calculated fault (ADR 0086)."""
     field = (results or {}).get(code)
     return field.get('value') if field and field.get('status_enable') is not False else None
 
