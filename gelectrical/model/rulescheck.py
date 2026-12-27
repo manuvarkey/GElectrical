@@ -359,6 +359,9 @@ ELECTRICAL_RULES = (
     # Faults below the start of the damage curve (1.45 times the line rating) do no
     # damage, as the rated current of the device is not above the line rating
     # (below_start, backlog C119).
+    # p.sc_rating_known: without a short-time current rating there is no damage curve to
+    # compare with, so the rule is not checked. The rated current comes before it, as
+    # a device rated above the line fails the rule whatever the curve is (ADR 0092).
     Rule('L-04', 'Line protection by upstream breaker', _IEC_43 + '433.1, 434.5.2', constants.LINE_ELEMENT_CODES,
          inputs={'line': Each(SELF, {'curve': 'e.damage_model.linestring_upper_log',
                                      'rating_a': 'e.f.max_i_ka * e.f.df * e.f.parallel * 1000'}),
@@ -367,13 +370,13 @@ ELECTRICAL_RULES = (
                  # Fault at the origin of the line: largest current
                  'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_max)*1000',
                                                'single_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_single_max)*1000'})},
-         check="device.curve.contains(line.curve, curve='upper', direction='right', "
+         check="line.rating_a >= device.rated_a*device.to_line and p.sc_rating_known "
+               "and device.curve.contains(line.curve, curve='upper', direction='right', "
                "i_max=fault.ik_max_a if p.lt_i2t is None else min(fault.ik_max_a, p.lt_curve_i_max*device.to_line), "
                "scale=device.to_line, below_start=True) "
                "and (device.lg_share >= 1 or not fault.single_max_a > 0 or device.curve.contains(line.curve, curve='upper', direction='right', "
                "i_max=fault.single_max_a, scale=device.to_line/device.lg_share, below_start=True)) "
-               "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and line.rating_a >= device.rated_a*device.to_line "
-               "and p.lt_known"),
+               "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and p.lt_known"),
     # L-05, L-06: the protective conductor withstands the earth fault for the
     # time the device takes to clear it: k·S / sqrt(t) > I. L-05 at the largest
     # earth fault, at the line origin; with let-through data and clearing in
@@ -382,20 +385,23 @@ ELECTRICAL_RULES = (
     # earth fault, at the far end, where the device takes longest to clear
     # (IEC 60364-5-54 543.1.2). The device reads the current at its own voltage
     # (factors from_origin and from_far_end), and the part of it (lg_share) that
-    # it sees through a transformer.
+    # it sees through a transformer. Without a trip curve they fail. Without a short-time
+    # current rating of the protective conductor they are not checked (p.pe_rating_known).
     Rule('L-05', CPE_MAX, 'IEC 60364-5-54 543.1.2; ' + _IEC_43 + '434.5.2', constants.LINE_ELEMENT_CODES,
          inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.lg_model', 'from_origin': 'd.from_origin',
                                                   'lg_share': 'd.lg_share'}),
                  'fault': Each(UPSTREAM_NODE, {'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'}),
                  'cpe_rating_a': Each(SELF, 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')},
-         check="cpe_rating_a / max(device.curve.get_time(fault.ik1_max_a*device.from_origin*device.lg_share))**0.5 > fault.ik1_max_a "
-               "if p.lt_i2t_pe is None else p.lt_i2t_pe <= cpe_rating_a**2"),
+         check="device.curve is not None and p.pe_rating_known and "
+               "cpe_rating_a / max(device.curve.get_time(fault.ik1_max_a*device.from_origin*device.lg_share))**0.5 > fault.ik1_max_a "
+               "if p.lt_i2t_pe is None else p.pe_rating_known and p.lt_i2t_pe <= cpe_rating_a**2"),
     Rule('L-06', CPE_MIN, 'IEC 60364-5-54 543.1.2', constants.LINE_ELEMENT_CODES,
          inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.lg_model', 'from_far_end': 'd.from_far_end',
                                                   'lg_share': 'd.lg_share'}),
                  'fault': Each(DOWNSTREAM_NODE, {'ik1_min_a': 'e.r.ikss_ka_1ph_min*1000'}),
                  'cpe_rating_a': Each(SELF, 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')},
-         check="cpe_rating_a / max(device.curve.get_time(fault.ik1_min_a*device.from_far_end*device.lg_share))**0.5 > fault.ik1_min_a"),
+         check="device.curve is not None and p.pe_rating_known and "
+               "cpe_rating_a / max(device.curve.get_time(fault.ik1_min_a*device.from_far_end*device.lg_share))**0.5 > fault.ik1_min_a"),
     # L-07: neutral current IN = power-flow neutral current and 3rd-harmonic
     # current 3*h*I (rms sum, different frequencies) against the neutral rating
     # (IEC 60364-4-43 431.2.3, ADR 0040). Asymmetric power flow only: the

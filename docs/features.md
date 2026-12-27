@@ -274,6 +274,8 @@ Each rule has an ID by group: L lines, T transformers, P protection and selectiv
   - For IEC cables with a neutral conductor, when the power flow is run unbalanced (always needed for a circuit with one phase): checks the neutral current, combining the power-flow neutral current and the 3rd-harmonic current (3 × the 3rd-harmonic phase current, root-sum-square), against the current rating of the neutral conductor (IEC 60364-4-43 §431.2.3).
 ```
 
+L-04, L-05, L-06 and L-09 need the short-time current rating (1 s) of the conductors. Many lines of the library have none. The rules are then *Not checked* and name it. Enter the value from the data sheet of the cable.
+
 ### Rules for Transformers
 
 ```{list-table}

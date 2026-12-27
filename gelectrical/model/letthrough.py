@@ -49,6 +49,7 @@ The rules check reads the values as ``p`` in its rule expressions
 """
 
 from ..core import constants
+from ..core.equipment import OPEN_ZERO_SEQUENCE
 from ..core.expressions import ExpressionError
 from .protectionduty import (curve_clearing_time, device_model, earth_fault_at, largest, largest_fault, node_faults,
                              result_value)
@@ -200,6 +201,20 @@ class LetThrough:
             return 'let-through energy (I²t) for the largest fault, as %s is on the other side of a transformer' % refs
         return 'let-through energy (I²t) of %s for the largest fault' % refs
 
+    def missing_rating(self, ekey, protective=False):
+        """The short-time current rating (1 s) that a line lacks, in plain words, or None.
+        Many lines of the library have none (backlog C122). ``protective`` asks for the
+        protective conductor. Only a generic line has this rating as an input: 0 of
+        another line, or of one without an earth return, means that it has no such conductor."""
+        element = self.network.base_elements[ekey]
+        ref = element.fields['ref']['value']
+        if not protective:
+            return None if element.fields['phase_sc_current_rating']['value'] else 'short-time current rating of %s' % ref
+        if (element.fields['cpe_sc_current_rating']['value'] or element.code != 'element_line'
+                or element.fields['r0g_ohm_per_km']['value'] >= OPEN_ZERO_SEQUENCE):
+            return None
+        return 'short-time current rating of the protective conductor of %s' % ref
+
     def view(self, ekey):
         """The values of one element as the rules read them (``p``)"""
         return LetThroughView(self, ekey)
@@ -217,18 +232,25 @@ class LetThroughView:
         self.ekey = ekey
 
     def get(self, name):
-        if name == 'lt_known':
-            reason = self.let_through.missing_energy(self.ekey)
+        if name in KNOWN:
+            reason = KNOWN[name](self.let_through, self.ekey)
             if reason is not None:
                 raise MissingData(reason)
+            return True
         values = self.let_through.values(self.ekey)
-        return VIEW_VALUES[name](values) if values or name == 'lt_known' else None
+        return VIEW_VALUES[name](values) if values else None
 
 
+# True, or MissingData with the reason
+KNOWN = {
+    # Only a let-through value can show that the phase conductors withstand the largest
+    # fault, and there is none (ADR 0077)
+    'lt_known': LetThrough.missing_energy,
+    # The line has no short-time current rating (ADR 0092)
+    'sc_rating_known': LetThrough.missing_rating,
+    'pe_rating_known': lambda let_through, ekey: let_through.missing_rating(ekey, protective=True),
+}
 VIEW_VALUES = {
-    # True, or MissingData if only a let-through value can show that the phase
-    # conductors withstand the largest fault and there is none (ADR 0077)
-    'lt_known': lambda v: True,
     # Phase conductors: let-through energy at the largest fault, the energy they
     # withstand, and the current up to which the trip curve is still checked
     'lt_i2t': lambda v: v.get('i2t_phase'),
@@ -243,6 +265,6 @@ VIEW_VALUES = {
 
 def let_through_view_attribute(obj, name):
     """Attribute resolver of :class:`LetThroughView` for rule expressions"""
-    if name in VIEW_VALUES:
+    if name in VIEW_VALUES or name in KNOWN:
         return obj.get(name)
     raise ExpressionError('Unknown let-through value %r' % name)

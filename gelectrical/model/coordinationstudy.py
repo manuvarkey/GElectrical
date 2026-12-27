@@ -420,7 +420,9 @@ def _protection_strips(context, ekey, device_key):
     is_line = element.code in constants.LINE_ELEMENT_CODES
     panels = [PANEL_TIME]
     if (model is None or model.polygon is None or model.polygon.is_empty or damage is None
-            or damage.linestring_upper is None or damage.linestring_upper.is_empty):
+            or damage.linestring_upper is None or damage.linestring_upper.is_empty
+            # A line without a short-time current rating has no damage curve to compare with
+            or is_line and not element.fields['phase_sc_current_rating']['value']):
         return [], panels
     # Step 1: the largest faults, at the origin of a line or motor circuit and
     # on the LV side of a transformer, and the voltage its curve is given at

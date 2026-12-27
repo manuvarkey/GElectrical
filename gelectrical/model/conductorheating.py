@@ -183,10 +183,11 @@ class ConductorHeating:
         # Many lines of the library have no short-time current rating. How long the
         # conductors withstand the fault is then not known. Only a fault above the rated
         # current that is never cleared is known to overheat them.
-        if not line.fields['phase_sc_current_rating']['value']:
+        missing = self.let_through.missing_rating(ekey)
+        if missing is not None:
             if clearing_s is None and rated_a:
                 return math.inf, NO_TRIP_TIME
-            raise MissingData('short-time current rating of %s' % line.fields['ref']['value'])
+            raise MissingData(missing)
         withstand_s = line.withstand_time(i_a, size)
         if withstand_s > ADIABATIC_TIME and not rated_a and not (clearing_s and clearing_s <= withstand_s):
             raise MissingData('current rating of %s' % line.fields['ref']['value'])

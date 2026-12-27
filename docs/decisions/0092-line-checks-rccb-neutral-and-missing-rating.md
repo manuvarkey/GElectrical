@@ -63,3 +63,20 @@ No other verdict and no value moves. By hand (`tests/engine/test_neutral_fault_r
 | The same with let-through data below 160000 A²s | Passed | Passed |
 | The same data, neutral of 0.2 times the phase (25600 A²s) | Passed | Failed |
 | Breaker with 0.3 s delay up to 12 kA, neutral withstands 25e6 A²s, L-N 5 to 14 kA | Passed | Failed (43e6 A²s just below 12 kA) |
+
+## Part 3: line without a short-time current rating (C122)
+
+55 of the 109 lines in the library have no short-time current rating (1 s), for the phases or for the protective conductor. L-04 had no damage
+curve to compare with and failed, as if the device were wrong. L-05 and L-06 failed in the same way for the protective conductor.
+
+**Decision.** The rules are *Not checked* and name the missing rating, where nothing else fails them:
+
+| Rule | Not checked | Still fails |
+| --- | --- | --- |
+| L-04 | No rating of the phase conductors | No overcurrent protection above, no trip curve, or a device rated above the line |
+| L-05, L-06 | No rating of the protective conductor of a generic line, the only one with this value as an input | No device above, no trip curve, or no protective conductor (0 for a cable, or R0g open) |
+
+L-09 does this already (ADR 0091). The coordination view draws no strip for such a line. T-02 and V-02 use other data.
+
+No verdict and no value of the projects moves. By hand (`tests/engine/test_line_checks.py`), line of 20 A without a rating, C16 above: L-04 failed
+before, *Not checked* now. With C32: failed before and now.
