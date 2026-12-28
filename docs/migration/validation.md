@@ -5734,3 +5734,29 @@ The owner approved the values, the trip curves and the decision of [ADR 0093](..
 | Engine / baseline / services / others | 2129 pass, 24 expected failures / 70 pass / 518 pass, 2 skipped / 225 pass |
 | 24 projects at full precision against `master` | Only the power of the grid in three projects, unbalanced. All 2120 verdicts are the same |
 | `tools/cable_damage_study.py check` | Pass |
+
+## 2026-12-28: ADR 0086 stage 5, single-phase transformer (branch `claude/adr-0086-stage-5-single-phase-transformer`)
+
+[ADR 0086](../decisions/0086-multiphase-zone-solver.md), *As built: stage 5*. **No result moves**, and `tests/baseline/` is not changed. Compared with
+`master` at `1df5f66` on Linux, at full precision: `sample_files`, `tests/projects`, `tests/circuit_phases` and `tests/neutral_faults`, balanced
+and unbalanced, as power flow, power flow with diversity and time series, with the values and verdicts of the rules. The three pairs of files are the same, byte for byte.
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 2178 pass, 16 skipped, 24 expected failures |
+| Service tests | 519 pass, 2 skipped |
+| Baseline tests | 70 pass, baseline not updated |
+| Schematic, earthing validation, circuit phases, neutral faults, baseline wording | 225 pass |
+| `test_two_wire_circuits.py` | 44 cases by hand; load flow and faults between the poles also in OpenDSS, for primaries on A, C, B-C and C-A |
+| `test_two_wire_project.py` | 12 cases by hand: faults, first and second fault in IT, rules, network graphs |
+| `npm run check`, `npm run build-storybook` | Pass |
+| End to end tests | 48 pass, 2 fail: `labels.spec.ts` for `sample.gepro` and `cov_earthing.gepro` (labels up to 0.8 px too wide). They fail in the same way on `master` on this machine |
+| Sidecar build and smoke test | Pass. The new library file and icon are in it |
+| The element in the app, both themes | Properties, library dialog, results and coordination view looked at |
+
+The browser of the npm and end to end tests was Chromium build 1243, not the 1254 of the pinned Playwright. Two errors were found by these checks and corrected: the study of
+the coordination view lost T-02 and T-03 of ordinary transformers, as the new variants have the same number, and rules behind a transformer with impossible
+data gave a program error in place of *Not checked*.
+
+Not run: `cargo check` (the GTK libraries are missing on this machine; no Rust file changes), Sphinx build, checks on Windows.
+First and second fault in IT were not compared with OpenDSS.

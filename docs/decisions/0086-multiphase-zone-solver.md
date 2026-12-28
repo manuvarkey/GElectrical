@@ -4,7 +4,8 @@
   (baseline update approved by the owner, 2026-12-27). Stage 2 is built and moves no result, see *As built: stage 2*.
   Stage 3 is built, see *As built: stage 3*. Its values before and after were approved by the owner (2026-12-27).
   Stage 4 is built, see *As built: stage 4*; its values were approved by the owner (2026-12-27).
-  C124 is corrected, see *As built: correction of the asynchronous motor*. Stage 5 is not built
+  C124 is corrected, see *As built: correction of the asynchronous motor*. Stage 5 is built and moves
+  no result, see *As built: stage 5*. Its choices marked **For review** and its open questions wait for the owner
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
   backlog C25 (option B), C31, C36, C98, C99, C07;
@@ -818,7 +819,7 @@ need it are only proposed here.
 
 | # | Question | Needed | What is built until then |
 | --- | --- | --- | --- |
-| Q1 | Impedance correction factor K_T of IEC 60909-0 for a single-phase unit | Does 6.3.3 of IEC 60909-0:2016 cover it? | Not applied. This is said in the tooltip of the element. The effect is below 5 % at uk 3 % |
+| Q1 | Impedance correction factor K_T of IEC 60909-0 for a single-phase unit | Does 6.3.3 of IEC 60909-0:2016 cover it? | Not applied. This is said in the tooltip of *Usc*. The effect is below 5 % at uk 3 % |
 | Q2 | Leakage and first fault current allowed in a medical IT system | Clause and limit of IEC 60364-7-710, 710.411.6 | Id and touch voltage are calculated, rule E-11 checks UL of the project. No medical limit is checked |
 | Q3 | Touch voltage limit in group 1 and group 2 locations | 710.411.3 and 710.41 (the value of UL) | The project setting UL. A lower value can be entered there |
 | Q4 | Rated power, no-load current, inrush and uk allowed for the transformer | 710.512 and IEC 61558-2-15 | Shown as input only. No rule |
@@ -831,6 +832,54 @@ need it are only proposed here.
 
 Proposed rules, left out until Q2 to Q6 are answered: rated power of the unit within the range of the standard, insulation monitoring that meets
 IEC 61557-8, first fault current within the medical limit, and no overload trip on the output.
+
+## As built: stage 5 (2026-12-28)
+
+Built as in S1 to S6. No result and no verdict of an existing project moves.
+
+| Part | Where |
+| --- | --- |
+| Element, data, translation | `elementmodel/transformer.py` `SinglePhaseTransformer`, `core/equipment.py` `SinglePhaseTransformerData`, `powerengine/translation.py` (a single phase load) |
+| Which circuits there are, and why one is not calculated | `model/twowire.py` `TwoWireCircuits`, reached as `NetworkModel.two_wire` |
+| Load flow, also with diversity and for each hour | `model/studies/twowireflow.py` `TwoWireLoadFlow` |
+| Faults | `model/studies/twowirefaults.py` `TwoWireFaults` gives the loops. The earth fault study adds the lines, as for all other nodes |
+| What the devices above see | `protectionduty.FaultCurrent.ratio` and `through_single_phase` |
+| Library | `transformer_1ph.csv`: the 12 medical units that were banks of three in `transformer.csv`. Projects that hold a bank keep it as an ordinary transformer |
+
+Details that were settled while building:
+
+- **Voltage of the fault.** c·U with U the rated secondary voltage, also where the nominal voltage above gives a little more (415/√3 V on a
+  primary of 230 V). This is the equivalent voltage source of IEC 60909-0 at the nominal voltage of the circuit. c is that of the LV network.
+- **Coordination view.** Curves are compared by the *rated* ratio of the transformer. It is not the ratio of the nominal voltages for a primary from
+  phase to neutral, where these differ by about √3. The axis keeps the real voltage.
+- **Voltage drop** counts from the terminals of the transformer, as behind any other transformer.
+- **First fault in IT.** One pole is earthed by the fault, so only the capacitance of the other pole drives the current:
+  Id = U·Y/|1 + RA·(Y + Y′)|, with Y the admittance to earth of the sound pole and Y′ that of the faulty one.
+- **Rules.** L-01 to L-07, L-09, T-01, P-01 to P-05, V-01, V-05, V-08 and the earthing rules hold as they are. *Not checked* with the reason: T-02 and T-03
+  (no curve), L-08 (no peak current is worked out behind the transformer), and all rules that need a value of a circuit that is not calculated.
+- **Motors** behind the transformer give no part of the fault current, as in all faults to neutral and earth.
+- **Rules T-02 and T-03** have a variant for the single-phase transformer, with the same number.
+
+### Results of the test project
+
+`tests/two_wire/two_wire.gepro` (`tools/baseline/build_two_wire_project.py`): TM, 230/230 V on phase A, IT, and TC, 400/230 V between B and C, one pole
+earthed. Both have 10 kVA, Usc 3 %, 210 W. It is not a regression project until the owner accepts it.
+
+| Value | TM | TC |
+| --- | --- | --- |
+| Loading | 58.7 % | 51.1 % |
+| Between the poles at the terminals, max / min | 0.993 / 0.756 kA | 1.324 / 1.128 kA |
+| First fault, touch voltage (0.01 µF, RA 1 Ω) | 0.72 mA, 0.7 mV | |
+| Second fault at the board B2, min | 0.378 kA | |
+
+E-17 fails for the circuits of TM, and rightly: the smallest second fault at the end of W4 is 149 A, and a 16 A breaker with curve C needs 160 A
+to trip at once.
+
+### Verification of stage 5
+
+- By hand: load flow with all kinds of primaries, balanced and unbalanced, faults between the poles and to earth, first and second fault.
+- OpenDSS: load flow and faults between the poles for primaries on A, C, B-C and C-A. Voltages agree to 2 mV, load currents to 0.001 %, fault currents to 0.02 %.
+- Not compared with OpenDSS: first and second fault in IT (by hand only).
 
 ## Verification
 

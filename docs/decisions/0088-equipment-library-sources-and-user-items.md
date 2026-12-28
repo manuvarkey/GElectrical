@@ -46,7 +46,8 @@ them (owner, 2026-12-26: no new fields on the elements). The user checks this by
   330° in place of 30° (owner, 2026-12-26). The sources ask for Dyn11, and pandapower counts the
   shift clockwise: 30° was Dyn1. The pandapower standard types stay Dyn5 (150°).
 - Medical isolating transformers are single-phase and pandapower has no such element. The rows are
-  a bank of three, one on each phase, with the rating of the bank.
+  a bank of three, one on each phase, with the rating of the bank. *Since [ADR 0086](0086-multiphase-zone-solver.md) stage 5 they are
+  single units of the element 1ph Transformer, in `transformer_1ph.csv`.*
 
 ### D6. User items add to the bundled library
 

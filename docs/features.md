@@ -125,7 +125,7 @@ A line, breaker, fuse, switch or contactor has the input *Circuit phases*. Set i
 - **A-B, B-C, C-A**: two phases.
 - **ABC**: three phases.
 
-Everything below follows, down to the loads. A changeover switch passes on the phases of the way it is set to. The output of a transformer has three phases again. A circuit can only lose phases on its way down.
+Everything below follows, down to the loads. A changeover switch passes on the phases of the way it is set to. The output of a three-phase transformer has three phases again. A circuit can only lose phases on its way down.
 
 *Phase* of a single-phase load, motor or static generator is one of:
 
@@ -136,6 +136,17 @@ Everything below follows, down to the loads. A changeover switch passes on the p
 A load set to *As circuit* on a three-phase circuit has no phase yet. Rule V-05 then fails: choose the phase of the load, or the *Circuit phases* above it.
 
 **Power flow.** A circuit with one or two phases needs the unbalanced power flow, so the program uses it even if the option is off, and says so in the diagnostics. The loading of the line, its losses and the voltage drop are then those of the phases that the circuit has. The voltage drop is measured between phase and neutral, or between the two phases.
+
+**Single-phase transformer** (`1ph Transformer`). For isolating transformers of medical locations and transformers of control circuits, with two windings.
+
+- *Phase* says between which conductors the primary is, as for a load: *As circuit*, one phase and neutral, or two phases. Enter the rated voltage of the primary to match, for example 230 V or 400 V.
+- The secondary is a circuit of its own with two wires. The results show *Circuit phases*: *Two wires*. Loads there use *As circuit*. Three-phase loads do not fit, and rule V-05 says so.
+- *Earthing system* and *Earthing of one pole* say whether one pole is earthed (*Solid*) or none (*Isolated*, IT).
+- *Load from database* has medical isolating transformers with the data of the maker.
+
+The power flow gives the loading and losses of the transformer, and voltages, currents and losses behind it. The voltage drop counts from its terminals. The short circuit gives the fault between the two poles (*Isc (Pole to pole)*) and, with one pole earthed, the fault to earth. In an IT system the first fault and the second fault are calculated as for other IT systems. For the first fault enter the capacitance to earth. A residual current device above the transformer does not detect a fault behind it.
+
+The program does not check the limits of IEC 60364-7-710 for medical locations. Rules T-02 and T-03 are *Not checked* for this transformer, as no damage and inrush curves are available. A circuit is not calculated, with the reason in the diagnostics, if it has several single-phase transformers or another supply, or if its transformer is behind another single-phase transformer.
 
 **Neutral and protective conductor in the unbalanced power flow.** Up to 1 kV the results also show the current in the neutral (*IN*) and in the protective conductor (*I PE*) of each line, the voltage between neutral and protective conductor (*U N-PE*) and the voltage of the protective conductor to earth (*U PE*) at each node. If neutral and protective conductor are connected at one place only, all of the unbalanced current flows in the neutral. If they are connected at a second place (*N and PE joined here* at a busbar, or two transformers with a cable between their boards), a part of it flows in the protective conductor. If no neutral reaches loads connected from phase to neutral, or no solution is found, the part of the network supplied together with them has no power flow results. The diagnostics say why, and the rules that need these results are listed as *Not checked*.
 
@@ -292,7 +303,7 @@ L-04, L-05, L-06 and L-09 need the short-time current rating (1 s) of the conduc
   - Checks whether tranformers are loaded within the permissible limit.
 * - T-02
   - Transformer protection by upstream breaker
-  - Checks whether transformers are protected satifactorily by upstream breaker/ fuse elements. A transformer is considered as protected if the damage curve of the transformer is lying above the breaker operating curve upto the available value of fault current. A fault of one phase on the LV side (L-G or L-N, the larger one) is checked too. Behind a Dyn transformer the device on the HV side sees only 58 % of its current, so it takes longer to trip.
+  - Checks whether transformers are protected satifactorily by upstream breaker/ fuse elements. A transformer is considered as protected if the damage curve of the transformer is lying above the breaker operating curve upto the available value of fault current. A fault of one phase on the LV side (L-G or L-N, the larger one) is checked too. Behind a Dyn transformer the device on the HV side sees only 58 % of its current, so it takes longer to trip. *Not checked* for single-phase transformers, as T-03.
 * - T-03
   - Transformer inrush current coordination with upstream breaker
   - Checks whether the upstream breaker/ fuse element of tranformers do not operate during transformer startup. This is considered satisfied if the starting curve of the transformer is lying below the breaker operating curve.
