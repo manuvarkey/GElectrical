@@ -15,7 +15,7 @@ from gelectrical.model.project import ProjectModel
 from .test_neutral_faults_project import z_grid, z_line, z_transformer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PROJECT = os.path.join(ROOT, 'tests', 'two_wire', 'two_wire.gepro')
+PROJECT = os.path.join(ROOT, 'tests', 'projects', 'cov_two_wire.gepro')
 C = {'max': 1.05, 'min': 0.95}
 # 10 kVA, 230 V, Usc 3 %, load loss 210 W
 R_UNIT = 210*(0.23/10)**2

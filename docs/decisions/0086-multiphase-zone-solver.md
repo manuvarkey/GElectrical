@@ -5,7 +5,7 @@
   Stage 3 is built, see *As built: stage 3*. Its values before and after were approved by the owner (2026-12-27).
   Stage 4 is built, see *As built: stage 4*; its values were approved by the owner (2026-12-27).
   C124 is corrected, see *As built: correction of the asynchronous motor*. Stage 5 is built and moves
-  no result, see *As built: stage 5*. Its choices marked **For review** and its open questions wait for the owner
+  no result, see *As built: stage 5*. Its choices were accepted by the owner (2026-12-28). Its open questions need the text of the standards
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
   backlog C25 (option B), C31, C36, C98, C99, C07;
@@ -758,7 +758,7 @@ alone and in turns: below 2 VA. Two grids at one node: half of the balanced resu
 ## Stage 5: design checked against the code (2026-12-28)
 
 D6 was written before stages 1 to 4. This section says how it fits the code as it is now. The points marked **For review** are choices
-with alternatives, of which the recommended one is built. *Open questions* at the end lists what needs the owner or the text of a standard.
+with alternatives, of which the recommended one is built. The owner accepted them on 2026-12-28. *Open questions* at the end lists what needs the owner or the text of a standard.
 
 ### S1. Element (**for review**: one field for the primary)
 
@@ -862,8 +862,8 @@ Details that were settled while building:
 
 ### Results of the test project
 
-`tests/two_wire/two_wire.gepro` (`tools/baseline/build_two_wire_project.py`): TM, 230/230 V on phase A, IT, and TC, 400/230 V between B and C, one pole
-earthed. Both have 10 kVA, Usc 3 %, 210 W. It is not a regression project until the owner accepts it.
+`tests/projects/cov_two_wire.gepro` (`tools/baseline/build_two_wire_project.py`): TM, 230/230 V on phase A, IT, and TC, 400/230 V between B and C, one pole
+earthed. Both have 10 kVA, Usc 3 %, 210 W. The owner accepted it as a regression project (2026-12-28).
 
 | Value | TM | TC |
 | --- | --- | --- |

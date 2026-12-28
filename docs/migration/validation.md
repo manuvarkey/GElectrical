@@ -5760,3 +5760,9 @@ data gave a program error in place of *Not checked*.
 
 Not run: `cargo check` (the GTK libraries are missing on this machine; no Rust file changes), Sphinx build, checks on Windows.
 First and second fault in IT were not compared with OpenDSS.
+
+### Review and new regression project, 2026-12-28
+
+The owner accepted the choices of stage 5 and the test project, now `tests/projects/cov_two_wire.gepro` with its files in `tests/baseline/`. No other baseline file changes.
+Checked again in the review: 24 projects at full precision against `master`, balanced and unbalanced, no value and no verdict moves. By separate hand calculation:
+between the poles of TM 0.992 kA (0.993) and of TC 1.33 kA (1.324), first fault 0.72 mA (0.72).

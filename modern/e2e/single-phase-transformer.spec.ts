@@ -45,7 +45,7 @@ test("insert a single-phase transformer and take its data from the library", asy
 
 test("results behind a single-phase transformer and its protection path", async ({ page }) => {
   await startApp(page);
-  await openProject(page, "tests/two_wire/two_wire.gepro");
+  await openProject(page, "tests/projects/cov_two_wire.gepro");
   await runAnalysis(page);
   await expect(statusBar(page)).toContainText("Results current", { timeout: 120_000 });
   const [element] = await transformers(page);

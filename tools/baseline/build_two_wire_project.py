@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build ``tests/two_wire/two_wire.gepro`` (ADR 0086 D6, single-phase transformers)
+"""Build ``tests/projects/cov_two_wire.gepro`` (ADR 0086 D6, single-phase transformers)
 through the services::
 
     pixi run -e test python tools/baseline/build_two_wire_project.py
@@ -10,8 +10,7 @@ One transformer T1 (TN-S) feeds the board B1 with a three phase load and
 * TC, 10 kVA 400/230 V between B and C: a control circuit with one pole earthed.
 
 ``tests/engine/test_two_wire_project.py`` checks it against hand calculations. It is
-not one of the regression projects (``tests/projects/``) until the owner accepts a
-baseline for it.
+one of the regression projects.
 """
 
 import os
@@ -23,7 +22,7 @@ from build_circuit_phases_project import cable_1ph  # noqa: E402
 from build_earthing_project import cable, mcb, ROOT  # noqa: E402
 from build_neutral_faults_project import PE_CORE, PeBuilder  # noqa: E402
 
-OUT = os.path.join(ROOT, 'tests', 'two_wire', 'two_wire.gepro')
+OUT = os.path.join(ROOT, 'tests', 'projects', 'cov_two_wire.gepro')
 # 10 kVA of the library (Bender ES710). The 400/230 V unit has the same values, for the test only
 UNIT = dict(sn_kva=10, vk_percent=3, p_load_w=210, p_iron_w=130, i0_percent=3)
 
