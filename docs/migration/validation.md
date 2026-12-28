@@ -5702,3 +5702,24 @@ The curves themselves move: the upper curve of all 102 generic breakers, and the
 | Sphinx build | Builds, with the error of backlog C127 |
 
 Not run: `npm` checks and end to end tests (no text or fixture there changes), sidecar build, `cargo check`, checks on Windows, the app by hand.
+
+## 2026-12-28: damage curve of lines as before (branch `claude/c124-async-motor-and-l09`)
+
+The new start of the damage curve of lines in the entry above is withdrawn ([ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md) part 6, backlog C132).
+The whole branch was compared with `master` at `11c7b8f` again, in the same way and on the same machine.
+
+| | Balanced | Unbalanced |
+| --- | --- | --- |
+| Values | Nothing moves | The power of the grid in `cov_static_generation`, `edge__many_sheets` and `edge__missing_loadprofile` (C123) |
+| Verdicts of rules | Nothing moves | Nothing moves |
+
+The damage curves of all 158 elements that have one in these projects are the same as on `master`, to the last digit. The upper curves of the generic breakers move, as above.
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 2128 pass, 24 expected failures, 1 fails: `test_chart_fixtures_up_to_date` (trip curves) |
+| Service tests | 517 pass, 2 skipped, 1 fails: the report text of `sample` (note on Ward equivalents) |
+| Schematic, earthing validation, circuit phases, neutral faults, baseline wording | 225 pass |
+| Baseline tests | 50 pass, 20 fail in 18 projects: trip curves, number of stored curve values, note on Ward equivalents, power of the grid (C123) and longer error texts (C124). No damage curve differs. The baseline is not updated |
+
+Not run: `npm` checks and end to end tests, sidecar build, `cargo check`, Sphinx build, checks on Windows, the app by hand.
