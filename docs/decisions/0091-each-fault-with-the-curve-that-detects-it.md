@@ -4,12 +4,12 @@
   2026-12-27) and built. Its values and verdicts were approved by the owner (2026-12-27).
   Part 4 (C119) accepted as built (owner, 2026-12-27), no result of an existing project moves.
   Correction of part 3 decided by the owner (2026-12-27, 2026-12-28) and built: the smallest short circuit has to trip the device, see *Part 5*.
-  Part 6 (conventional times of lines and breakers) decided by the owner (2026-12-28) and built
+  Part 6 (conventional times of breakers) decided by the owner (2026-12-28) and built. The new damage curve of lines in it was withdrawn by the owner on the same day
 - Date: 2026-12-27, parts 5 and 6 2026-12-28
 - Related: [ADR 0086](0086-multiphase-zone-solver.md) (stage 3, L-N fault),
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md) addendum A2 (Ik min),
   [ADR 0064](0064-fault-durations-grid-clearing-time-and-disconnection-time.md) (disconnection time),
-  [ADR 0065](0065-network-lookup-and-calculation-structure.md) D2 (faults through a transformer); backlog C73, C116, C117, C118, C119, C130
+  [ADR 0065](0065-network-lookup-and-calculation-structure.md) D2 (faults through a transformer); backlog C73, C116, C117, C118, C119, C130, C132
 
 ## Context
 
@@ -148,8 +148,8 @@ How long the conductors withstand the fault:
 | Fault current I | Time |
 | --- | --- |
 | (k S / I)² up to 5 s | This formula |
-| Smaller currents | Damage curve of the line, as L-04 uses it. It runs to 1.45 Iz at the conventional time (*Part 6*) |
-| Up to 1.45 Iz | The conventional time. The device has to be sure to trip (*Part 5*) |
+| Smaller currents | Damage curve of the line, as L-04 uses it. It runs to 1.45 Iz at 3600 s |
+| Up to 1.45 Iz | 3600 s. The device has to be sure to trip (*Part 5*) |
 
 For L-N, k S and Iz are those of the neutral if it is smaller. The curve of the neutral is that of a phase conductor, moved to
 currents smaller by the ratio of the cross-sections. The app rates the neutral in the same way (ADR 0040). This is on the safe side: Iz falls
@@ -248,19 +248,21 @@ Up to 1.45 Iz, L-09 passed every fault if the rated current of the device was no
 on 2026-12-27: overload coordination does not replace the check for short circuit. A C16 breaker above a line of 20 A is not sure to trip at
 22 A. A fault of this size can stay on for good, and the rule passed.
 
-The first correction still passed a fault up to Iz, and used 3600 s between Iz and 1.45 Iz. The owner replaced both on 2026-12-28.
+The first correction still passed a fault up to Iz. The owner replaced this on 2026-12-28.
 
 ### Decision (owner, 2026-12-28)
 
 433.1 describes overload protection by the device only (In up to Iz, I2 up to 1.45 Iz). It gives no time that a cable withstands between Iz and
-1.45 Iz, so no such time is used for a fault. Tripping has to be sure instead.
+1.45 Iz. Tripping has to be sure instead.
 
 | Smallest fault, as the device sees it | L-09 |
 | --- | --- |
 | Below I2 | Fails. The device may never trip. This holds also below In, and where the conductors could carry the current for good: a short circuit has to be interrupted |
-| From I2 up to 1.45 Iz | Clearing time up to the conventional time at 1.45 Iz (*Part 6*) |
+| From I2 up to 1.45 Iz | Clearing time up to 3600 s, the start of the damage curve |
 | Above 1.45 Iz | Clearing time up to the withstand time, as in part 3 |
 
+- **The 3600 s are provisional and on the safe side.** Some devices above 63 A have a conventional time of more than 1 h (MCB 2 h, gG fuse 2 h to 4 h). They can fail here with a fault
+  between I2 and 1.45 Iz although they meet 433.1. The limit follows the damage curve, which is studied apart (*Part 6*).
 - **I2** is the start of the upper trip curve, the lowest current that is sure to trip the device: 1.45 In for an MCB, 1.6 In for most gG fuses,
   1.3 Ir for an MCCB. For a device without an overload release it is the upper limit of its magnetic pickup.
 - The message gives both currents: *The smallest L-N short circuit (22 A) may not trip Q1, which is sure to trip only from 23.2 A. The fault can
@@ -297,30 +299,15 @@ By hand (`tests/engine/test_neutral_fault_rules.py`), smallest L-N fault at the 
 | 26 A, line without a short-time rating | C16 | Passed | Not checked | Not checked |
 | 34 A, line without any rating | C32 | Not checked | Not checked | Failed. I2 is 46.4 A |
 
-## Part 6: conventional times of lines and breakers
+## Part 6: conventional times of breakers
 
 ### What was wrong
 
-- **Lines.** The damage curve started at 1.45 Iz with 3600 s for every line. A gG fuse has 2 h, 3 h or 4 h at its I2 above 63 A. L-04 then failed a fuse that
-  meets 433.1 exactly (I2 = 1.45 Iz). At 32 A and 63 A rounding failed it.
+- **Rounding.** The two curves of a gG fuse with I2 = 1.45 Iz start at the same point up to 63 A (1 h). At 32 A and 63 A rounding failed L-04.
 - **Breakers.** The trip curve of a generic MCB or RCBO is a formula that has no end at 1.45 In: 1e5 s there, and hours just above. The standard asks for
   tripping within 1 h or 2 h at 1.45 In. L-04 always failed an MCB with In = Iz, which 433.1 allows.
 
 ### Decision (owner, 2026-12-28)
-
-**Damage curve of lines and bus trunking**: the time at 1.45 Iz is the conventional time of a gG fuse of the rated current Iz.
-
-| Iz | Up to 63 A | Up to 160 A | Up to 400 A | Above |
-| --- | --- | --- | --- | --- |
-| Time | 1 h | 2 h | 3 h | 4 h |
-
-- One table serves lines and fuses (`gelectrical/elementmodel/conventionaltime.py`). A gG fuse with I2 up to 1.45 Iz has In below Iz, so its time is
-  never longer than that of the line.
-- **Parallel cables**: the sum of their ratings counts. One device protects the sum (433.4), and the curves are compared for the sum.
-- **Smaller neutral**: it is judged by its own rating, so its time can be shorter than that of the phases.
-- The curve is a straight line on the logarithmic chart from this point to the 5 s point. Above 63 A, the time allowed between the two rises as
-  well, less and less towards 5 s. Example: a line of 1000 A at 2.9 Iz, 410 s before and 984 s now.
-- Motors and transformers do not change.
 
 **Trip curves of generic devices**: the upper curve starts at I2 with the conventional time.
 
@@ -343,11 +330,12 @@ By hand (`tests/engine/test_neutral_fault_rules.py`), smallest L-N fault at the 
 - **Stored curves**: the curve of a generic device is calculated again when a project is loaded, with its stored settings. No migration is needed. A curve taken from the
   library or entered by the user stays as it is stored, also a generic one by energy class. It may then still fail L-04 at In = Iz, which is on the safe side. Selecting it
   again takes the new one.
+- The times of fuses and breakers are in one place, `gelectrical/elementmodel/conventionaltime.py`.
 - **Charts** end at 1 h. A curve that starts above that enters from the top edge, as those of large fuses did before.
 
 ### Values before and after
 
-The same projects and modes, for lines and for breakers apart: **no value and no verdict moves**, also none of selectivity. All 102 generic breakers in the projects
+The same projects and modes: **no value and no verdict moves**, also none of selectivity. All 102 generic breakers in the projects
 have the new curve. Of the 57 lines that fail L-04 (balanced), 30 have no device above, 24 have one with I2 above 1.45 Iz, one has an RCCB only, and two fail in the
 short circuit part or beyond their curve. The curves themselves move, so the stored curves of the
 regression baseline differ.
@@ -358,19 +346,31 @@ L-04 by hand, up to the largest fault:
 | --- | --- | --- |
 | gG with I2 = 1.45 Iz, 16, 20, 25, 40, 50 A | Passed | Passed |
 | 32, 63 A | Failed, by rounding | Passed |
-| 80 to 630 A | Failed | Passed |
-| MCB B, C or D with In = Iz, 6 to 100 A, overload part | Failed | Passed |
-| The same, whole range: 6 and 10 A on 1.5 mm² copper, 25 A on 4, 63 A on 16, 80 A on 25, 100 A on 35 mm² | Failed | Passed |
+| 80 to 630 A | Failed | Failed. The fuse has 2 h to 4 h, the line 1 h |
+| MCB B, C or D with In = Iz, 6 to 63 A, overload part | Failed | Passed |
+| 80 and 100 A | Failed | Failed. The breaker has 2 h, the line 1 h |
+| The same, whole range: 6 and 10 A on 1.5 mm² copper, 25 A on 4, 63 A on 16 mm² | Failed | Passed |
 | 16 A on 1.5 mm², 20 A on 2.5 mm², 32 A on 4 mm², 40 A on 6 mm², 50 A on 10 mm² | Failed | Failed, worst at 3 to 7 times In |
 
 In the last row the upper trip curve takes longer than k²S²/I² allows (C16 at 54.5 A: 27.6 s against 10 s). It has nothing to do with the conventional time.
+
+### Damage curve of lines: built and withdrawn (owner, 2026-12-28)
+
+The damage curve of lines and bus trunking starts at 1.45 Iz with 3600 s for every rating. A gG fuse has 2 h, 3 h or 4 h at its I2 above 63 A, and an MCB 2 h. So L-04 fails
+such a device at the limit of 433.1, though it is allowed there.
+
+A curve that starts with the conventional time of a gG fuse of the rated current Iz (1 h up to 63 A, 2 h up to 160 A, 3 h up to 400 A, 4 h above) was built
+on 2026-12-28 and taken out on the same day. The owner finds a curve above the current one too lax: the time allowed between 1.45 Iz and the 5 s point rises
+too. For large cables this is up to 1.5 times above IEC 60949, by a first estimate whose constants are not confirmed.
+
+**The curve is as it was before this ADR.** It is studied apart, on the branch `claude/cable-damage-curve-study` (backlog C132). Until then it is on the safe side
+for devices above 63 A.
 
 ### Sources
 
 | Value | Source | Checked against the text |
 | --- | --- | --- |
 | In up to Iz, I2 up to 1.45 Iz | IEC 60364-4-43, 433.1 | Read by the owner |
-| Parallel conductors, sum of the ratings | IEC 60364-4-43, 433.4 | No |
 | Conventional times of gG fuses, 1 h to 4 h | IEC 60269-1 | No |
 | 1.45 In, 1 h up to 63 A, 2 h above | IEC 60898-1, IEC 61009-1 | No |
 | 1.30 Ir, 1 h up to 63 A, 2 h above | IEC 60947-2 | No |

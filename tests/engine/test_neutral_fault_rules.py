@@ -307,15 +307,14 @@ def test_fault_that_is_too_small_for_a_device_beyond_a_transformer():
 
 
 def test_time_limit_up_to_145_iz():
-    """By hand: the damage curve starts at 1.45 x 20 = 29 A with 1 h, the conventional time of a fuse of
-    20 A. The curve of a C16 breaker starts at 1.45 x 16 = 23.2 A. At 26 A it takes
+    """By hand: the damage curve starts at 1.45 x 20 = 29 A with 1 h. The curve of a C16 breaker starts at 1.45 x 16 = 23.2 A. At 26 A it takes
     125/((26/23.2)^2 - 1) = 489 s."""
     net, k, nodes = circuit('A', ln_min=0.026)
     cable(net, k)
     clearing_s, withstand_s = heating(net, k, nodes)
     assert clearing_s == pytest.approx(125/((26/23.2)**2 - 1), rel=2e-2) and withstand_s == 3600
-    # A slow device decides. A line of 100 A has 2 h
-    for i_z, t_s, verdict in ((20, 3500, 'passed'), (20, 3700, 'failed'), (100, 7100, 'passed'), (100, 7300, 'failed')):
+    # A slow device decides. The limit is 1 h for a line of 100 A too (provisional, on the safe side)
+    for i_z, t_s, verdict in ((20, 3500, 'passed'), (20, 3700, 'failed'), (100, 3500, 'passed'), (100, 3700, 'failed')):
         cable(net, k, i_z=i_z)
         points = [(21, t_s), (28, t_s), (28, 0.01), (50000, 0.01)]
         net.model.base_elements[k['Q1']].line_protection_model = model(points, [(i*0.8, t*0.5) for i, t in points])

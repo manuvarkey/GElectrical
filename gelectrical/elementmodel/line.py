@@ -26,7 +26,6 @@ from ..core import equipment
 from ..core.equipment import EARTH, PHASE, LineData, Section, earth_coupling_per_km, section_from_loop, section_from_split
 from ..core.fields import circuit_phases_field, set_field_selection_list
 from ..core.paths import abs_path, open_library
-from .conventionaltime import line_conventional_time
 from .element import ElementModel
 from ..model.protection import ProtectionModel
 
@@ -702,27 +701,20 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         of a phase conductor.
 
         * Up to 5 s: t = (k S / I)^2, as no heat leaves the conductor in that time.
-        * Longer: the damage curve, a straight line on a logarithmic chart from there to
-          1.45 times the rated current at the conventional time
-          (:func:`~gelectrical.elementmodel.conventionaltime.line_conventional_time`).
-        * Below 1.45 times the rated current: the conventional time.
-        * A smaller neutral has its own rating, ``size`` times that of a phase
-          conductor (ADR 0040), and the conventional time that belongs to it. This can be
-          shorter than that of the phase conductors.
+        * Longer: the damage curve, which runs on to 1.45 times the rated current
+          at 1 h. A neutral has the curve of a phase conductor at ``size`` times the
+          current. The rating of the neutral is worked out in the same way (ADR 0040).
+        * Below 1.45 times the rated current: 1 h, the end of the curve.
         * Without a rated current the curve ends at 10 s. The formula is used for
           longer times too. It gives a shorter time than the conductor withstands."""
-        i_1s = self.fields['phase_sc_current_rating']['value']*1000*self.fields['parallel']['value']*size
-        i_z = self.rated_current()*size
-        t_s = (i_1s/i_a)**2
-        i_end, i_10s = 1.45*i_z, i_1s/math.sqrt(10)
+        i_phase = i_a/size
+        t_s = (self.fields['phase_sc_current_rating']['value']*1000*self.fields['parallel']['value']/i_phase)**2
+        i_end = 1.45*self.rated_current()
         if t_s <= 5 or i_end <= 0:
             return t_s
-        t_end = line_conventional_time(i_z)
-        if i_a <= i_end:
-            return t_end
-        if i_a >= i_10s:
-            return t_s
-        return 10*(t_end/10)**(math.log(i_10s/i_a)/math.log(i_10s/i_end))
+        if i_phase <= i_end:
+            return 3600
+        return min(self.damage_model.get_time(i_phase, 'damage'), default=t_s)
 
     def calculate_damage_curve(self):
         # Damage curve
@@ -730,7 +722,7 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         i_n = self.fields['max_i_ka']['value']*1000 * self.fields['df']['value'] * self.fields['parallel']['value']
         i_z = i_n*1.45
         i_sc = self.fields['phase_sc_current_rating']['value']*1000 * self.fields['parallel']['value']
-        curve_u = [('point', i_z, line_conventional_time(i_n)),
+        curve_u = [('point', i_z, 3600),
                     ('point', i_sc/math.sqrt(10), 10),
                     ('point', i_sc/math.sqrt(0.01), 0.01)]
         if i_z <= 0:
@@ -2321,7 +2313,7 @@ Creates a bus trunking element with known parameters.
         i_n = self.fields['max_i_ka']['value']*1000 * self.fields['df']['value'] * self.fields['parallel']['value']
         i_z = i_n*1.45
         i_cw = self.fields['i_cw']['value']*1000 * self.fields['parallel']['value']
-        curve_u = [('point', i_z, line_conventional_time(i_n)),
+        curve_u = [('point', i_z, 3600),
                     ('point', i_cw/math.sqrt(10), 10),
                     ('point', i_cw, 1),
                     ('point', i_cw, 0.01)]

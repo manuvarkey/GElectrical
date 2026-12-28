@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Conventional times of fuses, breakers and lines, and rule L-04 at the limit of the overload
-protection: In = Iz, and I2 = 1.45 Iz (ADR 0091 part 5)"""
+"""Conventional times of fuses and breakers, and rule L-04 at the limit of the overload
+protection: In = Iz, and I2 = 1.45 Iz (ADR 0091 part 6)"""
 
 import copy
 import math
@@ -8,7 +8,7 @@ import math
 import pytest
 
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
-from gelectrical.elementmodel.conventionaltime import fuse_conventional_time, line_conventional_time
+from gelectrical.elementmodel.conventionaltime import fuse_conventional_time
 from gelectrical.elementmodel.line import LTCableIEC
 from gelectrical.elementmodel.switch import CircuitBreaker, Contactor, Fuse
 
@@ -53,44 +53,26 @@ def test_conventional_time_of_a_fuse():
         assert fuse_conventional_time(i_n) == hours*HOUR
 
 
-@pytest.mark.parametrize('i_n', [2, 4, 6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250])
-def test_a_gg_fuse_never_takes_longer_than_the_line_allows(i_n):
-    """With I2 = 1.45 Iz the fuse is rated below the line: 1.6 In = 1.45 Iz gives In = 0.91 Iz"""
-    i_2, t_2 = fuse(i_n).line_protection_model.linestring_upper.coords[0]
-    i_z = i_2/1.45
-    assert i_n < i_z and t_2 == fuse_conventional_time(i_n) <= line_conventional_time(i_z)
-
-
 def test_start_of_the_damage_curve():
-    # By hand: 3 x 100 A carry 300 A together, and a fuse of 300 A has 3 h. The device protects the sum
-    for i_z, parallel, hours in ((63, 1, 1), (100, 1, 2), (300, 3, 3), (441, 1, 4)):
+    """1 h at 1.45 Iz for every rating, also for parallel cables (3 x 100 A) and a smaller neutral.
+    Provisional: it is on the safe side for lines above 63 A"""
+    for i_z, parallel in ((63, 1), (100, 1), (300, 3), (441, 1)):
         cable = line(i_z, parallel)
         i_a, t_s = cable.damage_model.linestring_upper.coords[0]
-        assert (i_a, t_s) == (pytest.approx(1.45*i_z), hours*HOUR)
-        assert cable.withstand_time(1.45*i_z*(1 - 1e-6)) == hours*HOUR
-        # Above it, the value is on the curve
-        assert cable.withstand_time(2*i_z) == pytest.approx(min(cable.damage_model.get_time(2*i_z, 'damage')))
-
-
-def test_a_smaller_neutral_has_the_time_of_its_own_rating():
-    """By hand: a line of 100 A has 2 h. Half a neutral carries 50 A and has 1 h, at 72.5 A. A
-    straight line goes from there to 10 s at the current of its short-time rating over sqrt(10)."""
-    cable = line(100)
-    assert (cable.withstand_time(72, 1), cable.withstand_time(72, 0.5)) == (2*HOUR, HOUR)
-    i_10 = 0.5*0.115*35*1000/math.sqrt(10)
-    expected = 10*(HOUR/10)**(math.log(i_10/100)/math.log(i_10/72.5))
-    assert cable.withstand_time(100, 0.5) == pytest.approx(expected)
+        assert (i_a, t_s) == (pytest.approx(1.45*i_z), HOUR)
+        assert cable.withstand_time(1.45*i_z*(1 - 1e-6)) == cable.withstand_time(0.72*i_z, 0.5) == HOUR
 
 
 @pytest.mark.parametrize('i_n', [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630])
 def test_a_gg_fuse_at_the_limit_of_the_overload_protection(i_n):
-    # I2 = 1.6 In = 1.45 Iz: both curves start at the same current. Before, a fuse above 63 A
-    # failed, as the line had 1 h whatever its rating is
+    """I2 = 1.6 In = 1.45 Iz: both curves start at the same current. Up to 63 A both have 1 h there. A larger
+    fuse has 2 h to 4 h and fails against the 1 h of the line, though it meets 433.1. This is on the safe side"""
     i_z = 1.6*i_n/1.45
-    assert protects(fuse(i_n), line(i_z, 1 if i_z <= 464 else 2))
+    parallel = 1 if i_z <= 464 else 2
+    assert protects(fuse(i_n), line(i_z, parallel)) == (i_n <= 63)
     # Rounding of the last digits does not decide, a real difference does
-    assert protects(fuse(i_n), line(i_z*(1 - 1e-12), 1 if i_z <= 464 else 2))
-    assert not protects(fuse(i_n), line(i_z*(1 - 1e-4), 1 if i_z <= 464 else 2))
+    assert protects(fuse(i_n), line(i_z*(1 - 1e-12), parallel)) == (i_n <= 63)
+    assert not protects(fuse(i_n), line(i_z*(1 - 1e-4), parallel))
 
 
 # Generic breakers
@@ -125,14 +107,15 @@ def test_trip_curve_of_an_mcb(subtype, curve, i_n, hours, k):
 @pytest.mark.parametrize('i_n', [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100])
 @pytest.mark.parametrize('curve', ['B Curve', 'C Curve', 'D Curve'])
 def test_an_mcb_rated_as_the_line(i_n, curve):
-    """In = Iz is allowed (433.1), so the overload part of L-04 passes: both curves start at 1.45 In with
-    the same time. Before, the breaker took up to 1e5 s there and always failed."""
+    """In = Iz is allowed (433.1). Up to 63 A the overload part of L-04 passes: both curves start at 1.45 In with
+    1 h. Before, the breaker took up to 1e5 s there and always failed. Above 63 A the breaker has 2 h and
+    still fails against the 1 h of the line, on the safe side."""
     cable = line(i_n)
-    assert protects(breaker('MCB', curve, i_n), cable, i_max=1.45*i_n*1.2)
+    assert protects(breaker('MCB', curve, i_n), cable, i_max=1.45*i_n*1.2) == (i_n <= 63)
     # The short circuit part, with a cable that is large enough for it: 2 times the short-time rating
     cable.fields['phase_sc_current_rating']['value'] *= 2
     cable.calculate_damage_curve()
-    assert protects(breaker('MCB', curve, i_n), cable)
+    assert protects(breaker('MCB', curve, i_n), cable) == (i_n <= 63)
     assert not protects(breaker('MCB', curve, i_n), line(i_n*0.99), i_max=1.45*i_n*1.2)
 
 

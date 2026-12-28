@@ -40,8 +40,10 @@ the conductors withstand it. Rule L-09 compares the two (ADR 0091).
   is where the upper trip curve starts. A smaller fault can stay on for good, so it fails,
   also if the conductors can carry it: a short circuit has to be interrupted. Every fault
   nearer to the source is larger, so all of them trip the device then.
-* From I2 up to 1.45 Iz the limit is the conventional time, with which the damage curve
-  starts. The device is slowest at the smallest fault, so this one decides there.
+* From I2 up to 1.45 Iz the limit is 1 h, the time with which the damage curve starts.
+  The device is slowest at the smallest fault, so this one decides there. The limit is
+  provisional and on the safe side: a device above 63 A may take longer than 1 h there by
+  its standard, and then fails.
 
 L-04 differs: it compares the whole trip curve with the damage curve of the phase
 conductors, up to the largest fault at the origin of the line. It knows neither
