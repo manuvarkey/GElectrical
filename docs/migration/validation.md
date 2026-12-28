@@ -5673,3 +5673,32 @@ No verdict of a rule moves. `cov_advanced`, `cov_impedance`, `cov_trafo3w` and `
 | Sphinx build | Builds, with the error of backlog C127 |
 
 Not run: `npm` checks and end to end tests (no text or fixture there changes), sidecar build, `cargo check`, checks on Windows, the app by hand.
+
+## 2026-12-28: tripping at the smallest short circuit, conventional times of lines and breakers (branch `claude/c124-async-motor-and-l09`)
+
+Linux, pandapower 3.5.6. Compared with `7d5ba7e`, the state of the entry above. [ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md), parts 5 and 6.
+
+### Results before and after
+
+`tools/baseline/full_precision.py`: 24 projects, balanced and unbalanced apart, load flow, load flow with diversity and time series. One comparison for each step.
+
+| Step | Balanced | Unbalanced |
+| --- | --- | --- |
+| Damage curve of lines: conventional time at 1.45 Iz | Nothing moves | Nothing moves |
+| L-09: the smallest fault has to trip the device surely | Nothing moves | Nothing moves |
+| Trip curves of generic breakers: conventional time at I2 | Nothing moves | Nothing moves |
+
+The curves themselves move: the upper curve of all 102 generic breakers, and the damage curve of lines above 63 A.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 2153 pass, 24 expected failures, 1 fails: `test_chart_fixtures_up_to_date`, as four coordination fixtures hold the curves from before |
+| Service tests | 517 pass, 2 skipped, 1 fails: the report text of `sample`, which has the note on Ward equivalents |
+| Schematic, earthing validation, circuit phases, neutral faults, baseline wording | 225 pass |
+| Baseline tests | 46 pass, 24 fail in 21 projects. The kinds of difference were read: curves of breakers and lines (`curves.json`, `model.json`), the number of stored curve values that change on loading or by an edit (`d8.json`, `undo.json`), the note on Ward equivalents (`report.txt`, 3 projects), and the powers of the grid and error texts of the entry above. The baseline is not updated: the owner approves first |
+| Curves of 48 generic devices at 4000 currents each | No upper curve is slower than before, lower curves are the same. Two motor breakers could not be read (backlog C131) |
+| Sphinx build | Builds, with the error of backlog C127 |
+
+Not run: `npm` checks and end to end tests (no text or fixture there changes), sidecar build, `cargo check`, checks on Windows, the app by hand.
