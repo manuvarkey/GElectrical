@@ -5877,7 +5877,7 @@ could be read from a curve that went below 0.1 ms.
 | Check | Result |
 | --- | --- |
 | 25 projects at full precision | No value and no verdict moves |
-| Curves of all 288 devices, lines, transformers and motors in them | One moves: A2-Q1 of `sample` (MPCB 20 A, 10 kA), lower curve above 7 kA, from 0.98 to 0.41 ms before to 1 ms |
+| Curves of all 288 devices, lines, transformers and motors in them | One moves: A2-Q1 of `sample` (MPCB 20 A, 10 kA), lower curve above 6.4 kA, from between 0.98 and 0.41 ms to 1 ms |
 | 41 kinds of generic breakers and relays, rated currents from 0.16 A to 6300 A, breaking capacities from 1 kA to 150 kA | Before, 1114 of 2976 curves of MPCB and overload relays could not be read. Now all can. All others are above 1 ms as before |
 | MPCB and overload relays from 1 A to 63 A, 10, 16 and 50 kA, above a line that fits them, faults of 1, 5 and 9 kA (324 cases) | L-05 and L-06 move from failed to passed in 168 cases, L-09 in 156. No verdict moves the other way. L-04 does not move: since ADR 0093 it reads the points of the upper curve |
 | Selectivity limit of an MPCB of 10 A, 16 kA above a generic MCB C6 | From 10.5 A to 1432 A, partial before and after |
