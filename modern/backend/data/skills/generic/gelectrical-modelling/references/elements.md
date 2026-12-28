@@ -15,6 +15,7 @@ the element origin). `describe_elements` is authoritative.
 | `element_single_phase_staticgenerator` | Static Generator 1ph | 1 | `p_kw`, `q_kvar`, `phase` (as `element_single_phase_load`) |
 | `element_transformer` | Transformer | 2 (HV top, LV bottom) | `sn_mva`, `vn_hv_kv`, `vn_lv_kv`, `vk_percent`, `vkr_percent` |
 | `element_transformer3w` | 3W Transformer | 3 | `sn_*_mva`, `vn_*_kv`, `vk_*_percent` |
+| `element_transformer_1ph` | 1ph Transformer | 2 (primary top, secondary bottom) | `sn_kva`, `phase` (conductors of the primary, as `element_single_phase_load`), `vn_hv_kv`, `vn_lv_kv` (between the two poles), `vk_percent`, `p_load_w`, `p_iron_w`, `i0_percent`, `earthing_system`, `neutral_earthing` |
 | `element_circuitbreaker` | Circuit Breaker | 2 | `type`, `subtype`, `poles`, `In`, `Isc`, `closed` |
 | `element_fuse` | Fuse | 2 | `type`, `subtype`, `poles`, `In`, `Isc` |
 | `element_switch` | Switch | 2 | `closed` |
