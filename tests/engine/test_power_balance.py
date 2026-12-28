@@ -186,6 +186,102 @@ def test_asynchronous_motor_beside_a_single_phase_load_against_opendss():
     assert [values['i_%s_ka' % c]*1e3 for c in 'abc'] == pytest.approx(expected, abs=2e-3)
 
 
+# Diversity factors of busbars (C112)
+
+COUNTED = [name for name, (cls, *_rest) in ELEMENTS.items()
+           if cls.code in constants.LOAD_ELEMENT_CODES and name != 'load with a demand factor']     # backlog C138
+
+
+@pytest.mark.parametrize('in_turns', [False, True])
+@pytest.mark.parametrize('factor', [0.4, 0])
+@pytest.mark.parametrize('name', COUNTED)
+def test_a_diversity_factor_takes_the_power_off_the_same_phases(monkeypatch, name, factor, in_turns):
+    """The load is at the busbar, so the line above has the current of a load with the ``factor`` of its power,
+    in every phase. With a factor of 0 it has none."""
+    if in_turns:
+        monkeypatch.setattr(ZoneSet, 'neutral_shares_current', lambda *_args: True)
+    net = network((source(), 1), (line(), 1, 2), (make(busbar.BusBar, ref='B1', DF=factor), 2), (breaker('Q1'), 2, 3),
+                  (element(name), 3))
+    result = run(net, diversity=True)
+    _cls, _values, kind, powers = ELEMENTS[name]
+    i, u = by_hand(kind, [factor*power for power in powers])
+    values = result.elements[key(net, 'W1')].values
+    assert [values['i_%s_ka' % c]*1e3 for c in 'abc'] == pytest.approx(abs(i), rel=1e-5, abs=2e-3)
+    assert values['i_n_ka']*1e3 == pytest.approx(abs(i.sum()), rel=1e-5, abs=2e-3)
+    assert [result.nodes[2]['vm_%s_pu' % c] for c in 'abc'] == pytest.approx(abs(u)/E_V, abs=1e-6)
+
+
+def phase_load(ref, connection, powers):
+    """An asymmetric load with ``powers`` in kVA, of each phase or between A-B, B-C and C-A"""
+    values = {'%s_%s_%s' % (name, c, unit): getattr(complex(power), part) for c, power in zip('abc', powers)
+              for name, unit, part in (('p', 'kw', 'real'), ('q', 'kvar', 'imag'))}
+    return make(load.AsymmetricLoad, ref=ref, type=connection, **values)
+
+
+@pytest.mark.parametrize('in_turns', [False, True])
+def test_diversity_of_two_busbars_in_series_against_opendss(monkeypatch, in_turns):
+    """Three lines, a busbar with the factor 0.6 behind the first and one with 0.5 behind the second. The lower one
+    takes off half of the loads, the upper one 0.4 of the other half."""
+    if in_turns:
+        monkeypatch.setattr(ZoneSet, 'neutral_shares_current', lambda *_args: True)
+    delta, star, between = [9 + 3j, 4 + 1j, 0], [2 + 1j, 0, 3], 4 + 3j     # kVA
+    net = network((source(), 1), (line(), 1, 2), (make(busbar.BusBar, ref='B1', DF=0.6), 2),
+                  (wire('W2', r=0.1, x=0.02, rn=0.15, xn=0.03), 2, 3), (make(busbar.BusBar, ref='B2', DF=0.5), 3),
+                  (wire('W3', r=0.1, x=0.02, rn=0.15, xn=0.03), 3, 4), (phase_load('X1', 'delta', delta), 4),
+                  (phase_load('X2', 'wye', star), 4),
+                  (make(load.SinglePhaseLoad, ref='X3', phase='C-A', sn_kva=5, cos_phi=0.8), 4))
+    result = run(net, diversity=True)
+
+    # Step 1: the same in OpenDSS, each part of a load as a load of its own. What a busbar takes off is a negative load
+    z = (Z_PHASE + Z_NEUTRAL, Z_NEUTRAL)
+    rows = tuple('(%s)' % ' | '.join(' '.join(str(getattr(z[a != b], part)) for b in range(3)) for a in range(3))
+                 for part in ('real', 'imag'))
+    parts = [('%d.%d' % (k + 1, (k + 1) % 3 + 1), 0.415, power) for k, power in enumerate(delta)]
+    parts += [('3.1', 0.415, between)] + [(str(k + 1), E_V/1e3, power) for k, power in enumerate(star)]
+    loads = ['New Load.x%d_%d bus1=b%d.%s phases=1 kv=%r kw=%r kvar=%r model=1 vminpu=0.01 vmaxpu=10' % (
+                 bus, k, bus, ends, kv, factor*complex(power).real, factor*complex(power).imag)
+             for bus, factor in ((4, 1), (3, -0.5), (2, -0.4*0.5)) for k, (ends, kv, power) in enumerate(parts) if power]
+    for text in ('Clear', 'Set DefaultBaseFrequency=50',
+                 'New Circuit.c bus1=b1 phases=3 basekv=0.415 pu=1 Z1=[1e-7, 1e-6] Z0=[1e-7, 1e-6] basefreq=50',
+                 *('New Line.w%d bus1=b%d bus2=b%d phases=3 rmatrix=%s xmatrix=%s cmatrix=(0 | 0 0 | 0 0 0) length=1 '
+                   'basefreq=50' % (k, k, k + 1, *rows) for k in (1, 2, 3)), *loads,
+                 'Set voltagebases=[0.415]', 'CalcVoltageBases', 'Set tolerance=1e-9', 'Set maxiterations=300', 'Solve'):
+        DSS.Text.Command = text
+        assert not DSS.Error.Description, (text, DSS.Error.Description)
+    assert DSS.ActiveCircuit.Solution.Converged
+
+    # Step 2: compare
+    def phases(values):
+        return [abs(complex(*values[2*k:2*k + 2])) for k in range(3)]
+
+    for node in (2, 3, 4):
+        DSS.ActiveCircuit.SetActiveBus('b%d' % node)
+        assert [result.nodes[node]['vm_%s_pu' % c]*E_V for c in 'abc'] == pytest.approx(
+            phases(DSS.ActiveCircuit.ActiveBus.Voltages), abs=1e-3), node
+    for k in (1, 2, 3):
+        DSS.ActiveCircuit.SetActiveElement('Line.w%d' % k)
+        values = result.elements[key(net, 'W%d' % k)].values
+        assert [values['i_%s_ka' % c]*1e3 for c in 'abc'] == pytest.approx(
+            phases(DSS.ActiveCircuit.ActiveCktElement.Currents), abs=2e-3), k
+
+
+@pytest.mark.parametrize('in_turns', [False, True])
+@pytest.mark.parametrize('name', ['asymmetric load, delta', 'single phase load between two phases'])
+def test_a_load_between_the_phases_in_a_time_series(monkeypatch, name, in_turns):
+    # A time series has the load profiles and no diversity factors of busbars
+    if in_turns:
+        monkeypatch.setattr(ZoneSet, 'neutral_shares_current', lambda *_args: True)
+    net = network((source(), 1), (line(), 1, 2), (make(busbar.BusBar, ref='B1', DF=0.5), 2), (element(name), 2))
+    power = PowerNetworks(net, 50, 'load_flow').load_flow
+    study = TimeSeriesStudy(power, ReturnPathModel(net, 50, 100), constants.default_load_profile(), True)
+    factors, values = study.load_factors()[key(net, 'X1')], study.run().elements[key(net, 'W1')].values
+    _cls, _values, kind, powers = ELEMENTS[name]
+    assert len(factors) == len(values['i_a_ka']) == 24 and max(factors) > 0
+    for hour, factor in enumerate(factors):
+        i, _u = by_hand(kind, [factor*power for power in powers])
+        assert [values['i_%s_ka' % c][hour]*1e3 for c in 'abc'] == pytest.approx(abs(i), rel=1e-5, abs=2e-3), hour
+
+
 # What is left out is said
 
 @pytest.mark.parametrize('values', [{'ps_mw': 0.01}, {'pz_mw': 0.01, 'qz_mvar': 0.005}])

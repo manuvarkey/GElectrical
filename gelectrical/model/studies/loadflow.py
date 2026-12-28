@@ -173,12 +173,13 @@ class LoadFlowStudy:
         return network.two_wire.of_node(network.element_nodes(load)[0])
 
     def between_phases(self, ekey):
-        """True for a single phase load between two phases, and for a load of three equal
-        phases without a neutral"""
+        """True for a load that is connected between the phases: a single phase load between
+        two phases, an asymmetric load in delta, and a load of three equal phases without
+        a neutral"""
         circuit = self._circuit_of(ekey)
         if circuit is not None:
             return '-' in (circuit.data.phase or '')
         table, row = self.power_network.elements[ekey]
-        data = self.power_network.equipment[table, row]
-        return '-' in (getattr(data, 'phase', None) or '') or (
-            table == 'load' and self.power_network.net.load.at[row, 'type'] == 'delta')
+        # The network has the connection of every load, also that of an asymmetric load in
+        # delta (C112) and of loads that no neutral reaches (zoneexchange.set_connections)
+        return self.power_network.net[table].at[row, 'type'] == 'delta'

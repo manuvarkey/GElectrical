@@ -213,6 +213,26 @@ def test_diversity_of_a_busbar_behind_the_transformer():
     assert full[0, 2].values['p_hv_mw'] - half[0, 2].values['p_hv_mw'] == pytest.approx(2.4e-3, rel=0.05)
 
 
+@pytest.mark.parametrize('phase', PRIMARIES)
+def test_diversity_of_a_busbar_above_the_transformer(phase):
+    """The busbar gives back half of the load, between the conductors that the primary is connected to"""
+    net = network((source(), 1), (line('W1', Z_1, Z_1N), 1, 2), (make(busbar.BusBar, ref='B1', DF=0.5), 2), (breaker('Q1'), 2, 5),
+                  (unit(phase), 5, 3), (line('W2', Z_2, Z_2N), 3, 4), (load_1ph('X1', sn_kva=6, cos_phi=0.8), 4))
+    values = run(net, diversity=True).elements[key(net, 'W1')].values
+    first, *second = phase.split('-')
+    e, ratio = SOURCE[first] - (SOURCE[second[0]] if second else 0), 230/PRIMARIES[phase]
+    z_1 = 2*Z_1 if second else Z_1 + Z_1N
+    u_p, u_l = e, e*ratio
+    for _ in range(200):
+        i_l = np.conj(S_LOAD/u_l)
+        i = i_l*ratio + np.conj(S_NO_LOAD/PRIMARIES[phase]**2)*u_p - np.conj(S_LOAD/2/u_p)
+        u_p = e - z_1*i
+        u_l = u_p*ratio - (z_unit() + Z_2 + Z_2N)*i_l
+    for letter in 'ABC':
+        expected = abs(i) if letter in phase else 0
+        assert values['i_%s_ka' % letter.lower()]*1e3 == pytest.approx(expected, rel=1e-5, abs=2e-3), letter
+
+
 @pytest.mark.parametrize('three_phase', [False, True])
 def test_time_series(three_phase):
     net = feeder('A')

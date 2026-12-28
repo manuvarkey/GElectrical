@@ -5842,3 +5842,20 @@ Not run: checks on Windows, sidecar build, a look at the strips in the app.
 Checked again in the review against `master` at `d7f2c1e6`: 25 projects at full precision, balanced and unbalanced. No value moves, and only the two verdicts that the owner approved. On all
 lines a scan with 3000 currents for each type of fault finds no worse point than the rule. After the update of `tests/baseline/` (`rules.json` for L-04 only, `report.txt`) all
 Python tests pass.
+
+## 2026-12-28: corrections C112, C113, C131 and C127 (branch `claude/corrections-c112-c113-c127-c131`)
+
+Linux, pandapower 3.5.6. Each correction apart was compared with `master` at `22b1c03c` at full precision: 25 projects (`sample_files`, `tests/projects`, `tests/circuit_phases`,
+`tests/neutral_faults`), balanced and unbalanced, as power flow, power flow with diversity and time series, with the raw results of the load flow and 13728 verdicts.
+
+### C112, diversity of loads between the phases
+
+[ADR 0086](../decisions/0086-multiphase-zone-solver.md), *As built: diversity of loads between the phases*, has the values. **No value and no verdict of a project moves**, as no project
+has an asymmetric load in delta.
+
+| Check | Result |
+| --- | --- |
+| Each kind of load at a busbar with the factors 0.4 and 0, solved by pandapower alone and in turns, by hand | Currents within 1e-5, voltages within 1e-6 pu. The four cases with an asymmetric load in delta fail with the old code |
+| Two busbars in series, loads in delta, in star and between C and A, against OpenDSS | Voltages within 1 mV, currents within 2 mA. Fails with the old code |
+| Single-phase transformer on A, C, B-C and C-A below a busbar with the factor 0.5, by hand | Agrees, also with the old code |
+| Loads between the phases in the 24 hours of a time series, by hand | Agrees, also with the old code |

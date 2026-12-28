@@ -4,7 +4,8 @@
   (baseline update approved by the owner, 2026-12-27). Stage 2 is built and moves no result, see *As built: stage 2*.
   Stage 3 is built, see *As built: stage 3*. Its values before and after were approved by the owner (2026-12-27).
   Stage 4 is built, see *As built: stage 4*; its values were approved by the owner (2026-12-27).
-  C124 is corrected, see *As built: correction of the asynchronous motor*. Stage 5 is built and moves
+  C124 is corrected, see *As built: correction of the asynchronous motor*. C112 is corrected, see *As built: diversity of
+  loads between the phases*; its values wait for the approval of the owner. Stage 5 is built and moves
   no result, see *As built: stage 5*. Its choices were accepted by the owner (2026-12-28). Its open questions need the text of the standards
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
@@ -754,6 +755,41 @@ The runs with diversity move by the same values. The results hold these powers t
 
 By hand (`tests/engine/test_power_balance.py`): each type of element at the node of the grid beside a line with a load, by phase, solved by pandapower
 alone and in turns: below 2 VA. Two grids at one node: half of the balanced result each.
+
+## As built: diversity of loads between the phases (C112, 2026-12-28)
+
+**What was wrong.** In a load flow with diversity each busbar gives back a part of the power of the loads below it, as a static generator. For an
+*asymmetric load* in delta this generator was connected from phase to neutral. The power of A-B was given back in phase A, that of B-C in B and that of
+C-A in C. So the phase currents and voltages above the busbar were not right, and the neutral carried a current that no load causes. With a small
+diversity factor the run could stop with the message that the power is not consistent.
+
+**Decision.** The generator has the connection that the load has in the network (`LoadFlowStudy.between_phases`), for every kind of load. The zone solver takes the loads and
+generators from the same network, so one correction holds for both.
+
+**Other loads between two phases:** single phase loads and motors between two phases, circuits of two phases, single-phase transformers with a primary
+between two phases, and three phase loads that no neutral reaches were right. A time series has no diversity factors, and its loads in delta are right.
+Found and not corrected here: backlog C138 to C140.
+
+**Values.** Feeder of 0.1 + j0.02 Ω for a phase and 0.15 + j0.03 Ω for the neutral, 415 V, load of 6 + j2 kVA between A and B and 3 kVA between B and C at the busbar.
+"After" is the same as by hand in all digits.
+
+| DF of the busbar | Value | Before | After |
+| --- | --- | --- | --- |
+| 0.8 | Current A / B / C | 11.10 / 15.99 / 7.26 A | 12.27 / 14.58 / 5.81 A |
+| | IN | 5.40 A | 0 |
+| | Voltage A / B / C | 0.99906 / 0.99383 / 0.99395 pu | 0.99519 / 0.99399 / 0.99766 pu |
+| 0.5 | Current A / B / C | 7.74 / 12.84 / 7.25 A | 7.65 / 9.09 / 3.62 A |
+| | IN | 13.47 A | 0 |
+| | Voltage A / B / C | 1.00661 / 0.99591 / 0.98929 pu | 0.99700 / 0.99625 / 0.99854 pu |
+
+The current of a phase could be too low before (A at a factor of 0.8), so an overload could stay hidden.
+
+**Results of existing projects.** All 25 projects of the comparison, balanced and unbalanced, load flow, with diversity and time series: no value and no verdict moves. None of
+them has an asymmetric load in delta.
+
+**Checks** (`tests/engine/test_power_balance.py`, `test_two_wire_circuits.py`): each kind of load with factors of 0.4 and 0 by hand, solved by pandapower alone and in turns; two busbars in
+series with loads in delta, in star and between C and A against OpenDSS (voltages within 1 mV, currents within 2 mA); a single-phase transformer on A, C, B-C and C-A by hand; loads
+between the phases for the 24 hours of a time series by hand.
 
 ## Stage 5: design checked against the code (2026-12-28)
 
