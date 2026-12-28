@@ -22,7 +22,7 @@ from gelectrical.core.fields import (apply_alter_values, get_fields_from_params,
                                      validate_protection_data_struct)
 from gelectrical.core.undoable import get_undoable_set_field, group
 from gelectrical.design.registry import soil_couplings
-from gelectrical.model.coordination import (element_voltage, let_through_view, project_dataset, refresh_voltages,
+from gelectrical.model.coordination import (curves_voltage, element_voltage, let_through_view, project_dataset, refresh_voltages,
                                              voltage_bases)
 from gelectrical.model.coordinationstudy import (STUDY_ELEMENT_CODES, protection_path, study as coordination_study,
                                                  with_curves)
@@ -123,7 +123,7 @@ def _same_network(before, after):
 
 
 def _snapshot_voltages(session):
-    """``{uid: voltage}`` of the committed state, or None when the network
+    """``{uid: (voltage, voltage for curves)}`` of the committed state, or None when the network
     model cannot be built. Cached per session while only curve parameters
     change, so that redrawing after a parameter change stays fast."""
     snapshot = session.snapshot
@@ -134,7 +134,7 @@ def _snapshot_voltages(session):
     try:
         project = document.new_project_from(snapshot, session.project_factory())
         refresh_voltages(project)
-        voltages = {element.uid: element_voltage(element) for drawing_model in project.drawing_models
+        voltages = {element.uid: (element_voltage(element), curves_voltage(element)) for drawing_model in project.drawing_models
                     for element in drawing_model.elements if getattr(element, 'uid', None)}
     except Exception:
         # The legacy view failed here; show the curves unscaled instead
@@ -149,14 +149,17 @@ def _voltages(ctx, elements):
     voltage base. The legacy view first refreshed the element voltages from
     the power flow model (``prepare_protection_coordination``); analysis runs
     on detached copies here, so the live elements carry no voltages and the
-    refresh is done on a copy of the committed state."""
+    refresh is done on a copy of the committed state.
+
+    Returns the list of voltages and that of :func:`curves_voltage`, or None for both."""
     codes = constants.CURVE_ELEMENT_CODES
     if not any(element.code in codes for element in elements):
-        return None
+        return None, None
     voltages = _snapshot_voltages(ctx.session)
     if voltages is None:
-        return None
-    return [voltages.get(element.uid, 0) for element in elements]
+        return None, None
+    found = [voltages.get(element.uid, (0, 0)) for element in elements]
+    return [pair[0] for pair in found], [pair[1] for pair in found]
 
 
 def _completed(state):
@@ -217,8 +220,10 @@ def _result_nodes(session, keys):
         results = {record['code']: record['value'] for record in node['results']}
         if node['gnode'] in hv_factors:
             results['lg_hv_factor'] = hv_factors[node['gnode']]
+        circuit = context.network.two_wire.of_node(node['gnode']) if context is not None else None
         found.append(key)
-        out.append({'ref': node['gnode'], 'results': results, 'voltage': results.get('vn_kv') or 0})
+        out.append({'ref': node['gnode'], 'results': results, 'voltage': results.get('vn_kv') or 0,
+                    'curves_voltage': circuit.vn_curves_kv if circuit is not None else None})
     return found, out
 
 
@@ -262,12 +267,12 @@ def coordination(ctx, uids, base=None):
         if element.code in constants.LOADPROFILE_CODES:
             element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
     node_keys, result_nodes = _result_nodes(ctx.session, keys)
-    voltages = _voltages(ctx, elements)
+    voltages, curves_voltages = _voltages(ctx, elements)
     bases, common = voltage_bases(elements, voltages)
     # A voltage that is no longer there (elements changed) falls back to the default
     base_kv = common if base == 'common' else base if base in bases else None
     graphs = project_dataset(ctx.project, elements, voltages, result_nodes, _disc_limits(ctx.session, elements),
-                             _element_results(ctx.session, elements), base_kv)
+                             _element_results(ctx.session, elements), base_kv, curves_voltages)
     for graph in graphs.values():
         # Damage, limit and node items are shared by both graphs: copy them
         graph['items'] = [dict({'role': item['role'], 'curve': item['curve'], 'model': item['model'],

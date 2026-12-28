@@ -1,0 +1,139 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The project ``tests/two_wire`` (ADR 0086 stage 5), a medical IT system and a control circuit behind
+single-phase transformers of 10 kVA, end to end against hand calculations."""
+
+import math
+import os
+from types import SimpleNamespace
+
+import pytest
+
+from gelectrical import persistence, undo
+from gelectrical.analysis import pipeline
+from gelectrical.model.project import ProjectModel
+
+from .test_neutral_faults_project import z_grid, z_line, z_transformer
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PROJECT = os.path.join(ROOT, 'tests', 'two_wire', 'two_wire.gepro')
+C = {'max': 1.05, 'min': 0.95}
+# 10 kVA, 230 V, Usc 3 %, load loss 210 W
+R_UNIT = 210*(0.23/10)**2
+Z_UNIT = complex(R_UNIT, math.sqrt((0.03*230**2/10e3)**2 - R_UNIT**2))
+
+
+def analyse(**simulation):
+    model = ProjectModel(stack=undo.Stack())
+    persistence.load_project(model, PROJECT)
+    for code, value in simulation.items():
+        model.fields['Simulation'][code]['value'] = value
+    pipeline.run_analysis(model)
+    model.run_rulescheck()
+    network = model.networkmodel
+    keys = {element.fields['ref']['value']: ekey for ekey, element in network.base_elements.items() if 'ref' in element.fields}
+    return SimpleNamespace(
+        model=model, keys=keys, element=lambda ref: network.base_elements[keys[ref]],
+        node=lambda ref, terminal=0: model.results.node_results[network.gnode_element_mapping_inverted[keys[ref]][terminal]],
+        checks=lambda ref: {result.rule.id: (result.status, result.reason) for result in model.analysis.rule_results
+                            if result.ekey == keys[ref]},
+        result=lambda ref, code: network.base_elements[keys[ref]].res_fields[code]['value'])
+
+
+@pytest.fixture(scope='module')
+def project():
+    return analyse()
+
+
+def loop(project, case, *lines, between=False):
+    """Loop (Ohm) of a phase and its neutral, or of two phases, from the grid through ``lines``"""
+    z1, z0 = z_grid(project, 'G1', case), 0
+    for part in [z_transformer(project, 'T1', case), *(z_line(project, ref, case, 'N') for ref in lines)]:
+        z1, z0 = z1 + part[0], z0 + part[1]
+    return 2*z1 if between else (2*z1 + z0)/3
+
+
+def z_poles(project, ref, case, conductor):
+    """Loop (Ohm) of a line behind a transformer: a pole and the N or the PE"""
+    z1, z0 = z_line(project, ref, case, conductor)
+    return (2*z1 + z0)/3
+
+
+@pytest.mark.parametrize('case', C)
+def test_fault_between_the_poles(project, case):
+    medical = loop(project, case, 'W2') + Z_UNIT
+    control = loop(project, case, 'W6', between=True)*(230/400)**2 + Z_UNIT
+    for ref, terminal, z in (('B2', 0, medical), ('W4', 1, medical + z_poles(project, 'W4', case, 'N')),
+                             ('Q7', 0, control), ('W7', 1, control + z_poles(project, 'W7', case, 'N'))):
+        assert project.node(ref, terminal)['ikss_ka_ln_' + case]['value']*1e3 == pytest.approx(C[case]*230/abs(z), rel=1e-3), ref
+
+
+def test_earth_faults(project):
+    # TC: one pole earthed, a fault to the PE. TM: none is earthed, no current at the first fault
+    for case in C:
+        z = loop(project, case, 'W6', between=True)*(230/400)**2 + Z_UNIT + z_poles(project, 'W7', case, 'PE')
+        assert project.node('W7', 1)['ikss_ka_1ph_' + case]['value']*1e3 == pytest.approx(C[case]*230/abs(z), rel=1e-3)
+        assert project.node('B2')['ikss_ka_1ph_' + case]['value'] == 0
+    assert 'ikss_ka_3ph_max' not in project.node('B2') and 'ipss_ka_3ph_max' not in project.node('B2')
+
+
+def test_second_fault_of_the_it_system(project):
+    """IEC 60364-4-41 411.6.4 with the other pole in place of the neutral: c*U/(2*Zs)"""
+    z_s = loop(project, 'min', 'W2') + Z_UNIT
+    assert project.node('B2')['ikss_ka_2nd_min']['value']*1e3 == pytest.approx(0.95*230/(2*abs(z_s)), rel=1e-3)
+    z_s += z_poles(project, 'W4', 'min', 'PE')
+    assert project.node('W4', 1)['ikss_ka_2nd_min']['value']*1e3 == pytest.approx(0.95*230/(2*abs(z_s)), rel=1e-3)
+    # The breakers need 10 x In for the magnetic trip, so the check fails for a good reason
+    assert project.checks('W4')['E-17'][0] == 'failed'
+
+
+def test_first_fault_of_the_it_system(project):
+    """The current of the pole that has no fault, through its capacitance of 0.01 uF"""
+    i_d = 230*2*math.pi*50*0.01e-6
+    assert project.result('B2', 'it_id_a') == pytest.approx(i_d, abs=1e-6)
+    assert project.checks('B2')['E-11'][0] == 'passed'
+
+
+def test_what_the_devices_see(project):
+    # TM: 230/230 V on a phase. The device above sees the current itself, TC: x 230/400
+    duties = project.model.analysis.fault_zones
+    assert duties.ik_min(project.keys['Q3']) == pytest.approx(project.node('B2')['ikss_ka_ln_min']['value'], rel=1e-9)
+    assert project.result('Q3', 'ik_max_ka') == project.node('Q3')['ikss_ka_ln_max']['value']
+    # The curve of a device behind is moved by the same ratio in the coordination view
+    vn_curves, vn = project.result('Q7', 'vn_curves_kv'), project.result('Q6', 'vn_kv')
+    assert vn_curves/vn == pytest.approx(230/400)
+    assert project.result('Q3', 'vn_curves_kv')/project.result('Q2', 'vn_kv') == pytest.approx(1)
+
+
+def test_rules(project):
+    passed = {'TM': ['T-01', 'E-02', 'E-12'], 'Q3': ['P-03'], 'W4': ['L-01', 'L-04'], 'W7': ['L-04']}
+    for ref, codes in passed.items():
+        assert {project.checks(ref)[code][0] for code in codes} == {'passed'}, ref
+    # The voltage drop behind the transformer counts from its terminals: 2.8 % with 3.9 % of line loss
+    assert project.checks('W7')['L-03'][0] == 'failed'
+    # No damage and no inrush curve: said, and never passed
+    for ref in ('TM', 'TC'):
+        assert project.checks(ref)['T-02'] == ('not_checked', 'damage curve')
+        assert project.checks(ref)['T-03'] == ('not_checked', 'inrush curve')
+
+
+def test_unbalanced_and_time_series_runs():
+    for simulation in (dict(power_flow_3ph=True), dict(pf_method='Time series'),
+                       dict(pf_method='Power flow with diversity', power_flow_3ph=True)):
+        project = analyse(**simulation)
+        assert project.result('TM', 'loading_percent_max') == pytest.approx(58.7, abs=0.2) or simulation.get('pf_method') == 'Time series'
+        assert 0 < project.result('TC', 'loading_percent_max') < 60
+        assert project.node('W7', 1)['delv_perc_max']['value'] > 0
+
+
+def test_network_graphs_have_the_circuits(project):
+    from gelectrical.reports import networkgraphs
+    text = networkgraphs.power_page(project.model)
+    assert 'not in it, solved as a two-wire circuit' in text and '1 phase' in text and 'pole to pole' in text
+    assert 'X4' in text and 'X7' in text
+    assert 'TM' in networkgraphs.earth_page(project.model)
+
+
+def test_report_schedules(project):
+    from gelectrical.reports.document.loads import load_values
+    values = load_values(project.element('X4'))
+    assert values['sn_kva'] == pytest.approx(2) and not {'sa', 'sb', 'sc'} & set(values)

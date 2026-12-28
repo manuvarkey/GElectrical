@@ -88,7 +88,11 @@ class TwoWireLoadFlow:
         """Voltage (complex, V) between the two terminals of the primary, NaN without supply.
         None where the network above has no result or the phases are open."""
         values, phase = nodes.get(circuit.primary), circuit.data.phase
-        if values is None or phase not in constants.PHASES_REDUCED:
+        if values is None:
+            return None
+        if math.isnan(values['vm_a_pu' if 'vm_a_pu' in values else 'vm_pu']):
+            return complex(NAN, NAN)  # no supply. The phase of the circuit is then not known either
+        if phase not in constants.PHASES_REDUCED:
             return None
         base = self.power_network.node_voltages[circuit.primary]*1e3/math.sqrt(3)
 
