@@ -672,6 +672,10 @@ class StudyResults:
                     self._between_phases.add(ekey)
                 if phases != constants.PHASES_ABC:
                     self._element_phases[ekey] = phases
+        if two_wire is not None:
+            # Also where the circuit has no supply, from which the phases follow otherwise
+            self._node_phases.update(dict.fromkeys(two_wire.nodes, constants.PHASES_TWO_WIRE))
+            self._element_phases.update(dict.fromkeys(two_wire.ekeys, constants.PHASES_TWO_WIRE))
         # The phases are shown where they are not all three
         for results, found in ((self.node_results, self._node_phases), (self.element_results, self._element_phases)):
             for key, phases in found.items():

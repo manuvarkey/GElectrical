@@ -22,9 +22,14 @@ R_UNIT = 210*(0.23/10)**2
 Z_UNIT = complex(R_UNIT, math.sqrt((0.03*230**2/10e3)**2 - R_UNIT**2))
 
 
-def analyse(**simulation):
+def analyse(change=None, **simulation):
+    """The project after an analysis and a rules check. ``change``: ``(ref, field, value)``"""
     model = ProjectModel(stack=undo.Stack())
     persistence.load_project(model, PROJECT)
+    if change:
+        ref, code, value = change
+        (element,) = [element for element in model.drawing_models[0].elements if element.fields.get('ref', {}).get('value') == ref]
+        element.fields[code]['value'] = value
     for code, value in simulation.items():
         model.fields['Simulation'][code]['value'] = value
     pipeline.run_analysis(model)
@@ -123,6 +128,27 @@ def test_unbalanced_and_time_series_runs():
         assert project.result('TM', 'loading_percent_max') == pytest.approx(58.7, abs=0.2) or simulation.get('pf_method') == 'Time series'
         assert 0 < project.result('TC', 'loading_percent_max') < 60
         assert project.node('W7', 1)['delv_perc_max']['value'] > 0
+
+
+def test_no_rule_passes_on_a_value_that_is_not_calculated():
+    # More load loss than Usc allows: the circuit behind has no load flow and no fault current
+    project = analyse(change=('TM', 'p_load_w', 400))
+    reason = 'load flow result, as the data of the single-phase transformer is not possible'
+    for ref, codes in {'TM': ['T-01'], 'W4': ['L-02', 'L-03', 'L-07'], 'X4': ['V-01']}.items():
+        for code in codes:
+            status, text = project.checks(ref)[code]
+            assert status == 'not_checked' and text.startswith(reason), (ref, code)
+    for ref, codes in {'Q3': ['P-03'], 'W4': ['L-04', 'L-05', 'L-06', 'L-09']}.items():
+        assert {project.checks(ref)[code][0] for code in codes} == {'not_checked'}, ref
+    # The rest of the network has its results
+    assert project.result('TC', 'loading_percent_max') == pytest.approx(51.1, abs=0.2)
+
+
+def test_open_device_above_the_transformer():
+    project = analyse(change=('Q2', 'closed', False))
+    assert project.result('TM', 'loading_percent_max') == 0 and project.result('W4', 'i_ka_max') == 0
+    assert 'ikss_ka_ln_max' not in project.node('B2') or math.isnan(project.node('B2')['ikss_ka_ln_max']['value'])
+    assert project.checks('Q3')['P-03'][0] == 'not_checked'
 
 
 def test_network_graphs_have_the_circuits(project):

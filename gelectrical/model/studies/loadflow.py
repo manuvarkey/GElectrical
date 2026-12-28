@@ -80,12 +80,12 @@ class LoadFlowStudy:
         if self.three_phase:
             with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
                 circuits = self._two_wire_load_flow()
-                nodes, elements, circuit_nodes = circuits.run(run.run)
+                nodes, elements, circuit_nodes = circuits.run(*run.run(), run.run)
                 unsolved = run.unsolved()
         else:
             circuits = self._two_wire_load_flow()
             loadflow.add_tap_controllers(self.power_network)
-            nodes, elements, circuit_nodes = circuits.run(self._run_balanced)
+            nodes, elements, circuit_nodes = circuits.run(*self._run_balanced(), self._run_balanced)
         drops = dict(DROPS[self.three_phase])
         if self.three_phase:
             for pair in circuit_pairs(self.power_network):

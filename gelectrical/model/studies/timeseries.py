@@ -56,11 +56,9 @@ class TimeSeriesStudy:
         pairs = circuit_pairs(self.power_network) if self.three_phase else []
         unsolved, circuit_nodes = (), {}
         if self.three_phase:
-            with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
-                voltages, elements, circuit_nodes, unsolved = self._run_hours(run.run, run.unsolved)
+            voltages, elements, circuit_nodes, unsolved = self._run_unbalanced()
         elif self.power_network.network.two_wire:
-            loadflow.add_tap_controllers(self.power_network)
-            voltages, elements, circuit_nodes, unsolved = self._run_hours(self._run_balanced, tuple)
+            voltages, elements, circuit_nodes, unsolved = self._run_balanced_hours()
         else:
             voltages, elements = run_time_series(self.power_network, self.load_factors(), HOURS, tuple(drops.values()),
                                                  series_quantities())
@@ -84,31 +82,23 @@ class TimeSeriesStudy:
         loadflow.run_balanced(self.power_network)
         return loadflow.results(self.power_network, False)
 
-    def _run_hours(self, run, unsolved_parts):
-        """``(nodes, elements, nodes of the two-wire circuits, unsolved)`` of the load flow
-        ``run()`` for each hour. What has no result in one of the hours is left out.
-        ``unsolved_parts()`` gives the :class:`UnsolvedZones` of the last run."""
-        hourly, unsolved = [], {}
-        factors = self.load_factors()
-        powers = HourlyPowers(self.power_network, factors)
-        circuits = TwoWireLoadFlow(self.power_network, self.return_path)
+    def _run_unbalanced(self):
+        """See :meth:`_Hours.result`"""
+        with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
+            hours = _Hours(self)
+            for hour in HOURS:
+                hours.start(hour)
+                hours.add(*run.run(), run.run, run.unsolved)
+            return hours.result()
+
+    def _run_balanced_hours(self):
+        """The same with a balanced load flow, for a network with two-wire circuits"""
+        loadflow.add_tap_controllers(self.power_network)
+        hours = _Hours(self)
         for hour in HOURS:
-            powers.set(hour)
-            circuits.factors = {ekey: values[hour] for ekey, values in factors.items()}
-            hourly.append(circuits.run(run))
-            for item in circuits.all_unsolved(unsolved_parts()):
-                unsolved.setdefault(item, []).append(hour)
-
-        def series(first, *others):
-            return {name: [first[name], *(other[name] for other in others)]
-                    for name in first if all(name in other for other in others)}
-
-        nodes, elements, circuit_nodes = ({key: [hour[part][key] for hour in hourly] for key in hourly[0][part]
-                            if all(key in hour[part] for hour in hourly)} for part in (0, 1, 2))
-        return ({gnode: series(*values) for gnode, values in nodes.items()},
-                {ekey: (flows[0][0], series(*(values for _kind, values in flows))) for ekey, flows in elements.items()},
-                {gnode: series(*values) for gnode, values in circuit_nodes.items()},
-                tuple(item._replace(hours=tuple(hours)) for item, hours in unsolved.items()))
+            hours.start(hour)
+            hours.add(*self._run_balanced(), self._run_balanced, tuple)
+        return hours.result()
 
     def load_factors(self):
         """``{ekey: [factor of each hour]}`` of the elements with a load profile.
@@ -123,3 +113,40 @@ class TimeSeriesStudy:
             factor = GraphModel(self.load_profiles[uid][1][0]).get_value_func()
             factors[ekey] = [factor(hour) for hour in HOURS]
         return factors
+
+
+class _Hours:
+    """The load flows of the single hours of a :class:`TimeSeriesStudy`, put together to series"""
+
+    def __init__(self, study):
+        self.factors = study.load_factors()
+        self.powers = HourlyPowers(study.power_network, self.factors)
+        self.circuits = TwoWireLoadFlow(study.power_network, study.return_path)
+        self.hourly, self.unsolved = [], {}
+
+    def start(self, hour):
+        """Set the loads of an hour"""
+        self.hour = hour
+        self.powers.set(hour)
+        self.circuits.factors = {ekey: values[hour] for ekey, values in self.factors.items()}
+
+    def add(self, nodes, elements, run, unsolved_parts):
+        """Take ``nodes`` and ``elements`` of the load flow ``run()`` of this hour, with the two-wire
+        circuits. ``unsolved_parts()`` gives the :class:`UnsolvedZones` of the last run."""
+        self.hourly.append(self.circuits.run(nodes, elements, run))
+        for item in self.circuits.all_unsolved(unsolved_parts()):
+            self.unsolved.setdefault(item, []).append(self.hour)
+
+    def result(self):
+        """``(nodes, elements, nodes of the two-wire circuits, unsolved)``. What has no result in
+        one of the hours is left out."""
+        def series(first, *others):
+            return {name: [first[name], *(other[name] for other in others)]
+                    for name in first if all(name in other for other in others)}
+
+        nodes, elements, circuit_nodes = ({key: [hour[part][key] for hour in self.hourly] for key in self.hourly[0][part]
+                                           if all(key in hour[part] for hour in self.hourly)} for part in (0, 1, 2))
+        return ({gnode: series(*values) for gnode, values in nodes.items()},
+                {ekey: (flows[0][0], series(*(values for _kind, values in flows))) for ekey, flows in elements.items()},
+                {gnode: series(*values) for gnode, values in circuit_nodes.items()},
+                tuple(item._replace(hours=tuple(hours)) for item, hours in self.unsolved.items()))

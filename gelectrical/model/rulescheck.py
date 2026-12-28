@@ -31,7 +31,7 @@ from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .circuitphases import CircuitView, circuit_view_attribute
 from .protection import ProtectionModel
 from .protectionduty import NodeFaults
-from .studyresults import NOTE_NO_DATA, NOTE_NO_NEUTRAL, NOTE_NOT_CONVERGED, NOTE_OPEN_NEUTRAL
+from .studyresults import NOTE_NO_DATA, NOTE_NO_NEUTRAL, NOTE_NOT_CONVERGED, NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL
 from . import earthingrules
 from . import conductorheating
 from . import disconnection
@@ -335,7 +335,11 @@ def missing_reason(expression, element, over):
             if not element.res_fields:
                 return 'analysis results' + whose
             if code in LOAD_FLOW_RESULTS and 'load_flow_note' in element.res_fields:
-                return NOT_CALCULATED[element.res_fields['load_flow_note']['value']] + whose
+                note = element.res_fields['load_flow_note']['value']
+                if note in NOT_CALCULATED:
+                    return NOT_CALCULATED[note] + whose
+                # The problem of a circuit behind a single-phase transformer
+                return 'load flow result, as ' + note.removeprefix(NOTE_NOT_POSSIBLE)
             if code in LOAD_FLOW_RESULTS and 'circuit_phases' in element.res_fields:
                 return NO_UNBALANCED_RUN
             return RESULT_NAMES.get(code, code) + whose

@@ -52,11 +52,10 @@ class TwoWireLoadFlow:
         self.unsolved = []   # [UnsolvedZones] of the last run
         self._groups = {}    # {ekey of the transformer: GroupLoadFlow}
 
-    def run(self, run):
-        """``(nodes, elements, circuit nodes)`` after repeating ``run()``, one run of
-        pandapower that gives ``(nodes, elements)``. The circuits are in the elements, and
-        their nodes are given apart: ``{gnode: {quantity: value}}``."""
-        nodes, elements = run()
+    def run(self, nodes, elements, run):
+        """``(nodes, elements, circuit nodes)`` with the circuits, from ``nodes`` and ``elements``
+        of a first run of pandapower. ``run()`` repeats it with the power of the circuits. The
+        circuits are in the elements, and their nodes are given apart: ``{gnode: {quantity: value}}``."""
         if not self.two_wire:
             return nodes, elements, {}
         powers = {}
