@@ -191,10 +191,28 @@ describe("combined coordination view", () => {
       ["unknown", "", "Not proven (No maker data)"],
       ["none", "> Ik max", "Above the largest fault"],
     ]);
-    expect(rows[1]!.intervals[0]).toMatchObject({ tone: "none", from: 100, to: 200 });
+    expect(rows[1]!.intervals[0]).toMatchObject({
+      tone: "none",
+      from: 100,
+      to: 200,
+      detail: "Below the damage curve of W1",
+    });
     expect(rows[0]!.marks).toEqual([4000]);
     expect(combinedData(view, study, { open: new Set(["protection"]) }).rows.map((row) => row.label)).toEqual([
       "Q1 → W1",
+    ]);
+  });
+
+  it("says that the bar of a line starts at the smallest fault", () => {
+    // The first cable is not protected from its smallest fault of 300 A on, the damage curve of the second starts at 500 A
+    const at = (ik_min_a: number, i_lo: number) => ({
+      ...cable,
+      strips: [strip({ ik_min_a, intervals: [{ ...cable.strips[0]!.intervals[0]!, i_lo }] })],
+    });
+    const { rows } = combinedData(view, { ...study, checks: [at(300, 300), at(300, 500)] });
+    expect(rows.map((row) => [row.intervals[0]!.label ?? "", row.intervals[0]!.detail])).toEqual([
+      ["< Ik min", "Below the smallest fault at W1"],
+      ["", "Below the damage curve of W1"],
     ]);
   });
 

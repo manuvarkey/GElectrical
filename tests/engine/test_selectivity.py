@@ -364,10 +364,8 @@ def test_line_let_through_from_the_upstream_device():
     w2 = net.model.base_elements[k['W2']]
     rating = w2.fields['phase_sc_current_rating']['value']*1000
     assert values['k2s2_phase'] == pytest.approx(rating**2)
-    view = data.view(k['W2'])
-    assert view.get('lt_i2t') == pytest.approx(60000)
     # W1 is fed by Q1, a breaker without data: curves alone
-    assert data.values(k['W1']) is None and data.view(k['W1']).get('lt_i2t') is None
+    assert data.values(k['W1']) is None
     _write_results(net, nodes)
     assert w2.res_fields['i2t_lt_3ph']['value'] == pytest.approx(60000)
     assert w2.res_fields['k2s2_ph']['unit'] == 'A²s'

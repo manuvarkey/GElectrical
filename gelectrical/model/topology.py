@@ -471,3 +471,18 @@ class NetworkTopology:
         if graph is None:
             return ()
         return tuple(frozenset(nodes) for nodes in sorted(nx.connected_components(graph), key=min))
+
+    @remembered
+    def nodes_beyond(self, ekey, cut_keys=frozenset()):
+        """The nodes that the element ``ekey`` feeds: from its load side on, up to the
+        next transformer, open switch or element in ``cut_keys``. In a ring these are also the nodes
+        that are reached around the element."""
+        graph = self.zone_graph(in_service=True, cut_keys=cut_keys)
+        found = set(self.sides(ekey).load)
+        pending = [gnode for gnode in found if graph is not None and gnode in graph]
+        while pending:
+            for _node, other, data in graph.edges(pending.pop(), data=True):
+                if other not in found and data.get('key') != ekey:
+                    found.add(other)
+                    pending.append(other)
+        return frozenset(found)

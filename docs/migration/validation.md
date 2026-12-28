@@ -5734,3 +5734,32 @@ The owner approved the values, the trip curves and the decision of [ADR 0093](..
 | Engine / baseline / services / others | 2129 pass, 24 expected failures / 70 pass / 518 pass, 2 skipped / 225 pass |
 | 24 projects at full precision against `master` | Only the power of the grid in three projects, unbalanced. All 2120 verdicts are the same |
 | `tools/cable_damage_study.py check` | Pass |
+
+## 2026-12-28: L-04 checks overload and short circuit apart (branch `claude/l04-overload-and-short-circuit`)
+
+Linux, pandapower 3.5.6. Compared with `master` at `1df5f665`. [ADR 0093](../decisions/0093-cable-damage-curve-beyond-5-s.md), *Built*. The owner has not approved the verdicts that move yet.
+
+### Results before and after
+
+`tools/baseline/full_precision.py`: 24 projects, balanced and unbalanced. No value moves. Verdicts that move, the same in both modes:
+
+| Line | Before | After | Why |
+| --- | --- | --- | --- |
+| `cov_radial_lv` W3 | Failed | Not checked | Failed only at 316 A, and the smallest fault is 6.61 kA. The let-through energy at the largest fault is not known |
+| `cov_multisheet` W13 | Passed | Not checked | The smallest fault is not known, as there are no short circuit results at the load end |
+
+The reasons of L-04 are new for the other failed and unchecked lines.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 2148 pass, 16 skipped, 24 expected failures |
+| Service tests, schematic, earthing validation, circuit phases, neutral faults, baseline wording | 724 pass, 2 skipped, 19 fail: 15 projects against the baseline, three report texts, and the assistant test that compares with the baseline. The baseline and report tests and the assistant test pass on `master` on the same machine |
+| Baseline tests | 46 pass, 24 fail in 15 projects. Only `rules.json` and `report.txt` differ. The baseline is not updated: the owner approves first |
+| Chart fixtures | Up to date, nothing changed |
+| `npm run check` | Passes in parts. The browser version that the story tests expect was not there, so they ran with the installed one |
+| Storybook build | Pass |
+| End to end tests | 46 pass, 2 fail: `labels.spec.ts` (width of texts). They fail in the same way on `master` on this machine |
+
+Not run: Sphinx build, sidecar build, `cargo check`, checks on Windows, the app by hand in both themes.

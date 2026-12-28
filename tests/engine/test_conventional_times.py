@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Conventional times of fuses and breakers, and rule L-04 at the limit of the overload
-protection: In = Iz, and I2 = 1.45 Iz (ADR 0091 part 6)"""
+"""Conventional times of fuses and breakers, and the trip curves against the whole damage curve
+of a line at the limit of the overload protection: In = Iz, and I2 = 1.45 Iz (ADR 0091 part 6).
+Rule L-04 compares the curves only at currents that a fault can have (test_line_protection.py)"""
 
 import copy
 import math
@@ -43,7 +44,7 @@ def fuse(i_n):
 
 
 def protects(element, cable, i_max=1e6):
-    """The comparison of the curves in L-04"""
+    """The trip curve against the damage curve from its start"""
     return element.line_protection_model.contains(cable.damage_model.linestring_upper_log, curve='upper',
                                                   direction='right', i_max=i_max, below_start=True)
 
@@ -66,7 +67,7 @@ def test_start_of_the_damage_curve():
 @pytest.mark.parametrize('i_n', [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630])
 def test_a_gg_fuse_at_the_limit_of_the_overload_protection(i_n):
     """I2 = 1.6 In = 1.45 Iz: both curves start at the same current. Up to 63 A both have 1 h there. A larger
-    fuse has 2 h to 4 h and fails against the 1 h of the line, though it meets 433.1. This is on the safe side"""
+    fuse has 2 h to 4 h and is above the 1 h of the line, though it meets 433.1"""
     i_z = 1.6*i_n/1.45
     parallel = 1 if i_z <= 464 else 2
     assert protects(fuse(i_n), line(i_z, parallel)) == (i_n <= 63)
@@ -107,9 +108,8 @@ def test_trip_curve_of_an_mcb(subtype, curve, i_n, hours, k):
 @pytest.mark.parametrize('i_n', [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100])
 @pytest.mark.parametrize('curve', ['B Curve', 'C Curve', 'D Curve'])
 def test_an_mcb_rated_as_the_line(i_n, curve):
-    """In = Iz is allowed (433.1). Up to 63 A the overload part of L-04 passes: both curves start at 1.45 In with
-    1 h. Before, the breaker took up to 1e5 s there and always failed. Above 63 A the breaker has 2 h and
-    still fails against the 1 h of the line, on the safe side."""
+    """In = Iz is allowed (433.1). Up to 63 A the curves do not cross there: both start at 1.45 In with
+    1 h. Above 63 A the breaker has 2 h, more than the 1 h of the line."""
     cable = line(i_n)
     assert protects(breaker('MCB', curve, i_n), cable, i_max=1.45*i_n*1.2) == (i_n <= 63)
     # The short circuit part, with a cable that is large enough for it: 2 times the short-time rating

@@ -87,18 +87,32 @@ class FaultZones:
         The network is split at every protection device with a trip curve and
         at every transformer. Each part that is still connected is one zone,
         protected by the device that feeds it."""
-        cut = frozenset(ekey for ekey, element in self.network.base_elements.items()
-                        if element.code in constants.PROTECTION_ELEMENT_CODES
-                        and getattr(element, 'line_protection_model', None) is not None)
-        return {node: zone for zone in self.network.topology.zones(cut_keys=cut) for node in zone}
+        return {node: zone for zone in self.network.topology.zones(cut_keys=self._zone_ends) for node in zone}
+
+    @functools.cached_property
+    def _zone_ends(self):
+        """The devices with a line curve, where the zones of :attr:`zone_of` end"""
+        return frozenset(ekey for ekey, element in self.network.base_elements.items()
+                         if element.code in constants.PROTECTION_ELEMENT_CODES
+                         and getattr(element, 'line_protection_model', None) is not None)
 
     @functools.cached_property
     def _earth_zone_of(self):
         """The same zones for earth faults: they also end at a device that has
         only a ground protection curve, for example an RCCB"""
-        cut = frozenset(ekey for ekey, element in self.network.base_elements.items()
-                        if element.code in constants.PROTECTION_ELEMENT_CODES and device_model(element) is not None)
-        return {node: zone for zone in self.network.topology.zones(cut_keys=cut) for node in zone}
+        return {node: zone for zone in self.network.topology.zones(cut_keys=self._earth_zone_ends) for node in zone}
+
+    @functools.cached_property
+    def _earth_zone_ends(self):
+        """The devices where the zones of :attr:`_earth_zone_of` end"""
+        return frozenset(ekey for ekey, element in self.network.base_elements.items()
+                         if element.code in constants.PROTECTION_ELEMENT_CODES and device_model(element) is not None)
+
+    def nodes_fed_by(self, ekey, earth_fault=False):
+        """The nodes whose faults flow through a line and are cleared above it: from its
+        load side to the next protection device or transformer. For an earth fault an RCCB
+        ends this part too. A smaller fault on a thin branch heats the line before it as well."""
+        return self.network.topology.nodes_beyond(ekey, self._earth_zone_ends if earth_fault else self._zone_ends)
 
     def earth_fault_range(self, ekey):
         """``(smallest, largest, reason)``: the L-G fault currents (kA) in the
@@ -224,9 +238,14 @@ class FaultZones:
         # None on a circuit of phase and neutral, which has no line to line fault
         values = {LINE_LINE: node.ik2_min, LINE_NEUTRAL: None if '-' in node.phases else node.ikn_min}
         if not self.earth_fault_not_counted(gnode):
-            line_faults = self._line_fault_nodes
-            values[LINE_EARTH] = line_faults[gnode] if gnode in line_faults else node.ik1_min
+            values[LINE_EARTH] = self.min_earth_fault(gnode)
         return {phases: v for phases, v in values.items() if v is not None and v >= 0}
+
+    def min_earth_fault(self, gnode):
+        """The lowest L-G fault current (kA) at a node, also where the devices are not
+        meant to clear it, or None"""
+        line_faults = self._line_fault_nodes
+        return line_faults[gnode] if gnode in line_faults else NodeFaults(self.node_results.get(gnode)).ik1_min
 
     def zone_nodes(self, ekey):
         """The nodes in the zone that a protection device protects. A device that is

@@ -184,7 +184,8 @@ def test_line_rules_use_origin_and_far_end_fault_currents():
 
     rules = rulescheck.electrical_rules
     protection = rules['Line protection by upstream breaker']
-    assert protection.inputs['fault'].over == 'upstream_node'
+    # Both ends of the line, see test_line_protection.py
+    assert protection.inputs['device'].values == {'line_protected': 'd.line_protected'}
     cpe_max = rules[rulescheck.CPE_MAX]
     assert cpe_max.inputs['fault'].over == 'upstream_node'
     assert cpe_max.inputs['fault'].values['ik1_max_a'] == 'e.r.ikss_ka_1ph_max*1000'

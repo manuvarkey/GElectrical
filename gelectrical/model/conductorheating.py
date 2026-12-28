@@ -45,10 +45,10 @@ the conductors withstand it. Rule L-09 compares the two (ADR 0091).
   provisional and on the safe side: a device above 63 A may take longer than 1 h there by
   its standard, and then fails.
 
-L-04 differs: it compares the whole trip curve with the damage curve of the phase
-conductors, up to the largest fault at the origin of the line. It knows neither
-the smallest fault that can occur nor the neutral. For a full neutral it covers the
-larger faults here too.
+L-04 differs (:mod:`lineprotection`): it checks the overload protection, and the phase
+conductors for all faults from the smallest to the largest one, faults to earth included. It
+does not look at the neutral, nor at faults below 1.45 Iz. For a full neutral it covers
+the larger faults here too.
 
 Rule expressions read these values as ``d`` (:class:`OvercurrentView`).
 """
@@ -237,11 +237,14 @@ class OvercurrentView(DeviceView):
     faults between its live conductors heat it. Rule expressions read these values as
     ``d`` in ``overcurrent_device`` arguments."""
 
-    def __init__(self, heating, disconnection, ekey, device_key):
+    def __init__(self, heating, disconnection, ekey, device_key, line_protection=None):
         DeviceView.__init__(self, disconnection, ekey, device_key)
         self.heating = heating
+        self.line_protection = line_protection
 
     def get(self, name):
+        if name == LINE_PROTECTED:
+            return self.line_protection.check(self.ekey, self.device_key, DeviceView.get(self, 'to_line'))
         if name in HEATING_VALUES:
             return HEATING_VALUES[name](self.heating.times(self.ekey, self.device_key))
         return DeviceView.get(self, name)
@@ -255,8 +258,12 @@ HEATING_VALUES = {
 }
 
 
+# True, or an error that says what is wrong or not known (:mod:`lineprotection`, rule L-04)
+LINE_PROTECTED = 'line_protected'
+
+
 def overcurrent_view_attribute(obj, name):
     """Attribute resolver of :class:`OvercurrentView` for rule expressions"""
-    if name in HEATING_VALUES or name in DEVICE_VALUES:
+    if name in HEATING_VALUES or name in DEVICE_VALUES or name == LINE_PROTECTED:
         return obj.get(name)
     raise ExpressionError('Unknown device value %r' % name)

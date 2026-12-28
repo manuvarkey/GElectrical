@@ -32,7 +32,8 @@ from ..core import constants
 from . import ruleinfo, rulescheck
 from .analysiscontext import AnalysisContext
 from .earthselectivity import RESULT_NOT_PROVEN
-from .protectionduty import (NO_TRIP_TIME, curve_clearing_time, earth_fault_at, largest, node_faults,
+from .protectionduty import (LINE_EARTH, LINE_NEUTRAL, NO_TRIP_TIME, curve_clearing_time, earth_fault_at,
+                             largest, node_faults,
                              only_switches, refer, result_value)
 from .networkselectivity import FAULT_3PH, FAULT_ANY, FAULT_LG
 from .selectivity import (METHOD_CURVES, METHOD_ENERGY, METHOD_PEAK, NOT_PROVEN, RESULT_NONE, RESULT_PARTIAL,
@@ -421,15 +422,14 @@ def _protection_strips(context, ekey, device_key):
     below it"""
     network = context.network
     element, device = network.base_elements[ekey], network.base_elements[device_key]
+    if element.code in constants.LINE_ELEMENT_CODES:
+        return _line_strips(context, ekey, device_key)
     model, damage = getattr(device, 'line_protection_model', None), getattr(element, 'damage_model', None)
-    is_line = element.code in constants.LINE_ELEMENT_CODES
     panels = [PANEL_TIME]
     if (model is None or model.polygon is None or model.polygon.is_empty or damage is None
-            or damage.linestring_upper is None or damage.linestring_upper.is_empty
-            # A line without a short-time current rating has no damage curve to compare with
-            or is_line and not element.fields['phase_sc_current_rating']['value']):
+            or damage.linestring_upper is None or damage.linestring_upper.is_empty):
         return [], panels
-    # Step 1: the largest faults, at the origin of a line or motor circuit and
+    # Step 1: the largest faults, at the origin of a motor circuit and
     # on the LV side of a transformer, and the voltage its curve is given at
     is_trafo = element.code in constants.TRAFO_ELEMENT_CODES
     sides = network.topology.sides(ekey)
@@ -446,9 +446,44 @@ def _protection_strips(context, ekey, device_key):
         return [], panels
     ratio = refer(1, vn_kv, vn_device)     # current at the device over that at the element
     share = earth_fault_at(network.topology, ekey, device_key).share
+    # Step 2: one strip, or one for each type of fault behind a transformer
+    if share == 1:
+        faults = [(FAULT_ANY, max(ik3, ik1), 1.0)]
+    else:
+        faults = [(FAULT_3PH, ik3, 1.0), (FAULT_LG, ik1, share)]
+
+    def clears(current):
+        return curve_clearing_time(model, current)
+
+    return [_damage_strip(clears, damage, fault, ik*1000, ratio*part, part, vn_kv, curve_currents(model.linestring_upper))
+            for fault, ik, part in faults if ik > 0], panels
+
+
+def _line_strips(context, ekey, device_key):
+    """The same for a line. The strips have the faults that can occur, from the smallest to the
+    largest, as rule L-04 checks them (``model/lineprotection.py``)."""
+    network, protection = context.network, context.line_protection
+    line, device = network.base_elements[ekey], network.base_elements[device_key]
+    model, damage, panels = getattr(device, 'line_protection_model', None), line.damage_model, [PANEL_TIME]
+    if (model is None or model.linestring_upper is None or model.linestring_upper.is_empty
+            # A line without a short-time current rating has no damage curve to compare with
+            or not line.fields['phase_sc_current_rating']['value'] or damage.linestring_upper.is_empty):
+        return [], panels
+    # Step 1: the faults of the rule
+    nodes = node_faults(context.fault_zones.node_results, network.topology.sides(ekey).source, line)
+    vn_kv = largest(node.vn_kv for node in nodes)
+    vn_device = result_value(device.res_fields, 'vn_kv')
+    if not vn_kv or not vn_device:
+        return [], panels
+    try:
+        ranges, missing = protection.ranges(ekey, device_key)
+    except ruleinfo.MissingData:
+        return [], panels
+    if missing:
+        return [], panels
     # Step 2: the let-through data, used only as the rule uses it (ADR 0059 §4):
     # above the current that the device clears in 0.1 s
-    values = (context.let_through.values(ekey) or {}) if is_line else {}
+    values = context.let_through.values(ekey) or {}
     sc = device_sc_data(device, vn_device, context.let_through.frequency_hz) if values else None
     energy = None
     if sc is not None and values.get('i2t_phase') is not None:
@@ -456,19 +491,53 @@ def _protection_strips(context, ekey, device_key):
         panels.append(PANEL_ENERGY)
     # The peak withstand of bus trunking is checked with the cut-off peak of the
     # device, or with the peak of the fault if there is no data (rule L-08)
-    if element.code == 'element_line_bus':
+    if line.code == 'element_line_bus':
         panels.append(PANEL_PEAK)
-    # Step 3: one strip, or one for each type of fault behind a transformer
-    if share == 1:
-        faults = [(FAULT_ANY, max(ik3, ik1), 1.0)]
-    else:
-        faults = [(FAULT_3PH, ik3, 1.0), (FAULT_LG, ik1, share)]
-    return [_damage_strip(model, damage, fault, ik*1000, ratio*part, part, vn_kv, energy)
-            for fault, ik, part in faults if ik > 0], panels
+    # Step 3: one strip, or behind a transformer one for the faults between phases and one for
+    # those of one phase. At each current the fault with the longest time counts.
+    share = earth_fault_at(network.topology, ekey, device_key).share
+    single = [faults for faults in ranges if faults.kind in (LINE_EARTH, LINE_NEUTRAL)]
+    groups = [(FAULT_ANY, 1.0, ranges)] if share == 1 else \
+        [(FAULT_3PH, 1.0, [faults for faults in ranges if faults not in single]), (FAULT_LG, share, single)]
+    strips = []
+    for fault, part, faults in groups:
+        if faults:
+            strips.append(_line_strip(faults, damage, fault, part, vn_kv, energy))
+    return strips, panels
 
 
-def _damage_strip(model, damage, fault, ik_a, ratio, share, vn_kv, energy):
-    """The strip of a trip curve against a damage curve.
+def _line_strip(ranges, damage, fault, share, vn_kv, energy):
+    """The strip of several types of fault (:class:`lineprotection.FaultRange`)"""
+    def clears(current):
+        times = [faults.trip.clearing_time(current) for faults in ranges
+                 if faults.i_lo*(1 - 1e-9) <= current <= faults.i_hi*(1 + 1e-9)]
+        return max(times) if times and None not in times else None
+
+    # Where no fault has a current, for example between a small earth fault in a TT system and
+    # the other faults, the strip has a gap
+    spans = []
+    for faults in sorted(ranges, key=lambda faults: faults.i_lo):
+        if spans and faults.i_lo <= spans[-1][1]:
+            spans[-1][1] = max(spans[-1][1], faults.i_hi)
+        else:
+            spans.append([faults.i_lo, faults.i_hi])
+    breaks = [i for faults in ranges for curve in faults.trip.curves for i in curve.currents]
+    breaks += [i for faults in ranges for i in (faults.i_lo, faults.i_hi)]
+    parts = [_damage_strip(clears, damage, fault, i_hi, 1, share, vn_kv, breaks, energy, i_lo) for i_lo, i_hi in spans]
+    shown = [part for part in parts if part['intervals']] or parts[-1:]
+    strip = dict(shown[-1], ik_min_a=min(faults.i_lo for faults in ranges),
+                 intervals=[interval for part in shown for interval in part['intervals']])
+    readouts = [part['readout'] for part in shown if part['readout']]
+    if len(readouts) > 1:
+        strip['readout'] = {name: [value for readout in readouts for value in readout[name]]
+                            if isinstance(readouts[0][name], list) else readouts[0][name] for name in readouts[0]}
+    return strip
+
+
+def _damage_strip(clears, damage, fault, ik_a, ratio, share, vn_kv, breaks, energy=None, i_min=0):
+    """The strip of a trip curve against a damage curve, for the faults from ``i_min`` to
+    ``ik_a``. ``clears(current)`` is the time of the device, or None if it does not trip, and
+    ``breaks`` the currents of the points of its curve. ``ratio`` converts a current to the device.
 
     The device protects the element at a current if it clears it before the
     damage curve. Below 0.1 s its let-through energy is compared with what the
@@ -476,7 +545,7 @@ def _damage_strip(model, damage, fault, ik_a, ratio, share, vn_kv, energy):
     ShortCircuitData, withstand A²s)``. Beyond the end of the damage curve there
     is nothing to compare the curves with, so the status is *not proven*."""
     line = damage.linestring_upper
-    i_lo, i_end = line.bounds[0], line.bounds[2]
+    i_lo, i_end = max(line.bounds[0], i_min), line.bounds[2]
 
     def withstand(current):
         times = damage.get_time(current, mode='damage')
@@ -490,17 +559,17 @@ def _damage_strip(model, damage, fault, ik_a, ratio, share, vn_kv, energy):
         limit = withstand(current)
         if limit is None:
             return NOT_PROVEN, METHOD_BEYOND
-        clear = curve_clearing_time(model, current*ratio)
+        clear = clears(current*ratio)
         return (PROTECTED if clear is not None and clear <= limit*(1 + 1e-9) else NOT_PROTECTED), METHOD_CURVES
 
-    breaks = curve_currents(line) + [i/ratio for i in curve_currents(model.linestring_upper)] + [i_end]
+    breaks = curve_currents(line) + [i/ratio for i in breaks] + [i_end]
     if energy is not None:
         breaks.append(energy[0])
     intervals = split_range(status_at, i_lo, ik_a, breaks)
     readout = None
     if intervals:
         currents = _readout_currents(i_lo, ik_a)
-        readout = _times_readout(currents, [_time(model.clearing_time(i*ratio)) for i in currents],
+        readout = _times_readout(currents, [_time(clears(i*ratio)) for i in currents],
                                  [withstand(i) for i in currents], 'withstand_s')
         if energy is not None:
             readout.update(_margins('i2t', [energy[1].i2t_limited(i/1000) for i in currents], energy[2]))

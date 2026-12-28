@@ -243,19 +243,10 @@ class LetThroughView:
 
 # True, or MissingData with the reason
 KNOWN = {
-    # Only a let-through value can show that the phase conductors withstand the largest
-    # fault, and there is none (ADR 0077)
-    'lt_known': LetThrough.missing_energy,
-    # The line has no short-time current rating (ADR 0092)
-    'sc_rating_known': LetThrough.missing_rating,
+    # The protective conductor has no short-time current rating (ADR 0092)
     'pe_rating_known': lambda let_through, ekey: let_through.missing_rating(ekey, protective=True),
 }
 VIEW_VALUES = {
-    # Phase conductors: let-through energy at the largest fault, the energy they
-    # withstand, and the current up to which the trip curve is still checked
-    'lt_i2t': lambda v: v.get('i2t_phase'),
-    'lt_k2s2': lambda v: v.get('k2s2_phase') if v.get('i2t_phase') is not None else None,
-    'lt_curve_i_max': lambda v: v.get('curve_i_max') if v.get('i2t_phase') is not None else None,
     # Protective conductor: let-through energy at the largest L-G fault
     'lt_i2t_pe': lambda v: v.get('i2t_pe'),
     # Cut-off peak for bus trunking (A)

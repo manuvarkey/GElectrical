@@ -39,7 +39,7 @@ from . import letthrough
 from .topology import CLEARING, OVERCURRENT
 from . import ruleinfo
 from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, OVERCURRENT_DEVICE, SELF, UPSTREAM, UPSTREAM_NODE,
-                       WARNING, Each, FailsRule, MissingData, Rule, RuleResult, TooSmallToTrip, group_enabled,
+                       WARNING, Each, FailsRule, LineNotProtected, MissingData, Rule, RuleResult, TooSmallToTrip, group_enabled,
                        rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
@@ -396,46 +396,21 @@ ELECTRICAL_RULES = (
     Rule('L-03', 'Line loss % < X %', None, constants.LINE_ELEMENT_CODES,
          inputs={'loss_perc': Each(SELF, 'e.r.pl_perc_max')},
          check='loss_perc <= sr.line_max_loss', limit=('line_max_loss', '%')),
-    # L-04: the device that clears a fault protects the line. Its trip curve lies
-    # left of the line damage curve up to the largest fault at the line origin
-    # (IEC 60364-4-43 434), and its rated current is not above the line rating.
-    # A current-limiting device with let-through data that clears the largest
-    # fault in under 0.1 s (ADR 0059): the curve check up to the current where
-    # its curve reaches 0.1 s, and below that its let-through I²t at the largest
-    # fault against k²S² (Icw² x 1 s for bus trunking).
-    # If a transformer lies between the device and the line, the device sees
-    # only a part of the current of a fault of one phase, L-G or L-N (lg_share, the
-    # same for both, as one LV phase carries the current). It then takes longer to
-    # trip, so its curve is also checked with the currents divided by that part.
-    # The device currents (its curve, its rated current and the current up to
-    # which its curve is checked) are converted to the voltage of the line by
-    # the factor to_line before they are compared.
-    # Last, p.lt_known: a fault that carries more energy in 0.01 s than the line
-    # withstands lies beyond the end of the damage curve, so the curves say
-    # nothing about it. Without the let-through energy the rule is not checked
-    # (ADR 0077).
-    # The damage curve starts at 1.45 times the line rating. Where the largest fault is
-    # below that, there is nothing to compare here (below_start, backlog C119). It does not
-    # follow from In <= Iz that such a fault is cleared: rule L-09 checks this, as the smallest
-    # fault has to trip the device surely (ADR 0091 part 5).
-    # p.sc_rating_known: without a short-time current rating there is no damage curve to
-    # compare with, so the rule is not checked. The rated current comes before it, as
-    # a device rated above the line fails the rule whatever the curve is (ADR 0092).
+    # L-04: the device above protects the phase conductors of the line. Two checks in one rule
+    # (model/lineprotection.py, ADR 0093); the message says which part failed:
+    # - Overload (433.1): rated current up to Iz, sure to trip at 1.45 Iz. Two numbers.
+    # - Short circuit (434.5.2): the trip curve against the damage curve, from the smallest to
+    #   the largest fault, faults to earth included. Each fault is taken as the device sees it,
+    #   also through a transformer. A current-limiting device with let-through data that
+    #   clears the largest fault in under 0.1 s (ADR 0059) is checked by its curve down to
+    #   0.1 s, and by its let-through I²t against k²S² (Icw² x 1 s for bus trunking).
+    # Not checked if nothing is wrong, but a smallest fault, the short-time current rating (ADR
+    # 0092) or the let-through energy of a fault beyond the damage curve (ADR 0077) is not known.
+    # Faults below 1.45 Iz have no damage curve. L-09 checks that they trip the device.
     Rule('L-04', 'Line protection by upstream breaker', _IEC_43 + '433.1, 434.5.2', constants.LINE_ELEMENT_CODES,
-         inputs={'line': Each(SELF, {'curve': 'e.damage_model.linestring_upper_log',
-                                     'rating_a': 'e.f.max_i_ka * e.f.df * e.f.parallel * 1000'}),
-                 'device': Each(OVERCURRENT_DEVICE, {'curve': 'd.line_curve', 'rated_a': 'e.f.In',
-                                                     'to_line': 'd.to_line', 'lg_share': 'd.lg_share'}),
-                 # Fault at the origin of the line: largest current
-                 'fault': Each(UPSTREAM_NODE, {'ik_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_max)*1000',
-                                               'single_max_a': 'max(e.r.ikss_ka_1ph_max, n.ik_single_max)*1000'})},
-         check="line.rating_a >= device.rated_a*device.to_line and p.sc_rating_known "
-               "and device.curve.contains(line.curve, curve='upper', direction='right', "
-               "i_max=fault.ik_max_a if p.lt_i2t is None else min(fault.ik_max_a, p.lt_curve_i_max*device.to_line), "
-               "scale=device.to_line, below_start=True) "
-               "and (device.lg_share >= 1 or not fault.single_max_a > 0 or device.curve.contains(line.curve, curve='upper', direction='right', "
-               "i_max=fault.single_max_a, scale=device.to_line/device.lg_share, below_start=True)) "
-               "and (p.lt_i2t is None or p.lt_i2t <= p.lt_k2s2) and p.lt_known"),
+         inputs={'device': Each(OVERCURRENT_DEVICE, {'line_protected': 'd.line_protected'})},
+         check='device.line_protected',
+         none_found='There is no breaker or fuse with overcurrent protection above the line'),
     # L-05, L-06: the protective conductor withstands the earth fault for the
     # time the device takes to clear it: k·S / sqrt(t) > I. L-05 at the largest
     # earth fault, at the line origin; with let-through data and clearing in
@@ -482,8 +457,8 @@ ELECTRICAL_RULES = (
     # temperature they withstand (ADR 0091, model/conductorheating.py). It fails too if this fault
     # is not sure to trip the device, whatever the line can carry. For L-N the
     # size of the neutral counts. With a reduced neutral all L-N faults up to the largest at
-    # the origin are checked (ADR 0092). L-04 looks at the largest fault at the origin and at
-    # the phase conductors only. Without overcurrent protection above, L-04 fails
+    # the origin are checked (ADR 0092). L-04 looks at the phase conductors only, and not at
+    # faults below 1.45 Iz. Without overcurrent protection above, L-04 fails
     # already, so this rule does not apply.
     Rule('L-09', HEATING, _IEC_43 + '434.5.2, 431.2', constants.LINE_ELEMENT_CODES,
          inputs={'device': Each(OVERCURRENT_DEVICE, {'clearing_s': 'd.clearing_s', 'withstand_s': 'd.withstand_s'})},
@@ -701,7 +676,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
         try:
             value = evaluate(expression, variables, RULES_POLICY)
         except FailsRule as error:
-            return Missing(str(error), fails=True, shown=isinstance(error, TooSmallToTrip))
+            return Missing(str(error), fails=True, shown=isinstance(error, (LineNotProtected, TooSmallToTrip)))
         except MissingData as error:
             return Missing(error.reason)
         except ExpressionError:
@@ -777,7 +752,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             if not found:
                 if rule.if_none_found == 'skip':
                     return None
-                return (FAILED if rule.if_none_found == FAIL else PASSED), None
+                return (FAILED, rule.none_found or None) if rule.if_none_found == FAIL else (PASSED, None)
             values = []
             for key, found_element in found.items():
                 variables = dict(base, e=Element(found_element))
@@ -785,7 +760,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
                     variables['d'] = disconnection.DeviceView(context.disconnection, eid, key)
                 elif each.over == OVERCURRENT_DEVICE:
                     variables['d'] = conductorheating.OvercurrentView(context.conductor_heating, context.disconnection,
-                                                                      eid, key)
+                                                                      eid, key, context.line_protection)
                 elif each.over in (UPSTREAM_NODE, DOWNSTREAM_NODE):
                     variables['n'] = NodeFaultView(found_element, each.over)
                 values.append(read_values(each.values, variables, each, found_element))

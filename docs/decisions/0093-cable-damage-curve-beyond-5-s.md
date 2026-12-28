@@ -1,6 +1,6 @@
 # 0093. Cable damage curve beyond 5 s, and how overload coordination is checked
 
-- Status: Accepted (owner, 2026-12-28) with option H, see *Decision*. The curve of lines stays as it was. The change of L-04 is not built yet
+- Status: Accepted (owner, 2026-12-28) with option H, see *Decision*. The curve of lines stays as it was. The change of L-04 is built on a branch, see *Built*. The owner has not approved the verdicts that move and the choices made there yet
 - Date: 2026-12-28
 - Related: [ADR 0091](0091-each-fault-with-the-curve-that-detects-it.md) (part 6 is questioned here), [ADR 0092](0092-line-checks-rccb-neutral-and-missing-rating.md),
   [ADR 0077](0077-line-rule-beyond-the-damage-curve.md), [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md), [ADR 0040](0040-neutral-current-and-overload.md);
@@ -236,7 +236,76 @@ By the owner, 2026-12-28:
 - It is **milder than today** below the smallest fault. A device that is slow there is judged by the two numbers only. So the smallest fault has to be known, or the
   rule is not checked.
 
-**To be measured before it is built in:** the verdicts that move. L-04 fails 55 of 116 lines of the test projects today, for several reasons. The owner approves the moved verdicts first.
+**To be measured before it is built in:** the verdicts that move. The owner approves them first. See *Built*.
+
+## Built: L-04 in two parts (2026-12-28, proposed)
+
+`gelectrical/model/lineprotection.py`. The rule itself reads one value, `line_protected`. Clauses are those of the 2008 edition. Which edition to follow is an open question to the owner (C128).
+
+### Choices
+
+| Question | Proposed | Why, and what else was possible |
+| --- | --- | --- |
+| One rule or two | One rule L-04 with two named parts. The reason says "Overload: ..." or "Short circuit: ...", or both, with the values | Number, caption, clauses, the stored setting `check_lines`, the layout of the report and the coordination study stay as they are. Only the reasons are longer, and lines with different reasons are listed apart. *Two rules*, with a new number for the short circuit: clearer counts, but one failed device gives two entries, and the new number is permanent. *L-04 for the overload only and L-09 for all short circuits*: least overlap, but verdicts move between the rules |
+| Smallest fault | The smallest L-L, L-N, L-G and three phase fault of all nodes that the line feeds, up to the next protection device or transformer | A fault behind a thinner cable without a device of its own flows through this line too. *Only the far end of the line* would miss it |
+| Largest fault | At the origin of the line, for each type | As before |
+| Each fault as the device sees it | At the voltage of the device, with its share through a transformer, and with the curve that detects it (ADR 0091 part 1) | L-N and L-G behind a Dyn transformer reach the device with 58 % of their current, so they take longest |
+| Which conductor | The phase conductor carries every one of these faults, faults to earth too | The protective conductor stays with L-05 and L-06, a reduced neutral with L-09 |
+| Which curve for faults to earth | The fastest of the line curve, the earth fault release of the device, and an RCCB between the device and the line. Behind a transformer that passes no residual current only the line curve | A fault that an RCD clears in 0.3 s does not count as one that the MCB needs 20 s for. *The line curve alone* would fail nearly every TT circuit without need |
+| Does the range hide a gap for the MCB then? | No. Each type of fault has its own range and its own curves. L-L and L-N are always checked with the line curve alone, whatever the earth fault does | One common range from the smallest earth fault up would fail without need. Leaving out faults to earth would hide those that only the MCB clears |
+| Fault below 1.45 Iz | The curve says nothing there and L-04 does not judge it. L-09 checks that L-L and L-N trip the device. P-01, E-17 and E-18 check faults to earth | In TT and IT the fault to earth is often below I2 of the device. This is right with an RCD, and P-01 fails without one |
+| Fault to earth that no device is meant to clear | It counts for the heating, for example at MV with a high impedance neutral | P-01 does not apply there. A current above 1.45 Iz that stays on is still too much for the cable |
+| Fault to earth without a way back (0 A) | Heats nothing. Only the fault at the origin counts | P-01 reports it |
+| IT system | The second earth fault is one more type, with the line curve only | Both faults can be below one device, and then there is no residual current |
+| Smallest or largest fault not known | *Not checked*, with the missing data named. If the overload part fails, or the device is too slow for the largest fault, the rule fails | Never passed. If the overload part holds, the message says so and adds that the short circuit protection is not known |
+| Overlap with L-09 | Accepted: at the smallest L-L or L-N above 1.45 Iz both can fail | L-09 adds faults below 1.45 Iz, and the neutral. *Taking these two out of L-04* would leave the short circuit part of L-04 with a hole that only another rule fills |
+| L-04 and L-09 both not checked | Both are listed as *Not checked* with the same missing data | The added words in L-04 show that nothing is known about short circuits on this line |
+| No overload protection by design: magnetic-only motor breaker, or another device protects against overload (433.2, 433.3) | Fails as before. The message now names the overload part alone, so it can be judged | The program has no input for it. To pass or to leave out the part without one would be a guess. Backlog C133 |
+| Parallel cables | Sum of the ratings, as before (433.4.1) | C129 |
+| Coordination study | The strip of a line runs from the smallest to the largest fault, with a gap where no fault can have a current. The strip and the rule use the same ranges | With the old strip a passed line could show a red part |
+
+I2 is `sure_trip_current`, as in L-09: the current from which the upper trip curve is reached. In is the field *In*, not a lower setting Ir, as before. This is strict for an adjustable breaker.
+
+### Why the comparison is exact
+
+All curves are straight between their points on the logarithmic chart. The worst current is therefore at a point of a curve, where two ways to trip cross, or at an end of the range. Only these are looked at, no steps are chosen.
+Two curves that start at the same current (a device with I2 = 1.45 Iz exactly) are compared 1e-9 decades above it, as `ProtectionModel.contains` does.
+
+### Verdicts that move
+
+24 projects (`sample_files`, `tests/projects`, `tests/circuit_phases`, `tests/neutral_faults`) at full precision, balanced and unbalanced. 118 lines have a verdict of L-04, the same in both modes:
+
+| L-04 | Before | After |
+| --- | --- | --- |
+| Failed | 57 | 56 |
+| Not checked | 35 | 37 |
+| Passed | 26 | 25 |
+
+Why the 57 lines failed, and what becomes of them:
+
+| Reason before | Lines | After |
+| --- | --- | --- |
+| No breaker or fuse above the line | 31 | Failed, same reason |
+| In above Iz. 24 of them have I2 above 1.45 Iz too | 25 | Failed. In two of them the short circuit part fails as well (`sample` W5, `cov_earth_faults` W7) |
+| Curve alone, at 316 A | 1 | *Not checked*, `cov_radial_lv` W3 |
+| Let-through energy | 0 | |
+
+**Two lines move, none from failed to passed.** No value and no verdict of another rule moves.
+
+| Line | Before | After | Check by hand |
+| --- | --- | --- | --- |
+| `cov_radial_lv` W3 | Failed | Not checked | Q3 is an MCB of 63 A. In 63 A ≤ Iz 100 A, and I2 91.35 A ≤ 145 A. It failed at 316 A only: 22.8 s to trip, 10 s to withstand. The smallest fault is 6.61 kA (L-G), so no fault has 316 A. The largest is 15.2 kA (L-N). It carries 2.3·10⁶ A²s in 0.01 s, the line withstands 1 kA for 1 s, which is 1·10⁶ A²s. The let-through energy of Q3 is not known, so nothing is proven (ADR 0077) |
+| `cov_multisheet` W13 | Passed | Not checked | In 32 A ≤ Iz 73 A, and I2 46.4 A ≤ 105.9 A. There are no short circuit results at the load end, so the smallest fault is not known. L-09 is not checked for the same reason |
+
+**These projects show little of what gets milder.** The tests below do: a C16 on 1.5 mm² passes with a large smallest fault and fails with a small one.
+
+### Limits
+
+- **Generators**: the smallest fault is calculated with the first current of the machine. The current that stays is smaller, and a slow device then needs longer. The old comparison over the whole curve covered this by chance, option H does not. Backlog C100.
+- A fault behind a transformer that the line feeds is not in the range. T-02 checks the device for the transformer.
+- An RCCB is trusted to clear the fault to earth. P-03 checks its breaking capacity.
+- That 434.5.2 speaks of a fault "at any point of the circuit" is from memory and not compared with the text.
+- An overload that is not a short circuit, between 1.45 Iz and the smallest fault, is judged by the two numbers only. This is option H as decided.
 
 ## Alternatives considered
 
@@ -244,14 +313,17 @@ See *Options*.
 
 ## Consequences
 
-The damage curves in the regression baseline keep their values. Option H needs tests for MCB 80 A and gG 80, 200 and 630 A at exactly 433.1, for a device just outside it, for C16 on 1.5 mm² with a
-large and with a small fault, and for a line without a known smallest fault. L-09 stays.
+The damage curves in the regression baseline keep their values. L-09 stays. The reasons of L-04 in the rules check and in the report change for all failed and unchecked lines, so the regression baseline needs an
+update once the owner has approved the verdicts.
+`tests/engine/test_line_protection.py` has MCB 80 A and gG 80, 200 and 630 A at exactly 433.1, a device just outside it, C16 on 1.5 mm² with a large and with a small smallest fault, a line without a known smallest
+fault, a small fault to earth with and without RCD, a device behind a transformer, and bus trunking.
 
 ## Verification
 
 - `tools/cable_damage_study.py check`: the IEEE formula gives the 25 published values of the SKM table within 1 %, the constants of IEC 60949 for XLPE and one published factor agree (1.0133 against 1.0134).
 - Verdicts: throwaway script on the capture of `tools/baseline/full_precision.py`, not kept in the repository.
-- Not run: engine, service and frontend tests, as no code of the application is changed.
+- Not run for the study: engine, service and frontend tests, as it changed no code of the application.
+- Option H: [validation log](../migration/validation.md), 2026-12-28.
 
 [i60724]: https://cdn.standards.iteh.ai/samples/17314/4390f89a33d341fb87fd561f75241beb/IEC-60724-2000-AMD1-2008-CSV.pdf
 [i60986]: https://cdn.standards.iteh.ai/samples/6578/bc99391df2cb4a43ab9acb57dd4751e6/IEC-60986-2000.pdf

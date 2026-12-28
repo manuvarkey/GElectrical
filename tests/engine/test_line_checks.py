@@ -16,6 +16,8 @@ from .test_selectivity import _Node
 
 CURVE_RULES = [('L-04', 'W1'), ('T-02', 'T1'), ('T-03', 'T1'), ('V-02', 'M1'), ('V-03', 'M1')]
 
+NO_DEVICE = 'There is no breaker or fuse with overcurrent protection above the line'
+
 
 def circuit(ref, *devices, **ratings):
     """G1 - devices - W1 - M1, or G1 - devices - T1 - X1"""
@@ -61,10 +63,10 @@ def reasons(net, nodes, k, *ids):
 
 
 @pytest.mark.parametrize('devices, i_n, expected', [
-    ([('Q1', MCB)], 16, ('not_checked', 'short-time current rating of W1')),
-    ([('Q1', MCB)], 32, ('failed', '')),    # rated above the line of 20 A
-    ([('Q2', RCCB)], 16, ('failed', '')),   # no overcurrent protection
-    ([], 16, ('failed', ''))])
+    ([('Q1', MCB)], 16, ('not_checked', 'short-time current rating of W1. The overload protection is sufficient, the '
+                                        'short circuit protection is not known')),
+    ([('Q1', MCB)], 32, ('failed', 'Overload: the rated current of Q1 (32 A) is above the current rating of W1 (20 A)')),
+    ([('Q2', RCCB)], 16, ('failed', NO_DEVICE)), ([], 16, ('failed', NO_DEVICE))])
 def test_a_line_without_a_short_time_current_rating(devices, i_n, expected):
     # Backlog C122, as the NAYY cables of the library
     net, k, nodes = circuit('W1', *devices, **({'Q1': i_n} if ('Q1', MCB) in devices else {}))

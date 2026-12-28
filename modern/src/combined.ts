@@ -414,7 +414,12 @@ function combinedRows(
         const single = strip.fault === "lg" && check.group !== "earth";
         const fault = single ? "fault of one phase (L-G or L-N)" : FAULT_NAMES[strip.fault];
         const limit = limitOf(strip);
-        const below = BELOW[check.group];
+        const first = strip.intervals[0]!.i_lo;
+        // The strip of a line starts at the smallest fault, or at its damage curve if this is higher
+        const smallest = check.group === "protection" && strip.ik_min_a !== null && first <= strip.ik_min_a;
+        const below = smallest
+          ? { label: "< Ik min", detail: () => `Below the smallest fault at ${names[1]}` }
+          : BELOW[check.group];
         const device = ranges.get(check.device);
         rows.push({
           id: checkId(check),
@@ -443,7 +448,7 @@ function combinedRows(
           intervals: [
             {
               from: axis[0],
-              to: strip.intervals[0]!.i_lo * at,
+              to: first * at,
               tone: "none" as const,
               label: below.label,
               detail: below.detail(names),

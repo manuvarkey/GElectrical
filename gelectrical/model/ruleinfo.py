@@ -79,6 +79,11 @@ class TooSmallToTrip(FailsRule):
     rule, and the message is shown with the rule (:attr:`RuleResult.reason`)."""
 
 
+class LineNotProtected(FailsRule):
+    """The device above a line does not protect it against overload or short circuit. The
+    message says which of the two, with the values, and is shown with the rule."""
+
+
 class NoLoadEnd(FailsRule):
     """The line has nodes on its source side only, so no fault at its load end
     can be found: the direction of supply is not clear, for example on a line
@@ -151,6 +156,7 @@ class Rule:
     * ``if_none_found``: what happens when an input finds no element:
       :data:`FAIL` (the rule fails), ``'pass'`` (it passes) or ``'skip'`` (the rule
       does not apply, as another rule reports it).
+    * ``none_found``: what is wrong then, in words for the user, where the rule fails.
 
     Rules stay data: every expression is checked by the allow-list of
     ``gelectrical/core/expressions.py`` (ADR 0011).
@@ -164,6 +170,7 @@ class Rule:
     inputs: dict = field(default_factory=dict)
     level: str = FAIL
     if_none_found: str = FAIL
+    none_found: str = ''
     limit: Optional[tuple] = None
 
     def __post_init__(self):

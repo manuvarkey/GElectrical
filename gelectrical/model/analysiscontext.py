@@ -39,7 +39,8 @@ that are made before it, in this order:
    faults (uses part 5),
 7. the disconnection of the lines and loads, which uses parts 2, 3 and 5,
 8. the heating of the line conductors by the smallest short circuits, which uses
-   parts 5 and 6.
+   parts 5 and 6,
+9. the overload and short circuit protection of the lines, which uses parts 3, 5 and 6.
 
 The results, the rules check and the report all read the same context, so they
 always show the same values. ``ProjectModel.update_results`` makes a new context
@@ -55,6 +56,7 @@ from .faultzones import FaultZones
 from .hvfaultchecks import HvFaultStudy
 from .itfaults import ItFaults
 from .letthrough import LetThrough
+from .lineprotection import LineProtection
 from .networkselectivity import Selectivity
 from .protectionduty import NodeFaults
 
@@ -99,6 +101,7 @@ class AnalysisContext:
         self.earth_selectivity = EarthSelectivity(network, self.fault_zones, self.selectivity)
         self.disconnection = Disconnection(network, self.fault_zones, earthing, self.it_faults)
         self.conductor_heating = ConductorHeating(network, self.fault_zones, self.let_through)
+        self.line_protection = LineProtection(network, self.fault_zones, self.let_through, self.it_faults)
 
     @classmethod
     def of_run(cls, network, project_fields, return_path, results=None, node_results=None):

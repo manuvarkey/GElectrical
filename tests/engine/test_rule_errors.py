@@ -11,7 +11,7 @@ import re
 import pytest
 
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
-from gelectrical.model import conductorheating, disconnection, earthingrules, letthrough, rulescheck
+from gelectrical.model import conductorheating, disconnection, earthingrules, letthrough, lineprotection, rulescheck
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.protection import ProtectionModel
 from gelectrical.model.ruleinfo import SELF, Each, Rule
@@ -42,12 +42,12 @@ def test_a_program_error_is_reported_and_not_a_result(monkeypatch, place):
         monkeypatch.setattr(ProtectionModel, 'get_time', broken)
         argument = 'e.damage_model.get_time(1)'
     else:
-        monkeypatch.setitem(letthrough.VIEW_VALUES, 'lt_i2t', broken)
+        monkeypatch.setitem(letthrough.VIEW_VALUES, 'lt_i2t_pe', broken)
         monkeypatch.setattr(letthrough.LetThrough, 'values', lambda self, ekey: {'note': None})
         if place == 'match':
-            match = 'p.lt_i2t'
+            match = 'p.lt_i2t_pe'
         else:
-            argument = 'p.lt_i2t'
+            argument = 'p.lt_i2t_pe'
     rule = Rule(id='L-99', caption='Rule', clause=None, codes=['element_line_cable'], when=match, check=check,
                 inputs={'arg1': Each(SELF, argument)})
     passes, fails = _check(net, {'Rule': rule})
@@ -73,7 +73,8 @@ def test_the_program_error_is_shown_in_the_messages():
 
 def test_every_value_name_in_the_rules_exists():
     # When a rule runs, an unknown name looks the same as missing data
-    known = {'g': earthingrules.VIEW_VALUES, 'p': {**letthrough.VIEW_VALUES, **letthrough.KNOWN}, 'd': {**disconnection.DEVICE_VALUES, **conductorheating.HEATING_VALUES}, 'n': rulescheck.NODE_VALUES}
+    known = {'g': earthingrules.VIEW_VALUES, 'p': {**letthrough.VIEW_VALUES, **letthrough.KNOWN}, 'd': {**disconnection.DEVICE_VALUES, **conductorheating.HEATING_VALUES,
+                   conductorheating.LINE_PROTECTED: None}, 'n': rulescheck.NODE_VALUES}
     names = {pair for expression in rulescheck.rule_expressions(ALL_RULES)
              for pair in re.findall(r'\b([gpdn])\.(\w+)', expression)}
     assert {view for view, _name in names} == set(known)
@@ -84,8 +85,9 @@ def test_every_value_name_in_the_rules_exists():
 
 @pytest.mark.parametrize('rating_a, passed', [(100, False), (300, True)])
 def test_rated_current_is_referred_to_the_voltage_of_the_line(monkeypatch, rating_a, passed):
-    # 10 A at 11 kV is 265 A at 0.415 kV. The curve check is set to pass
-    monkeypatch.setattr(ProtectionModel, 'contains', lambda *args, **kwargs: True)
+    # 10 A at 11 kV is 265 A at 0.415 kV. The other checks are set to pass
+    monkeypatch.setattr(lineprotection, 'sure_trip_current', lambda model: 10)
+    monkeypatch.setattr(lineprotection.LineProtection, '_short_circuit', lambda *args: None)
     net, k = network(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('T1', 'transformer', [2, 3]),
                      ('W1', 'line_cable', [3, 4]), ('X1', 'load', [4]))
     fields = net.model.base_elements[k['W1']].fields
