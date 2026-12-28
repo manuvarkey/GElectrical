@@ -238,7 +238,7 @@ def test_five_seconds_is_no_limit():
     (20, 20, 0.028, 29),     # a device rated as the line
     (32, 20, 0.034, 46.4),   # no overload protection
     (16, 20, 0.0231, 23.2),
-    (16, 20, 0.026, None), (20, 20, 0.030, None)])
+    (16, 20, 0.0233, None), (16, 20, 0.026, None), (20, 20, 0.030, None)])
 def test_the_smallest_fault_trips_the_device_surely(i_n, i_z, ln_min, needed):
     """Decided by the owner, 2026-12-28. By hand: the upper curve of a breaker starts at I2 = 1.45 In. A
     smaller fault may stay on, whatever the line can carry"""

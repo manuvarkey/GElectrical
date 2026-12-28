@@ -330,6 +330,18 @@ class ProtectionModel():
             else:
                 return [], []
             
+        def limit_time(i_start, i_array, t_array, t_max):
+            """A curve that starts at ``i_start`` with ``t_max``.
+
+            The formulas have no end at their pickup current, so just above it they give hours or
+            days. ``i_start`` is the conventional tripping current, and ``t_max`` the longest
+            time that the standard allows there. A larger current does not take longer,
+            so the points above ``t_max`` are left out. All others stay as they are."""
+            kept = [(i, t) for i, t in zip(i_array, t_array) if t <= t_max]
+            if i_array and not kept:
+                kept = [(i_array[-1], t_max)]
+            return [i_start] + [i for i, _t in kept], [t_max] + [t for _i, t in kept]
+
         def clean_iec(vars):
             vars.pop('k_iec', None)
             vars.pop('alpha_iec', None)
@@ -357,7 +369,17 @@ class ProtectionModel():
                 return x
             return evaluate(x, var_dict, FIELD_POLICY)
 
-        def eval_curve(curve):
+        def eval_curve(curve, lower=None):
+            """Points of a curve. ``lower``: those of the lower curve, for an upper one"""
+            def limited(t_max, curve_i):
+                """True if the conventional time ``t_max`` ends the curve at the current it has
+                reached. Not with a time setting so long that even the fastest device takes
+                longer: the curve is then shown as it is set."""
+                if t_max is None or lower is None or not curve_i:
+                    return False
+                x, y = np.log10(np.array(lower)/[scale, 1]).T
+                return np.interp(np.log10(curve_i[-1]), x, y) <= np.log10(t_max)
+
             func_dict = {   'point'         : point,
                             'POINT'         : point,
                             'POINTS'        : points,
@@ -398,6 +420,8 @@ class ProtectionModel():
                         try:
                             data_eval = {key:eval_value(x) for key,x in data[0].items()}
                             i_array, t_array = func(**data_eval)
+                            if limited(data_eval.get('t_max'), curve_i):
+                                i_array, t_array = limit_time(curve_i[-1], i_array, t_array, data_eval['t_max'])
                             curve_i += i_array
                             curve_t += t_array
                         except ExpressionNotAllowed:
@@ -428,12 +452,12 @@ class ProtectionModel():
         if 'select_expr_list' in self.data_struct['data']:
             for slno, criterion in enumerate(self.data_struct['data']['select_expr_list']):
                 if eval_criterion(criterion):
-                    curve_upper = eval_curve(self.data_struct['data']['curve_u' + str(slno+1)])
                     curve_lower = eval_curve(self.data_struct['data']['curve_l' + str(slno+1)])
+                    curve_upper = eval_curve(self.data_struct['data']['curve_u' + str(slno+1)], curve_lower)
                     break
         else:
-            curve_upper = eval_curve(self.data_struct['data']['curve_u'])
             curve_lower = eval_curve(self.data_struct['data']['curve_l'])
+            curve_upper = eval_curve(self.data_struct['data']['curve_u'], curve_lower)
 
         # Geometry elements
         if curve_upper is not None:
@@ -624,7 +648,11 @@ class ProtectionModel():
 
 ## Get commonly used protection models
         
-def get_protection_model(protection_type, ground_model=False):
+def get_protection_model(protection_type, ground_model=False, conventional_time=None):
+    """``(parameters, curves)`` of a generic release.
+
+    ``conventional_time`` (s, or an expression): the time in which the standard asks the
+    release to trip at its conventional tripping current If. None where no standard gives it."""
 
     curve_u = []
     curve_l = []
@@ -822,6 +850,8 @@ def get_protection_model(protection_type, ground_model=False):
                             'c_iec'       : c_iec,
                             'alpha_iec'   : alpha_iec,
                             }
+            if curve_type == PROT_UPPER and conventional_time is not None:
+                curve_vars['t_max'] = conventional_time
             curve = [   ('point', I1, T_conv),
                         ('d.curve_l', curve_vars),
                         ('point', Im, Tm),
@@ -909,6 +939,8 @@ def get_protection_model(protection_type, ground_model=False):
                             'c_iec'       : c_iec,
                             'alpha_iec'   : alpha_iec,
                             }
+            if curve_type == PROT_UPPER and conventional_time is not None:
+                curve_vars['t_max'] = conventional_time
             # M
             curve1 = [  ('point', I1, T_conv),
                         ('d.curve_l', curve_vars),
@@ -1016,6 +1048,9 @@ def get_protection_model(protection_type, ground_model=False):
     return parameters, curves
 
 def get_thermal_protection_models(prot_class, magnetic=False):
+    """``(parameters, curves)`` of an overload relay of a motor, by its trip class"""
+    # At 1.2 times the setting the relay trips within 2 h (IEC 60947-4-1)
+    T_conv_u = 7200
     curves = {}
     parameters = dict()
 
@@ -1036,9 +1071,10 @@ def get_thermal_protection_models(prot_class, magnetic=False):
 
     if magnetic is False:
 
-        def get_curves(Ir, Tr, t_min):
+        def get_curves(Ir, Tr, t_min, start=()):
             T_conv = '1e5'
             curve = [   ('point', Ir, T_conv),
+                        *(('point', Ir, t) for t in start),
                         ('THERMAL', Tr, Ir, Ir + '*1.05', Isc, t_min, 100)]
             return curve
         
@@ -1046,7 +1082,7 @@ def get_thermal_protection_models(prot_class, magnetic=False):
         Ir = '1.2*d.i_r*' + In
         Tr = tms_dict[prot_class][1]
         t_min = 'd.t_min'
-        curve_u = get_curves(Ir, Tr, t_min)
+        curve_u = get_curves(Ir, Tr, t_min, (T_conv_u,))
         # Lower curve
         Ir = '1.05*d.i_r*' + In
         Tr = tms_dict[prot_class][0]
@@ -1062,11 +1098,12 @@ def get_thermal_protection_models(prot_class, magnetic=False):
         select_expr_list = ['d.i_i_on is False',
                             'd.i_i_on is True']
 
-        def get_curves(Ir, Tr, t_min, Ii, Ti):
+        def get_curves(Ir, Tr, t_min, Ii, Ti, start=()):
             T_conv = '1e5'
-            curve1 = [   ('point', Ir, T_conv),
+            start = [('point', Ir, T_conv), *(('point', Ir, t) for t in start)]
+            curve1 = [   *start,
                         ('THERMAL', Tr, Ir, Ir + '*1.01', Isc, t_min, 100)]
-            curve2 = [   ('point', Ir, T_conv),
+            curve2 = [   *start,
                         ('THERMAL', Tr, Ir, Ir + '*1.01', Ii, Ti, 100),
                         ('point', Ii, Ti),
                         ('point', Isc, Ti)]
@@ -1078,7 +1115,7 @@ def get_thermal_protection_models(prot_class, magnetic=False):
         t_min = 'd.t_min'
         Ii = '(d.i_i*(100+d.tol_ii_p)/100)*' + In
         Ti = 'd.t_i_p'
-        curve_u1, curve_u2 = get_curves(Ir, Tr, t_min, Ii, Ti)
+        curve_u1, curve_u2 = get_curves(Ir, Tr, t_min, Ii, Ti, (T_conv_u,))
         # Lower curve
         Ir = '1.05*d.i_r*' + In
         Tr = tms_dict[prot_class][0]

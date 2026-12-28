@@ -33,6 +33,10 @@ HOUR = 3600   # s
 _FUSE_HOURS = ((63, 1), (160, 2), (400, 3))
 _FUSE_HOURS_ABOVE = 4
 
+# Conventional time (s) of a circuit breaker, as an expression for its curves: at 1.45 In
+# (MCB and RCBO, IEC 60898-1 and IEC 61009-1) and at 1.30 Ir (IEC 60947-2)
+BREAKER_CONVENTIONAL_TIME = '3600 if f.In <= 63 else 7200'
+
 
 def fuse_conventional_time(i_n):
     """Conventional time (s) of a fuse with the rated current ``i_n`` (A)"""

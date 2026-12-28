@@ -28,7 +28,7 @@ from ..core.equipment import SwitchData
 from ..core.fields import FieldDict, circuit_phases_field, circuit_type_field, get_blank_data_struct, set_field_selection_list
 from ..core.interpolation import trip_curve_points
 from ..core.paths import abs_path, open_library
-from .conventionaltime import fuse_conventional_time
+from .conventionaltime import BREAKER_CONVENTIONAL_TIME, fuse_conventional_time
 from .element import ElementModel
 from ..model.protection import ProtectionModel
 from ..model.protection import get_protection_model, get_thermal_protection_models
@@ -746,7 +746,8 @@ Adds a circuit breaker element used for the protection of circuit elements.
 
         if f.custom is False:
             if f.type in ('LV breakers', 'MV breakers'):
-                
+                conventional_time = BREAKER_CONVENTIONAL_TIME if f.type == 'LV breakers' else None
+
                 # MCB IS/IEC 60898
                 if f.subtype in ('MCB', 'RCBO'):
                     sub_types_mcb_dict = {  'B Curve'     : (3,5),
@@ -761,9 +762,10 @@ Adds a circuit breaker element used for the protection of circuit elements.
                     kl = 4
                     alphau = 2
                     alphal = 2
+                    # At 1.45 In it trips within the conventional time (t_max)
                     curve_u = [ ('point', '1.45*f.In', T_conv),
-                                ('IEC', 1, '1.45*f.In', '1.46*f.In', i_m_max_s, 0, 50,
-                                    ku, 0, alphau),
+                                ('IEC', {'tms': 1, 'i_n': '1.45*f.In', 'i1': '1.46*f.In', 'i2': i_m_max_s, 't_min': 0, 'n': 50,
+                                         'k_iec': ku, 'c_iec': 0, 'alpha_iec': alphau, 't_max': BREAKER_CONVENTIONAL_TIME}),
                                 ('point', i_m_max_s, 'd.t_m_max'),
                                 ('point', '1000*f.Isc', 'd.t_m_max')]
                     curve_l = [ ('point', '1.13*f.In', T_conv),
@@ -778,15 +780,16 @@ Adds a circuit breaker element used for the protection of circuit elements.
                 elif f.subtype in ('MPCB',):
                     parameters, curves = get_thermal_protection_models(f.prot_curve_type, magnetic=True)
                 
-                # CB generic IS/IEC 60947    
+                # CB generic IS/IEC 60947. The conventional time holds for LV breakers only: relays of
+                # MV breakers follow IEC 60255, which gives none
                 elif f.prot_curve_type in ('Thermal',):
                     parameters, curves = get_protection_model('Thermal')
                 elif f.prot_curve_type in ('Magnetic'):
                     parameters, curves = get_protection_model('Magnetic')
                 elif f.prot_curve_type in ('Thermal Magnetic',):
-                    parameters, curves = get_protection_model('Thermal Magnetic')
+                    parameters, curves = get_protection_model('Thermal Magnetic', conventional_time=conventional_time)
                 elif f.prot_curve_type in ('Microprocessor',):
-                    parameters, curves = get_protection_model('Microprocessor')
+                    parameters, curves = get_protection_model('Microprocessor', conventional_time=conventional_time)
 
         return parameters, curves
 
