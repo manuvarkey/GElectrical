@@ -10,7 +10,10 @@ import pytest
 
 from gelectrical import persistence, undo
 from gelectrical.analysis import pipeline
+from gelectrical.model.coordination import base_curves_voltage, coordination_dataset, project_dataset
+from gelectrical.model.coordinationstudy import _drawn_share, _Voltage, study
 from gelectrical.model.project import ProjectModel
+from gelectrical.reports.coordinationgraph import build_plot
 
 from .test_neutral_faults_project import z_grid, z_line, z_transformer
 
@@ -107,6 +110,71 @@ def test_what_the_devices_see(project):
     vn_curves, vn = project.result('Q7', 'vn_curves_kv'), project.result('Q6', 'vn_kv')
     assert vn_curves/vn == pytest.approx(230/400)
     assert project.result('Q3', 'vn_curves_kv')/project.result('Q2', 'vn_kv') == pytest.approx(1)
+
+
+def curve_scale(graphs, elements, ref):
+    """How far the trip curve of a device is moved: drawn current / current at the device"""
+    index = next(i for i, element in enumerate(elements) if element.fields['ref']['value'] == ref)
+    item = next(item for item in graphs['line']['items'] if item['role'] == 'device' and item['element'] == index)
+    # Alone and at its own voltage, a curve is not moved
+    alone = coordination_dataset([elements[index]], 5, 50)['line']['items'][0]
+    ratios = [drawn/own for drawn, own in zip(item['model']['xval'], alone['model']['xval'])]
+    assert max(ratios) == pytest.approx(min(ratios))
+    return ratios[0]
+
+
+@pytest.mark.parametrize('base_kv', (0.415, 0.23))
+@pytest.mark.parametrize('refs, ratio', ((('Q2', 'Q3', 'Q4', 'W4', 'TM'), 230/230), (('Q6', 'Q7', 'W7', 'TC'), 230/400)))
+def test_checks_lie_where_the_curves_are(project, refs, ratio, base_kv):
+    """In the coordination view a current behind the transformer is at one place of the axis: on the
+    strips, on the curve of the device behind, and, x U2/U1, on that of the device above"""
+    keys = [project.keys[ref] for ref in refs]
+    elements = [project.element(ref) for ref in refs]
+    graphs = project_dataset(project.model, elements, base_kv=base_kv)
+    base = base_curves_voltage(elements, base_kv)
+    settings = project.model.get_project_fields(full=True)
+    found = study(project.model.analysis, keys, settings['Simulation'], settings['Rules Check'])
+    behind, above = curve_scale(graphs, elements, refs[1]), curve_scale(graphs, elements, refs[0])
+    strips = [strip for check in found['checks'] for strip in check['strips']]
+    assert {(check['device'], check['element']) for check in found['checks'] if check['strips']} == set(zip(keys, keys[1:-1]))
+    levels = [level for check in found['checks'] for level in check['levels']]
+    ranges = {item['ekey']: item for item in found['ranges']}
+    for item in [*strips, *levels, ranges[keys[1]]]:
+        assert item['vn_kv'] == 0.23      # for the texts
+        assert item['vn_curves_kv']/base == pytest.approx(behind)
+    assert ranges[keys[0]]['vn_curves_kv']/base == pytest.approx(above)
+    # The device above sees the current x U2/U1, and no part of it is counted twice
+    assert ratio*above == pytest.approx(behind)
+    assert {strip['share'] for strip in strips} == {1.0}
+    # The figure of the report
+    plot = build_plot(graphs, found['checks'], found['ranges'], dict(zip(keys, elements)), base_kv, base_curves_kv=base)
+    first = next(strip for strip in strips if strip['intervals'])
+    drawn = [part for part in plot.bars[0].parts if part[0] == pytest.approx(first['intervals'][0]['i_lo']*behind)]
+    assert drawn and plot.bars[0].parts[-1][0] == pytest.approx(first['i_max_a']*behind)
+    assert not any(curve.faint for panel in plot.panels for curve in panel.curves)
+
+
+def test_part_of_the_current_beside_the_ratio_of_the_curves():
+    mains, hv = _Voltage(0.4, 0.4), _Voltage(11, 11)
+    # 415/230 V between two phases of 0.4 kV: I x 230/415 above, all of it in the curves
+    behind = _Voltage(0.23, 0.4*230/415)
+    part = behind.vn_curves_kv/0.23
+    assert part < 1 and _drawn_share(part, behind, mains) == 1
+    # Above a Dyn transformer as well: only what that one does is left (2/sqrt(3) between phases)
+    assert _drawn_share(part*2/3**0.5, behind, hv) == pytest.approx(2/3**0.5)
+    # Both devices behind the transformer, or none: nothing changes
+    assert _drawn_share(1.0, behind, behind) == 1 and _drawn_share(1/3**0.5, mains, hv) == 1/3**0.5
+    assert _drawn_share(0.5, _Voltage(None, None), hv) == 0.5
+
+
+def test_base_voltage_of_the_curves():
+    # The network itself comes first, whatever the order of the selection
+    device, transformer = (SimpleNamespace(code=code) for code in ('element_circuitbreaker', 'element_transformer_1ph'))
+    assert base_curves_voltage([device]*2, 0.23, [0.23, 0.23], [0.4, 0.23]) == 0.23
+    assert base_curves_voltage([device]*3, 0.23, [0.415, 0.23, 0.23], [0.415, 0.41, 0.24]) == 0.41
+    # A single-phase transformer has no curve, so it says nothing
+    assert base_curves_voltage([transformer, device], 0.23, [0.23, 0.23], [0.23, 0.41]) == 0.41
+    assert base_curves_voltage([], 0.415) == 0.415 and base_curves_voltage([device], None, [0], [0]) is None
 
 
 def test_rules(project):

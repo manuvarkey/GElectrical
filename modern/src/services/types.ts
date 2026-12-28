@@ -544,6 +544,8 @@ export interface Coordination {
   /** Voltages (kV) of the elements, highest first, and the one the curves are referred to. */
   voltages?: number[];
   base_kv?: number | null;
+  /** Refers the currents of a `Study` to that voltage: current × `vn_curves_kv` / `base_curves_kv`. */
+  base_curves_kv?: number | null;
 }
 
 /** Voltage the curves are referred to: a voltage in kV, the one most elements have, or the highest (null). */
@@ -559,6 +561,8 @@ export interface StudyStrip {
   /** Part of the fault current that the upper device sees (L-G or L-N fault behind a transformer). */
   share: number;
   vn_kv: number | null;
+  /** Use this one to place the currents on the axis, and `vn_kv` for texts. */
+  vn_curves_kv: number | null;
   i_max_a: number;
   is_a: number | null;
   ik_min_a: number | null;
@@ -593,7 +597,14 @@ export interface StudyCheck {
   rules: { id: string; caption: string; status: StudyStatus; reason: string }[];
   panels: StudyPanel[];
   strips: StudyStrip[];
-  levels: { uid: string; panel: StudyPanel; vn_kv: number | null; i_lo: number; i_hi: number }[];
+  levels: {
+    uid: string;
+    panel: StudyPanel;
+    vn_kv: number | null;
+    vn_curves_kv: number | null;
+    i_lo: number;
+    i_hi: number;
+  }[];
 }
 
 /** protection.study */
@@ -603,6 +614,7 @@ export interface Study {
   ranges: {
     uid: string;
     vn_kv: number | null;
+    vn_curves_kv: number | null;
     ik_max_a: number | null;
     ik_min_a: number | null;
     isc_a: number | null;

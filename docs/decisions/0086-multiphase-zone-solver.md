@@ -852,6 +852,10 @@ Details that were settled while building:
   primary of 230 V). This is the equivalent voltage source of IEC 60909-0 at the nominal voltage of the circuit. c is that of the LV network.
 - **Coordination view.** Curves are compared by the *rated* ratio of the transformer. It is not the ratio of the nominal voltages for a primary from
   phase to neutral, where these differ by about √3. The axis keeps the real voltage.
+  *Corrected in review (2026-12-28):* the strips, ranges, limits and markers of the checks were still placed by the nominal voltages, up to
+  1.8 times away from the curves. Python now gives `vn_curves_kv` with these currents and `base_curves_kv` with the view, and the app and the report
+  place them only with these two. The real `vn_kv` is for texts. The `share` of a strip is the part of the current beside this ratio, so that the ratio of a
+  single-phase transformer does not count twice. No verdict was affected.
 - **Voltage drop** counts from the terminals of the transformer, as behind any other transformer.
 - **First fault in IT.** One pole is earthed by the fault, so only the capacitance of the other pole drives the current:
   Id = U·Y/|1 + RA·(Y + Y′)|, with Y the admittance to earth of the sound pole and Y′ that of the faulty one.

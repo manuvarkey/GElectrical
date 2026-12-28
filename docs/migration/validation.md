@@ -5766,3 +5766,15 @@ First and second fault in IT were not compared with OpenDSS.
 The owner accepted the choices of stage 5 and the test project, now `tests/projects/cov_two_wire.gepro` with its files in `tests/baseline/`. No other baseline file changes.
 Checked again in the review: 24 projects at full precision against `master`, balanced and unbalanced, no value and no verdict moves. By separate hand calculation:
 between the poles of TM 0.992 kA (0.993) and of TC 1.33 kA (1.324), first fault 0.72 mA (0.72).
+
+### Correction of the coordination view (2026-12-28)
+
+Found in review: behind a single-phase transformer the strips of the checks did not lie on the curves (ADR 0086, *As built: stage 5*).
+
+- **Same place on the axis:** tested for TM (230/230 V, phase to neutral) and TC (400/230 V, between phases), at 0.415 kV and 0.23 kV, in the engine, in
+  the answers of the backend, in the figure of the report and in `combined.spec.ts`. The four charts were also looked at in the app. This showed a second error, a base voltage taken
+  from the transformer itself, which was corrected and is in the tests.
+- **Existing projects:** checks, graphs at every base voltage and report figures are the same as before the correction for all projects that have a complete
+  analysis. Baseline and chart fixtures are not changed.
+- **Runs:** engine 2186 pass (17 skipped, 24 expected failures), services 525 pass (2 skipped), baseline 73 pass, other Python tests 225 pass, `npm run check` and
+  `npm run build-storybook` pass, end to end 48 pass and the 2 of `labels.spec.ts` fail as before. The sidecar was not built again.

@@ -22,7 +22,7 @@ from gelectrical.core.fields import (apply_alter_values, get_fields_from_params,
                                      validate_protection_data_struct)
 from gelectrical.core.undoable import get_undoable_set_field, group
 from gelectrical.design.registry import soil_couplings
-from gelectrical.model.coordination import (curves_voltage, element_voltage, let_through_view, project_dataset, refresh_voltages,
+from gelectrical.model.coordination import (base_curves_voltage, curves_voltage, element_voltage, let_through_view, project_dataset, refresh_voltages,
                                              voltage_bases)
 from gelectrical.model.coordinationstudy import (STUDY_ELEMENT_CODES, protection_path, study as coordination_study,
                                                  with_curves)
@@ -251,7 +251,8 @@ def coordination(ctx, uids, base=None):
     markers other than its largest and smallest current (shown at first).
     ``base`` is the voltage (kV) the curves are referred to: one of the
     ``voltages`` of the answer, ``common`` for the one most elements have, or
-    None for the highest. ``base_kv`` is the one used."""
+    None for the highest. ``base_kv`` is the one used. ``base_curves_kv`` refers the
+    currents of ``protection.study`` to it: current x ``vn_curves_kv`` / ``base_curves_kv``."""
     if base is not None and base != 'common' and (
             isinstance(base, bool) or not isinstance(base, numbers.Real) or not base > 0):
         raise invalid('Expected a voltage in kV', field='base')
@@ -288,8 +289,10 @@ def coordination(ctx, uids, base=None):
                          'parameters': {'fields': fields_schema(parameters), 'values': field_values(parameters)}})
     labels = {element.uid: _element_label(element) for element in elements}
     labels.update({key: 'Node %s' % node['ref'] for key, node in zip(node_keys, result_nodes)})
+    base_kv = base_kv or max(bases, default=None)
+    base_curves_kv = base_curves_voltage(elements, base_kv, voltages, curves_voltages)
     return json_safe({'graphs': graphs, 'tabs': tabs, 'labels': labels, 'voltages': bases,
-                      'base_kv': base_kv or max(bases, default=None)})
+                      'base_kv': base_kv, 'base_curves_kv': base_curves_kv})
 
 
 def _curve_edits(before, after):
@@ -343,7 +346,8 @@ def study(ctx, uids):
     (``panels``), its ``verdict`` and ``reasons`` in words, and its ``strips``: how the status changes with the fault
     current, and values to read (``readout``). ``levels`` gives the currents
     over which a limit of the let-through graphs is used. Currents are at the
-    voltage ``vn_kv`` of the lower element. ``refs`` names the elements."""
+    voltage ``vn_kv`` of the lower element. ``vn_curves_kv`` refers them to the
+    voltage of the curves, see ``protection.coordination``. ``refs`` names the elements."""
     if not isinstance(uids, list) or not uids or not all(isinstance(uid, str) for uid in uids):
         raise invalid('Expected a list of identifiers', field='uids')
     live = {entry[3].uid: entry[3] for entry in find_elements(ctx.project, uids)}

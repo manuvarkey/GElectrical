@@ -155,13 +155,14 @@ function decades(values: number[], fallback: [number, number]): [number, number]
 /** The checks placed on the axis, as the steps of `combinedData` need them. */
 interface Placement {
   study: Study | null;
-  /** Factor from a current at a voltage to the current of the axis. */
-  scale: (vn: number | null) => number;
+  /** Factor from the currents of a check, range or limit to the current of the axis. */
+  scale: (currents: Referred) => number;
   /** Largest fault of a device on the axis: its curve is drawn faint above it. */
   fadeFrom: (uid: string | null) => number | undefined;
   /**
    * An upper device sees only a part of an L-G or L-N fault behind a transformer: its
-   * curve for that fault lies further to the right, by this factor.
+   * curve for that fault lies further to the right, by this factor. Of a fault between two
+   * phases it can see more, and the curve lies further to the left.
    */
   shifts: Map<string, number>;
   chosen?: StudyCheck;
@@ -169,24 +170,36 @@ interface Placement {
   strip?: StudyStrip;
 }
 
+/** Currents of a check, range or limit, with the voltage from Python that refers them to the axis. */
+type Referred = { vn_curves_kv: number | null };
+
+/** Factor from such currents to the axis, whose voltage is `base_curves_kv` of the view. */
+const scaleTo =
+  (base: number | null | undefined) =>
+  ({ vn_curves_kv: voltage }: Referred): number =>
+    voltage && base ? voltage / base : 1;
+
 function placement(study: Study | null, base: number | null, selected: string | null): Placement {
-  const scale = (vn: number | null) => (vn && base ? vn / base : 1);
+  const scale = scaleTo(base);
   const ranges = new Map((study?.ranges ?? []).map((range) => [range.uid, range]));
   const shifts = new Map<string, number>();
   for (const check of study?.checks ?? []) {
     for (const strip of check.strips)
-      if (strip.fault === "lg" && strip.share < 1) shifts.set(check.device, 1 / strip.share);
+      if (strip.fault === "lg" && strip.share !== 1) shifts.set(check.device, 1 / strip.share);
   }
   const chosen = study?.checks.find((check) => checkId(check) === selected);
+  const main = mainStrip(chosen);
+  // Below a device there can be checks with different parts: the selected one counts
+  if (chosen && main?.fault === "lg" && main.share !== 1) shifts.set(chosen.device, 1 / main.share);
   return {
     study,
     scale,
     shifts,
     chosen,
-    strip: mainStrip(chosen),
+    strip: main,
     fadeFrom: (uid) => {
       const range = uid ? ranges.get(uid) : undefined;
-      return range?.ik_max_a ? range.ik_max_a * scale(range.vn_kv) : undefined;
+      return range?.ik_max_a ? range.ik_max_a * scale(range) : undefined;
     },
   };
 }
@@ -251,8 +264,8 @@ function stackedPanel(
   panel.regions = (strip?.intervals ?? [])
     .filter((part) => part.panel === id)
     .map((part) => ({
-      from: part.i_lo * scale(strip!.vn_kv),
-      to: part.i_hi * scale(strip!.vn_kv),
+      from: part.i_lo * scale(strip!),
+      to: part.i_hi * scale(strip!),
       tone: INTERVALS[part.status].tone,
     }));
   if (id !== "time") {
@@ -280,8 +293,8 @@ function currentRange(
     ),
   );
   const faults = [
-    ...(study?.ranges ?? []).map((range) => (range.ik_max_a ?? 0) * scale(range.vn_kv)),
-    ...(study?.checks ?? []).flatMap((check) => check.strips.map((strip) => strip.i_max_a * scale(strip.vn_kv))),
+    ...(study?.ranges ?? []).map((range) => (range.ik_max_a ?? 0) * scale(range)),
+    ...(study?.checks ?? []).flatMap((check) => check.strips.map((strip) => strip.i_max_a * scale(strip))),
     ...common.map((marker) => marker.value),
   ];
   const curveEnds = panels.flatMap((panel) => panel.bands.flatMap((band) => band.points.map((point) => point[0])));
@@ -300,7 +313,7 @@ export function combinedData(
   const base = view.base_kv ?? null;
   const refs = study?.refs ?? {};
   const labels = view.labels ?? {};
-  const place = placement(study, base, selected);
+  const place = placement(study, view.base_curves_kv ?? null, selected);
   const isOff = (item: CoordinationItem) => !!hidden?.has(coordinationKey(item));
 
   // Step 1: the panels
@@ -318,7 +331,7 @@ export function combinedData(
   const range = currentRange(drawn, common, place, axis.range);
   const voltages = view.voltages ?? [];
   const rows = combinedRows(study, refs, place.scale, open, range);
-  if (place.strip) common.push(...checkMarkers(place.strip, place.scale(place.strip.vn_kv)));
+  if (place.strip) common.push(...checkMarkers(place.strip, place.scale(place.strip)));
 
   // Step 3: the legend, one entry for each element with a curve in a shown panel
   const curves = shown
@@ -373,8 +386,8 @@ function levelLine(
     badge: item.symbol,
     group: item.uid ?? undefined,
     value,
-    from: Math.min(...used.map((level) => level.i_lo * scale(level.vn_kv))),
-    to: Math.max(...used.map((level) => level.i_hi * scale(level.vn_kv))),
+    from: Math.min(...used.map((level) => level.i_lo * scale(level))),
+    to: Math.max(...used.map((level) => level.i_hi * scale(level))),
     // The side on which the line of the selected check is damaged
     fill: item.role === "withstand" && chosen?.group === "protection" && chosen.element === item.uid,
   };
@@ -396,7 +409,7 @@ const BELOW: Record<StudyCheck["group"], { label?: string; detail: (names: [stri
 function combinedRows(
   study: Study | null,
   refs: Record<string, string>,
-  scale: (vn: number | null) => number,
+  scale: (currents: Referred) => number,
   open: ReadonlySet<StudyCheck["group"]> | undefined,
   axis: [number, number],
 ): EuiPlotRow[] {
@@ -409,7 +422,7 @@ function combinedRows(
       const names: [string, string] = [refs[check.device] ?? check.device, refs[check.element] ?? check.element];
       const strips = check.strips.filter((strip) => strip.intervals.length);
       strips.forEach((strip, index) => {
-        const at = scale(strip.vn_kv);
+        const at = scale(strip);
         // Only the checks for earth faults are about L-G alone
         const single = strip.fault === "lg" && check.group !== "earth";
         const fault = single ? "fault of one phase (L-G or L-N)" : FAULT_NAMES[strip.fault];
@@ -505,7 +518,7 @@ export function checkReadout(
   const several = check.strips.length > 1;
   return check.strips.flatMap((strip) => {
     if (!strip.readout) return [];
-    const at = strip.vn_kv && view.base_kv ? strip.vn_kv / view.base_kv : 1;
+    const at = scaleTo(view.base_curves_kv)(strip);
     const index = nearest(strip.readout.current_a, x / at);
     if (index < 0) return [];
     const lines: EuiReadoutLine[] = [];

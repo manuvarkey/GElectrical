@@ -116,22 +116,24 @@ def _decades(values):
     return 10.0**low, 10.0**max(math.ceil(math.log10(max(values)) - 1e-9), low + 1)
 
 
-def build_plot(graphs, checks, ranges, elements, base_kv, ground=False):
+def build_plot(graphs, checks, ranges, elements, base_kv, ground=False, base_curves_kv=None):
     """:class:`Plot` of one study.
 
     ``graphs``: ``coordination.coordination_dataset`` of ``elements``
     (``{key: element}`` in the same order) at the voltage ``base_kv``.
     ``checks`` and ``ranges``: from ``coordinationstudy.study``, only those to
-    show. ``ground``: the earth fault figure, with the ground and the line
+    show. ``base_curves_kv``: ``coordination.base_curves_voltage``, ``base_kv`` if not
+    given. ``ground``: the earth fault figure, with the ground and the line
     curves on the time graph alone."""
-    return _Builder(graphs, checks, ranges, elements, base_kv, ground).plot()
+    return _Builder(graphs, checks, ranges, elements, base_kv, ground, base_curves_kv or base_kv).plot()
 
 
 class _Builder:
     """The steps of :func:`build_plot`, with what they share"""
 
-    def __init__(self, graphs, checks, ranges, elements, base_kv, ground):
+    def __init__(self, graphs, checks, ranges, elements, base_kv, ground, base_curves_kv):
         self.checks, self.ranges, self.elements, self.base_kv = checks, ranges, elements, base_kv
+        self.base_curves_kv = base_curves_kv
         self.keys = list(elements)
         self.graphs = {panel: graphs[name] for panel, name in _GRAPHS.items() if name in graphs}
         if ground:
@@ -142,16 +144,17 @@ class _Builder:
         self.colours = {key: COLOURS[self.distinct.index(self.first[key]) % len(COLOURS)] for key in self.keys}
         # Largest fault of each device. A curve that stands for several is pale
         # only above the largest of them.
-        self.faults = {item['ekey']: item['ik_max_a']*self.scale(item['vn_kv']) for item in ranges if item['ik_max_a']}
+        self.faults = {item['ekey']: item['ik_max_a']*self.scale(item) for item in ranges if item['ik_max_a']}
         # An upper device sees only a part of an L-G or L-N fault behind a transformer:
-        # for that fault its line curve lies further to the right
+        # for that fault its line curve lies further to the right. (Of a fault between two
+        # phases behind a single-phase transformer it can see more.)
         self.shifts = {check['device']: 1/strip['share'] for check in checks for strip in check['strips']
-                       if strip['fault'] == FAULT_LG and strip['share'] < 1}
+                       if strip['fault'] == FAULT_LG and strip['share'] != 1}
         self.shown, self.notes = set(), {}
 
-    def scale(self, vn_kv):
-        """Factor from a current at ``vn_kv`` to the current of the axis"""
-        return vn_kv/self.base_kv if vn_kv and self.base_kv else 1.0
+    def scale(self, item):
+        """Factor from the currents of a strip, range or level to the current of the axis"""
+        return item['vn_curves_kv']/self.base_curves_kv if item['vn_curves_kv'] and self.base_curves_kv else 1.0
 
     def plot(self):
         # Step 1: the graphs that a check uses, the time graph always
@@ -238,15 +241,15 @@ class _Builder:
         if not spans or item['role'] == ROLE_WITHSTAND_PE:
             return []
         return [Level(value, item['symbol'], self.colours[key],
-                      min(level['i_lo']*self.scale(level['vn_kv']) for level in spans),
-                      max(level['i_hi']*self.scale(level['vn_kv']) for level in spans))]
+                      min(level['i_lo']*self.scale(level) for level in spans),
+                      max(level['i_hi']*self.scale(level) for level in spans))]
 
     def _x_limits(self, panels):
         """From where the first curve starts to the largest fault"""
         curves = [curve for panel in panels for curve in panel.curves if curve.kind != ROLE_PROSPECTIVE]
         starts = [min(x for x, _y in curve.points) for curve in curves]
         faults = list(self.faults.values())
-        faults += [strip['i_max_a']*self.scale(strip['vn_kv']) for check in self.checks for strip in check['strips']]
+        faults += [strip['i_max_a']*self.scale(strip) for check in self.checks for strip in check['strips']]
         ends = [x for curve in curves if curve.kind == ROLE_DEVICE for x, _y in curve.points]
         return _decades(starts + (faults or ends)) or tuple(constants.GRAPH_PROT_CURRENT_LIMITS[:2])
 
@@ -254,7 +257,7 @@ class _Builder:
         bars, group = [], None
         for check in self.checks:
             for index, strip in enumerate(strip for strip in check['strips'] if strip['intervals']):
-                bars.append(_bar(check, strip, index, self.scale(strip['vn_kv']), x_limits, self.elements,
+                bars.append(_bar(check, strip, index, self.scale(strip), x_limits, self.elements,
                                  check['group'] != group))
                 group = check['group']
         return tuple(bars)

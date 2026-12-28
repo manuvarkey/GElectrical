@@ -92,6 +92,22 @@ def curves_voltage(element):
     return (element.res_fields.get('vn_curves_kv') or {}).get('value') or element_voltage(element)
 
 
+def base_curves_voltage(elements, base_kv, voltages=None, curves_voltages=None):
+    """The voltage of :func:`curves_voltage` that belongs to the graph voltage ``base_kv``. A
+    current of an element is drawn at current x its curves voltage / this voltage.
+
+    ``voltages`` and ``curves_voltages`` are those of ``elements``, read from them if not
+    given. Only elements with a curve count, as in :func:`voltage_bases`. The network has this
+    voltage itself. If only circuits behind single-phase transformers have it, the first one
+    counts."""
+    if voltages is None:
+        voltages = [element_voltage(element) for element in elements]
+        curves_voltages = [curves_voltage(element) for element in elements]
+    found = [curves for element, voltage, curves in zip(elements, voltages, curves_voltages)
+             if element.code in constants.CURVE_ELEMENT_CODES and voltage and voltage == base_kv]
+    return base_kv if base_kv in found or not found else found[0]
+
+
 def refresh_voltages(project):
     """Element voltages for the coordination view: builds the network
     and power flow models and copies the nominal node voltages into the
@@ -292,21 +308,22 @@ def prospective_items():
 
 
 def _prospective_peak_lines(bases):
-    """Prospective peak line of each voltage in ``bases`` (``{scale: kV}``),
+    """Prospective peak line of each scale in ``bases`` (``{scale: {kV}}``),
     referred to the graph voltage, as graph models.
 
     The factor n depends on the current that really flows at the device. So
     the line is worked out with the currents at the device and then moved to
-    the graph voltage. Elements at different voltages need a line each. (The
+    the graph voltage. Elements at different voltages need a line each, unless
+    the current is the same on both sides of a single-phase transformer. (The
     I²t line is the same at every voltage: both of its axes move together.)"""
     from .shortcircuitdata import prospective_peak_points
     low, high = LT_CURRENT_LIMITS
     out = []
-    for scale, voltage in sorted(bases.items(), reverse=True):
+    for scale, voltages in sorted(bases.items(), reverse=True):
         xval, yval = prospective_peak_points(low/scale, high/scale)
         title = 'Prospective peak (n × √2 × Ik)'
         if len(bases) > 1:
-            title += ' at {:g} kV'.format(round(voltage, 3))
+            title += ' at {} kV'.format(' and '.join('{:g}'.format(round(v, 3)) for v in sorted(voltages, reverse=True)))
         out.append({'mode': constants.GRAPH_DATATYPE_FREE, 'title': title,
                     'xval': [x*scale for x in xval], 'yval': [y*scale for y in yval]})
     return out
@@ -372,13 +389,11 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
     voltages = [voltage if element.code in codes else 0 for element, voltage in zip(elements, voltages)]
     base_voltage = base_kv or max((v for e, v in zip(elements, voltages) if e.code in codes), default=0.415)
 
-    # The graph is at the real voltage of the elements with the base voltage
-    base_curves = next((referred for voltage, referred in zip(voltages, curves_voltages) if voltage == base_voltage),
-                       base_voltage)
+    base_curves = base_curves_voltage(elements, base_voltage, voltages, curves_voltages)
 
     line, ground, damage, nodes, limits = [], [], [], [], []
     energy, peak = [], []
-    peak_bases = {}   # scale -> voltage of the elements on the peak graph
+    peak_bases = {}   # scale -> voltages of the elements on the peak graph
     for index, element in enumerate(elements):
         if element.code in codes and base_voltage != 0 and voltages[index] != 0:
             scale = curves_voltages[index]/base_curves
@@ -415,7 +430,7 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
                 target.extend(item(role, 'pcurve_l' if role == ROLE_LET_THROUGH else None, model, symbol)
                               for role, model, symbol in found)
             if extra['peak']:
-                peak_bases[scale] = voltages[index]
+                peak_bases.setdefault(scale, set()).add(voltages[index])
 
     has_curves = any(e.code in codes and v for e, v in zip(elements, voltages))
     for index, node in enumerate(result_nodes):

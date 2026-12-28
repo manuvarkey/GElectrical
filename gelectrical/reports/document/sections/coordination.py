@@ -11,7 +11,7 @@ import math
 
 from ....core import constants
 from ....model import ruleinfo
-from ....model.coordination import coordination_dataset, voltage_bases
+from ....model.coordination import base_curves_voltage, coordination_dataset, voltage_bases
 from ....model.coordinationstudy import GROUP_EARTH, GROUP_PROTECTION, study
 from ..columns import W_NAME, W_NUM, Column, ColumnTable, build_table
 from ..content import Cell, Figure, Heading, Text
@@ -156,5 +156,6 @@ class CoordinationSection(SectionKind):
         graphs = coordination_dataset(list(elements.values()), context.rules_settings['max_disc_time']['value'],
                                       context.settings['Simulation']['grid_frequency']['value'], disc_limits=limits,
                                       base_kv=base_kv)
-        plot = build_plot(graphs, checks, [ranges[key] for key in keys if key in ranges], elements, base_kv, ground)
+        plot = build_plot(graphs, checks, [ranges[key] for key in keys if key in ranges], elements, base_kv, ground,
+                          base_curves_voltage(list(elements.values()), base_kv))
         return [Figure(data_url(draw_plot(plot, context.graph_font or ('', 7))))]
