@@ -10,10 +10,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 def test_registry_matches_legacy_window_registry():
-    """Same codes as the GTK window registered (recorded in the baseline)"""
+    """The codes that the GTK window registered (recorded in the baseline), and those added since"""
     with open(os.path.join(ROOT, 'tests', 'baseline', 'environment.json'), encoding='utf-8') as fp:
         env = json.load(fp)
-    assert sorted(registry.ELEMENT_MODELS) == env['registered_element_codes']
+    added = {'element_transformer_1ph'}  # ADR 0086 stage 5
+    assert set(registry.ELEMENT_MODELS) == set(env['registered_element_codes']) | added
 
 
 def test_every_element_constructs_headless():

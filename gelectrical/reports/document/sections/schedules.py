@@ -193,8 +193,9 @@ def _transformer_rows(context):
     for key, element in _elements(context, constants.TRAFO_ELEMENT_CODES):
         voltages = [_value(element, code) for code in ('vn_hv_kv', 'vn_mv_kv', 'vn_lv_kv')]
         loss = result(element, 'pl_mw_max')
+        kva = _value(element, 'sn_kva')
         rows.append({'ref': reference(element), 'name': _value(element, 'name'),
-                     'rating': _value(element, 'sn_mva') or _value(element, 'sn_hv_mva'),
+                     'rating': _value(element, 'sn_mva') or _value(element, 'sn_hv_mva') or kva and kva/1000,
                      'voltage': ' / '.join('%g' % kv for kv in voltages if kv is not None),
                      'vector_group': _value(element, 'vector_group'), 'uk': _value(element, 'vk_percent'),
                      'loading': judged(result(element, 'loading_percent_max'), context.limit('loading')),

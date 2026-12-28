@@ -67,6 +67,9 @@ NODE_RESULT_MARKERS = (('ikss_ka_3ph_min', ROLE_FAULT_SYM_MIN, 'Isc sym min'),
                        ('ikss_ka_3ph_max', ROLE_FAULT_SYM_MAX, 'Isc sym max'),
                        ('ikss_ka_1ph_min', ROLE_FAULT_LG_MIN, 'Isc L-G min'),
                        ('ikss_ka_1ph_max', ROLE_FAULT_LG_MAX, 'Isc L-G max'))
+# Behind a single-phase transformer the fault between the poles is shown in their place
+TWO_WIRE_MARKERS = (('ikss_ka_ln_min', ROLE_FAULT_LG_MIN, 'Isc pole to pole min'),
+                    ('ikss_ka_ln_max', ROLE_FAULT_LG_MAX, 'Isc pole to pole max'))
 
 MARKER_SPAN = (1e-8, 1e8)  # extent of the legacy marker lines
 
@@ -80,6 +83,13 @@ def element_voltage(element):
     except (KeyError, TypeError):
         # Needs the voltages of refresh_voltages(); without them the curve is not scaled
         return 0
+
+
+def curves_voltage(element):
+    """Voltage (kV) that refers the curve of an element to other voltages. It is
+    :func:`element_voltage`, but not behind a single-phase transformer: its currents
+    follow the rated voltages of that transformer, see :attr:`TwoWireCircuit.vn_curves_kv`."""
+    return (element.res_fields.get('vn_curves_kv') or {}).get('value') or element_voltage(element)
 
 
 def refresh_voltages(project):
@@ -154,7 +164,8 @@ def node_result_markers(ref, results, scale=1):
     at the current referred to the graph voltage (``scale``, the node voltage
     over the graph voltage); the title gives the current at the node."""
     out = []
-    for code, role, caption in NODE_RESULT_MARKERS:
+    two_wire = results.get('circuit_phases') == constants.PHASES_TWO_WIRE
+    for code, role, caption in TWO_WIRE_MARKERS if two_wire else NODE_RESULT_MARKERS:
         value = results.get(code)
         if not isinstance(value, (int, float)) or isinstance(value, bool) or value != value or value <= 0:
             continue
@@ -314,14 +325,15 @@ def voltage_bases(elements, voltages=None):
 
 
 def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, result_nodes=(), disc_limits=(),
-                         element_results=None, base_kv=None):
+                         element_results=None, base_kv=None, curves_voltages=None):
     """Coordination graphs of ``elements`` (an ordered selection).
     ``max_disc_time`` (s) and ``frequency_hz`` are project settings.
 
     Curves are referred to ``base_kv``, or to the highest voltage of the
     selection if it is None. ``voltages`` (one per element, 0 when unknown)
     replaces the voltages read from the elements (``element_voltage``), for
-    elements whose voltages were found on a copy of the project.
+    elements whose voltages were found on a copy of the project, and
+    ``curves_voltages`` those of :func:`curves_voltage`.
 
     Returns ``{'line': graph, 'ground': graph}``, each only if there is
     something to draw on it. A graph is ``{'title', 'x_limits', 'y_limits',
@@ -331,7 +343,8 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
 
     ``result_nodes`` adds the fault current markers of analysis result nodes
     (``node_result_markers``) after the legacy items: dicts ``{'ref',
-    'results', 'voltage'}``. Their items carry ``'node'`` (index into
+    'results', 'voltage'}``, behind a single-phase transformer also ``'curves_voltage'``.
+    Their items carry ``'node'`` (index into
     ``result_nodes``), no element, and ``'hidden'``: True for the markers
     other than the largest and smallest current of the node (shown at first).
 
@@ -354,15 +367,21 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
     codes = constants.CURVE_ELEMENT_CODES
     if voltages is None:
         voltages = [element_voltage(element) for element in elements]
+        curves_voltages = [curves_voltage(element) for element in elements]
+    curves_voltages = curves_voltages or voltages
     voltages = [voltage if element.code in codes else 0 for element, voltage in zip(elements, voltages)]
     base_voltage = base_kv or max((v for e, v in zip(elements, voltages) if e.code in codes), default=0.415)
+
+    # The graph is at the real voltage of the elements with the base voltage
+    base_curves = next((referred for voltage, referred in zip(voltages, curves_voltages) if voltage == base_voltage),
+                       base_voltage)
 
     line, ground, damage, nodes, limits = [], [], [], [], []
     energy, peak = [], []
     peak_bases = {}   # scale -> voltage of the elements on the peak graph
     for index, element in enumerate(elements):
         if element.code in codes and base_voltage != 0 and voltages[index] != 0:
-            scale = voltages[index]/base_voltage
+            scale = curves_voltages[index]/base_curves
         else:
             scale = 1
 
@@ -401,7 +420,7 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
     has_curves = any(e.code in codes and v for e, v in zip(elements, voltages))
     for index, node in enumerate(result_nodes):
         voltage = node.get('voltage') or 0
-        scale = voltage/base_voltage if has_curves and voltage and base_voltage else 1
+        scale = (node.get('curves_voltage') or voltage)/base_curves if has_curves and voltage and base_voltage else 1
         markers = node_result_markers(node.get('ref', ''), node.get('results', {}), scale)
         # The largest current sets the maximum short circuit duty and the
         # smallest the disconnection check; the other markers start hidden
@@ -463,13 +482,13 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
 
 
 def project_dataset(project, elements, voltages=None, result_nodes=(), disc_limits=(), element_results=None,
-                    base_kv=None):
+                    base_kv=None, curves_voltages=None):
     """``coordination_dataset`` with the project's maximum disconnection time
     and grid frequency"""
     max_disc_time = project.get_project_fields(page='Rules Check')['max_disc_time']['value']
     frequency_hz = project.get_project_fields(page='Simulation')['grid_frequency']['value']
     return coordination_dataset(elements, max_disc_time, frequency_hz, voltages, result_nodes, disc_limits,
-                                element_results, base_kv)
+                                element_results, base_kv, curves_voltages)
 
 
 def legacy_graph_models(graph):

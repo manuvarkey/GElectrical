@@ -55,7 +55,8 @@ CREATE = {
 
 class PowerNetwork:
     """The pandapower network ``net`` of ``network`` (:class:`NetworkModel`)
-    for one ``mode`` of analysis: load flow, line fault or earth fault.
+    for one ``mode`` of analysis: load flow, line fault or earth fault. The circuits
+    behind single-phase transformers are not in it (:class:`TwoWireCircuits`).
 
     * ``buses``: ``{gnode: bus}``, and ``nodes`` the other way round.
     * ``rows``: ``{ekey: [(table, row), ...]}`` of the elements.
@@ -119,14 +120,20 @@ class PowerNetwork:
         return self.buses[gnode]
 
     def _add_elements(self):
+        # What is behind a single-phase transformer has no model here (twowire.py)
+        left_out = self.network.two_wire.ekeys
         for ekey, element in self.network.base_elements.items():
-            for data in element.equipment():
+            for data in () if ekey in left_out else element.equipment():
                 # A single phase element without a phase of its own takes that
                 # of its circuit. It stays None where the phase is open
                 if getattr(data, 'phase', '') is None:
                     data = replace(data, phase=self.network.circuit_phases.of_element(ekey))
-                table, values = translate(data, self.mode)
                 terminals = ['%s:%d' % (ekey, terminal) for terminal in data.terminals]
+                translated = translate(data, self.mode)
+                if translated is None:
+                    self._bus(terminals[0])  # its node is there also without the element
+                    continue
+                table, values = translated
                 if table == 'bus':
                     bus = self._bus(terminals[0])
                     for column in ('name', 'vn_kv', 'type'):

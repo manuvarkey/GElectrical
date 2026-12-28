@@ -710,6 +710,10 @@ class ZoneModel:
         faults, reference = loops
         return complex(faults.loop(end) - reference[source_end])
 
+    def reference_loops(self):
+        """``{node: (2*Z1 + Z0)/3}`` from the sources to each node, see :meth:`_reference_loops`"""
+        return self._reference_loops(self.sources)
+
     def _reference_loops(self, sources):
         """``{node: (2*Z1 + Z0)/3}``: the fault loops as pandapower works them out, or
         None if they cannot be solved.

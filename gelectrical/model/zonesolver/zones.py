@@ -43,7 +43,8 @@ from networkx.utils import UnionFind
 from ...core import constants
 from ...core.equipment import (BOND_SECTION, CONDUCTORS, COUPLED, L1, N, NO_NEUTRAL, OPEN_NEUTRAL_SECTION,
                                OWN_NEUTRAL, PE, PEN_NEUTRAL, PHASE, UNKNOWN_NEUTRAL, ZERO_SECTION, BusbarData, GeneratorData,
-                               GridData, LineData, SwitchData, Transformer3wData, TransformerData)
+                               GridData, LineData, SinglePhaseTransformerData, SwitchData, Transformer3wData,
+                               TransformerData)
 from ..earthnetworks import BODY, NEUTRAL, build_earth_model
 from .solver import ZoneEarth, ZoneModel, network_key
 
@@ -78,6 +79,8 @@ def source_winding(element, suffix):
             return data.vn_kv, getattr(data, 'z_neutral_ohm', 0j)
         if isinstance(data, TransformerData):
             return data.vn_lv_sys_kv, data.z_neutral_ohm
+        if isinstance(data, SinglePhaseTransformerData):
+            return data.vn_lv_kv, 0j
         if isinstance(data, Transformer3wData):
             return (data.vn_mv_sys_kv if suffix == '_mv' else data.vn_lv_sys_kv), 0j
     return None, 0j

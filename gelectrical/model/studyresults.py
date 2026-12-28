@@ -54,6 +54,7 @@ from .earthvoltages import BASIS_NO_NEUTRAL_FAULT
 NOTE_NOT_CONVERGED = 'Not calculated: no solution was found for this part of the network'
 NOTE_NO_DATA = 'Not calculated: the data of a neutral or protective conductor is not known'
 NOTE_OPEN_NEUTRAL = 'Not calculated: no neutral conductor reaches some of the loads'
+NOTE_NOT_POSSIBLE = 'Not calculated: '  # followed by the problem of a two-wire circuit (twowire.py)
 NOTE_NO_NEUTRAL = 'IN not calculated: the impedance of a neutral is not known'
 
 
@@ -144,9 +145,11 @@ class EarthFault(NamedTuple):
 
 class NeutralFault(NamedTuple):
     """The fault between phase and neutral at one node: currents in kA. Both are
-    None where the impedance of a neutral in the loop is not known."""
+    None where the impedance of a neutral in the loop is not known, or for the reason
+    ``basis``."""
     ik_max: float
     ik_min: float
+    basis: str = None
 
 
 @dataclass
@@ -247,6 +250,12 @@ _TRANSFORMER_3W = (_Field('p_hv_mw', 'P HV', 'MW', 4, 'p_hv_mw'),
 _TWO_PORT = (_Field('p_from_mw', 'P', 'MW', 4, 'p_from_mw'),
              _Field('q_from_mvar', 'Q', 'MVAr', 4, 'q_from_mvar'),
              _Field('pl_mw', 'P loss', 'MW', 4, 'pl_mw'))
+# A single-phase transformer has the same values in both runs
+_TRANSFORMER_1PH = (_Field('p_hv_mw', 'P', 'MW', 4, 'p_hv_mw'),
+                    _Field('q_hv_mvar', 'Q', 'MVAr', 4, 'q_hv_mvar'),
+                    _Field('pf', 'PF', '', 2, 'p_hv_mw q_hv_mvar', _power_factor),
+                    _Field('loading_percent_max', '% Loading', '%', 1, 'loading_percent'),
+                    _Field('pl_mw_max', 'P loss', 'MW', 5, 'pl_mw'))
 _BALANCED = {
     **dict.fromkeys(('ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage'), _POWER),
     'gen': (*_POWER, _Field('vm_pu', 'V', 'pu', 2, 'vm_pu'), _Field('va_degree', 'V angle', 'degree', 1, 'va_degree')),
@@ -255,6 +264,7 @@ _BALANCED = {
               _Field('loading_percent_max', '% Loading', '%', 1, 'loading_percent'),
               _Field('pl_mw_max', 'P loss', 'MW', 5, 'pl_mw')),
     'trafo3w': _TRANSFORMER_3W,
+    'trafo_1ph': _TRANSFORMER_1PH,
     'impedance': _TWO_PORT,
     'dcline': _TWO_PORT,
     'line': (_Field('p_from_mw', 'P', 'MW', 4, 'p_from_mw'),
@@ -278,6 +288,8 @@ _UNBALANCED = {
               _Field('loading_percent_max', '% Loading', '%', 1, 'loading_percent'),
               _Field('pl_mw_max', 'P loss', 'MW', 5, _phases('pl_%s_mw'), _rounded_sum)),
     'trafo3w': _TRANSFORMER_3W,
+    'trafo_1ph': _TRANSFORMER_1PH,
+    'shunt': _POWER,
     'line': (_Field('p_from_mw', 'P', 'MW', 4, _phases('p_%s_from_mw'), _rounded_sum),
              _Field('q_from_mvar', 'Q', 'MVAr', 4, _phases('q_%s_from_mvar'), _rounded_sum),
              _Field('pf', 'PF', '', 2, _phases('p_%s_from_mw') + ' ' + _phases('q_%s_from_mvar'), _power_factor),
@@ -397,6 +409,10 @@ def _phase_curves(pattern):
 
 
 # What is shown of a time series, by kind of element: a tuple of curves is one graph
+_TRANSFORMER_1PH_SERIES = (
+    (_Curve('p_hv_mw', 'P', 'MW', 4, 'p_hv_mw'), _Curve('q_hv_mvar', 'Q', 'MVAr', 4, 'q_hv_mvar')),
+    _Combined('pf_hv', 'PF', '', 2, 'p_hv_mw q_hv_mvar', _hourly_power_factor, ('avg', 'min')),
+    *_graph_and_stats(_LOADING, caption='% Loading (max)'), *_LOSS)
 _BALANCED_SERIES = {
     **dict.fromkeys(('ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage'), _POWER_SERIES),
     'gen': (*_POWER_SERIES, (_Curve('vm_pu', 'V', 'pu', 3, 'vm_pu'),),
@@ -404,6 +420,7 @@ _BALANCED_SERIES = {
     'trafo': ((_Curve('p_hv_mw', 'P', 'MW', 4, 'p_hv_mw'), _Curve('q_hv_mvar', 'Q', 'MVAr', 4, 'q_hv_mvar')),
               *_graph_and_stats(_LOADING, caption='% Loading (max)'), *_LOSS),
     'trafo3w': (*_TRANSFORMER_3W_SERIES, *_graph_and_stats(_LOADING, caption='% Loading (max)'), *_LOSS),
+    'trafo_1ph': _TRANSFORMER_1PH_SERIES,
     'impedance': _TWO_PORT_SERIES,
     'dcline': _TWO_PORT_SERIES,
     'line': ((_Curve('p_from_mw', 'P', 'MW', 4, 'p_from_mw'),),
@@ -425,6 +442,8 @@ _UNBALANCED_SERIES = {
               _phase_curves('p_%s_hv_mw'), *_graph_and_stats(_LOADING, ('avg', 'max')),
               _Combined('pl_mw', 'P Loss', 'MW', 5, _phases('pl_%s_mw'), _hourly_sum, ('max',))),
     'trafo3w': (*_TRANSFORMER_3W_SERIES, *_graph_and_stats(_LOADING), *_LOSS),
+    'trafo_1ph': _TRANSFORMER_1PH_SERIES,
+    'shunt': _POWER_SERIES,
     'line': (_Combined('p_hv_mw', 'P', 'MW', 4, _phases('p_%s_from_mw'), _hourly_sum, ('avg', 'max')),
              _Combined('pf', 'PF', '', 2, _phases('p_%s_from_mw') + ' ' + _phases('q_%s_from_mvar'),
                        _hourly_power_factor, ('avg', 'min')),
@@ -574,7 +593,10 @@ def _phasor(size, angle):
 def _put_node_voltages(fields, values, three_phase, phases):
     """Voltage and voltage drop of a node in a single load flow. ``phases`` are
     those of its circuit: a circuit with one or two phases has one voltage, from
-    the phase to neutral or between the two phases"""
+    the phase to neutral or between the two phases. That of two wires is between
+    the poles, and has no letter of a phase"""
+    if phases == constants.PHASES_TWO_WIRE:
+        three_phase = False
     if three_phase and phases != constants.PHASES_ABC:
         pair = letters(phases)
         fields['vm_%s_pu' % pair] = get_field_dict('str', 'V' + pair, 'pu < deg', _phasor(
@@ -622,12 +644,21 @@ class StudyResults:
     def _node(self, gnode):
         return self.node_results.setdefault(gnode, {})
 
-    def add_network(self, node_voltages, ekeys, circuits=None):
+    def add_network(self, node_voltages, ekeys, circuits=None, two_wire=None):
         """The nominal voltages ``{gnode: kV}`` of the calculated network, and the
         elements ``ekeys`` that take part in it. ``circuits`` are the
-        :class:`CircuitPhases` of the network; without them all is three phase."""
+        :class:`CircuitPhases` of the network; without them all is three phase.
+        ``two_wire`` are the :class:`TwoWireCircuits`, which are not in the network of
+        pandapower."""
+        if two_wire is not None:
+            node_voltages = {**node_voltages, **{gnode: circuit.vn_kv for gnode, circuit in two_wire.nodes.items()}}
+            ekeys = [*ekeys, *sorted(two_wire.ekeys)]
         for gnode, vn_kv in node_voltages.items():
             self._node(gnode)['vn_kv'] = get_field_dict('float', 'Vn', 'kV', vn_kv, decimal=3)
+        for gnode, circuit in (two_wire.nodes if two_wire is not None else {}).items():
+            # Not shown: the coordination view compares currents on both sides with it
+            self._node(gnode)['vn_curves_kv'] = get_field_dict('float', 'Vn for curves', 'kV', circuit.vn_curves_kv,
+                                                               decimal=3, status_enable=False)
         for ekey in ekeys:
             self.element_results.setdefault(ekey, {})
         if circuits is None:
@@ -653,6 +684,11 @@ class StudyResults:
         the lines of a circuit with one or two phases."""
         entries = tables[three_phase].get(kind, ())
         phases = self._element_phases.get(ekey, constants.PHASES_ABC)
+        if kind == 'line' and phases == constants.PHASES_TWO_WIRE:
+            return of_circuit(letters(phases))
+        # A single-phase transformer and what is behind it have their real values also in a balanced run
+        if kind == 'trafo_1ph' or phases == constants.PHASES_TWO_WIRE:
+            return entries
         if not three_phase:
             return entries if phases == constants.PHASES_ABC else _without(entries, _NOT_OF_CIRCUIT)
         if kind == 'line' and phases != constants.PHASES_ABC:
@@ -667,7 +703,7 @@ class StudyResults:
         self.load_flow = result
         for gnode, values in result.nodes.items():
             phases = self._node_phases.get(gnode, constants.PHASES_ABC)
-            if result.three_phase or phases == constants.PHASES_ABC:
+            if result.three_phase or phases in (constants.PHASES_ABC, constants.PHASES_TWO_WIRE):
                 _put_node_voltages(self._node(gnode), values, result.three_phase, phases)
                 self._put_values(self._node(gnode), self._node_returns(_NODE_RETURN, phases), values)
         for ekey, (kind, values) in result.elements.items():
@@ -706,13 +742,15 @@ class StudyResults:
             phases = self._node_phases.get(gnode, constants.PHASES_ABC)
             if phases == constants.PHASES_ABC:
                 entries = _UNBALANCED_NODE_SERIES if result.three_phase else _BALANCED_NODE_SERIES
+            elif phases == constants.PHASES_TWO_WIRE:
+                entries = _BALANCED_NODE_SERIES
             elif result.three_phase:
                 # One voltage drop, as in a balanced run
                 entries, values = _BALANCED_NODE_SERIES, {'drop': values['drop_%s' % letters(phases)]}
             else:
                 continue
             _put_series(self._node(gnode), entries, values, result.hours)
-            if result.three_phase:
+            if result.three_phase or phases == constants.PHASES_TWO_WIRE:
                 returns = self._node_returns(_NODE_RETURN_SERIES, phases)
                 _put_series(self._node(gnode), _present(returns, result.nodes[gnode]), result.nodes[gnode], result.hours)
         for ekey, (kind, values) in result.elements.items():
@@ -771,11 +809,13 @@ class StudyResults:
             if '-' in (self._node_phases.get(gnode) or ''):
                 continue
             fields = self._node(gnode)
+            # The second conductor of a two-wire circuit is a pole, not a neutral
+            caption = 'Pole to pole' if self._node_phases.get(gnode) == constants.PHASES_TWO_WIRE else 'L-N'
             if fault.ik_max is None:
-                fields['ln_fault_path'] = get_field_dict('str', 'L-N fault path', '', BASIS_NO_NEUTRAL_FAULT)
+                fields['ln_fault_path'] = get_field_dict('str', caption + ' fault path', '', fault.basis or BASIS_NO_NEUTRAL_FAULT)
                 continue
-            fields['ikss_ka_ln_max'] = get_field_dict('float', 'Isc (L-N, max)', 'kA', fault.ik_max, decimal=2)
-            fields['ikss_ka_ln_min'] = get_field_dict('float', 'Isc (L-N, min)', 'kA', fault.ik_min, decimal=2)
+            fields['ikss_ka_ln_max'] = get_field_dict('float', 'Isc (%s, max)' % caption, 'kA', fault.ik_max, decimal=2)
+            fields['ikss_ka_ln_min'] = get_field_dict('float', 'Isc (%s, min)' % caption, 'kA', fault.ik_min, decimal=2)
 
     def copy_to_elements(self, network):
         """Write the results to the elements of ``network``. Protection devices,
@@ -789,6 +829,8 @@ class StudyResults:
                 self.element_results.setdefault(ekey, {}).update(copy.deepcopy(node))
             elif ekey in self.element_results and element.code in with_voltage:
                 node = self.node_results[network.element_nodes(ekey)[0]]
-                self.element_results[ekey]['vn_kv'] = copy.deepcopy(node['vn_kv'])
+                for code in ('vn_kv', 'vn_curves_kv'):
+                    if code in node:
+                        self.element_results[ekey][code] = copy.deepcopy(node[code])
             if ekey in self.element_results:
                 element.res_fields = self.element_results[ekey]

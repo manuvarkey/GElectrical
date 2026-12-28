@@ -61,6 +61,8 @@ TOOLTIP_IK_MAX = ('Largest fault current at the terminals of this device: three 
                   ' neutral, maximum case.')
 TOOLTIP_IK_MAX_NEUTRAL = ('Largest fault current at the terminals of this device: phase to neutral or line to earth,'
                           ' maximum case.')
+TOOLTIP_IK_MAX_TWO_WIRES = ('Largest fault current at the terminals of this device: between the two poles or from a pole'
+                            ' to earth, maximum case.')
 TOOLTIP_IK_MAX_TWO = ('Largest fault current at the terminals of this device: line to line or line to earth,'
                       ' maximum case.')
 # Disconnection time of a line or load (ADR 0064): the time that rules P-01
@@ -74,6 +76,14 @@ TOOLTIP_IK_MIN = ('Lowest fault current in the circuit this device protects, dow
 TOOLTIP_IK_MIN_NEUTRAL = ('Lowest fault current in the circuit this device protects, down to its far ends or the next'
                           ' protection device: phase to neutral or line to earth, whichever can occur with the earthing,'
                           ' minimum case.')
+TOOLTIP_IK_MIN_TWO_WIRES = ('Lowest fault current in the circuit this device protects, down to its far ends or the next'
+                            ' protection device: between the two poles, or from a pole to earth where one pole is'
+                            ' earthed, minimum case.')
+# {phases of the circuit: (tooltip of Ik max, tooltip of Ik min)}; None: three phases
+_NEUTRAL_TOOLTIPS = (TOOLTIP_IK_MAX_NEUTRAL, TOOLTIP_IK_MIN_NEUTRAL)
+_TWO_PHASE_TOOLTIPS = (TOOLTIP_IK_MAX_TWO, TOOLTIP_IK_MIN)
+IK_TOOLTIPS = {None: (TOOLTIP_IK_MAX, TOOLTIP_IK_MIN),
+               constants.PHASES_TWO_WIRE: (TOOLTIP_IK_MAX_TWO_WIRES, TOOLTIP_IK_MIN_TWO_WIRES)}
 
 
 def _current_range(i_lo, i_hi):
@@ -93,19 +103,18 @@ def write_element_results(network, fault_zones, selectivity, earth_selectivity, 
     for ekey, element in network.base_elements.items():
         # A circuit with one or two phases (ADR 0086)
         phases = element.res_fields.get('circuit_phases', {}).get('value')
-        reduced = phases is not None
-        to_neutral = reduced and '-' not in phases
+        ik_tooltips = IK_TOOLTIPS.get(phases) or (_TWO_PHASE_TOOLTIPS if '-' in phases else _NEUTRAL_TOOLTIPS)
         # Step 1: fault currents and selectivity of the protection devices
         if element.code in constants.PROTECTION_ELEMENT_CODES:
             ik_max, ik_min = fault_zones.ik_max(ekey), fault_zones.ik_min(ekey)
             if ik_max is not None:
                 element.res_fields['ik_max_ka'] = get_field_dict(
                     'float', 'Ik max', 'kA', ik_max, decimal=2,
-                    tooltip=TOOLTIP_IK_MAX_NEUTRAL if to_neutral else TOOLTIP_IK_MAX_TWO if reduced else TOOLTIP_IK_MAX)
+                    tooltip=ik_tooltips[0])
             if ik_min is not None:
                 element.res_fields['ik_min_ka'] = get_field_dict(
                     'float', 'Ik min', 'kA', ik_min, decimal=2,
-                    tooltip=TOOLTIP_IK_MIN_NEUTRAL if to_neutral else TOOLTIP_IK_MIN)
+                    tooltip=ik_tooltips[1])
             result = selectivity.result(ekey)
             if result is not None:
                 method = result.method if not result.note else '%s, %s' % (result.method, result.note)
@@ -141,7 +150,7 @@ def write_element_results(network, fault_zones, selectivity, earth_selectivity, 
                 continue
             res = element.res_fields
             bus = element.code == 'element_line_bus'
-            if values.get('i2t_3ph') is not None and not reduced:
+            if values.get('i2t_3ph') is not None and phases is None:
                 res['i2t_lt_3ph'] = get_field_dict('float', 'I²t let-through 3ph', 'A²s', values['i2t_3ph'],
                                                    decimal=0, tooltip=TOOLTIP_I2T_3PH)
             if values.get('i2t_1ph') is not None:

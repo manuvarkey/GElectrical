@@ -2,8 +2,8 @@
 # Copyright 2026 Manu Varkey
 
 """Build the rows of ``gelectrical/database/transformer.csv`` that come from
-transcribed tables: IS 1180 with Amendment 4, dry type, 33/11 kV, K-factor
-rated and medical isolating transformers.
+transcribed tables: IS 1180 with Amendment 4, dry type, 33/11 kV and K-factor
+rated, and ``transformer_1ph.csv`` with the medical isolating transformers.
 
 Usage::
 
@@ -36,6 +36,7 @@ if HERE not in sys.path:
 from order import is1180_category, sort_rows, to_text  # noqa: E402
 
 TARGET = os.path.join(HERE, '..', '..', 'gelectrical', 'database', 'transformer.csv')
+TARGET_1PH = os.path.join(HERE, '..', '..', 'gelectrical', 'database', 'transformer_1ph.csv')
 
 DEFAULTS = {'vn_lv_kv': 0.433, 'vn_lv_sys_kv': 0.415, 'shift_degree': 330, 'vector_group': 'Dyn', 'mag0_percent': 10,
             'mag0_rx': 0, 'si0_hv_partial': 0.1, 'tap_side': 'hv', 'tap_min': 0, 'tap_max': 0, 'tap_pos': 0,
@@ -68,7 +69,7 @@ WBSEDCL_SOURCE = 'WBSEDCL technical specification of 33/11 kV power transformers
 BENDER = {3.15: (55, 19, 90), 4: (60, 20, 80), 5: (80, 27, 100), 6.3: (105, 33, 140), 8: (110, 40, 160),
           10: (130, 47, 210)}
 BENDER_SOURCE = ('Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the '
-                 'stated maximum values. Three 1 ph units, one on each phase')
+                 'stated maximum values')
 
 
 def read_table(name):
@@ -158,28 +159,21 @@ def k_factor_rows():
 
 
 def medical_rows():
-    """Three equal single-phase units, one on each phase. pandapower has no
-    single-phase transformer. Star-star with both neutrals and no phase shift
-    gives each phase the impedance of its own unit, so voltage drop, losses
-    and fault current are right for three units. The ratings are those of the
-    bank (three times one unit). The magnetising impedance is the same in the
-    zero sequence, as the units have separate cores."""
+    """Medical isolating transformers for ``transformer_1ph.csv``, 230/230 V, one phase"""
     rows = []
     for green in (False, True):
         i0, inrush = (2, 5) if green else (3, 12)
         for kva, (iron, iron_green, copper) in BENDER.items():
-            uk = 3
-            rows.append(make_row(
-                '3x%gkVA, 230V/230V, 1 ph%s' % (kva, ', low loss' if green else ''),
-                'Medical IT 230V/230V - Bender', 3*kva, 0.4,
-                3*(iron_green if green else iron)/1000, 3*copper/1000, uk, BENDER_SOURCE, i0=i0, vn_lv_kv=0.4, vn_lv_sys_kv=0.4,
-                shift_degree=0, vector_group='YNyn', mag0_percent=round(100/i0/(uk/100)), si0_hv_partial=0.5,
-                inrush_ratio=inrush, leakage_ma=0.5, name='3 x 1 ph'))
+            rows.append({'item_name': '%gkVA, 230V/230V%s' % (kva, ', low loss' if green else ''),
+                         'item_category': 'Medical IT 230V/230V - Bender', 'name': 'Medical isolating',
+                         'sn_kva': kva, 'vn_hv_kv': 0.23, 'vn_lv_kv': 0.23, 'vk_percent': 3, 'p_load_w': copper,
+                         'p_iron_w': iron_green if green else iron, 'i0_percent': i0, 'inrush_ratio': inrush,
+                         'leakage_ma': 0.5, 'source': BENDER_SOURCE})
     return rows
 
 
 def built_rows():
-    return is1180_rows() + dry_rows() + power_rows() + k_factor_rows() + medical_rows()
+    return is1180_rows() + dry_rows() + power_rows() + k_factor_rows()
 
 
 def library_text(current):
@@ -192,16 +186,27 @@ def library_text(current):
                    reader.fieldnames)
 
 
+def single_phase_text():
+    """The library of single-phase transformers. All its rows are built"""
+    return to_text([{code: number(value) for code, value in row.items()}
+                    for row in sort_rows('transformer_1ph.csv', medical_rows())])
+
+
 def main():
     with open(TARGET, encoding='utf-8') as fileobj:
-        current = fileobj.read()
-    text = library_text(current)
-    if '--check' in sys.argv[1:]:
-        print('transformer.csv %s the tables' % ('matches' if text == current else 'differs from'))
-        return 0 if text == current else 1
-    with open(TARGET, 'w', encoding='utf-8', newline='') as fileobj:
-        fileobj.write(text)
-    return 0
+        texts = {TARGET: library_text(fileobj.read())}
+    texts[TARGET_1PH] = single_phase_text()
+    same = True
+    for path, text in texts.items():
+        if '--check' in sys.argv[1:]:
+            with open(path, encoding='utf-8') as fileobj:
+                matches = fileobj.read() == text
+            print('%s %s the tables' % (os.path.basename(path), 'matches' if matches else 'differs from'))
+            same = same and matches
+        else:
+            with open(path, 'w', encoding='utf-8', newline='') as fileobj:
+                fileobj.write(text)
+    return 0 if same else 1
 
 
 if __name__ == '__main__':

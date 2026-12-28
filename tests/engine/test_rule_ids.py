@@ -26,8 +26,8 @@ def test_ids_are_unique_except_rule_variants():
     for caption, info in rulescheck.RULES.items():
         by_id.setdefault(info.id, []).append(caption)
     shared = {rule_id for rule_id, captions in by_id.items() if len(captions) > 1}
-    # Variants of one check (a second wording, TN and TT) share their ID
-    assert shared <= {'E-08', 'E-11', 'E-18', 'E-23'}
+    # Variants of one check (a second wording, TN and TT, single-phase transformers) share their ID
+    assert shared <= {'T-02', 'T-03', 'E-08', 'E-11', 'E-18', 'E-23'}
     # Retired numbers stay unused
     assert not {'E-07', 'E-09', 'E-16'} & set(by_id)
 

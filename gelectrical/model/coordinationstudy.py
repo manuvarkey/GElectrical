@@ -69,7 +69,8 @@ PANELS = (PANEL_TIME, PANEL_ENERGY, PANEL_PEAK)
 # Rules whose verdict each check shows, by the group of the check
 PROTECTION_RULES = ('L-04', 'L-08', 'L-09', 'T-02', 'V-02')
 STARTING_RULES = ('T-03', 'V-03')
-_RULES = {rule.id: rule for rule in rulescheck.ELECTRICAL_RULES}
+# By caption: a number can have variants, as T-02 for single-phase transformers
+_RULES = {rule.caption: rule for rule in rulescheck.ELECTRICAL_RULES if rule.id in PROTECTION_RULES + STARTING_RULES}
 # Verdicts from best to worst, to show the worst one of several
 _ORDER = (ruleinfo.PASSED, ruleinfo.NOT_CHECKED, ruleinfo.WARNED, ruleinfo.FAILED, ruleinfo.PROGRAM_ERROR)
 
@@ -112,9 +113,8 @@ def study(context, ekeys, sim_settings, rules_settings):
     checks = []
     # Step 1: the verdicts of the rules for the chosen lines, transformers and
     # motors, from the same code as the rules check
-    rules = {_RULES[code].caption: _RULES[code] for code in PROTECTION_RULES + STARTING_RULES}
     verdicts = {}
-    for result in rulescheck.check_rules(context, sim_settings, rules_settings, rules, set(chosen)):
+    for result in rulescheck.check_rules(context, sim_settings, rules_settings, _RULES, set(chosen)):
         verdicts.setdefault(result.ekey, []).append(result)
     # Step 2: the checks of each element with the chosen devices above it
     for ekey in chosen:

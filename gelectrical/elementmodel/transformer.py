@@ -22,10 +22,11 @@ import math
 
 # local files import
 from ..core import constants, style
-from ..core.equipment import Transformer3wData, TransformerData
+from ..core.equipment import SinglePhaseTransformerData, Transformer3wData, TransformerData
 from ..core.paths import abs_path, open_library
-from ..core.fields import earthing_source_fields, neutral_impedance, return_network_field, source_neutral_fields
-from .element import ElementModel
+from ..core.fields import (earthing_source_fields, neutral_impedance, phase_field, return_network_field,
+                           source_neutral_fields)
+from .element import PHASE_LABEL, ElementModel
 from ..model.protection import ProtectionModel
 
 # Through-fault capability of transformers (IEEE C57.109, backlog C10)
@@ -377,4 +378,76 @@ Creates a three-winding transformer.
             'sn_hv_mva', 'sn_mv_mva', 'sn_lv_mva', 'vn_hv_kv', 'vn_mv_kv', 'vn_lv_kv', 'vn_mv_sys_kv', 'vn_lv_sys_kv',
             'vk_hv_percent', 'vk_mv_percent', 'vk_lv_percent', 'vkr_hv_percent', 'vkr_mv_percent', 'vkr_lv_percent',
             'shift_mv_degree', 'shift_lv_degree', 'pfe_kw', 'i0_percent')),)
-    
+
+
+class SinglePhaseTransformer(ElementModel):
+
+    code = 'element_transformer_1ph'
+    name = '1ph Transformer'
+    group = 'Transformers'
+    icon = abs_path('icons', 'transformer_1ph.svg')
+    tooltip = """<b>Single-phase Transformer</b>
+
+Creates a single-phase transformer with two windings, for example a medical isolating transformer.
+Its primary is between phase and neutral or between two phases.
+Its secondary feeds a circuit of two wires, with one pole earthed or without an earthed pole (IT).
+"""
+
+    def __init__(self, cordinates=(0,0), **kwargs):
+        # Global
+        ElementModel.__init__(self, cordinates, **kwargs)
+        self.database_path = open_library('transformer_1ph.csv')
+        self.model_width = 0
+        self.model_height = 0
+        self.ports = [[2, 0],
+                      [2, 10]]
+        # Defaults: library 5 kVA, 230/230 V, Bender ES710
+        self.fields = {'ref':           self.get_field_dict('str', 'Reference', '', 'T?'),
+                       'name':          self.get_field_dict('str', 'Name', '', ''),
+                       'phase':         phase_field(),
+                       'head_param':    self.get_field_dict('heading', 'Parameters', '', ''),
+                       'sn_kva':        self.get_field_dict('float', 'Sn', 'kVA', 5),
+                       'vn_hv_kv':      self.get_field_dict('float', 'Un (primary)', 'kV', 0.23),
+                       'vn_lv_kv':      self.get_field_dict('float', 'Un (secondary)', 'kV', 0.23),
+                       'vk_percent':    self.get_field_dict('float', 'Usc', '%', 3),
+                       'p_load_w':      self.get_field_dict('float', 'Load loss', 'W', 100),
+                       'p_iron_w':      self.get_field_dict('float', 'Iron loss', 'W', 80),
+                       'i0_percent':    self.get_field_dict('float', 'I0', '%', 3)}
+        # Earthing of the secondary, as for the other transformers. A circuit of two
+        # wires always has both poles, so there is no question of a distributed neutral
+        self.fields.update(earthing_source_fields())
+        del self.fields['neutral_distributed']
+        self.fields.update(source_neutral_fields(values=constants.NEUTRAL_SIMPLE_VALUES))
+        self.fields['return_network'] = return_network_field()
+        for code, caption in (('neutral_earthing', 'Earthing of one pole'), ('neutral_network', 'Earth of the pole'),
+                              ('body_network', 'Earth of the enclosure'), ('return_network', 'Return earth (secondary)')):
+            self.fields[code]['caption'] = caption
+        self.text_model = [[(5,2.5), "${ref}", True],
+                           [(5,None), "${'%g'%(sn_kva)}kVA", True],
+                           [(5,None), "${'%g'%(vn_hv_kv*1000)}/${'%g'%(vn_lv_kv*1000)}V", True],
+                           [(5,None), "${name}", True],
+                           [(3,0.5), PHASE_LABEL, True],
+                           [(2,3.5-style.SCHEM_FONT_SIZE/2/constants.M), "1~", True, style.SCHEM_FONT_SIZE, constants.SCHEM_FONT_WEIGHT, 'center']]
+        self.schem_model = [
+                             ['CIRCLE', (2,3.5), 2, False, []],
+                             ['CIRCLE', (2,6.5), 2, False, []],
+                             ['LINE',(2,0),(2,1.5), []],
+                             ['LINE',(2,8.5),(2,10), []],
+                           ]
+        self.assign_tootltips()
+
+    def update_symbol(self):
+        """Update symbol data from fields: earthing system label (ADR 0037)"""
+        self.update_earthing_label(4)
+
+    def get_nodes(self, code):
+        """Return nodes for analysis"""
+        ports = tuple(tuple(x) for x in self.get_ports_global())
+        return ((code + ':0', (ports[0],)),
+                (code + ':1', (ports[1],)))
+
+    def equipment(self):
+        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
+        return (SinglePhaseTransformerData(
+            name=self.fields['ref']['value'], phase=self.own_phase(), **self.field_values(
+                'sn_kva', 'vn_hv_kv', 'vn_lv_kv', 'vk_percent', 'p_load_w', 'p_iron_w', 'i0_percent')),)

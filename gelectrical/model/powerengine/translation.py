@@ -34,7 +34,7 @@ from ...core import equipment as eq
 
 def translate(data, mode):
     """``(table, arguments)`` of ``data`` in the network of ``mode``
-    (``constants.POWER_MODEL_*``)"""
+    (``constants.POWER_MODEL_*``). None for equipment that has no part in it."""
     return TRANSLATIONS[type(data)](data, mode)
 
 
@@ -68,6 +68,14 @@ def _phase_load(data, mode):
                                **_by_phase('p', 'mw', data.p_mw), **_by_phase('q', 'mvar', data.q_mvar)}
 
 
+def phase_parts(phase):
+    """How the power of a single phase element is divided over the three columns of
+    pandapower, see :func:`_on_phase`"""
+    if phase is None:
+        return 1/3, 1/3, 1/3
+    return tuple(int(part == phase) for part in (('A-B', 'B-C', 'C-A') if '-' in phase else 'ABC'))
+
+
 def _on_phase(data):
     """Connection and power of a single phase load or generator. pandapower
     takes a power between two phases as one side of a delta: the side AB is
@@ -77,10 +85,7 @@ def _on_phase(data):
     flow only, which uses the sum: the unbalanced one does not run then
     (:mod:`gelectrical.model.studies.choice`)."""
     delta = data.phase is not None and '-' in data.phase
-    if data.phase is None:
-        parts = (1/3, 1/3, 1/3)
-    else:
-        parts = tuple(int(phase == data.phase) for phase in (('A-B', 'B-C', 'C-A') if delta else 'ABC'))
+    parts = phase_parts(data.phase)
     return {'type': 'delta' if delta else 'wye',
             **_by_phase('p', 'mw', [data.p_mw*part if part else 0 for part in parts]),
             **_by_phase('q', 'mvar', [data.q_mvar*part if part else 0 for part in parts])}
@@ -148,6 +153,16 @@ def _transformer3w(data, mode):
     return 'trafo3w', {name: getattr(data, name) for name in names}
 
 
+def _single_phase_transformer(data, mode):
+    # In the load flow a load at its primary, whose power follows from the circuit behind
+    # (studies/twowireflow.py). It feeds no fault of the three phase network
+    if mode != constants.POWER_MODEL_POWERFLOW:
+        return None
+    return 'asymmetric_load', {**_same(data), 'sn_mva': data.sn_kva/1e3,
+                               'type': 'delta' if '-' in (data.phase or '') else 'wye',
+                               **_by_phase('p', 'mw', (0.0,)*3), **_by_phase('q', 'mvar', (0.0,)*3)}
+
+
 def _line(data, mode):
     # Short circuit networks use conductor resistances at 20 degC (IEC 60909-0
     # eq. 14); pandapower applies endtemp_degree for the minimum case (ADR 0034).
@@ -196,6 +211,7 @@ TRANSLATIONS = {
     eq.GridData: _grid,
     eq.TransformerData: _transformer,
     eq.Transformer3wData: _transformer3w,
+    eq.SinglePhaseTransformerData: _single_phase_transformer,
     eq.LineData: _line,
     eq.ShuntData: _shunt,
     eq.ImpedanceData: _impedance,

@@ -29,7 +29,9 @@ of every node, device, line and load from the topology, and finds what does not
 fit. The load flow, the results and the rules all read the phases here.
 
 The phases are written as in the fields: ``ABC``, one letter for a circuit of
-phase and neutral, two letters (``A-B``) for a circuit between two phases."""
+phase and neutral, two letters (``A-B``) for a circuit between two phases. ``Two
+wires`` is the circuit behind a single-phase transformer, which belongs to no phase
+of the network above."""
 
 from typing import NamedTuple
 
@@ -40,6 +42,7 @@ from .ruleinfo import MissingData
 ABC = constants.PHASES_ABC
 INHERIT = constants.CIRCUIT_PHASES_INHERIT
 AS_CIRCUIT = constants.PHASE_AS_CIRCUIT
+TWO_WIRE = constants.PHASES_TWO_WIRE
 
 NOT_CLEAR = 'phases of the circuit, as circuits with different phases are connected together'
 
@@ -53,12 +56,21 @@ def fits(phases, circuit):
 
 
 def letters(phases):
-    """``'A-B'`` gives ``'ab'``: the phase conductors, as in the names of results"""
+    """``'A-B'`` gives ``'ab'``: the phase conductors, as in the names of results. The
+    pole of a two-wire circuit that is not the neutral takes the place of phase A"""
+    if phases == TWO_WIRE:
+        return 'a'
     return phases.replace('-', '').lower()
 
 
+def to_neutral(phases):
+    """True for a circuit of one phase and neutral, or of two wires. In both a fault to
+    earth or to the neutral has the voltage between the two conductors"""
+    return phases is not None and '-' not in phases and phases != ABC
+
+
 def is_reduced(phases):
-    """True for a circuit with one or two phases"""
+    """True for a circuit with one or two phases, or two wires"""
     return phases is not None and phases != ABC
 
 
@@ -141,7 +153,13 @@ class CircuitPhases:
                 level[self._section(network.element_nodes(ekey)[0])] = 0
         transformers = [{self._section(gnode) for gnode in network.element_nodes(ekey)}
                         for ekey, element in network.base_elements.items()
-                        if element.code in constants.TRAFO_ELEMENT_CODES]
+                        if element.code in constants.TRAFO_ELEMENT_CODES and element.code != constants.TRAFO_1PH_CODE]
+        # Primary and secondary of the single-phase transformers. Only the primary
+        # passes its supply on, and the circuit behind has two wires
+        single = [tuple(self._section(gnode) for gnode in network.element_nodes(ekey))
+                  for ekey, element in network.base_elements.items()
+                  if element.code == constants.TRAFO_1PH_CODE and len(network.element_nodes(ekey)) == 2]
+        two_wire = set()
         neighbours = {}
         for link in self._links:
             neighbours.setdefault(link.a, set()).add(link.b)
@@ -158,9 +176,14 @@ class CircuitPhases:
                 level.update(dict.fromkeys(front, depth))
             front = {section for windings in transformers if any(section in level for section in windings)
                      for section in windings if section not in level}
+            if not front:
+                # Only when the three phase network has all its supply: a circuit that has
+                # another one too is not a two-wire circuit
+                front = {secondary for primary, secondary in single if primary in level and secondary not in level}
+                two_wire |= front
             level.update(dict.fromkeys(front, 0))
             depth = 0
-        self._phases = {section: ABC for section, depth in level.items() if depth == 0}
+        self._phases = {section: TWO_WIRE if section in two_wire else ABC for section, depth in level.items() if depth == 0}
 
         # Step 3: outwards, each section takes the phases of the devices that
         # feed it. If these differ, two circuits are connected together there,
@@ -172,7 +195,8 @@ class CircuitPhases:
                 if link.a in level and level[ends[0]] == depth - 1 and level[ends[1]] == depth:
                     feeds.setdefault(ends[1], []).append((link, ends[0]))
             for section, found in feeds.items():
-                phases = {link.phases for link, _above in found}
+                # A two-wire circuit has no other phases to choose, whatever a device in it says
+                phases = {TWO_WIRE if self._phases[above] == TWO_WIRE else link.phases for link, above in found}
                 self._phases[section] = phases.pop() if len(phases) == 1 else None
                 if self._phases[section] is None:
                     self.joined |= {link.ekey for link, _above in found}
@@ -183,13 +207,16 @@ class CircuitPhases:
         # already, so all three must have the same phases
         for link in self._links:
             if link.a in level and level[link.a] == level[link.b]:
-                if not self._phases[link.a] == self._phases[link.b] == link.phases:
+                if self._phases[link.a] == self._phases[link.b] == TWO_WIRE:
+                    self.misfits.add(link.ekey)
+                elif not self._phases[link.a] == self._phases[link.b] == link.phases:
                     self.joined.add(link.ekey)
 
     def _check_transformers(self):
-        """The transformers are three phase, so their supply has to be"""
+        """These transformers are three phase, so their supply has to be. A single-phase
+        transformer is checked like a load"""
         for ekey, element in self.network.base_elements.items():
-            if element.code in constants.TRAFO_ELEMENT_CODES:
+            if element.code in constants.TRAFO_ELEMENT_CODES and element.code != constants.TRAFO_1PH_CODE:
                 if any(is_reduced(self.of_node(gnode)) for gnode in self.network.element_nodes(ekey)):
                     self.misfits.add(ekey)
 
@@ -240,7 +267,8 @@ class CircuitPhases:
         gnode = self.carrying_node(ekey)
         if gnode is None or not self.has_supply(gnode):
             return None
-        return self._own_phases(ekey) or self.of_node(gnode)
+        circuit = self.of_node(gnode)
+        return circuit if circuit == TWO_WIRE else self._own_phases(ekey) or circuit
 
     def carrying_node(self, ekey):
         """The first node of an element. None for a device left open and a line
@@ -255,6 +283,7 @@ class CircuitPhases:
         those with *Circuit phases* on a circuit that has other phases"""
         return {link.ekey for link in self._links
                 if is_reduced(link.phases) and link.a in self._phases
+                and TWO_WIRE not in (self._phases[link.a], self._phases[link.b])
                 and not self._phases[link.a] == self._phases[link.b] == link.phases}
 
     def unclear_nodes(self):
@@ -272,7 +301,8 @@ class CircuitView:
 
     * ``phases``: those of its circuit, None without supply. *Not checked* where
       circuits with different phases are connected together.
-    * ``to_neutral``: the circuit has one phase and the neutral.
+    * ``to_neutral``: the circuit has one phase and the neutral, or two wires.
+    * ``behind_1ph_transformer``: the circuit has two wires behind a single-phase transformer.
     * ``reduced``: the circuit has one or two phases.
     * ``single_phase``: a single phase load, motor or generator.
     * ``sets_phases``: a device or line with *Circuit phases* of its own.
@@ -281,7 +311,7 @@ class CircuitView:
     * ``two_wire``: a 1ph cable, or a device with poles for one or two phases."""
 
     NAMES = ('supplied', 'phases', 'to_neutral', 'reduced', 'single_phase', 'sets_phases', 'load_fits', 'fits_above',
-             'same_phases', 'two_wire')
+             'same_phases', 'two_wire', 'behind_1ph_transformer')
 
     def __init__(self, network, ekey):
         self._network = network
@@ -309,7 +339,11 @@ class CircuitView:
 
     @property
     def to_neutral(self):
-        return self.supplied and self.phases in ('A', 'B', 'C')
+        return self.supplied and to_neutral(self.phases)
+
+    @property
+    def behind_1ph_transformer(self):
+        return self.supplied and self.phases == TWO_WIRE
 
     @property
     def reduced(self):

@@ -162,6 +162,11 @@ class NodeFaultView:
         self.where = ' at the %s end' % ('source' if over == UPSTREAM_NODE else 'load')
 
     def ik_max(self):
+        if self.faults.phases == constants.PHASES_TWO_WIRE:
+            # No fault between phases there
+            if self.faults.ikn_max is None:
+                raise MissingData('fault current between the two poles' + self.where)
+            return self.faults.ik_max
         if self.faults.ik3_max is None:
             raise MissingData(RESULT_NAMES['ikss_ka_3ph_max'] + self.where)
         return self.neutral_known() and self.faults.ik_max
@@ -489,7 +494,7 @@ ELECTRICAL_RULES = (
          inputs={'device': Each(OVERCURRENT_DEVICE, {'clearing_s': 'd.clearing_s', 'withstand_s': 'd.withstand_s'})},
          check='device.clearing_s <= device.withstand_s', if_none_found='skip'),
     # TRANSFORMERS
-    Rule('T-01', 'Transformer loading % < 100%', 'IEC 60076-7', ['element_transformer'],
+    Rule('T-01', 'Transformer loading % < 100%', 'IEC 60076-7', ['element_transformer', constants.TRAFO_1PH_CODE],
          inputs={'loading_perc': Each(SELF, 'e.r.loading_percent_max')},
          check='loading_perc <= 100'),
     # T-02: the HV device must clear before the damage curve for both fault
@@ -521,6 +526,14 @@ ELECTRICAL_RULES = (
          inputs={'transformer': Each(SELF, {'inrush_curve': 'e.damage_model.linestring_lower_log'}),
                  'device': Each(OVERCURRENT_DEVICE, {'curve': 'd.line_curve', 'to_lv': 'd.to_lv'})},
          check="device.curve.contains(transformer.inrush_curve, curve='lower', direction='left', scale=device.to_lv)"),
+    # Single-phase transformers have no damage or inrush curve yet (ADR 0086), so the
+    # checks of T-02 and T-03 are always *Not checked* for them, never left out in silence
+    Rule('T-02', 'Single-phase transformer protection by upstream breaker', 'IEC 60076-5', [constants.TRAFO_1PH_CODE],
+         inputs={'damage_curve': Each(SELF, 'e.damage_model.linestring_upper_log')},
+         check='damage_curve is not None'),
+    Rule('T-03', 'Single-phase transformer inrush current coordination with upstream breaker', None, [constants.TRAFO_1PH_CODE],
+         inputs={'inrush_curve': Each(SELF, 'e.damage_model.linestring_lower_log')},
+         check='inrush_curve is not None'),
 
     # PROTECTION AND SELECTIVITY
     # P-01, P-02: the clearing device trips within the time limit of the circuit

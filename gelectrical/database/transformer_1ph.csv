@@ -1,0 +1,13 @@
+item_name;item_category;name;sn_kva;vn_hv_kv;vn_lv_kv;vk_percent;p_load_w;p_iron_w;i0_percent;inrush_ratio;leakage_ma;source
+3.15kVA, 230V/230V;Medical IT 230V/230V - Bender;Medical isolating;3.15;0.23;0.23;3;90;55;3;12;0.5;Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the stated maximum values
+3.15kVA, 230V/230V, low loss;Medical IT 230V/230V - Bender;Medical isolating;3.15;0.23;0.23;3;90;19;2;5;0.5;Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the stated maximum values
+4kVA, 230V/230V;Medical IT 230V/230V - Bender;Medical isolating;4;0.23;0.23;3;80;60;3;12;0.5;Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the stated maximum values
+4kVA, 230V/230V, low loss;Medical IT 230V/230V - Bender;Medical isolating;4;0.23;0.23;3;80;20;2;5;0.5;Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the stated maximum values
+5kVA, 230V/230V;Medical IT 230V/230V - Bender;Medical isolating;5;0.23;0.23;3;100;80;3;12;0.5;Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the stated maximum values
+5kVA, 230V/230V, low loss;Medical IT 230V/230V - Bender;Medical isolating;5;0.23;0.23;3;100;27;2;5;0.5;Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the stated maximum values
+6.3kVA, 230V/230V;Medical IT 230V/230V - Bender;Medical isolating;6.3;0.23;0.23;3;140;105;3;12;0.5;Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the stated maximum values
+6.3kVA, 230V/230V, low loss;Medical IT 230V/230V - Bender;Medical isolating;6.3;0.23;0.23;3;140;33;2;5;0.5;Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the stated maximum values
+8kVA, 230V/230V;Medical IT 230V/230V - Bender;Medical isolating;8;0.23;0.23;3;160;110;3;12;0.5;Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the stated maximum values
+8kVA, 230V/230V, low loss;Medical IT 230V/230V - Bender;Medical isolating;8;0.23;0.23;3;160;40;2;5;0.5;Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the stated maximum values
+10kVA, 230V/230V;Medical IT 230V/230V - Bender;Medical isolating;10;0.23;0.23;3;210;130;3;12;0.5;Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the stated maximum values
+10kVA, 230V/230V, low loss;Medical IT 230V/230V - Bender;Medical isolating;10;0.23;0.23;3;210;47;2;5;0.5;Bender ES710 datasheet D00109_09_D_XXEN: uk, no-load current, inrush and leakage current are the stated maximum values

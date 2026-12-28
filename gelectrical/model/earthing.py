@@ -135,7 +135,7 @@ class EarthingModel:
             gnodes = net.element_nodes(ekey)
             if element.code in ('element_grid', 'element_generator') and gnodes:
                 anchors.append(Anchor(gnodes[0], ekey, self.source_system(element.fields['earthing_system']['value'])))
-            elif element.code == 'element_transformer' and len(gnodes) == 2:
+            elif element.code in ('element_transformer', constants.TRAFO_1PH_CODE) and len(gnodes) == 2:
                 anchors.append(Anchor(gnodes[1], ekey, self.source_system(element.fields['earthing_system']['value'])))
             elif element.code == 'element_transformer3w' and len(gnodes) == 3:
                 anchors.append(Anchor(gnodes[1], ekey, self.source_system(element.fields['earthing_system_mv']['value'])))
@@ -334,7 +334,8 @@ class EarthingModel:
                     '%s, %s%s: distribution time' % (column_text, class_text, in_text))
 
         # Step 4: the table row follows from U0
-        u0 = vn_kv*1000/math.sqrt(3)
+        # Behind a single-phase transformer U0 is the voltage between its two poles
+        u0 = self.network.two_wire.star_vn_kv(self.element_node(ekey), vn_kv)*1000/math.sqrt(3)
         band = next((name for name, limit in U0_BAND_LIMITS if u0 <= limit), 'above')
         return (s['disc_time_%s_%s' % (column, band)],
                 'Table 41.1, %s, U0 %.0f V, %s%s' % (column_text, u0, class_text, in_text))

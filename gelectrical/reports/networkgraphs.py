@@ -48,10 +48,13 @@ TABLES = ('bus', 'trafo', 'trafo3w', 'line', 'impedance', 'switch', 'dcline', 'l
           'res_impedance', 'res_dcline', 'res_load', 'res_ext_grid', 'res_gen', 'res_sgen', 'res_bus_3ph', 'res_trafo_3ph',
           'res_line_3ph', 'res_load_3ph', 'res_asymmetric_load_3ph', 'res_ext_grid_3ph', 'res_sgen_3ph')
 
+NOT_IN_PANDAPOWER = 'not in it, solved as a two-wire circuit'
+
 # Symbol of each element type. Lines are told apart in _line_kind.
 KINDS = {
     'element_grid': 'grid', 'element_generator': 'generator', 'element_staticgenerator': 'inverter',
     'element_single_phase_staticgenerator': 'inverter', 'element_transformer': 'trafo',
+    constants.TRAFO_1PH_CODE: 'trafo',
     'element_transformer3w': 'trafo3w', 'element_switch': 'switch', 'element_circuitbreaker': 'breaker',
     'element_fuse': 'fuse', 'element_contactor': 'contactor', 'element_co_switch': 'switch',
     'element_load': 'load', 'element_asymmetric_load': 'load', 'element_single_phase_load': 'load',
@@ -135,8 +138,9 @@ def _line_kind(element):
 def _bus_lines(kv, results):
     voltage = _result(results, 'delv_perc_max')
     three_phase, earth = _result(results, 'ikss_ka_3ph_max'), _result(results, 'ikss_ka_1ph_max')
+    poles = _result(results, 'ikss_ka_ln_max') if 'vn_curves_kv' in results else None  # a two-wire circuit
     return _joined([number(kv, 'kV'), voltage and 'ΔV %s' % voltage],
-                   [three_phase and 'Ik3 %s' % three_phase, earth and 'Ik1 %s' % earth])
+                   [three_phase and 'Ik3 %s' % three_phase, earth and 'Ik1 %s' % earth, poles and 'Ik pole to pole %s' % poles])
 
 
 def _element_lines(element):
@@ -161,6 +165,9 @@ def _element_lines(element):
     if code == 'element_transformer':
         return _joined([value('sn_mva', 'MVA'), '%s/%s' % (value('vn_hv_kv'), value('vn_lv_kv', 'kV'))],
                        [value('vector_group'), 'Usc %s' % value('vk_percent', '%')], [loading])
+    if code == constants.TRAFO_1PH_CODE:
+        return _joined([value('sn_kva', 'kVA'), '%s/%s' % (value('vn_hv_kv'), value('vn_lv_kv', 'kV'))],
+                       ['1 phase', 'Usc %s' % value('vk_percent', '%')], [loading])
     if code == 'element_transformer3w':
         return _joined(['%s/%s/%s' % (value('sn_hv_mva'), value('sn_mv_mva'), value('sn_lv_mva', 'MVA'))],
                        ['%s/%s/%s' % (value('vn_hv_kv'), value('vn_mv_kv'), value('vn_lv_kv', 'kV'))], [loading])
@@ -183,7 +190,11 @@ def _element_lines(element):
 def power_graph(project):
     """:class:`Graph` of the pandapower network of a finished analysis"""
     network, power_network = project.networkmodel, project.power_networks.load_flow
-    buses, rows, voltage = power_network.buses, power_network.rows, power_network.node_voltages
+    buses, rows, voltage = power_network.buses, dict(power_network.rows), dict(power_network.node_voltages)
+    # The circuits behind single-phase transformers are not in pandapower
+    two_wire = network.two_wire
+    voltage.update({gnode: circuit.vn_kv for gnode, circuit in two_wire.nodes.items()})
+    rows.update(dict.fromkeys(two_wire.ekeys, ()))
     graph = Graph('Power network', 'The pandapower network of the analysis. Bars are the electrical nodes, numbered as '
                   'on the drawing. Point at a symbol for its data and results; drag to move, scroll to zoom.')
     _voltage_colours(graph, voltage.values())
@@ -193,7 +204,7 @@ def power_graph(project):
         kv, results = voltage[gnode], project.results.node_results.get(gnode, {})
         busbars = _busbars(network, gnode)
         graph.add(Item(('n', gnode), 'bus', 'Node %s%s' % (gnode, ' · %s' % busbars if busbars else ''),
-                       _bus_lines(kv, results), [('', [('pandapower', 'bus %d' % buses[gnode])]), ('Results', _rows(results))],
+                       _bus_lines(kv, results), [('', [('pandapower', 'bus %d' % buses[gnode] if gnode in buses else NOT_IN_PANDAPOWER)]), ('Results', _rows(results))],
                        '%g' % kv))
 
     # Step 2: elements, each joined to its nodes. An open way is dotted.
@@ -210,7 +221,7 @@ def power_graph(project):
         levels = {voltage[gnode] for gnode in gnodes}
         skip = ('ref', *earthnetworks.network_field_codes(element))
         details = [('', [('Type', element.name),
-                         ('pandapower', ', '.join('%s %d' % row for row in dict.fromkeys(rows[ekey])))]),
+                         ('pandapower', ', '.join('%s %d' % row for row in dict.fromkeys(rows[ekey])) or NOT_IN_PANDAPOWER)]),
                    ('Results', _rows(element.res_fields or {})), ('Data', _rows(element.fields, skip))]
         name = _value(element.fields, 'name')
         graph.add(Item(ekey, kind, _reference(element) + (' · %s' % name if name else ''), _element_lines(element),
@@ -327,6 +338,7 @@ def _node_voltages(project):
     voltage = {gnode: earthing.node_voltage(gnode) for gnode in project.networkmodel.global_nodes}
     if project.power_networks is not None:
         voltage.update(project.power_networks.load_flow.node_voltages)
+        voltage.update({gnode: circuit.vn_kv for gnode, circuit in project.networkmodel.two_wire.nodes.items()})
     return voltage
 
 
