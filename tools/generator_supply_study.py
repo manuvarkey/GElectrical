@@ -4,11 +4,13 @@
     pixi run -e test python tools/generator_supply_study.py loadflow
     pixi run -e test python tools/generator_supply_study.py unbalanced
     pixi run -e test python tools/generator_supply_study.py decay
+    pixi run -e test python tools/generator_supply_study.py examples
 
 ``loadflow``: what pandapower does with generators without a grid, and the sharing of the
 load by rating that the ADR proposes. ``unbalanced``: a grid of pandapower in place of a
 generator, against a solution of its own, and two sets that share an unbalanced load.
 ``decay``: fault currents of the alternators in ``source/generator_alternators.csv``.
+``examples``: two sets of the library, at the terminals and at the end of a final circuit.
 
 It uses no code of the application."""
 
@@ -210,8 +212,53 @@ def decay():
     show('Sustained L-N, Ik3 = 3 In, x In', [3/(1/3 + m[3] + m[4]) for m in machines])
 
 
+# Worked examples
+
+# (name, alternator, lowest and sustained three phase current in A at 415 V, or None). The sustained
+# current is printed in the sheets; that of S1L2-J holds for winding 711 only. The lowest current is
+# read from the curves by eye, about 10 %: 1.4 x In at 400 V, and 4.5 kA x 1.09 (factor of the sheet)
+EXAMPLES = (('CI 35D5P, 35 kVA, self-excited', 'S1L2-J', None, None),
+            ('CI 35D5P, 35 kVA, auxiliary winding', 'S1L2-J', 1.4*48.7, 147),
+            ('C1500D5P, 1500 kVA, PMG', 'S7L1D-C4', 4900, 6984))
+# Assumed final circuit: 30 m, phase and protective conductor 2.5 mm² copper, 7.41 Ohm/km at 20 °C
+# (IEC 60228), warm (factor 1.2), reactance left out
+LOOP_OHM = 1.2*2*7.41*0.030
+
+
+def examples():
+    with open(SOURCE, encoding='utf-8') as file:
+        rows = {row['alternator']: row for row in csv.DictReader(file, delimiter=';') if row['voltage_v'] == '415'}
+    u = VN*1e3/math.sqrt(3)
+    print('Line to earth fault in A, solidly earthed, without voltage factor and K_G')
+    for name, alternator, lowest, sustained in EXAMPLES:
+        row = rows[alternator]
+        x_ss, x_s, x, x2, x0, t_ss, t_s, r1, r2, r0 = (float(row[column]) for column in (
+            "X''d_sat", "X'd_sat", 'Xd_sat', 'X2_sat', 'X0_sat', "T''d_s", "T'd_s", 'R1_ohm', 'R2_ohm', 'R0_ohm'))
+        z_base = VN**2*1e3/float(row['base_kva'])
+        rated = u/z_base
+        print('%s: In %.0f A' % (name, rated))
+        for place, loop in (('terminals', 0), ('end of circuit', LOOP_OHM)):
+            r = r1 + r2 + r0 + 3*loop
+
+            def earth_fault(x1):
+                return 3*u/abs(complex(r, (x1 + x2 + x0)*z_base))
+
+            # Today: X2 as X''d, RG as in the library (0.15 X''d)
+            today = 3*u/abs(complex(2*0.15*x_ss*z_base + r0 + 3*loop, (2*x_ss + x0)*z_base))
+            first = earth_fault(x_ss)
+            if sustained:
+                text = 'lowest %6.0f, sustained %6.0f' % (earth_fault(rated/lowest), earth_fault(rated/sustained))
+            else:
+                # Decay without forcing. The resistance is left out of the time constants
+                transient, steady, more = earth_fault(x_s), earth_fault(x), x2 + x0
+                t1, t2 = t_ss*(x_ss + more)/(x_s + more)*x_s/x_ss, t_s*(x_s + more)/(x + more)*x/x_s
+                text = ', '.join('%.2f s %4.0f' % (t, (first - transient)*math.exp(-t/t1)
+                                 + (transient - steady)*math.exp(-t/t2) + steady) for t in (0.02, 0.1, 0.4))
+            print('  %-14s today %6.0f, first %6.0f, %s' % (place, today, first, text))
+
+
 if __name__ == '__main__':
-    commands = {'loadflow': loadflow, 'unbalanced': unbalanced, 'decay': decay}
+    commands = {'loadflow': loadflow, 'unbalanced': unbalanced, 'decay': decay, 'examples': examples}
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     warnings.filterwarnings('ignore')

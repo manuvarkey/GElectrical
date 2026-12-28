@@ -16,7 +16,8 @@
    Without a list everything stays as today: one run of the drawing as it stands.
 3. **Fault currents.** Largest fault: first current, as today. Smallest fault: the sustained current from the data sheet, by the formula of IEC 60909 for such generators.
    Without this data the rules that need it are *Not checked* where only sets supply the fault.
-4. **Trip time.** The device has to trip with the sustained current alone, and the time until this current flows is added. A set that cannot sustain a current needs the decay with its time constants (last stage).
+4. **Trip time.** The time is taken at the *lowest* current of the maker's curve, as the current dips before the excitation supports it. Or at the sustained current plus the time until it flows, if that is shorter.
+   A set that cannot sustain a current needs the decay with its time constants (last stage).
 5. **Unbalanced load flow.** Each set becomes a grid of pandapower with its own X2 and X0. One design covers C98 and C99, with the same reference and shares.
 
 ## Questions to the owner
@@ -33,7 +34,36 @@
 | 8 | Order of the stages | 1 reference, 2 sustained current, 3 supply cases, 4 unbalanced load flow, 5 decay |
 
 **To be supplied by the owner:** the text of IEC 60909-0:2016 (or 2026) on the steady-state current, ISO 8528-3:2020 clause 8.3 and the clause on short circuits in ISO 8528-5, IEC 60034-1 on the sustained current;
-the decrement curve and the excitation type of a set you really use, for a test; the usual excitation of the Kirloskar and Cummins sets sold in India.
+the test certificate of a small set you really use, to confirm its alternator, winding and excitation; the usual excitation of the Kirloskar sets sold in India.
+
+## Worked examples: a small and a large set of the library
+
+Line to earth fault in A, solidly earthed. *Final circuit* is an assumption: 30 m, 2.5 mm² copper for phase and protective conductor, warm, directly at the set.
+*Type C* is the largest breaker that surely trips at once there (10 x its rated current, memory).
+
+| | CI 35D5P, 35 kVA, self-excited | CI 35D5P with auxiliary winding | C1500D5P, 1500 kVA, PMG |
+| --- | --- | --- | --- |
+| Alternator, rated current | S1L2-J, 49 A | S1L2-J, winding 711, 49 A | S7L1D-C4, 2156 A |
+| Terminals, calculated today | 538 | 538 | 21 200 |
+| Terminals, first current with X2 | 392 | 392 | 19 400 |
+| Terminals, lowest / sustained | 128 after 0.1 s, 56 after 0.4 s / none | 153 / 252 | 10 200 / 12 900 |
+| Final circuit, calculated today | 302 | 302 | 447 |
+| Final circuit, lowest / sustained | 98 after 0.1 s, 55 after 0.4 s / none | 138 / 197 | 447 / 448 |
+| Type C today, and with this ADR | C25, **C6** | C25, **C10** (C16 with the sustained current alone) | C40, C40 |
+
+- **Small set: today's result is wrong in a dangerous way.** The program accepts a C25 that may not trip. Whether the set has support decides the result, and the standard version of this set has none.
+- **Large set: nothing changes in final circuits**, as the cable limits the current. At its terminals and main breaker the current halves.
+- The sustained current of the large set flows only from about 0.9 s, later than the 0.4 s allowed for final circuits. So the time until it flows may not simply be added: part 5 uses the lowest current.
+
+| Value | Source | Read |
+| --- | --- | --- |
+| CI 35D5P: "Self-excited alternator", PMG optional | [Cummins sheet 25 to 40 kVA][c35] | Text |
+| C1500D5P: separately excited, PMG standard | [Cummins sheet 1250/1500 kVA][c1500] | Text |
+| Sustained 147 A (3.0 x In, winding 711 only) and 6984 A (3.24 x In). Reactances, resistances and time constants at 415 V | Stamford sheets ESA055R769 and ESA062L868, linked in `source/generator_alternators.csv` | Text |
+| Lowest three phase current 1.4 x In (400 V curve) and 4900 A (4500 A at 380 V x 1.09 of the sheet) | The curves of the same sheets | By eye, about 10 % |
+
+That each set really is built with this alternator and winding comes from the library, not from a test certificate. The maker's factor 2.5 gives 368 A and 17 500 A at the terminals, so the formula is on the safe side.
+The voltage factor and K_G are left out in all rows.
 
 ## What is wrong today
 
@@ -148,8 +178,8 @@ A remains possible at any time and is what stages 1 and 2 use.
 | --- | --- | --- |
 | Breaking and making capacity, peak, let-through | P-03, L-08 | First current (X''d), all sets of the case. As today |
 | Largest fault for heating and selectivity | L-04 upper end, L-05, P-04, P-05 | First current. As today. A decay only makes it milder |
-| Disconnection for shock protection | P-01, P-02, E-17, E-18 | Sustained current |
-| Smallest fault for heating and tripping | L-04 lower end, L-06, L-09 | Sustained current for the time, first current for the heat of the first part (part 5) |
+| Disconnection for shock protection | P-01, P-02, E-17, E-18 | Lowest or sustained current (part 5) |
+| Smallest fault for heating and tripping | L-04 lower end, L-06, L-09 | Lowest or sustained current for the time, first current for the heat of the first part (part 5) |
 | Touch voltage | E rules | Voltage from the first current (larger), duration from the sustained one |
 
 ### Calculation of the sustained current
@@ -173,7 +203,7 @@ for a forced excitation, and without forcing the program uses 0.
 | --- | --- | --- |
 | *Excitation during a short circuit*: Not known (default), Keeps up a current, Does not keep up a current | Choice of the method | *Not known*, see below |
 | *Ik sustained*, x In, three phase | X_dP | Rules *Not checked* |
-| *Sustained from*, s | Part 5 | Rules *Not checked* |
+| *Lowest current*, x In, three phase, and *Sustained from*, s | Part 5. One of the two is enough | Both empty: rules *Not checked* |
 | *X2*, pu | Z2 of all unbalanced faults and of the unbalanced load flow | X''d as today (question 4) |
 | *X'd*, *Xd*, *T''d*, *T'd* (stage 5) | Decay | Rules *Not checked* for sets without support |
 
@@ -192,30 +222,32 @@ For the small types with winding 311 it can: *Does not keep up a current*.
 
 ## 5. Trip time with a changing current
 
-The curves of three sheets, read by eye (about 10 %):
+The curves of four sheets, read by eye (about 10 %):
 
 | Alternator, voltage | Lowest point, three phase | Sustained | From | L-N at the lowest point (x 3.2) | L-N by the formula of part 4 |
 | --- | --- | --- | --- | --- | --- |
 | S1L2-J, 400 V | 1.4 x In at 0.04 s | 2.9 | 0.07 s | 4.5 | 5.1 |
 | UCI274E, 380 V | 1.2 x In at 0.08 s | 3.0 | 0.2 s | 3.9 | 5.0 |
 | S4L1D-D4, 380 V | 1.7 x In at 0.1 s | 2.6 | 0.25 s | 5.5 | 4.0 |
+| S7L1D-C4, 380 V | 2.0 x In at 0.35 s | 3.1 | **0.9 s** | 6.3 | 5.4 |
 
 **So the sustained current alone is not the safe side:** for a short time the current can be lower. A delayed release can drop out in this dip and start again.
 
 | Option | Assessment |
 | --- | --- |
-| A. Sustained current alone | Simple. Too favourable by the time of the dip, up to about 0.25 s of a limit of 0.4 s |
-| **B. Time until the sustained current flows + trip time at that current** (recommended) | Safe for every type of device, as nothing is assumed about the first part. One more input. Strict for small breakers, which in fact trip at once |
+| A. Sustained current alone | Simple. Too favourable during the dip, which can last longer than the limit of 0.4 s |
+| **B. Time until the sustained current flows + trip time at that current** (recommended with E) | Safe for every type of device, as nothing is assumed about the first part. Alone it is too strict: every final circuit of the 1500 kVA set would fail, though its breaker trips at once |
+| **E. Trip time at the lowest current** (recommended with B) | Safe, as the current is never below it. The lowest current replaces the sustained one in the formula of part 4, so a far fault hardly changes. For L-N it stays below the maker's factor: 3.2 against 4.5 x In (small set), 4.8 against 7.3 (large set). Strict for delayed releases near the set, where B can be shorter |
 | C. Integration over the trip curve | Right for inverse time relays (IEEE C37.112, secondary). Not valid for breakers with fixed delays or for fuses with bands, which are most of the library |
 | **D. Trip in the first part** (stage 5, in addition) | The device has surely tripped at time t if it needs no longer than t at the *lowest* current up to t. Exact enough, no integration, valid for all curves. Needs the decay data |
 
-With B, then D: the time is the shorter of the two. The first part also heats the conductor: without decay data I''² times its duration (too much, but safe), with it the integral. Median integral over 0.3 s without forcing: 2.4 In²s, the same as 0.27 s at 3 x In.
+Each of B, E and D is an upper limit of the time, so the shortest holds: B and E in stage 2, D in addition in stage 5. The first part also heats the conductor: without decay data I''² times its duration, or times the whole trip time if the duration is not given (too much, but safe), with it the integral. Median integral over 0.3 s without forcing: 2.4 In²s, the same as 0.27 s at 3 x In.
 
 The decay formula was compared with one sheet (S4L1D-D4, 380 V): 3179 A after 1 ms and 761 A after 0.1 s, the curve shows about 3200 and 780 A.
 
 | Effect on | |
 | --- | --- |
-| P-01, P-02 | Limit minus the time until the sustained current flows. Distribution circuits (5 s) hardly change, final circuits (0.4 s and less) do until stage 5 |
+| P-01, P-02 | Trip time at the lowest current. Final circuits near a small set change, others hardly |
 | L-04 | The range starts at the calculated smallest fault again. **The stopgap from 1.45 Iz can go where the sustained current is known**, and has to stay where it is not. ADR 0093 needs a note then |
 | L-05 | No change |
 | L-06, L-09 | Longer times, see above. L-09 also has to trip at the smaller current |
@@ -226,7 +258,7 @@ The decay formula was compared with one sheet (S4L1D-D4, 380 V): 3179 A after 1 
 ## Effect on projects
 
 23 projects have been looked at. Only five have a generator, one of them out of service. The others cannot move. The prototype changed the program in memory and used the rules as they are, balanced load flow.
-It does not have the added time of option B.
+It has neither the added time of option B nor the lowest current of option E, so more verdicts can move near a small set.
 
 | Change | Project | Effect |
 | --- | --- | --- |
@@ -272,7 +304,7 @@ of the rated current of the set for a three phase fault, if it needs 0.1 s. With
 | Stage | Content | Moves | Tests |
 | --- | --- | --- | --- |
 | 1 | Reference, shares, messages, loading rule | 6 verdicts Failed to Passed, new results | Hand calculation with one set, a group on one busbar and 50 m apart, two islands, solar only, reverse power. OpenDSS |
-| 2 | Sustained current, X2, option B, L-04 without the stopgap where the data is there | About 10 Passed to Not checked, smallest faults | IEC formula by hand at the terminals and behind a cable, set beside a grid, maker's factors as upper limit, current 0 in every rule that reads it |
+| 2 | Sustained and lowest current, X2, options B and E, L-04 without the stopgap where the data is there | About 10 Passed to Not checked, smallest faults | IEC formula by hand at the terminals and behind a cable, set beside a grid, maker's factors as upper limit, current 0 in every rule that reads it |
 | 3 | Supply cases | Nothing | One case gives the same as no list. Two cases give the same as two runs by hand |
 | 4 | Unbalanced load flow, with zones | Unbalanced runs with sets | OpenDSS, own solution as in the tool, sum of powers |
 | 5 | Decay, option D | Not checked to Passed or Failed | The decrement curves of three sheets, currents and trip times by hand |
@@ -295,9 +327,11 @@ independent of generators and should be corrected on its own, before stage 4.
 
 ## Verification
 
-- Run: the three commands of `tools/generator_supply_study.py`; the prototype on the four projects with a generator in service; the run times of `sample`, `cov_earth_faults`, `cov_radial_lv` and `voltage_test`.
+- Run: the four commands of `tools/generator_supply_study.py`; the prototype on the four projects with a generator in service; the run times of `sample`, `cov_earth_faults`, `cov_radial_lv` and `voltage_test`.
 - Not run: the test suites, as no code of the application changed. OpenDSS, unbalanced load flow in the prototype, zone solver with sets, time series with sets.
 
 [i55]: https://cdn.standards.iteh.ai/samples/16213/947e48ce78234e8f9bca5799ea462cf5/IEC-60364-5-55-2011.pdf
 [is]: https://law.resource.org/pub/in/bis/S05/is.13234.1992.pdf
+[c35]: https://www.cummins.com/sites/default/files/2023-09/india-spec-sheets/25-40-kVA-spec-sheet-india.pdf
+[c1500]: https://www.cummins.com/sites/default/files/2023-05/1250_1500kVA-KTA50-G3_Specsheet_Rev-4.pdf
 [agn]: https://www.stamford-avk.com/sites/stamfordavk/files/AGN005_D.pdf
