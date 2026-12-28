@@ -531,6 +531,11 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         pen = self.has_pen() and section.kind != EARTH
         return equipment.with_phases_and_neutral(section, z_1, z_0n, pen, self.neutral_coupling(f_hz, rho_ohm_m))
 
+    def is_single_phase(self):
+        """True for a line that is made for a circuit of one phase, by its type or laying
+        method (rule V-08). A line that does not say so may have any phases."""
+        return False
+
     def has_neutral(self):
         """False for a line without a neutral: its data gives R0n as 10000
         Ohm/km or more"""
@@ -1210,6 +1215,9 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         # Step 3: coupling between parallel circuits through the earth (C30)
         return self.with_parallel_mutual(section, f_hz, rho_ohm_m)
 
+    def is_single_phase(self):
+        return self.fields['type_of_cable']['value'] == '1ph'
+
     def has_pen(self):
         """True when the neutral core is the protective conductor (CPE
         *Neutral*): a PEN, which belongs to TN-C (rule E-21)"""
@@ -1555,6 +1563,8 @@ class LTCableCustom(Line):
     """Cable element"""
 
     code = 'element_line_custom'
+    # Laying methods with one phase conductor. Decide this for each new method, a test asks for it
+    SINGLE_PHASE_LAYING_TYPES = ('OH Line - \n1 phase with neutral',)
     name = 'Line (Custom Geometry)'
     group = 'Components'
     icon = abs_path('icons', 'line.svg')
@@ -1806,6 +1816,9 @@ Use this element for overhead lines where parameters of the line are not known b
         if code in (3, 4, 5):
             return 'both' if self.fields['cpe']['value'] == constants.OH_CPE_PEN else None
         return constants.RETURN_BONDING.get(self.fields['return_conductor']['value'])
+
+    def is_single_phase(self):
+        return self.fields['laying_type']['value'] in self.SINGLE_PHASE_LAYING_TYPES
 
     def has_pen(self):
         """True for an overhead line with a neutral whose CPE is *Neutral

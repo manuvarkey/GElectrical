@@ -11,7 +11,11 @@ import pytest
 
 from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.core import constants
+from gelectrical.core.fields import new_project_settings
 from gelectrical.elementmodel import busbar, generator, grid, impedance, line, load, switch, transformer
+from gelectrical.elementmodel.registry import ELEMENT_MODELS
+from gelectrical.model import ruleinfo
+from gelectrical.model.circuitphases import CircuitView
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.model.studies import LoadFlowStudy, PowerNetworks, TimeSeriesStudy, choose_load_flow
 from gelectrical.model.studyresults import StudyResults, SymmetricalFault, SymmetricalFaultResult
@@ -388,6 +392,70 @@ def test_project_rules_name_what_does_not_fit():
     assert rules['Failed', 'V-06'] == {'W3'}
     assert rules['Warnings', 'V-08'] == {'Q4', 'W4'}
     assert all('balanced' in entry[0]['message'] for entry in result.diagnostics['Load Flow'])
+
+
+# Laying methods with one phase (V-08, C113). {element: {field: {method: one phase}}}
+OH_3PH, OH_1PH = 'OH Line - \n3 phase with ', 'OH Line - \n1 phase with neutral'
+ONE_PHASE = {
+    'element_line': {'type': {'Over Head': False, 'Under Ground': False}},
+    'element_line_bus': {'type': {'Over Head': False, 'Under Ground': False}},
+    # The laying methods of a cable hold for one and for three phases. Its type tells which
+    'element_line_cable': {'type_of_cable': {'1ph': True, '3ph': False}},
+    'element_line_custom': {'laying_type': {
+        OH_3PH + 'earth return\nGeneral geometry': False,
+        OH_3PH + 'earth return\nTriangular arrangement': False,
+        OH_3PH + 'earth return\nFlat arrangement': False,
+        OH_3PH + 'neutral\nHorizontal arrangement': False,
+        OH_3PH + 'neutral\nVertical arrangement': False,
+        OH_1PH: True,
+        'UG cable - \n3 phase multicore with armour': False,
+        # Three cables with one core each
+        'UG cable - \n1 core with screen\nTrefoil': False,
+        'UG cable - \n1 core with screen\nFlat': False}},
+}
+
+
+def new_line(code, **values):
+    element = ELEMENT_MODELS[code](project_settings=new_project_settings())
+    for name, value in values.items():
+        element.set_text_field_value(name, value)
+    return element
+
+
+def test_every_laying_method_says_whether_it_has_one_phase():
+    """If this fails for a new line element or a new laying method: decide whether it has one phase, in
+    ``is_single_phase`` of the element and here."""
+    assert set(ONE_PHASE) == set(constants.LINE_ELEMENT_CODES)
+    for code, fields in ONE_PHASE.items():
+        for name, methods in fields.items():
+            assert set(new_line(code).fields[name]['selection_list']) == set(methods), code
+            for method, one_phase in methods.items():
+                net = network((source(), 1), (new_line(code, ref='W1', **{name: method}), 1, 2))
+                assert CircuitView(net, key(net, 'W1')).two_wire is one_phase, (code, method)
+    # The methods of a cable say nothing about its phases, so a new one has to be looked at too
+    methods = new_line('element_line_cable').fields['laying_type']['selection_list']
+    assert [method.split(' - ')[0].split()[-1] for method in methods] == ['A1', 'A2', 'B1', 'B2', 'C', 'D1', 'D2', 'E', 'F', 'G']
+
+
+@pytest.mark.parametrize('ref, method, status', [
+    ('W1', OH_1PH, ruleinfo.WARNED),                                    # on a circuit with three phases
+    ('W3', OH_1PH, ruleinfo.PASSED),                                     # behind Q3 on phase B
+    ('W1', OH_3PH + 'neutral\nVertical arrangement', None)])
+def test_project_with_a_custom_geometry_line(ref, method, status):
+    from gelectrical.analysis import pipeline
+    from gelectrical.persistence import gepro
+    model = ProjectModel()
+    gepro.load_project(model, PROJECT)
+    elements = model.drawing_models[0].elements
+    (index,) = [k for k, element in enumerate(elements) if element.fields.get('ref', {}).get('value') == ref]
+    custom = new_line('element_line_custom', ref=ref, laying_type=method)
+    custom.x, custom.y, custom.orientation = elements[index].x, elements[index].y, elements[index].orientation
+    elements[index] = custom
+    pipeline.run_analysis(model, pipeline.AnalysisSettings(pf_method='Power flow'))
+    pipeline.run_rules_check(model)
+    found = {result.status for result in model.analysis.rule_results if result.rule.id == 'V-08'
+             and model.networkmodel.base_elements[result.ekey].fields['ref']['value'] == ref}
+    assert found == ({status} if status else set())
 
 
 def test_project_where_the_unbalanced_run_is_not_possible():

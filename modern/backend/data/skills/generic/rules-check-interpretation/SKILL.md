@@ -63,7 +63,7 @@ Each rule message starts with its ID, then the caption; the standard clause, whe
 | V-05 | Phase of the load is set and is part of its circuit | Single-phase loads, motors and static generators, and 3-phase ones on a circuit with one or two phases. Fails for `phase` *As circuit* on a three-phase circuit (no phase is assumed), and for a phase the circuit does not have | Set `phase`, or `circuit_phases` at the start of the circuit |
 | V-06 | Phases of the device or line are part of the circuit above | `circuit_phases` against the circuit above: a circuit only loses phases on its way down | Correct `circuit_phases` |
 | V-07 | Circuits connected together have the same phases | Closed devices or lines that join circuits with different phases (a short circuit between phases) | Correct `circuit_phases`, or open the tie |
-| V-08 | Circuit phases are set for a 1ph cable or a device with one or two poles | Warning: 1ph cable or SP/SPN/DP device on a circuit with all three phases. The balanced load flow divides the load over three phases there | Set `circuit_phases` |
+| V-08 | Circuit phases are set for a 1ph cable or a device with one or two poles | Warning: 1ph cable, custom geometry line of the type *1 phase with neutral*, or SP/SPN/DP device on a circuit with all three phases. The balanced load flow divides the load over three phases there | Set `circuit_phases` |
 
 ## Earthing rules (ADR 0037)
 

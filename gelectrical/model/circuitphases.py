@@ -308,7 +308,8 @@ class CircuitView:
     * ``sets_phases``: a device or line with *Circuit phases* of its own.
     * ``load_fits``, ``fits_above``, ``same_phases``: nothing was found by
       :class:`CircuitPhases`.
-    * ``two_wire``: a 1ph cable, or a device with poles for one or two phases."""
+    * ``two_wire``: a 1ph cable, a line with one phase and neutral, or a device with poles for one or
+      two phases."""
 
     NAMES = ('supplied', 'phases', 'to_neutral', 'reduced', 'single_phase', 'sets_phases', 'load_fits', 'fits_above',
              'same_phases', 'two_wire', 'behind_1ph_transformer')
@@ -372,9 +373,9 @@ class CircuitView:
 
     @property
     def two_wire(self):
-        fields = self._element.fields
-        return (fields.get('type_of_cable', {}).get('value') == '1ph'
-                or fields.get('poles', {}).get('value') in ('SP', 'SPN', 'DP'))
+        if self._element.code in constants.LINE_ELEMENT_CODES:
+            return self._element.is_single_phase()
+        return self._element.fields.get('poles', {}).get('value') in ('SP', 'SPN', 'DP')
 
 
 def circuit_view_attribute(obj, name):

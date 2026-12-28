@@ -5859,3 +5859,12 @@ has an asymmetric load in delta.
 | Two busbars in series, loads in delta, in star and between C and A, against OpenDSS | Voltages within 1 mV, currents within 2 mA. Fails with the old code |
 | Single-phase transformer on A, C, B-C and C-A below a busbar with the factor 0.5, by hand | Agrees, also with the old code |
 | Loads between the phases in the 24 hours of a time series, by hand | Agrees, also with the old code |
+
+### C113, V-08 for a line of one phase and neutral
+
+No verdict moves, as no project has a custom geometry line of this type.
+
+| Check | Result |
+| --- | --- |
+| All types and laying methods of the four line elements | A decision for each in `test_circuit_phases.py`. The test fails for a new method or a new line element without one |
+| Line of the type *1 phase with neutral* in `tests/circuit_phases` | V-08 warns on a circuit with three phases, and passes on phase B. A line of three phases with neutral gets no result of V-08 |
