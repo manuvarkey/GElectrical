@@ -1,6 +1,6 @@
 # 0093. Cable damage curve beyond 5 s, and how overload coordination is checked
 
-- Status: Accepted (owner, 2026-12-28) with option H, see *Decision*. The curve of lines stays as it was. The change of L-04 is built on a branch, see *Built*. The owner has not approved the verdicts that move and the choices made there yet
+- Status: Accepted (owner, 2026-12-28) with option H, see *Decision*. The curve of lines stays as it was. The change of L-04 is built, see *Built*. The owner approved the choices and the verdicts that move on 2026-12-28, with changes for generators and adjustable breakers
 - Date: 2026-12-28
 - Related: [ADR 0091](0091-each-fault-with-the-curve-that-detects-it.md) (part 6 is questioned here), [ADR 0092](0092-line-checks-rccb-neutral-and-missing-rating.md),
   [ADR 0077](0077-line-rule-beyond-the-damage-curve.md), [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md), [ADR 0040](0040-neutral-current-and-overload.md);
@@ -238,13 +238,13 @@ By the owner, 2026-12-28:
 
 **To be measured before it is built in:** the verdicts that move. The owner approves them first. See *Built*.
 
-## Built: L-04 in two parts (2026-12-28, proposed)
+## Built: L-04 in two parts (2026-12-28, accepted by the owner)
 
 `gelectrical/model/lineprotection.py`. The rule itself reads one value, `line_protected`. Clauses are those of the 2008 edition. Which edition to follow is an open question to the owner (C128).
 
 ### Choices
 
-| Question | Proposed | Why, and what else was possible |
+| Question | Choice | Why, and what else was possible |
 | --- | --- | --- |
 | One rule or two | One rule L-04 with two named parts. The reason says "Overload: ..." or "Short circuit: ...", or both, with the values | Number, caption, clauses, the stored setting `check_lines`, the layout of the report and the coordination study stay as they are. Only the reasons are longer, and lines with different reasons are listed apart. *Two rules*, with a new number for the short circuit: clearer counts, but one failed device gives two entries, and the new number is permanent. *L-04 for the overload only and L-09 for all short circuits*: least overlap, but verdicts move between the rules |
 | Smallest fault | The smallest L-L, L-N, L-G and three phase fault of all nodes that the line feeds, up to the next protection device or transformer | A fault behind a thinner cable without a device of its own flows through this line too. *Only the far end of the line* would miss it |
@@ -264,7 +264,37 @@ By the owner, 2026-12-28:
 | Parallel cables | Sum of the ratings, as before (433.4.1) | C129 |
 | Coordination study | The strip of a line runs from the smallest to the largest fault, with a gap where no fault can have a current. The strip and the rule use the same ranges | With the old strip a passed line could show a red part |
 
-I2 is `sure_trip_current`, as in L-09: the current from which the upper trip curve is reached. In is the field *In*, not a lower setting Ir, as before. This is strict for an adjustable breaker.
+I2 is `sure_trip_current`, as in L-09: the current from which the upper trip curve is reached.
+
+### Adjustable breakers (owner, 2026-12-28)
+
+In of 433.1 is the selected overload setting, not the rated current of the frame. This is the note of 433.1 for adjustable devices. **It is cited from memory and has to be compared with the text.**
+
+- `overload_setting` reads the parameter *Ir* of the trip curve, or *Is* of a relay, in multiples of the field *In*. All 55 curve files of the library with such a setting are tested: I2 moves in proportion to it.
+- Without a setting (MCB, fuse, magnetic release only) the field *In* stays. It stays too where the long time protection is switched off, as its setting has no effect then.
+- The message says "current setting" where it differs from In.
+- No other rule compares In of a device with Iz: L-02 compares the load current. `earthing.py` takes the field *In* to tell final circuits from distribution circuits (up to 32 A or 63 A, for the disconnection time). This is not changed.
+
+### Generators (owner, 2026-12-28)
+
+The smallest fault of a generator is calculated with its first current. The sustained current is smaller and not calculated yet (backlog C100). Where a generator can be the only source of a line, L-04 therefore
+compares the curves from 1.45 Iz up to the largest fault, as before option H, until C100 is solved.
+
+Which lines this concerns is decided from the network (`NetworkTopology.generators_feeding`), on the strict side:
+
+| Case | Counts | Why |
+| --- | --- | --- |
+| Generator and grid in parallel | Yes | The grid can be lost. The network does not say that the generator stops then |
+| Generator out of service, or behind an open breaker | Yes | It can be put in use. Interlocks between breakers are not known to the model |
+| Generator on another voltage level, or on the load side of the line | Yes | It can feed back |
+| Changeover switch between grid and generator | The lines behind the common terminal and on the generator side. Not those on the grid side | The switch never joins its two ways, whatever its position. This is the only case that the model can tell for certain |
+| Static generator | No | It feeds a current into a network that another source holds at its voltage. The program has no fault currents with a static generator alone |
+
+- Each type of fault keeps its own curves, so an RCD still clears the faults to earth.
+- If the device is too slow at a calculated fault too, the message names this fault. If only the smaller currents fail, it adds which generator the reason is.
+- A smallest fault that is not known still gives *Not checked*.
+- Limit: a sustained current below 1.45 Iz is not covered. It was not before either. L-09 checks only the calculated smallest fault. Part of C100.
+- With the conventional time of 2 h to 4 h a device above 63 A at the very limit of 433.1 fails on these lines, as on all lines before.
 
 ### Why the comparison is exact
 
@@ -301,7 +331,6 @@ Why the 57 lines failed, and what becomes of them:
 
 ### Limits
 
-- **Generators**: the smallest fault is calculated with the first current of the machine. The current that stays is smaller, and a slow device then needs longer. The old comparison over the whole curve covered this by chance, option H does not. Backlog C100.
 - A fault behind a transformer that the line feeds is not in the range. T-02 checks the device for the transformer.
 - An RCCB is trusted to clear the fault to earth. P-03 checks its breaking capacity.
 - That 434.5.2 speaks of a fault "at any point of the circuit" is from memory and not compared with the text.

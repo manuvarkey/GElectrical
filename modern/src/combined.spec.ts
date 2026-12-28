@@ -209,9 +209,10 @@ describe("combined coordination view", () => {
       ...cable,
       strips: [strip({ ik_min_a, intervals: [{ ...cable.strips[0]!.intervals[0]!, i_lo }] })],
     });
-    const { rows } = combinedData(view, { ...study, checks: [at(300, 300), at(300, 500)] });
+    const { rows } = combinedData(view, { ...study, checks: [at(300, 300), at(300, 500), at(300, 200)] });
     expect(rows.map((row) => [row.intervals[0]!.label ?? "", row.intervals[0]!.detail])).toEqual([
       ["< Ik min", "Below the smallest fault at W1"],
+      ["", "Below the damage curve of W1"],
       ["", "Below the damage curve of W1"],
     ]);
   });

@@ -461,7 +461,8 @@ def _protection_strips(context, ekey, device_key):
 
 def _line_strips(context, ekey, device_key):
     """The same for a line. The strips have the faults that can occur, from the smallest to the
-    largest, as rule L-04 checks them (``model/lineprotection.py``)."""
+    largest, as rule L-04 checks them (``model/lineprotection.py``). Where a generator can feed
+    the line alone they start at the damage curve."""
     network, protection = context.network, context.line_protection
     line, device = network.base_elements[ekey], network.base_elements[device_key]
     model, damage, panels = getattr(device, 'line_protection_model', None), line.damage_model, [PANEL_TIME]
@@ -525,7 +526,7 @@ def _line_strip(ranges, damage, fault, share, vn_kv, energy):
     breaks += [i for faults in ranges for i in (faults.i_lo, faults.i_hi)]
     parts = [_damage_strip(clears, damage, fault, i_hi, 1, share, vn_kv, breaks, energy, i_lo) for i_lo, i_hi in spans]
     shown = [part for part in parts if part['intervals']] or parts[-1:]
-    strip = dict(shown[-1], ik_min_a=min(faults.i_lo for faults in ranges),
+    strip = dict(shown[-1], ik_min_a=min(faults.i_min for faults in ranges),
                  intervals=[interval for part in shown for interval in part['intervals']])
     readouts = [part['readout'] for part in shown if part['readout']]
     if len(readouts) > 1:

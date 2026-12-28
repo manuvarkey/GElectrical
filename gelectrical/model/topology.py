@@ -486,3 +486,39 @@ class NetworkTopology:
                     found.add(other)
                     pending.append(other)
         return frozenset(found)
+
+    @remembered
+    def generators_feeding(self, ekey):
+        """The generators that can be the only source of the element ``ekey``, as a sorted tuple of keys.
+
+        The network does not say which switches may be opened or closed in operation, nor
+        when the grid can be lost. So every switch, line and source counts as one that can be in
+        use, and a generator counts if any connection leads from it to the element. Only a
+        changeover switch is certain: it never joins its two ways. A generator on one
+        way does not feed what is connected to the other way.
+
+        A static generator does not count. It feeds a current into a network that another
+        source holds at its voltage, and there are no fault currents without that source."""
+        import networkx as nx  # lazy: keeps networkx off the backend start path
+        graph = self._graph(False)[0]
+        nodes = self.network.element_nodes(ekey)
+        elements = self.network.base_elements
+        if graph is None or not nodes or nodes[0] not in graph:
+            return ()
+        found = {data['key'] for _u, _v, data in graph.edges(nx.node_connected_component(graph, nodes[0]), data=True)
+                 if elements[data['key']].code == 'element_generator'}
+        # Each changeover switch by itself: with one of its two ways taken away, a
+        # connection has to remain. With several of them this can only keep too many generators
+        for key, element in elements.items():
+            ways = self.network.element_nodes(key)
+            if not found or element.code != 'element_co_switch' or len(ways) != 3:
+                continue
+            fed = set()
+            for way in ways[1:]:
+                part = nx.MultiGraph(graph)
+                part.remove_edges_from([(u, v, k) for u, v, k, data in graph.edges(ways[0], keys=True, data=True)
+                                        if data['key'] == key and v == way])
+                joined = nx.node_connected_component(part, nodes[0])
+                fed |= {generator for generator in found if self.network.element_nodes(generator)[0] in joined}
+            found = fed
+        return tuple(sorted(found))

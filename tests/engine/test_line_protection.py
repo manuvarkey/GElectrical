@@ -2,19 +2,25 @@
 """Rule L-04 (ADR 0093, option H): the overload protection of a line by two numbers, and its
 short circuit protection by the curves from the smallest to the largest fault."""
 
+import copy
+import glob
+import json
 import math
+import os
 from types import SimpleNamespace
 
 import pytest
 
+from gelectrical.core import fields
 from gelectrical.model import coordinationstudy, lineprotection
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.lineprotection import SECOND_EARTH_FAULT, Curve, FaultRange, Trip
-from gelectrical.model.protectionduty import LINE_EARTH, LINE_LINE, LINE_NEUTRAL, fault_of
+from gelectrical.model.protectionduty import LINE_EARTH, LINE_LINE, LINE_NEUTRAL, fault_of, overload_setting, sure_trip_current
 from gelectrical.model.rulescheck import check_rules
 
 from .test_conventional_times import SIZES, breaker, fuse
 from .test_line_checks import NO_DEVICE
+from .test_network_lookup import network
 from .test_neutral_fault_rules import RCBO, RCCB, cable, circuit, rule_result, values
 from .test_protection_parts import MCB, feeder
 from .test_rule_errors import ALL_RULES
@@ -118,6 +124,59 @@ def test_no_device_and_no_curve():
     net, k, nodes = line_with(breaker('MCB', 'C Curve', 16), 20, 2)
     net.model.base_elements[k['Q1']].line_protection_model = None
     assert verdict(net, k, nodes) == ('failed', 'Q1 has no trip curve')
+
+
+def test_the_setting_of_an_adjustable_breaker_counts():
+    """Frame of 100 A, Ir = 0.8, so 80 A and I2 = 1.3 Ir = 104 A. A line of 85 A allows 123 A"""
+    mccb = breaker('MCCB', 'Microprocessor', 100, i_r=0.8)
+    assert overload_setting(mccb) == 80
+    assert verdict(*line_with(mccb, 85, 10)) == ('passed', '')
+    assert verdict(*line_with(mccb, 79, 10)) == (
+        'failed', 'Overload: the current setting of Q1 (80 A) is above the current rating of W1 (79 A)')
+    # Without a lower setting the rated current is the setting
+    assert verdict(*line_with(breaker('MCCB', 'Microprocessor', 100), 85, 10))[1].startswith(
+        'Overload: the rated current of Q1 (100 A) is above the current rating of W1 (85 A)')
+
+
+def test_which_setting_is_that_of_433_1():
+    def with_parameters(**parameters):
+        return SimpleNamespace(fields={'In': {'value': 100}}, line_protection_model=SimpleNamespace(data_struct={'parameters': parameters}))
+    ir, relay = ['Ir', 'xIn', 0.5], ['Is', 'xIn', 0.2]
+    assert overload_setting(with_parameters(i_r=ir)) == 50
+    assert overload_setting(with_parameters(i_s=relay)) == 20
+    assert overload_setting(with_parameters(i_r=ir, lt_on=['', '', True])) == 50
+    # Long time protection off, magnetic only, another unit, and no curve
+    assert overload_setting(with_parameters(i_r=ir, lt_on=['', '', False])) == 100
+    assert overload_setting(with_parameters(i_m=['Im', 'xIn', 8])) == 100
+    assert overload_setting(with_parameters(i_r=['Ir', 'A', 50])) == 100
+    assert overload_setting(SimpleNamespace(fields={'In': {'value': 100}}, line_protection_model=None)) == 100
+    assert overload_setting(breaker('MCB', 'C Curve', 16)) == 16 and overload_setting(fuse(80)) == 80
+
+
+def library_curves():
+    folder = os.path.join(os.path.dirname(fields.__file__), '..', 'database')
+    for path in sorted(glob.glob(os.path.join(folder, '*', '*.json'))):
+        with open(path, encoding='utf-8') as file:
+            data = json.load(file)
+        if data.get('type') == 'protection' and {'i_r', 'i_s'} & set(data['parameters']):
+            yield pytest.param(data, id=os.path.basename(path))
+
+
+@pytest.mark.parametrize('data', library_curves())
+def test_the_setting_of_a_library_curve_moves_its_overload_trip(data):
+    """The parameter that is read as the setting is the one that moves I2, in proportion"""
+    code = 'i_r' if 'i_r' in data['parameters'] else 'i_s'
+    found = []
+    for setting in (1, 0.8):
+        element = breaker('MCCB', 'Microprocessor', 100)
+        curve = copy.deepcopy(data)
+        curve['parameters'][code][2] = setting
+        element.fields['custom']['value'] = True
+        element.fields['pcurve_l']['value'] = curve
+        element.calculate_parameters()
+        found.append((overload_setting(element), sure_trip_current(element.line_protection_model)))
+    assert [setting for setting, _i_2 in found] == [100, 80]
+    assert found[1][1]/found[0][1] == pytest.approx(0.8)
 
 
 # Short circuit: from the smallest to the largest fault (434.5.2)
@@ -319,6 +378,81 @@ def test_let_through_energy_at_the_largest_fault():
             assert reason.startswith('Short circuit: Q1 lets through 6e+04 A²s at the largest fault. The conductors withstand')
 
 
+# Generators: the sustained current is not calculated, so all currents from 1.45 Iz up count (C100)
+
+STANDBY = [('S1', 'grid', [1]), ('S2', 'generator', [2])]
+FEEDER = [('Q1', 'circuitbreaker', [3, 4], MCB), ('W1', 'line_cable', [4, 5]), ('X1', 'load', [5])]
+
+
+def feeds(elements, ref='W1', **values):
+    """The references of the generators that can feed ``ref`` alone. ``values``: ``ref_code=value``"""
+    net, k = network(*elements)
+    for name, value in values.items():
+        name, code = name.split('_', 1)
+        net.model.base_elements[k[name]].fields[code]['value'] = value
+    net.model.build_graph_model()
+    refs = {key: name for name, key in k.items()}
+    return [refs[key] for key in net.model.topology.generators_feeding(k[ref])]
+
+
+def test_which_generators_can_feed_a_line_alone():
+    assert feeds([('S1', 'grid', [3]), *FEEDER]) == []
+    assert feeds([('S1', 'generator', [3]), *FEEDER]) == ['S1']
+    # In parallel with the grid: the grid can be lost
+    assert feeds([('S1', 'grid', [3]), ('S2', 'generator', [3]), *FEEDER]) == ['S2']
+    # Out of service, or behind an open breaker: it can be put in use
+    breakers = [('A', 'circuitbreaker', [1, 3], MCB), ('B', 'circuitbreaker', [2, 3], MCB)]
+    assert feeds([*STANDBY, *breakers, *FEEDER], B_closed=False, S2_in_service=False) == ['S2']
+    # On another voltage level, and on the load side of the line
+    assert feeds([STANDBY[1], ('T1', 'transformer', [2, 3]), *FEEDER]) == ['S2']
+    assert feeds([('S1', 'grid', [3]), ('S2', 'generator', [5]), *FEEDER]) == ['S2']
+    # A static generator needs another source, and a separate network counts for nothing
+    assert feeds([('S1', 'grid', [3]), ('S2', 'staticgenerator', [3]), *FEEDER]) == []
+    assert feeds([('S1', 'grid', [3]), ('S2', 'generator', [9]), ('X2', 'load', [9]), *FEEDER]) == []
+
+
+@pytest.mark.parametrize('position', [1, 2])
+def test_a_changeover_switch_never_joins_its_two_ways(position):
+    # Mains side 1 with its own line WM, generator side 2 with WG, common side 3
+    elements = [*STANDBY, ('K', 'co_switch', [3, 1, 2]), ('WM', 'line_cable', [1, 6]), ('XM', 'load', [6]),
+                ('WG', 'line_cable', [2, 7]), ('XG', 'load', [7]), *FEEDER]
+    assert [feeds(elements, ref, K_position=position) for ref in ('WM', 'WG', 'W1')] == [[], ['S2'], ['S2']]
+    # A second connection past the switch
+    assert feeds([*elements, ('B', 'circuitbreaker', [3, 1], MCB)], 'WM', K_position=position, B_closed=False) == ['S2']
+
+
+def test_a_line_that_a_generator_can_feed_alone():
+    """C16 on 1.5 mm2, all faults from 0.2 to 1 kA. From the grid it passes. By hand as for the cable
+    above: at 54.5 A the breaker takes 27.6 s and the cable withstands 10 s."""
+    def build(i_sc, low, *sources):
+        mcb = breaker('MCB', 'C Curve', 16)
+        net, k, nodes = feeder(*sources, ('Q1', 'circuitbreaker', [1, 2], MCB), ('W1', 'line_cable', [2, 3]), ('X1', 'load', [3]))
+        net.model.base_elements[k['Q1']].line_protection_model = mcb.line_protection_model
+        net.model.base_elements[k['Q1']].fields['In']['value'] = 16
+        cable(net, k, i_z=16, i_sc=i_sc)
+        faults(nodes, low, 1)
+        return net, k, nodes
+    grid, generator = ('S1', 'grid', [1]), ('S2', 'generator', [1])
+    assert verdict(*build(0.1725, 0.2, grid)) == ('passed', '')
+    status, reason = verdict(*build(0.1725, 0.2, grid, generator))
+    text = 'Short circuit: Q1 takes up to 27.6 s to clear 54.55 A (%s). The conductors withstand it for 10 s'
+    why = '. This current is checked because S2 can feed W1 alone, and the fault current of a generator falls while the fault lasts'
+    assert status == 'failed' and reason in [text % kind + why for kind in ('three phase', 'L-L', 'L-N', 'L-G')]
+    # A line that fails at a calculated fault anyway has the plain message
+    status, reason = verdict(*build(0.1725, 0.0545, grid, generator))
+    assert status == 'failed' and 'generator' not in reason
+    # A larger cable passes with the generator too
+    net, k, nodes = build(0.46, 0.2, grid, generator)
+    assert verdict(net, k, nodes) == ('passed', '')
+    # The strip starts at the damage curve, and still names the smallest calculated fault
+    (strip,), _panels = coordinationstudy._protection_strips(AnalysisContext(net.model, node_results=nodes), k['W1'], k['Q1'])
+    assert strip['ik_min_a'] == pytest.approx(200) and strip['intervals'][0]['i_lo'] == pytest.approx(1.45*16)
+    # A smallest fault that is not known stays not checked
+    for node in nodes.values():
+        del node['ikss_ka_2ph_min']
+    assert verdict(net, k, nodes)[0] == 'not_checked'
+
+
 # The worst current of a range
 
 def test_the_worst_current_is_found():
@@ -333,14 +467,14 @@ def test_the_worst_current_is_found():
                 line = net.model.base_elements[k['W1']]
                 protection = AnalysisContext(net.model, node_results=nodes).line_protection
                 for high in (3*i_n, 30*i_n, 1e5):
-                    whole = protection.slowest(k['W1'], FaultRange(LINE_LINE, 1e-3, high, 1, trip))
+                    whole = protection.slowest(k['W1'], FaultRange(LINE_LINE, 1e-3, high, 1, trip, 1e-3))
                     contained = device.line_protection_model.contains(line.damage_model.linestring_upper_log, curve='upper',
                                                                       direction='right', i_max=high, below_start=True)
                     passes = whole is None or whole.clearing_s <= whole.withstand_s
                     assert passes == contained, (i_n, i_z, i_sc, high)
                     counts[passes] += 1
                     low = 2.5*i_n
-                    part = protection.slowest(k['W1'], FaultRange(LINE_LINE, low, high, 1, trip))
+                    part = protection.slowest(k['W1'], FaultRange(LINE_LINE, low, high, 1, trip, low))
                     ratios = [device.line_protection_model.clearing_time(i)/line.withstand_time(i)
                               for i in (low*(high/low)**(n/2000) for n in range(1, 2000)) if 1.45*i_z < i < min(10000*i_sc, 10**trip.end)]
                     if ratios:

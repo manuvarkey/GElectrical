@@ -26,8 +26,8 @@
 IEC 60364-4-43 has two separate requirements, and :class:`LineProtection` checks both
 (ADR 0093, option H):
 
-1. **Overload** (433.1): the rated current of the device is not above the current rating
-   Iz of the line, and the device is sure to trip at 1.45 Iz. These are two numbers. The
+1. **Overload** (433.1): the rated current of the device, or the current setting of an
+   adjustable one, is not above the current rating Iz of the line, and the device is sure to trip at 1.45 Iz. These are two numbers. The
    standard gives no time that a cable withstands an overload, so no curves are compared.
 2. **Short circuit** (434.5.2): the device clears every short circuit before the phase
    conductors get too hot. The trip curve is compared with the damage curve, but only at
@@ -43,6 +43,9 @@ The range of the second check is found for each type of fault (:class:`FaultRang
   release, or an RCCB between the device and the line. The fastest of them counts.
 * An IT system has its second earth fault too. It can be smaller than any other. Two faults
   below one device give no residual current there, so only the line curve counts.
+* Where a generator can feed the line alone, each range starts at 1.45 Iz. The smallest fault
+  is calculated with the first current of the generator, which falls while the fault lasts.
+  The sustained current is not calculated yet (backlog C100).
 
 A fault below 1.45 Iz has no damage curve to compare with. Rule L-09 checks that a fault
 between live conductors trips the device then, P-01, E-17 and E-18 that an earth fault is
@@ -54,10 +57,10 @@ Rule expressions read the result as ``d.line_protected``.
 import bisect
 import itertools
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, fault_of, largest,
-                             node_faults, sure_trip_current)
+                             node_faults, overload_setting, sure_trip_current)
 from .ruleinfo import LineNotProtected, MissingData
 from .topology import CLEARING
 
@@ -142,10 +145,11 @@ class Trip:
 class FaultRange:
     """The currents (A, in the line) that one type of fault can have"""
     kind: object        # LINE_LINE, LINE_NEUTRAL, LINE_EARTH, THREE_PHASE or SECOND_EARTH_FAULT
-    i_lo: float
+    i_lo: float         # the range that is checked
     i_hi: float
     share: float        # part of the current that the device sees through a transformer
     trip: Trip
+    i_min: float        # the smallest fault as calculated. Above i_lo only behind a generator
 
 
 @dataclass(frozen=True)
@@ -201,11 +205,13 @@ class LineProtection:
         i_z = line.rated_current()
         if not i_z > 0:
             return 'Overload: %s has no current rating' % line_ref
-        i_n = (device.fields['In']['value'] or 0)*to_line
+        setting = overload_setting(device)
+        i_n = setting*to_line
+        name = 'rated current' if setting == device.fields['In']['value'] else 'current setting'
         at = ' (currents at the voltage of %s)' % line_ref if abs(to_line - 1) > 1e-9 else ''
         if i_n > i_z:
-            return 'Overload: the rated current of %s (%s) is above the current rating of %s (%s)%s' % (
-                ref, amperes(i_n), line_ref, amperes(i_z), at)
+            return 'Overload: the %s of %s (%s) is above the current rating of %s (%s)%s' % (
+                name, ref, amperes(i_n), line_ref, amperes(i_z), at)
         i_2 = sure_trip_current(self._line_curve(device))
         if i_2 is None:
             return 'Overload: %s is not sure to trip at any current' % ref
@@ -238,22 +244,37 @@ class LineProtection:
         energy = values.get('i2t_phase')
         i_end = math.inf if energy is None else values['curve_i_max']
         # Step 2: the curves
-        worst = [self.slowest(ekey, faults, i_end) for faults in ranges]
-        worst = max((w for w in worst if w is not None), key=lambda w: w.clearing_s/w.withstand_s, default=None)
-        if worst is not None and worst.clearing_s > worst.withstand_s:
-            takes = 'takes up to %s to clear' % seconds(worst.clearing_s) if math.isfinite(worst.clearing_s) \
-                else 'may not clear'
-            return 'Short circuit: %s %s %s (%s). The conductors withstand it for %s' % (
-                ref, takes, amperes(worst.i_a), NAMES[worst.kind], seconds(worst.withstand_s))
+        too_slow = self._too_slow(ekey, ref, [replace(faults, i_lo=faults.i_min) for faults in ranges], i_end)
+        if too_slow is not None:
+            return too_slow
         # Step 3: the let-through energy
         if energy is not None and energy > values['k2s2_phase']:
             return 'Short circuit: %s lets through %.3g A²s at the largest fault. The conductors withstand %.3g A²s' % (
                 ref, energy, values['k2s2_phase'])
+        # Then the smaller currents of a generator, so that the message is right if only these fail
+        too_slow = self._too_slow(ekey, ref, ranges, i_end)
+        if too_slow is not None:
+            elements = self.network.base_elements
+            generators = [elements[key].fields['ref']['value'] for key in self.network.topology.generators_feeding(ekey)]
+            return ('%s. This current is checked because %s can feed %s alone, and the fault current of a generator falls '
+                    'while the fault lasts' % (too_slow, ' or '.join(generators), elements[ekey].fields['ref']['value']))
         # Step 4: a fault beyond the end of the damage curve needs that energy (ADR 0077)
         beyond = self.let_through.missing_energy(ekey)
         if beyond is not None:
             missing.append(beyond)
         return None
+
+    def _too_slow(self, ekey, ref, ranges, i_end):
+        """The worst current at which the device ``ref`` is slower than the damage curve, in
+        words, or None"""
+        worst = [self.slowest(ekey, faults, i_end) for faults in ranges]
+        worst = max((w for w in worst if w is not None), key=lambda w: w.clearing_s/w.withstand_s, default=None)
+        if worst is None or worst.clearing_s <= worst.withstand_s:
+            return None
+        takes = 'takes up to %s to clear' % seconds(worst.clearing_s) if math.isfinite(worst.clearing_s) \
+            else 'may not clear'
+        return 'Short circuit: %s %s %s (%s). The conductors withstand it for %s' % (
+            ref, takes, amperes(worst.i_a), NAMES[worst.kind], seconds(worst.withstand_s))
 
     def slowest(self, ekey, faults, i_end=math.inf):
         """The :class:`Slowest` current of a :class:`FaultRange` up to ``i_end`` (A), or None
@@ -325,8 +346,10 @@ class LineProtection:
         except MissingData as error:
             lowest = {}
             missing.append(error.reason)
-        # Step 3: the curves that clear each type
+        # Step 3: the curves that clear each type. A generator that can feed the line alone gives
+        # smaller currents than calculated, so all of them from the start of the damage curve count
         found = []
+        start = 1.45*line.rated_current() if topology.generators_feeding(ekey) else math.inf
         for kind, i_hi in highest.items():
             if not i_hi:
                 continue
@@ -337,7 +360,8 @@ class LineProtection:
             ways = [[Curve(self._line_curve(device), factor)]]
             if kind == LINE_EARTH:
                 ways += self._earth_fault_ways(ekey, device_key, ends, vn_kv, factor)
-            found.append(FaultRange(kind, min(i_lo, i_hi)*1000, i_hi*1000, share, Trip(ways)))
+            i_min, i_max = min(i_lo, i_hi)*1000, i_hi*1000
+            found.append(FaultRange(kind, min(i_min, start), i_max, share, Trip(ways), i_min))
         # Step 4: the second earth fault of an IT system
         if self.it_faults is not None and ekey in self.it_faults.second_elements:
             try:
@@ -347,7 +371,8 @@ class LineProtection:
             else:
                 i_hi = max(math.sqrt(3)/2*ik3, fault.i_ka)
                 curve = Curve(self._line_curve(device), fault.seen_by(device)/fault.i_ka/1000)
-                found.append(FaultRange(SECOND_EARTH_FAULT, fault.i_ka*1000, i_hi*1000, fault.share, Trip([[curve]])))
+                i_min = fault.i_ka*1000
+                found.append(FaultRange(SECOND_EARTH_FAULT, min(i_min, start), i_hi*1000, fault.share, Trip([[curve]]), i_min))
         return found, missing
 
     def _lowest(self, ekey, highest, missing):

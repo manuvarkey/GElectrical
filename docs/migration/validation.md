@@ -5737,7 +5737,7 @@ The owner approved the values, the trip curves and the decision of [ADR 0093](..
 
 ## 2026-12-28: L-04 checks overload and short circuit apart (branch `claude/l04-overload-and-short-circuit`)
 
-Linux, pandapower 3.5.6. Compared with `master` at `1df5f665`. [ADR 0093](../decisions/0093-cable-damage-curve-beyond-5-s.md), *Built*. The owner has not approved the verdicts that move yet.
+Linux, pandapower 3.5.6. Compared with `master` at `1df5f665`. [ADR 0093](../decisions/0093-cable-damage-curve-beyond-5-s.md), *Built*. The owner approved the choices and the two verdicts on the same day.
 
 ### Results before and after
 
@@ -5763,3 +5763,14 @@ The reasons of L-04 are new for the other failed and unchecked lines.
 | End to end tests | 46 pass, 2 fail: `labels.spec.ts` (width of texts). They fail in the same way on `master` on this machine |
 
 Not run: Sphinx build, sidecar build, `cargo check`, checks on Windows, the app by hand in both themes.
+
+### L-04: generators and adjustable breakers, 2026-12-28
+
+Two changes by the owner after the review: all currents from 1.45 Iz up where a generator can feed the line alone, and the selected setting in place of the rated current.
+
+| Check | Result |
+| --- | --- |
+| 24 projects at full precision against `master`, balanced and unbalanced | Only the two verdicts above move. A generator can feed 14 of the lines alone, and none of them moves |
+| Engine tests | 2209 pass, 16 skipped, 24 expected failures |
+| Setting against I2 | In proportion for all 55 curve files of the library with a setting |
+| Type check, unit tests and build of the app | Pass |

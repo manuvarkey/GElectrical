@@ -327,6 +327,24 @@ def sure_trip_current(model):
     return None
 
 
+def overload_setting(device):
+    """In of IEC 60364-4-43 433.1 (A): the current setting that is selected on an adjustable
+    device, or the field *In* of one without a setting.
+
+    The setting is the parameter *Ir* of the trip curve, or *Is* of a relay, in multiples of
+    the field In, which is then the rating of the frame or trip unit. If the
+    long time protection is switched off, its setting has no effect."""
+    i_n = device.fields['In']['value'] or 0
+    model = getattr(device, 'line_protection_model', None)
+    parameters = model.data_struct['parameters'] if model is not None else {}
+    if 'lt_on' in parameters and not parameters['lt_on'][2]:
+        return i_n
+    for code in ('i_r', 'i_s'):
+        if code in parameters and parameters[code][1] == 'xIn' and parameters[code][2]:
+            return parameters[code][2]*i_n
+    return i_n
+
+
 @dataclass(frozen=True)
 class Duty:
     """How the devices above a fault clear it (:func:`clearing_time`)"""
