@@ -518,8 +518,7 @@ default_program_settings = {'Defaults':{'drawing_field_dept':    get_field_dict(
 # Checked against pandapower 3.5.6 on 2026-12-18 (backlog C36 to C38).
 NOTE_UNBALANCED = ('Unbalanced power flow: check these by hand.\n'
                    '- Generators are not supported: with a generator the results are not valid.\n'
-                   '- Impedances, inductances, XWard equivalents and 3-winding transformers stop the calculation.\n'
-                   '- Ward equivalents are left out of the calculation.\n'
+                   '- Impedances, inductances, Ward and XWard equivalents and 3-winding transformers stop the calculation.\n'
                    '- Shunts and shunt capacitors are included, but their results are not shown.\n'
                    '- Transformer taps stay at the set position: an OLTC is not simulated.')
 # The choice of the load flow by the program (ADR 0086)
