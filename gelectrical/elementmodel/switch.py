@@ -28,6 +28,7 @@ from ..core.equipment import SwitchData
 from ..core.fields import FieldDict, circuit_phases_field, circuit_type_field, get_blank_data_struct, set_field_selection_list
 from ..core.interpolation import trip_curve_points
 from ..core.paths import abs_path, open_library
+from .conventionaltime import fuse_conventional_time
 from .element import ElementModel
 from ..model.protection import ProtectionModel
 from ..model.protection import get_protection_model, get_thermal_protection_models
@@ -547,32 +548,6 @@ Adds a fuse element used for the protection of circuit elements.
 
                                 1000: [4000,9500,14140,24000],
                                 1250: [5000,13000,19000,35000]}
-        ## IEC 60269-1 - Conventional time in Hrs
-        gg_conv_times = {   2:  1,
-                            4:  1,
-                            6:  1,
-                            10: 1,
-                            16: 1,
-                            20: 1,
-                            25: 1,
-                            32: 1,
-                            40: 1,
-                            50: 1,
-                            63: 1,
-                            80: 2,
-                            100: 2,
-                            125: 2,
-                            160: 2,
-                            200: 3,
-                            250: 3,
-                            315: 3,
-                            400: 3,
-                            500: 4,
-                            630: 4,
-                            800: 4,
-                            1000: 4,
-                            1250: 4}
-
         if f.custom is False:
             if f.type == 'LV fuses':
                 # gG fuse
@@ -580,18 +555,18 @@ Adds a fuse element used for the protection of circuit elements.
                     if f.prot_curve_type == 'gG IEC':
                         i_nf = 1.5 if In < 16 else 1.25
                         i_f = 2.1 if In <= 4 else (1.9 if In < 16 else 1.6)
-                        t_conv = gg_conv_times[In]
+                        t_conv = fuse_conventional_time(In)
                         (i_min_10, i_max_5, i_min_0_1, I_max_0_1) = gg_current_gates[In]
                         (i2t_min_0_01, i2t_max_0_01) = GG_PREARC_I2T[In]
                         i_min_0_01 = math.sqrt(i2t_min_0_01*1000/0.01)
                         i_max_0_01 = math.sqrt(i2t_max_0_01*1000/0.01)
-                        u_points = [ (In*i_f, t_conv*3600),
+                        u_points = [ (In*i_f, t_conv),
                                     (i_max_5, 5),
                                     (I_max_0_1, 0.1),
                                     (i_max_0_01, 0.01)]
                         # A smooth curve through the gates (ADR 0074)
                         curve_u = [('point', *row) for row in trip_curve_points(u_points)]
-                        l_points = [ (In*i_nf, t_conv*3600),
+                        l_points = [ (In*i_nf, t_conv),
                                     (i_min_10, 10),
                                     (i_min_0_1,0.1),
                                     (i_min_0_01, 0.01)]
@@ -603,20 +578,20 @@ Adds a fuse element used for the protection of circuit elements.
                     if f.prot_curve_type == 'aM IEC':
                         i_nf = 4
                         i_f = 6.3
-                        t_conv = gg_conv_times[In]
+                        t_conv = fuse_conventional_time(In)
                         # 0.01 s point: the IEC 60269-2 Table C maximum operating
                         # I2t, K x In2 with K by rated voltage (Un is in kV). Above
                         # 690 V the table has no row; the highest one (K = 35) is
                         # kept there, as before.
                         i2t_max_0_01 = am_operating_i2t(In, Un) or 35*In**2
                         i_max_0_01 = math.sqrt(i2t_max_0_01/0.01)
-                        u_points = [(In*i_f, t_conv*3600),
+                        u_points = [(In*i_f, t_conv),
                                     (6.3*In, 60),
                                     (12.5*In, 0.5),
                                     (19*In, 0.1),
                                     (i_max_0_01, 0.01)]
                         curve_u = [('point', *row) for row in u_points]
-                        l_points = [(In*i_nf, t_conv*3600),
+                        l_points = [(In*i_nf, t_conv),
                                     (4*In, 60),
                                     (8*In, 0.5),
                                     (10*In, 0.2),

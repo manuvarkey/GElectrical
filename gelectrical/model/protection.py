@@ -21,6 +21,7 @@
 import copy, logging
 import numpy as np
 from shapely import Polygon, Point, LineString
+from shapely.affinity import translate
 # from scipy.interpolate import interp1d
 
 # def interpolate(x,y):
@@ -592,8 +593,10 @@ class ProtectionModel():
             if direction == 'right':
                 if i_max and np.log10(i_max) < geometry.bounds[0]:
                     return below_start
+                # A little wider than the curve, as the shifted geometry below needs it
+                i_edge = i1 + 1e-6
                 check_geom = Polygon(list(linestring.coords) + 
-                                        [(i1, lim_max), (i0, lim_max)])
+                                        [(i_edge, t1), (i_edge, lim_max), (i0, lim_max)])
                 if i_max:
                     lim_i_max = min(np.log10(i_max), i1)
                 else:
@@ -604,6 +607,11 @@ class ProtectionModel():
                                         (lim_min, lim_min),
                                         (lim_min, lim_max)  ])
                 geometry_masked = geometry.intersection(geom_mask)
+                # The two curves can start at the same point, as for a device with
+                # I2 = 1.45 Iz. Rounding must not decide then, so the geometry may also
+                # lie to the right by a few parts in 1e9
+                shifted = translate(geometry_masked, 1e-9, 1e-9)
+                return check_geom.contains(geometry_masked) or check_geom.contains(shifted)
             elif direction == 'left':
                 check_geom = Polygon(list(linestring.coords) + 
                                         [(i1, lim_min), 
