@@ -5894,7 +5894,7 @@ that remain are links from `docs/audits/` to decisions and two pages there witho
 | --- | --- |
 | 25 projects at full precision, all corrections together | Every value and verdict is the same as on `master` |
 | Engine tests | 2415 pass, 24 expected failures, 1 fails: `test_chart_fixtures_up_to_date`, as `coordination-sample-s2.json` has the curve of A2-Q1 from before |
-| Baseline tests | 72 pass, 1 fails: `sample`. It has the curve of A2-Q1, the stored text of the lower curve of two breakers (shortest time 1 ms in place of 10 µs) and the number of stored curve values that change on loading. The baseline and the chart fixture are not updated: the owner approves first |
+| Baseline tests | 72 pass, 1 fails: `sample`. It has the curve of A2-Q1, the stored text of the lower curve of four breakers (shortest time 1 ms in place of 10 µs) and the number of stored curve values that change on loading. The baseline and the chart fixture are not updated: the owner approves first |
 | Services, schematic, earthing validation, circuit phases, neutral faults, baseline wording | 750 pass, 2 skipped |
 | Sphinx build | Pass |
 
