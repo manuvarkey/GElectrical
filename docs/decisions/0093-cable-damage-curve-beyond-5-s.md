@@ -260,7 +260,7 @@ By the owner, 2026-12-28:
 | Smallest or largest fault not known | *Not checked*, with the missing data named. If the overload part fails, or the device is too slow for the largest fault, the rule fails | Never passed. If the overload part holds, the message says so and adds that the short circuit protection is not known |
 | Overlap with L-09 | Accepted: at the smallest L-L or L-N above 1.45 Iz both can fail | L-09 adds faults below 1.45 Iz, and the neutral. *Taking these two out of L-04* would leave the short circuit part of L-04 with a hole that only another rule fills |
 | L-04 and L-09 both not checked | Both are listed as *Not checked* with the same missing data | The added words in L-04 show that nothing is known about short circuits on this line |
-| No overload protection by design: magnetic-only motor breaker, or another device protects against overload (433.2, 433.3) | Fails as before. The message now names the overload part alone, so it can be judged | The program has no input for it. To pass or to leave out the part without one would be a guess. Backlog C133 |
+| No overload protection by design: magnetic-only motor breaker, or another device protects against overload (433.2, 433.3) | Fails as before. The message now names the overload part alone, so it can be judged | The program has no input for it. To pass or to leave out the part without one would be a guess. Backlog C137 |
 | Parallel cables | Sum of the ratings, as before (433.4.1) | C129 |
 | Coordination study | The strip of a line runs from the smallest to the largest fault, with a gap where no fault can have a current. The strip and the rule use the same ranges | With the old strip a passed line could show a red part |
 
@@ -295,6 +295,22 @@ Which lines this concerns is decided from the network (`NetworkTopology.generato
 - A smallest fault that is not known still gives *Not checked*.
 - Limit: a sustained current below 1.45 Iz is not covered. It was not before either. L-09 checks only the calculated smallest fault. Part of C100.
 - With the conventional time of 2 h to 4 h a device above 63 A at the very limit of 433.1 fails on these lines, as on all lines before.
+
+### Behind a single-phase transformer (ADR 0086 stage 5)
+
+There are two wires, so there is no three phase and no L-L fault. L-04 uses the faults that can occur:
+
+| Type of fault | From | To |
+| --- | --- | --- |
+| Between the two poles (named L-N) | Smallest at the far end | Largest at the origin |
+| Fault to earth, where one pole is earthed | Smallest at the far end | Largest at the origin |
+| Second earth fault, IT | Smallest second fault, c U/(2 Zs) | Largest between the poles |
+
+- **Device above the transformer:** it sees the current by the *rated* ratio (`FaultCurrent.ratio`), once. Example, 380/110 V between two phases of a 400 V network, C16 above, line without a device of its own:
+  300 A behind are 300 x 110/380 = 86.8 A at the C16, which takes up to 125/((86.8/23.2)² - 1) = 9.6 s. The line withstands (Isc 1 s/300 A)² s. In is 16 x 380/110 = 55.3 A and I2 80.1 A at the line. With the primary
+  between phase and neutral (220/110 V): 150 A and 3.1 s.
+- **Let-through data** is not used through a transformer, as before.
+- **Coordination view:** the strip of a line lies on the drawn curves, as the ratio is in the voltages of the curves. Only the part that another transformer further up adds is drawn beside it.
 
 ### Why the comparison is exact
 

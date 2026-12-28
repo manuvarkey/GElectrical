@@ -34,6 +34,8 @@ import pandapower as pp
 from networkx.utils import UnionFind
 from pandapower import control, topology
 
+from .translation import phase_parts
+
 NotConverged = pp.LoadflowNotConverged
 
 # Tables with the power of loads and static generators -> their columns, P then Q
@@ -56,6 +58,14 @@ def element_power(power_network, ekey):
     values = [power_network.net[table].at[row, column] for column in columns]
     middle = len(values)//2
     return tuple(values[:middle]), tuple(values[middle:])
+
+
+def set_transformer_power(power_network, ekey, s_va):
+    """Set the power (complex, VA) that a single-phase transformer takes at its primary"""
+    table, row = power_network.elements[ekey]
+    parts = phase_parts(power_network.equipment[table, row].phase)
+    power_network.net[table].loc[row, list(POWER_COLUMNS[table])] = [
+        value*part/1e6 for value in (s_va.real, s_va.imag) for part in parts]
 
 
 def add_injections(power_network, injections, three_phase):
@@ -148,16 +158,26 @@ def run_load_flow(power_network, three_phase):
     """``(nodes, elements)`` of one load flow: ``{gnode: {quantity: value}}`` and
     ``{ekey: (kind, {quantity: value})}``, where the kind is the pandapower table.
     Switches have no results."""
-    net = power_network.net
     if three_phase:
         run_unbalanced(power_network)
     else:
-        # Transformers with an on-load tap changer get a controller
-        for row in net.trafo.index:
-            if net.trafo.at[row, 'oltc']:
-                control.DiscreteTapControl.from_tap_step_percent(net, row, 1, order=1)
-        pp.runpp(net, run_control=True, calculate_voltage_angles=True)
+        add_tap_controllers(power_network)
+        run_balanced(power_network)
     return results(power_network, three_phase)
+
+
+def add_tap_controllers(power_network):
+    """Transformers with an on-load tap changer get a controller for the balanced load
+    flow. Do this once, also if the load flow is repeated."""
+    net = power_network.net
+    for row in net.trafo.index:
+        if net.trafo.at[row, 'oltc']:
+            control.DiscreteTapControl.from_tap_step_percent(net, row, 1, order=1)
+
+
+def run_balanced(power_network):
+    """One run of the balanced load flow of pandapower"""
+    pp.runpp(power_network.net, run_control=True, calculate_voltage_angles=True)
 
 
 def run_unbalanced(power_network):

@@ -127,7 +127,10 @@ changing display-node handling) requires:
 
 No update is pending.
 
-The last applied one, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) (C123, power of the grid) and
+The last applied one, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 5, was approved by the owner and applied on 2026-12-28. It adds the project
+`cov_two_wire` (single-phase transformers) and changes no file of another project.
+
+The one before, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) (C123, power of the grid) and
 [ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md) parts 5 and 6 (trip curves of generic breakers), was approved by the owner and applied on
 2026-12-28. No verdict moves, and no damage curve of a line:
 

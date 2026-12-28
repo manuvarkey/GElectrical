@@ -63,25 +63,21 @@ def test_dyn11_leads_by_30_degrees():
     assert net.res_bus.va_degree[lv] == pytest.approx(30, abs=0.5)
 
 
-def test_medical_bank_behaves_as_one_unit_on_each_phase():
-    """The rows stand for three single-phase units: one unit at its rated
-    load is loaded to about 100 %, and a short circuit at its terminals gives
-    230 V over its own impedance"""
-    element, data = items()
-    category = next(c for c in data if c.startswith('Medical IT'))
-    values = validate_database_item(element.fields, data[category]['3x5kVA, 230V/230V, 1 ph'], element.database_path)
-    assert 'leakage_ma' not in values and data[category]['3x5kVA, 230V/230V, 1 ph']['leakage_ma'] == '0.5'
+def test_library_of_single_phase_transformers():
+    """The file has the values of the tables. A row gives the element its data, and the
+    maker's inrush and leakage current stay in the library"""
+    with open(transformers.TARGET_1PH, encoding='utf-8') as fileobj:
+        assert transformers.single_phase_text() == fileobj.read()
+    element = new('element_transformer_1ph', ref='T1')
+    row = load_database(element.database_path)['Medical IT 230V/230V - Bender']['5kVA, 230V/230V']
+    values = validate_database_item(element.fields, row, element.database_path)
+    assert 'leakage_ma' not in values and row['leakage_ma'] == '0.5'
     for code, value in values.items():
         element.fields[code]['value'] = value
-    model = pandapower_values(element)
-    net = pp.create_empty_network()
-    hv, lv = pp.create_bus(net, 0.4), pp.create_bus(net, 0.4)
-    pp.create_ext_grid(net, hv, s_sc_max_mva=1000, rx_max=0.1, r0x0_max=0.1, x0x_max=1)
-    pp.create_transformer_from_parameters(net, hv, lv, **{k: v for k, v in model.items() if k != 'oltc'})
-    pp.create_asymmetric_load(net, lv, p_a_mw=0.005)
-    pp.runpp_3ph(net)
-    assert net.res_trafo_3ph.loading_a_percent.iloc[0] == pytest.approx(103, abs=2)
-    assert net.res_trafo_3ph.loading_b_percent.iloc[0] < 5
-    z = 0.03*230.94**2/5000
-    assert float(model['vk_percent'])/100*0.4**2/model['sn_mva'] == pytest.approx(z, rel=1e-4)
-    assert math.isclose(model['pfe_kw'], 0.24)
+    (data,) = element.equipment()
+    # Usc 3 % and 100 W of load loss, by hand
+    z = 0.03*230**2/5000
+    r = 100/(5000/230)**2
+    assert data.z_ohm == pytest.approx(complex(r, math.sqrt(z**2 - r**2)))
+    # Iron loss 80 W, no-load current 3 % of 5 kVA
+    assert data.s_no_load_va == pytest.approx(complex(80, math.sqrt(150**2 - 80**2)))

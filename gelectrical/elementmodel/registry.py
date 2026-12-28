@@ -44,6 +44,7 @@ _ELEMENT_CLASSES = (
     reference.ReferenceBox,
     transformer.Transformer,
     transformer.Transformer3w,
+    transformer.SinglePhaseTransformer,
     load.Load,
     load.AsymmetricLoad,
     load.SinglePhaseLoad,

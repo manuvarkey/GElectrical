@@ -4,7 +4,8 @@
   (baseline update approved by the owner, 2026-12-27). Stage 2 is built and moves no result, see *As built: stage 2*.
   Stage 3 is built, see *As built: stage 3*. Its values before and after were approved by the owner (2026-12-27).
   Stage 4 is built, see *As built: stage 4*; its values were approved by the owner (2026-12-27).
-  C124 is corrected, see *As built: correction of the asynchronous motor*. Stage 5 is not built
+  C124 is corrected, see *As built: correction of the asynchronous motor*. Stage 5 is built and moves
+  no result, see *As built: stage 5*. Its choices were accepted by the owner (2026-12-28). Its open questions need the text of the standards
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
   backlog C25 (option B), C31, C36, C98, C99, C07;
@@ -753,6 +754,136 @@ The runs with diversity move by the same values. The results hold these powers t
 
 By hand (`tests/engine/test_power_balance.py`): each type of element at the node of the grid beside a line with a load, by phase, solved by pandapower
 alone and in turns: below 2 VA. Two grids at one node: half of the balanced result each.
+
+## Stage 5: design checked against the code (2026-12-28)
+
+D6 was written before stages 1 to 4. This section says how it fits the code as it is now. The points marked **For review** are choices
+with alternatives, of which the recommended one is built. The owner accepted them on 2026-12-28. *Open questions* at the end lists what needs the owner or the text of a standard.
+
+### S1. Element (**for review**: one field for the primary)
+
+- `element_transformer_1ph`, *1ph Transformer*, in the group *Transformers*. D6 names a field *Primary connection*. **Built instead:** the field
+  *Phase* that single phase loads have (*As circuit*, A, B, C, A-B, B-C, C-A). It gives the connection and the phases at once, with the
+  rules V-05 and V-06 and the same words as a load. *Alternative:* two fields, which can contradict each other.
+- Rated power in kVA, both rated voltages, Usc, load loss and iron loss in W, no-load current. The values of a new element are those of a
+  published data sheet, as for the other transformers (the source of the library rows, ADR 0088).
+- The secondary has the earthing inputs of a source: earthing system, one pole earthed or not, its earth network, that of the enclosure, and for
+  IT the insulation monitor and the leakage capacitance. There is no *Neutral distributed*: a two-wire circuit always has both poles.
+
+### S2. A two-wire circuit in *Circuit phases* (**for review**: the main choice)
+
+| Option | For | Against |
+| --- | --- | --- |
+| **a. A value of its own, *Two wires*** (recommended, built) | Says what it is. Nothing can be mistaken for phase A of the network. Loads *As circuit* fit, all others are found by V-05 and V-06 | Each place that reads the phases has to know it |
+| b. The circuit is called *A* | No new value | Reads as phase A of the main network. A load for A would fit, one for B not, without a reason |
+| c. A fictitious three phase network of 0.398 kV | Existing code runs unchanged | Wrong nominal voltage in every result and report, and three phase faults that do not exist |
+
+*Two wires* cannot be selected. It follows from the transformer. Inside, the circuit is on the conductors L1 and N of the zone solver, with N the
+pole that can be earthed. The impedance of its lines is that of the loop out and back, from Z1 and Z0n, as in a circuit of phase and neutral.
+If the owner prefers b, only the name and the rules V-05 and V-06 change, as the calculation does not depend on it.
+
+### S3. Nominal voltage
+
+The nominal voltage of the nodes is the rated voltage between the poles (for example 0.23 kV). There is no factor √3 between the voltage
+of a pole pair and that of a fault to earth. One function gives the voltage to neutral or earth of a node, and all places use it.
+
+### S4. pandapower and the zone solver
+
+- Everything behind the transformer is left out of the networks of pandapower. The transformer is there as a single phase load, whose power the
+  zone solver gives. Both are repeated until the voltage and the power agree. This holds for the balanced and the unbalanced run, and for
+  each hour of a time series.
+- A balanced run divides the load of the transformer over three phases, like that of every other single phase element, and the same message names it. The circuit
+  behind it has its real current in both runs, with the voltage of that run on the primary.
+- Three phase and line to line faults of the main network do not change, as the transformer feeds nothing back.
+
+### S5. Faults
+
+- The source is the rated secondary voltage behind the impedance of the transformer and the loop at the primary, referred by (U2/U1)²:
+  the phase to neutral loop with its real neutral (D3), or 2·Z1 between two phases.
+- *Between the poles* and *to earth* are worked out like the faults L-N and L-G of a circuit of phase and neutral. There is no three phase fault.
+- IT, first fault: from the leakage capacitance entered at the transformer, that of the lines and the insulation monitor. Without any
+  capacitance it is *Not checked*.
+- IT, second fault: as in [ADR 0039](0039-it-second-fault.md) with a distributed neutral, I = c·U/(2·Zs).
+- The devices on the primary side see the fault current times U2/U1. It flows in one phase and the neutral, or in two phases, and never to earth: a residual
+  current device or an earth fault release above the transformer does not detect a fault behind it.
+
+### S6. Limits (**for review**)
+
+Not calculated, and said so: two transformers or any other source on one two-wire circuit, and a single-phase transformer behind another one. The parallel
+operation of isolating transformers and their cascade are rare, and each would need its own model.
+
+### Open questions
+
+The text of IEC 60364-7-710, IEC 61558-2-15, IEC 61557-8 and IEC 60364-4-41 is not at hand. Nothing below is taken as confirmed. Rules that
+need it are only proposed here.
+
+| # | Question | Needed | What is built until then |
+| --- | --- | --- | --- |
+| Q1 | Impedance correction factor K_T of IEC 60909-0 for a single-phase unit | Does 6.3.3 of IEC 60909-0:2016 cover it? | Not applied. This is said in the tooltip of *Usc*. The effect is below 5 % at uk 3 % |
+| Q2 | Leakage and first fault current allowed in a medical IT system | Clause and limit of IEC 60364-7-710, 710.411.6 | Id and touch voltage are calculated, rule E-11 checks UL of the project. No medical limit is checked |
+| Q3 | Touch voltage limit in group 1 and group 2 locations | 710.411.3 and 710.41 (the value of UL) | The project setting UL. A lower value can be entered there |
+| Q4 | Rated power, no-load current, inrush and uk allowed for the transformer | 710.512 and IEC 61558-2-15 | Shown as input only. No rule |
+| Q5 | Insulation monitoring: internal resistance, measuring voltage, alarm value | 710.411.6.3 and IEC 61557-8 | The input *IMD provided* and its impedance, rule E-12 as today. No alarm value |
+| Q6 | Overload and temperature monitoring of the transformer, and no overload trip in its circuits | 710.411.6 and 710.53 | No rule |
+| Q7 | Table 41.1 for a two-wire circuit: which voltage is U0, with one pole earthed and in IT | IEC 60364-4-41 411.3.2.2 and 411.6.4 | U0 = voltage between the poles, as each pole can have it to earth. This gives the shorter time |
+| Q8 | Second fault with two poles | Formula of 411.6.4 for a circuit with no line to line voltage | I = c·U/(2·Zs), with U between the poles |
+| Q9 | Is the rated secondary voltage given at no load or at rated load? | IEC 61558-1 and the maker | At no load, as for power transformers (IEC 60076-1) |
+| Q10 | Damage curve and inrush curve | A source for units up to 10 kVA. IEEE C57.109 starts higher | No curve. T-02 and T-03 are *Not checked* with the reason |
+
+Proposed rules, left out until Q2 to Q6 are answered: rated power of the unit within the range of the standard, insulation monitoring that meets
+IEC 61557-8, first fault current within the medical limit, and no overload trip on the output.
+
+## As built: stage 5 (2026-12-28)
+
+Built as in S1 to S6. No result and no verdict of an existing project moves.
+
+| Part | Where |
+| --- | --- |
+| Element, data, translation | `elementmodel/transformer.py` `SinglePhaseTransformer`, `core/equipment.py` `SinglePhaseTransformerData`, `powerengine/translation.py` (a single phase load) |
+| Which circuits there are, and why one is not calculated | `model/twowire.py` `TwoWireCircuits`, reached as `NetworkModel.two_wire` |
+| Load flow, also with diversity and for each hour | `model/studies/twowireflow.py` `TwoWireLoadFlow` |
+| Faults | `model/studies/twowirefaults.py` `TwoWireFaults` gives the loops. The earth fault study adds the lines, as for all other nodes |
+| What the devices above see | `protectionduty.FaultCurrent.ratio` and `through_single_phase` |
+| Library | `transformer_1ph.csv`: the 12 medical units that were banks of three in `transformer.csv`. Projects that hold a bank keep it as an ordinary transformer |
+
+Details that were settled while building:
+
+- **Voltage of the fault.** c·U with U the rated secondary voltage, also where the nominal voltage above gives a little more (415/√3 V on a
+  primary of 230 V). This is the equivalent voltage source of IEC 60909-0 at the nominal voltage of the circuit. c is that of the LV network.
+- **Coordination view.** Curves are compared by the *rated* ratio of the transformer. It is not the ratio of the nominal voltages for a primary from
+  phase to neutral, where these differ by about √3. The axis keeps the real voltage.
+  *Corrected in review (2026-12-28):* the strips, ranges, limits and markers of the checks were still placed by the nominal voltages, up to
+  1.8 times away from the curves. Python now gives `vn_curves_kv` with these currents and `base_curves_kv` with the view, and the app and the report
+  place them only with these two. The real `vn_kv` is for texts. The `share` of a strip is the part of the current beside this ratio, so that the ratio of a
+  single-phase transformer does not count twice. No verdict was affected.
+- **Voltage drop** counts from the terminals of the transformer, as behind any other transformer.
+- **First fault in IT.** One pole is earthed by the fault, so only the capacitance of the other pole drives the current:
+  Id = U·Y/|1 + RA·(Y + Y′)|, with Y the admittance to earth of the sound pole and Y′ that of the faulty one.
+- **Rules.** L-01 to L-07, L-09, T-01, P-01 to P-05, V-01, V-05, V-08 and the earthing rules hold as they are. *Not checked* with the reason: T-02 and T-03
+  (no curve), L-08 (no peak current is worked out behind the transformer), and all rules that need a value of a circuit that is not calculated.
+- **Motors** behind the transformer give no part of the fault current, as in all faults to neutral and earth.
+- **Rules T-02 and T-03** have a variant for the single-phase transformer, with the same number.
+
+### Results of the test project
+
+`tests/projects/cov_two_wire.gepro` (`tools/baseline/build_two_wire_project.py`): TM, 230/230 V on phase A, IT, and TC, 400/230 V between B and C, one pole
+earthed. Both have 10 kVA, Usc 3 %, 210 W. The owner accepted it as a regression project (2026-12-28).
+
+| Value | TM | TC |
+| --- | --- | --- |
+| Loading | 58.7 % | 51.1 % |
+| Between the poles at the terminals, max / min | 0.993 / 0.756 kA | 1.324 / 1.128 kA |
+| First fault, touch voltage (0.01 µF, RA 1 Ω) | 0.72 mA, 0.7 mV | |
+| Second fault at the board B2, min | 0.378 kA | |
+
+E-17 fails for the circuits of TM, and rightly: the smallest second fault at the end of W4 is 149 A, and a 16 A breaker with curve C needs 160 A
+to trip at once.
+
+### Verification of stage 5
+
+- By hand: load flow with all kinds of primaries, balanced and unbalanced, faults between the poles and to earth, first and second fault.
+- OpenDSS: load flow and faults between the poles for primaries on A, C, B-C and C-A. Voltages agree to 2 mV, load currents to 0.001 %, fault currents to 0.02 %.
+- Not compared with OpenDSS: first and second fault in IT (by hand only).
 
 ## Verification
 

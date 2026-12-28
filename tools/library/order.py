@@ -56,8 +56,9 @@ CATEGORIES = {
           for level in range(1, levels.get(hv, 0) + 1)),
         'Distribution 10 to 20kV - pandapower',
         'Dry 11kV/433V - BSES', 'Dry 11kV/433V - MSEDCL', 'Dry 22kV/433V - MSEDCL', 'Dry LV/LV - Ortea, K-rated',
-        'Medical IT 230V/230V - Bender', 'Power 33kV/11kV - WBSEDCL', 'Power 110 to 380kV - pandapower'],
+        'Power 33kV/11kV - WBSEDCL', 'Power 110 to 380kV - pandapower'],
     'transformer3w.csv': ['Power 110kV - pandapower'],
+    'transformer_1ph.csv': ['Medical IT 230V/230V - Bender'],
 }
 
 PREFIX = {'': 1, 'k': 1e3, 'M': 1e6}

@@ -272,6 +272,34 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'it_c_leak_uf': """Extra capacitance to earth not in the cable data (filters, equipment), all phases together. IT only.""",
 'neutral_distributed': """Neutral conductor distributed with the IT system: second fault checked with U0 instead of U. IT only.""",
 },
+'element_transformer_1ph': {
+'ref': '',
+'name': '',
+'phase': """Conductors of the circuit above that the primary is connected to.
+<i>As circuit</i>: those of a circuit with one or two phases
+<i>A, B or C</i>: phase and neutral
+<i>A-B, B-C or C-A</i>: two phases""",
+'sn_kva': 'Rated apparent power',
+'vn_hv_kv': 'Rated voltage of the primary winding: phase to neutral or phase to phase, as it is connected.',
+'vn_lv_kv': 'Rated (no-load) voltage between the two poles of the secondary. It is also the nominal voltage of the circuit behind.',
+'vk_percent': 'Short circuit voltage. Fault currents are worked out from it without a correction factor for the tolerance of the transformer.',
+'p_load_w': 'Load loss (copper loss) at rated current.',
+'p_iron_w': 'Iron loss (no-load loss) at rated voltage.',
+'i0_percent': 'No-load current in percent of the rated current',
+'earthing_system': """Earthing system of the circuit behind the transformer.
+<i>Default</i>: project setting
+<i>IT</i>: no pole earthed, as in medical locations""",
+'neutral_earthing': """<i>Isolated</i>: no pole is earthed (IT)
+<i>Solid</i>: one pole is earthed and is the neutral""",
+'neutral_network': 'Earth network the earthed pole is connected to.',
+'body_network': 'Earth network of the enclosure of the transformer.',
+'return_network': """Earth network the protective conductors behind the transformer are connected to.
+<i>Automatic</i>: that of the earthed pole in TN, otherwise that of the enclosure""",
+'imd_provided': """IT system supervised by an insulation monitoring device (IEC 60364-4-41 411.6.3.1).""",
+'z_imd_ohm': """IMD internal AC impedance (data sheet), IT only.
+0: none or not known""",
+'it_c_leak_uf': """Capacitance to earth of each pole that is not in the cable data (transformer, filters, equipment). IT only.""",
+},
 'element_load': {
 'ref': '',
 'name': '',
@@ -703,6 +731,7 @@ _RESULT_OWNER = {
     'element_line_bus': 'the busway',
     'element_transformer': 'the transformer',
     'element_transformer3w': 'the transformer',
+    'element_transformer_1ph': 'the transformer',
     'element_load': 'the load',
     'element_asymmetric_load': 'the load',
     'element_single_phase_load': 'the load',
@@ -935,7 +964,8 @@ RESULT_TOOLTIPS_BY_ELEMENT = {
                   'Power factor P/S of {el} ' + _FROM_END + ', at each time step.')
            for code in _LINE_CODES} | {
         # Transformers: from the power at the HV winding
-        'element_transformer': ('Power factor P/S of {el} at its HV winding.', None)},
+        'element_transformer': ('Power factor P/S of {el} at its HV winding.', None),
+        'element_transformer_1ph': ('Power factor P/S of {el} at its primary.', None)},
     'pf_max': {code: ('Lowest power factor P/S of {el} ' + _FROM_END + '.',
                       'Lowest power factor P/S of {el} ' + _FROM_END + ' over the time series.')
                for code in _LINE_CODES},

@@ -53,7 +53,10 @@ def analysed_copy_state(runtime):
         for (k1, k2), element in fake.elements():
             uid = getattr(element, 'uid', None)
             if uid and element.res_fields and element.code not in constants.DISPLAY_ELEMENT_CODES:
-                values[uid] = {code: field.get('value') for code, field in element.res_fields.items()}
+                # Values kept for the checks only are not sent (``dto.result_fields``). They stay
+                # in the comparison with the baseline above
+                values[uid] = {code: field.get('value') for code, field in element.res_fields.items()
+                               if field.get('status_enable') is not False}
         return results, nodes, values
     return runtime.run_on_owner(read).result()
 

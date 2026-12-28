@@ -403,7 +403,7 @@ def _resistance(values, earth_code, ohm_code):
 def winding_suffixes(code):
     """Field suffixes of the source windings of an element type (grids
     excluded: see :func:`source_suffixes`)"""
-    if code in ('element_transformer', 'element_generator'):
+    if code in ('element_transformer', 'element_generator', constants.TRAFO_1PH_CODE):
         return ('',)
     if code == 'element_transformer3w':
         return ('_mv', '_lv')
@@ -642,11 +642,11 @@ def build_earth_model(network, default_system):
         if pe and listed_network(pe, ekey):
             model.connect(pe, BODY, gnode, ekey, suffix)
 
-    # Step 3: the HV earth of two-winding transformers is on their body
+    # Step 3: the HV earth (primary) of two-winding transformers is on their body
     # network. Three-winding transformers have none at their HV node (C07).
     for ekey, element in sorted(elements.items()):
         gnodes = network.element_nodes(ekey)
-        if element.code == 'element_transformer' and len(gnodes) == 2:
+        if element.code in ('element_transformer', constants.TRAFO_1PH_CODE) and len(gnodes) == 2:
             body = _network_value(element, 'body_network', listed)
             if body and listed_network(body, ekey):
                 model.connect(body, BODY, gnodes[0], ekey)

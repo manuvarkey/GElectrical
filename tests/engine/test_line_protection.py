@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from gelectrical.core import fields
+from gelectrical.core import constants, fields
 from gelectrical.model import coordinationstudy, lineprotection
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.lineprotection import SECOND_EARTH_FAULT, Curve, FaultRange, Trip
@@ -22,9 +22,9 @@ from .test_conventional_times import SIZES, breaker, fuse
 from .test_line_checks import NO_DEVICE
 from .test_network_lookup import network
 from .test_neutral_fault_rules import RCBO, RCCB, cable, circuit, rule_result, values
-from .test_protection_parts import MCB, feeder
+from .test_protection_parts import ENERGY, MCB, feeder
 from .test_rule_errors import ALL_RULES
-from .test_selectivity import _Node, model
+from .test_selectivity import _Node, block, model
 
 UNKNOWN = '. The overload protection is sufficient, the short circuit protection is not known'
 
@@ -451,6 +451,101 @@ def test_a_line_that_a_generator_can_feed_alone():
     for node in nodes.values():
         del node['ikss_ka_2ph_min']
     assert verdict(net, k, nodes)[0] == 'not_checked'
+
+
+# Behind a single-phase transformer: two wires (ADR 0086 stage 5)
+
+UNIT = {'B-C': 380, 'A': 220}      # rated primary voltage, not the nominal one of 400 V (231 V)
+
+
+def two_wires(phase, i_z, i_sc, low, high, lg_low=0, lg_high=0, sources=(), element=None):
+    """Q1 - T1 (380 V or 220 V to 110 V) - W1 - X1. W1 has no device of its own. Q1 is a C16 at 400 V"""
+    mcb = element or breaker('MCB', 'C Curve', 16)
+    net, k, nodes = feeder(('S1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2], MCB),
+                           ('T1', 'transformer_1ph', [2, 3], dict(phase=phase, vn_hv_kv=UNIT[phase]/1000, vn_lv_kv=0.11)),
+                           ('W1', 'line_cable', [3, 4]), ('X1', 'load', [4]), *sources, voltages={1: 0.4, 2: 0.4, 3: 0.11, 4: 0.11})
+    net.model.two_wire.set_node_voltages({1: 0.4, 2: 0.4})
+    device = net.model.base_elements[k['Q1']]
+    device.line_protection_model = mcb.line_protection_model
+    device.fields['In']['value'] = mcb.fields['In']['value']
+    cable(net, k, i_z=i_z, i_sc=i_sc)
+    for gnode in (3, 4):
+        nodes[gnode] = {'vn_kv': {'value': 0.11}, 'circuit_phases': {'value': constants.PHASES_TWO_WIRE},
+                        'ikss_ka_ln_max': {'value': high}, 'ikss_ka_ln_min': {'value': low},
+                        'ikss_ka_1ph_max': {'value': lg_high}, 'ikss_ka_1ph_min': {'value': lg_low}}
+    # As the analysis writes it: refers a current of the circuit to the network above
+    (circuit,) = net.model.two_wire.calculated
+    net.model.base_elements[k['W1']].res_fields['vn_curves_kv'] = {'value': circuit.vn_curves_kv}
+    return net, k, nodes
+
+
+@pytest.mark.parametrize('phase', UNIT)
+def test_the_currents_above_a_single_phase_transformer(phase):
+    """The real ratio is that of the rated voltages, 380/110 or 220/110, whatever the nominal voltages are. By hand:
+    In is 16 A x ratio, and I2 is 23.2 A x ratio. A fault of 300 A is 300 A/ratio at Q1."""
+    ratio = UNIT[phase]/110
+    net, k, nodes = two_wires(phase, 16*ratio + 0.01, 10, 0.3, 1)
+    assert verdict(net, k, nodes)[0] == 'passed'
+    (faults,), missing = AnalysisContext(net.model, node_results=nodes).line_protection.ranges(k['W1'], k['Q1'])
+    assert missing == [] and faults.kind == LINE_NEUTRAL and (faults.i_lo, faults.i_hi) == (300, 1000)
+    # The ratio comes in once: the time is that of the current at Q1
+    at_q1 = 300/ratio
+    assert faults.trip.clearing_time(300) == pytest.approx(125/((at_q1/23.2)**2 - 1), rel=0.01)
+    status, reason = verdict(*two_wires(phase, 16*ratio - 0.01, 10, 0.3, 1))
+    assert status == 'failed' and reason.startswith('Overload: the rated current of Q1 (%s) is above' % lineprotection.amperes(16*ratio))
+    # A fuse has I2 = 1.6 In, so I2 is the limit here
+    status, reason = verdict(*two_wires(phase, 16*ratio*1.05, 10, 0.3, 1, element=fuse(16)))
+    assert status == 'failed' and 'is sure to trip only from %s' % lineprotection.amperes(1.6*16*ratio) in reason
+
+
+@pytest.mark.parametrize('phase', UNIT)
+def test_a_line_that_is_protected_from_the_primary_side(phase):
+    """Smallest fault of 300 A behind the transformer. The line withstands (i_sc/0.3 kA)^2 s, and Q1 takes the time by
+    hand: 9.6 s for 380 V, 3.1 s for 220 V. A ratio missed or taken twice would change it by a factor of 4 and more."""
+    clearing = 125/((300/(UNIT[phase]/110)/23.2)**2 - 1)
+    i_sc = 0.3*math.sqrt(clearing)
+    for factor, status in ((1.1, 'passed'), (0.9, 'failed')):
+        net, k, nodes = two_wires(phase, 60, i_sc*factor, 0.3, 1)
+        found, reason = verdict(net, k, nodes)
+        assert found == status or 'let-through' in reason and factor > 1, reason
+        if status == 'failed':
+            assert reason.startswith('Short circuit: Q1 takes up to %s to clear 300 A (L-N)' % lineprotection.seconds(clearing))
+        (strip,), _panels = coordinationstudy._protection_strips(AnalysisContext(net.model, node_results=nodes), k['W1'], k['Q1'])
+        assert strip['fault'] == 'max' and strip['share'] == 1 and strip['ik_min_a'] == 300
+        assert (strip['intervals'][0]['status'] == 'not_protected') == (status == 'failed')
+
+
+def test_what_is_not_known_behind_a_single_phase_transformer():
+    for code, end, reason in (('ln_max', 'source', 'fault current between the two poles at the source end'),
+                              ('ln_min', 'load', 'smallest fault current between the two poles at the load end')):
+        net, k, nodes = two_wires('B-C', 60, 10, 0.3, 1)
+        for node in nodes.values():
+            node.pop('ikss_ka_' + code, None)
+        status, text = verdict(net, k, nodes)
+        assert status == 'not_checked' and text.startswith(reason)
+
+
+def test_a_smaller_fault_to_earth_behind_a_single_phase_transformer():
+    # One pole earthed. 100 A are 28.95 A at Q1: 125/((28.95/23.2)^2 - 1) = 224.5 s. The line withstands (300/100)^2 = 9 s
+    assert verdict(*two_wires('B-C', 60, 0.3, 1, 1, 1, 1))[0] == 'passed'
+    status, reason = verdict(*two_wires('B-C', 60, 0.3, 1, 1, 0.1, 1))
+    assert status == 'failed' and reason == (
+        'Short circuit: Q1 takes up to 225 s to clear 100 A (L-G). The conductors withstand it for 9 s')
+
+
+def test_the_largest_fault_at_the_same_current_as_the_let_through_data():
+    """Data of the maker holds at the voltage of the device only, so none is used through the transformer"""
+    net, k, nodes = two_wires('B-C', 60, 1, 0.3, 12)
+    net.model.base_elements[k['Q1']].fields['pcurve_l']['value']['let_through'] = block(charts=[ENERGY])
+    assert AnalysisContext(net.model, node_results=nodes).let_through.values(k['W1']) is None
+    assert verdict(net, k, nodes)[1].startswith('let-through energy (I²t) for the largest fault, as Q1 is on the other side of a transformer')
+
+
+def test_a_generator_above_a_single_phase_transformer():
+    # All currents from 1.45 Iz up, as elsewhere. 87 A are 25 A at Q1
+    assert verdict(*two_wires('B-C', 60, 0.3, 1, 1))[0] == 'passed'
+    status, reason = verdict(*two_wires('B-C', 60, 0.3, 1, 1, sources=[('S2', 'generator', [1])]))
+    assert status == 'failed' and 'because S2 can feed W1 alone' in reason
 
 
 # The worst current of a range

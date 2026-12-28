@@ -39,10 +39,10 @@ from dataclasses import replace
 from networkx.utils import UnionFind
 
 from ...core import constants
-from ...core.equipment import BOND, NO_NEUTRAL, PE, PEN_NEUTRAL, PHASE, PHASES, ZERO, N
+from ...core.equipment import BOND, L1, NO_NEUTRAL, PE, PEN_NEUTRAL, PHASE, PHASES, ZERO, N
 from ..earthnetworks import BODY, NEUTRAL, neutral_isolated, winding_system
 from ..earthvoltages import BASIS_GRID, BASIS_ISOLATED, BASIS_MODEL, BASIS_NO_NEUTRAL_DATA, BASIS_NO_RETURN, BASIS_UNSOLVED
-from .loadflow import LoadFlowZones
+from .loadflow import GroupLoadFlow, LoadFlowZones
 from .solver import earth_current, node_earths, soil_currents
 from .zones import ZoneSet, analysis_earth_model
 
@@ -138,9 +138,17 @@ class ReturnPathModel:
         """The :class:`LoadFlowZones` of the network, which names the arguments"""
         return LoadFlowZones(self.zone_set(), loads, supplied, source_data)
 
+    def two_wire_load_flow(self, secondary, loads, source_data):
+        """The :class:`GroupLoadFlow` of the circuit behind a single-phase transformer,
+        which feeds the node ``secondary``. It has the conductors L1, N and PE."""
+        zone_set = self.zone_set()
+        index = next(i for i, zone in enumerate(zone_set.zones) if secondary in zone.nodes)
+        return GroupLoadFlow(zone_set.merged([index]), [zone_set.zones[index]], loads, source_data,
+                             zone_set.neutral_nodes(index), (L1, N, PE))
+
     # Line to earth fault (ADR 0038, 0043)
 
-    def corrections(self, node_vn_kv):
+    def corrections(self, node_vn_kv, unknown=None):
         """Zero-sequence corrections of the line-to-earth fault (ADR 0038, 0043).
 
         Returns ``{gnode: {'max', 'min', 'basis', 'split', 'earth', 'no_return', ...}}``
@@ -181,7 +189,8 @@ class ReturnPathModel:
         simple 3*RA correction (RA of :meth:`electrode_resistances`, no
         basis). pandapower gives no fault current at such nodes (no supply),
         so it is not used for a result. A zone that cannot be solved gets
-        ``unsolved`` entries.
+        ``unsolved`` entries. So do the nodes of ``unknown`` (``{gnode: basis}``), whose
+        fault loop is not known for another reason.
 
         The zones hold only the nodes with a voltage, which are the nodes that
         pandapower calculated. The other questions use the zones of all nodes,
@@ -192,9 +201,25 @@ class ReturnPathModel:
         zone_set = self.zone_set(known_nodes)
         for index in range(len(zone_set.zones)):
             results.update(_zone_corrections(zone_set, index, r_a))
+        results.update({g: unsolved_correction(basis) for g, basis in (unknown or {}).items()})
         # A fault at a supply grid's own node is the grid fault place: its
         # current enters the return layer at the bus (ADR 0066)
         results.update(self._grid_fault_places(known_nodes))
+        return results
+
+    def reference_loops(self, node_vn_kv):
+        """``{gnode: {'max', 'min'}}``: the fault loop (2*Z1 + Z0)/3 (complex, Ohm) from the
+        source to each node, as pandapower works it out from the data of the lines. The
+        corrections of :meth:`corrections` and :meth:`neutral_corrections` are to be added
+        to it. The circuits that are not in pandapower need it: those behind a
+        single-phase transformer. ``node_vn_kv`` as in :meth:`corrections`."""
+        zone_set = self.zone_set({g for g, vn in node_vn_kv.items() if vn is not None})
+        results = {}
+        for index, zone in enumerate(zone_set.zones):
+            if zone.sources:
+                loops = {case: zone_set.model(index, case).reference_loops() for case in ('max', 'min')}
+                if None not in loops.values():
+                    results.update({node: {case: loops[case][node] for case in loops} for node in zone.nodes})
         return results
 
     # Phase to neutral fault (ADR 0086 D3)
@@ -233,6 +258,7 @@ class ReturnPathModel:
                 element = self.network.base_elements[ekey]
                 suffix = '_lv' if element.code == 'element_transformer3w' else ''
                 if (winding_system(element, suffix, self.default_system) != 'IT'
+                        or element.code == constants.TRAFO_1PH_CODE  # two wires: always both poles
                         or element.fields['neutral_distributed']['value']):
                     return True
         return False
@@ -283,7 +309,7 @@ class ReturnPathModel:
             solved_min = zone_set.model(zone_of[gnode], 'min').return_layer_fault(gnode)
             if solved_max is None or solved_min is None:
                 log.warning('zonesolver - grid fault place at node %s not solved', gnode)
-                results[gnode] = _unsolved_correction()
+                results[gnode] = unsolved_correction()
                 continue
             # Step 3: dz0 = 3*Z_RE, with the earthed nodes for the earth current
             # (the bus itself: RB in parallel with its busbar electrodes)
@@ -593,7 +619,7 @@ def _simple_correction(r_a):
     return _correction(complex(3*r_a, 0), complex(3*r_a, 0))
 
 
-def _unsolved_correction(basis=BASIS_UNSOLVED):
+def unsolved_correction(basis=BASIS_UNSOLVED):
     """Entry of a node whose return path could not be solved, or depends on
     data that is not there: no earth-fault current, and the basis says why. A made-up estimate in its
     place could pass a check that the network fails (ADR 0066 section 3)."""
@@ -655,12 +681,12 @@ def _zone_corrections(zone_set, index, r_a):
     solved_min = zone_set.model(index, 'min').solve()
     if solved_max is None or solved_min is None:
         log.warning('zonesolver - corrections - zone of nodes %s not solved', sorted(zone.nodes)[:5])
-        results.update({g: _unsolved_correction() for g in zone.nodes if g not in no_return})
+        results.update({g: unsolved_correction() for g in zone.nodes if g not in no_return})
         return results
 
     # Step 6: nodes whose loop needs the impedance of a neutral that is not known
     unknown = zone_set.uncertain_nodes(index, 'max', PE) | zone_set.uncertain_nodes(index, 'min', PE)
-    results.update({g: _unsolved_correction(BASIS_NO_NEUTRAL_DATA) for g in unknown if g not in no_return})
+    results.update({g: unsolved_correction(BASIS_NO_NEUTRAL_DATA) for g in unknown if g not in no_return})
 
     # Step 7: the nodes earthed through a resistance, for the earth current
     earth = {g: r for g, r in zone_electrodes.items() if r}

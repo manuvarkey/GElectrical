@@ -23,15 +23,18 @@ each status holds (the strips of the view), the values to read there, and the
 verdict in words. The view and the report both show what it gives.
 
 All currents are in A. The currents of a strip are fault currents at the voltage
-``vn_kv`` of the lower element.
+``vn_kv`` of the lower element. ``vn_curves_kv`` is the voltage that refers them to
+other voltages (:func:`coordination.curves_voltage`): use it to draw them with the curves.
 """
 
 import math
+from typing import NamedTuple
 
 from ..core import constants
 from . import ruleinfo, rulescheck
 from .analysiscontext import AnalysisContext
 from .earthselectivity import RESULT_NOT_PROVEN
+from .lineprotection import is_two_wire
 from .protectionduty import (LINE_EARTH, LINE_NEUTRAL, NO_TRIP_TIME, curve_clearing_time, earth_fault_at,
                              largest, node_faults,
                              only_switches, refer, result_value)
@@ -70,7 +73,8 @@ PANELS = (PANEL_TIME, PANEL_ENERGY, PANEL_PEAK)
 # Rules whose verdict each check shows, by the group of the check
 PROTECTION_RULES = ('L-04', 'L-08', 'L-09', 'T-02', 'V-02')
 STARTING_RULES = ('T-03', 'V-03')
-_RULES = {rule.id: rule for rule in rulescheck.ELECTRICAL_RULES}
+# By caption: a number can have variants, as T-02 for single-phase transformers
+_RULES = {rule.caption: rule for rule in rulescheck.ELECTRICAL_RULES if rule.id in PROTECTION_RULES + STARTING_RULES}
 # Verdicts from best to worst, to show the worst one of several
 _ORDER = (ruleinfo.PASSED, ruleinfo.NOT_CHECKED, ruleinfo.WARNED, ruleinfo.FAILED, ruleinfo.PROGRAM_ERROR)
 
@@ -91,7 +95,7 @@ def study(context, ekeys, sim_settings, rules_settings):
     Returns ``{'ranges': [...], 'checks': [...]}`` with element keys in place
     of names. A range has the fault currents of one device:
 
-    * ``ekey``, ``vn_kv``, ``isc_a`` (breaking capacity),
+    * ``ekey``, ``vn_kv``, ``vn_curves_kv``, ``isc_a`` (breaking capacity),
     * ``ik_max_a``, ``ik_min_a``: None if not known.
 
     A check has:
@@ -113,9 +117,8 @@ def study(context, ekeys, sim_settings, rules_settings):
     checks = []
     # Step 1: the verdicts of the rules for the chosen lines, transformers and
     # motors, from the same code as the rules check
-    rules = {_RULES[code].caption: _RULES[code] for code in PROTECTION_RULES + STARTING_RULES}
     verdicts = {}
-    for result in rulescheck.check_rules(context, sim_settings, rules_settings, rules, set(chosen)):
+    for result in rulescheck.check_rules(context, sim_settings, rules_settings, _RULES, set(chosen)):
         verdicts.setdefault(result.ekey, []).append(result)
     # Step 2: the checks of each element with the chosen devices above it
     for ekey in chosen:
@@ -179,12 +182,37 @@ def with_curves(context, elements):
     return AnalysisContext(context.network.with_elements(elements), context.earthing, context.results, context.fault_zones.node_results)
 
 
+class _Voltage(NamedTuple):
+    """The voltages (kV) of the currents of a strip, see the top of this module"""
+    vn_kv: float
+    vn_curves_kv: float
+
+
+def _voltage(element, vn_kv=None):
+    """:class:`_Voltage` at an element; ``vn_kv`` if it is not that of its results"""
+    vn_kv = vn_kv or result_value(element.res_fields, 'vn_kv')
+    return _Voltage(vn_kv, result_value(element.res_fields, 'vn_curves_kv') or vn_kv)
+
+
+def _drawn_share(share, down, up):
+    """The part of the fault current that the upper device sees, beside the ratio
+    with which the curves are drawn. ``share`` is the part beside the ratio of the nominal
+    voltages, ``down`` and ``up`` are the :class:`_Voltage` of both elements.
+
+    They differ only across a single-phase transformer: its real ratio is in ``share``,
+    and also in the voltages of the curves. It must not count twice."""
+    if not all((*down, *up)) or down.vn_curves_kv == down.vn_kv and up.vn_curves_kv == up.vn_kv:
+        return share
+    share *= down.vn_kv/down.vn_curves_kv*up.vn_curves_kv/up.vn_kv
+    return 1.0 if math.isclose(share, 1, rel_tol=1e-9) else share
+
+
 def _fault_range(context, ekey):
     """Range of fault currents that a device meets (Ik min to Ik max)"""
     zones, element = context.fault_zones, context.network.base_elements[ekey]
     ik_max, ik_min = zones.ik_max(ekey), zones.ik_min(ekey)
     isc = element.fields.get('Isc', {}).get('value') or 0
-    return {'ekey': ekey, 'vn_kv': result_value(element.res_fields, 'vn_kv'),
+    return {'ekey': ekey, **_voltage(element)._asdict(),
             'ik_max_a': ik_max*1000 if ik_max else None,
             # 0 (an earth fault with no way back) is kept: no device clears it
             'ik_min_a': ik_min*1000 if ik_min is not None else None,
@@ -224,7 +252,7 @@ def _shown_rule(result):
 
 def _level_ranges(network, check):
     """Where the limits of the let-through graphs matter in a check, as a list
-    of ``{'ekey', 'panel', 'vn_kv', 'i_lo', 'i_hi'}``. The limit belongs to the
+    of ``{'ekey', 'panel', 'vn_kv', 'vn_curves_kv', 'i_lo', 'i_hi'}``. The limit belongs to the
     upper device in a selectivity check (pre-arcing I²t, release peak), and is
     drawn only where it decides.
 
@@ -240,14 +268,14 @@ def _level_ranges(network, check):
         code = network.base_elements[limited].code
         panels = ([PANEL_ENERGY] if code in constants.LINE_ELEMENT_CODES else []) + \
             ([PANEL_PEAK] if code == 'element_line_bus' else [])
-        return [{'ekey': limited, 'panel': panel, 'vn_kv': strip['vn_kv'], 'i_lo': strip['intervals'][0]['i_lo'],
-                 'i_hi': strip['i_max_a']} for panel in panels for strip in check['strips'] if strip['intervals']]
+        return [{'ekey': limited, 'panel': panel, 'vn_kv': strip['vn_kv'], 'vn_curves_kv': strip['vn_curves_kv'],
+                 'i_lo': strip['intervals'][0]['i_lo'], 'i_hi': strip['i_max_a']} for panel in panels for strip in check['strips'] if strip['intervals']]
     for panel in (PANEL_ENERGY, PANEL_PEAK):
         for strip in check['strips']:
             used = [part for part in strip['intervals'] if part['panel'] == panel]
             if used:
-                out.append({'ekey': limited, 'panel': panel, 'vn_kv': strip['vn_kv'], 'i_lo': used[0]['i_lo'],
-                            'i_hi': used[-1]['i_hi']})
+                out.append({'ekey': limited, 'panel': panel, 'vn_kv': strip['vn_kv'],
+                            'vn_curves_kv': strip['vn_curves_kv'], 'i_lo': used[0]['i_lo'], 'i_hi': used[-1]['i_hi']})
     return out
 
 
@@ -276,12 +304,13 @@ def _panel_of(method):
     return PANEL_PEAK if method.startswith(METHOD_PEAK) else PANEL_TIME
 
 
-def _strip(fault, share, vn_kv, i_max, intervals, readout, is_a=None, ik_min=None, panel=None):
+def _strip(fault, share, voltage, i_max, intervals, readout, is_a=None, ik_min=None, panel=None):
     """A check over the currents of one type of fault: its largest fault, Ik min
-    and Is, the part of the current that the upper device sees (``share``), the
+    and Is, the part of the current that the upper device sees (``share``, see
+    :func:`_drawn_share`), its :class:`_Voltage`, the
     intervals with the graph that decides each (``panel`` if it is always the
     same one), and values to read"""
-    return {'fault': fault, 'share': share, 'vn_kv': vn_kv, 'i_max_a': i_max, 'is_a': is_a, 'ik_min_a': ik_min,
+    return {'fault': fault, 'share': share, **voltage._asdict(), 'i_max_a': i_max, 'is_a': is_a, 'ik_min_a': ik_min,
             'intervals': [{'i_lo': part.i_lo, 'i_hi': part.i_hi, 'status': part.status, 'method': part.method,
                            'panel': panel or _panel_of(part.method)}
                           for part in intervals],
@@ -296,7 +325,7 @@ def _selectivity_checks(context, ekey, chosen):
     cases = {}
     for case in selectivity.cases(ekey):
         cases.setdefault(case.upstream, []).append(case)
-    vn_kv = result_value(network.base_elements[ekey].res_fields, 'vn_kv')
+    voltage = _voltage(network.base_elements[ekey])
     ik_min = context.fault_zones.ik_min(ekey)
     ik_min = ik_min*1000 if ik_min is not None else None
     checks = []
@@ -317,7 +346,8 @@ def _selectivity_checks(context, ekey, chosen):
         strips = []
         for case, pair_check, result in results:
             intervals = pair_check.intervals()
-            strips.append(_strip(case.fault, case.share, vn_kv, result.ik_max_a, intervals,
+            share = _drawn_share(case.share, voltage, _voltage(network.base_elements[up_key]))
+            strips.append(_strip(case.fault, share, voltage, result.ik_max_a, intervals,
                                  _pair_readout(case.pair, intervals), result.is_a, ik_min))
         decided_on = {part['panel'] for strip in strips for part in strip['intervals']}
         checks.append(_check(GROUP_SELECTIVITY, up_key, ekey, status, result=worst.result, reason=worst.note or '',
@@ -328,7 +358,8 @@ def _selectivity_checks(context, ekey, chosen):
 def _earth_checks(context, ekey, chosen):
     """The checks for earth faults of a device with each chosen device above it.
     A ground release has no let-through data, so only the time graph is used."""
-    vn_kv = result_value(context.network.base_elements[ekey].res_fields, 'vn_kv')
+    elements = context.network.base_elements
+    voltage = _voltage(elements[ekey])
     checks = []
     for result in context.earth_selectivity.results(ekey):
         if result.upstream not in chosen or result.upstream == ekey:
@@ -338,7 +369,8 @@ def _earth_checks(context, ekey, chosen):
         strips = []
         if result.intervals:
             i_lo, i_hi = result.intervals[0].i_lo, result.intervals[-1].i_hi
-            strips.append(_strip(FAULT_LG, result.pair.share, vn_kv, i_hi, result.intervals,
+            share = _drawn_share(result.pair.share, voltage, _voltage(elements[result.upstream]))
+            strips.append(_strip(FAULT_LG, share, voltage, i_hi, result.intervals,
                                  _earth_readout(result.pair, i_lo, i_hi), ik_min=i_lo, panel=PANEL_TIME))
         checks.append(_check(GROUP_EARTH, result.upstream, ekey, status, result=result.result, reason=result.reason,
                              strips=strips))
@@ -446,6 +478,7 @@ def _protection_strips(context, ekey, device_key):
         return [], panels
     ratio = refer(1, vn_kv, vn_device)     # current at the device over that at the element
     share = earth_fault_at(network.topology, ekey, device_key).share
+    voltage, above = _voltage(element, vn_kv), _voltage(device)
     # Step 2: one strip, or one for each type of fault behind a transformer
     if share == 1:
         faults = [(FAULT_ANY, max(ik3, ik1), 1.0)]
@@ -455,7 +488,8 @@ def _protection_strips(context, ekey, device_key):
     def clears(current):
         return curve_clearing_time(model, current)
 
-    return [_damage_strip(clears, damage, fault, ik*1000, ratio*part, part, vn_kv, curve_currents(model.linestring_upper))
+    return [_damage_strip(clears, damage, fault, ik*1000, ratio*part, _drawn_share(part, voltage, above), voltage,
+                          curve_currents(model.linestring_upper))
             for fault, ik, part in faults if ik > 0], panels
 
 
@@ -496,18 +530,25 @@ def _line_strips(context, ekey, device_key):
         panels.append(PANEL_PEAK)
     # Step 3: one strip, or behind a transformer one for the faults between phases and one for
     # those of one phase. At each current the fault with the longest time counts.
-    share = earth_fault_at(network.topology, ekey, device_key).share
+    voltage, above = _voltage(line, vn_kv), _voltage(device)
+    share = _drawn_share(earth_fault_at(network.topology, ekey, device_key).share, voltage, above)
     single = [faults for faults in ranges if faults.kind in (LINE_EARTH, LINE_NEUTRAL)]
-    groups = [(FAULT_ANY, 1.0, ranges)] if share == 1 else \
-        [(FAULT_3PH, 1.0, [faults for faults in ranges if faults not in single]), (FAULT_LG, share, single)]
+    if is_two_wire(nodes):
+        # Behind a single-phase transformer all faults are between the ends of its one winding,
+        # so the device sees the same part of each of them
+        groups = [(FAULT_ANY if share == 1 else FAULT_LG, share, ranges)]
+    elif share == 1:
+        groups = [(FAULT_ANY, 1.0, ranges)]
+    else:
+        groups = [(FAULT_3PH, 1.0, [faults for faults in ranges if faults not in single]), (FAULT_LG, share, single)]
     strips = []
     for fault, part, faults in groups:
         if faults:
-            strips.append(_line_strip(faults, damage, fault, part, vn_kv, energy))
+            strips.append(_line_strip(faults, damage, fault, part, voltage, energy))
     return strips, panels
 
 
-def _line_strip(ranges, damage, fault, share, vn_kv, energy):
+def _line_strip(ranges, damage, fault, share, voltage, energy):
     """The strip of several types of fault (:class:`lineprotection.FaultRange`)"""
     def clears(current):
         times = [faults.trip.clearing_time(current) for faults in ranges
@@ -524,7 +565,7 @@ def _line_strip(ranges, damage, fault, share, vn_kv, energy):
             spans.append([faults.i_lo, faults.i_hi])
     breaks = [i for faults in ranges for curve in faults.trip.curves for i in curve.currents]
     breaks += [i for faults in ranges for i in (faults.i_lo, faults.i_hi)]
-    parts = [_damage_strip(clears, damage, fault, i_hi, 1, share, vn_kv, breaks, energy, i_lo) for i_lo, i_hi in spans]
+    parts = [_damage_strip(clears, damage, fault, i_hi, 1, share, voltage, breaks, energy, i_lo) for i_lo, i_hi in spans]
     shown = [part for part in parts if part['intervals']] or parts[-1:]
     strip = dict(shown[-1], ik_min_a=min(faults.i_min for faults in ranges),
                  intervals=[interval for part in shown for interval in part['intervals']])
@@ -535,7 +576,7 @@ def _line_strip(ranges, damage, fault, share, vn_kv, energy):
     return strip
 
 
-def _damage_strip(clears, damage, fault, ik_a, ratio, share, vn_kv, breaks, energy=None, i_min=0):
+def _damage_strip(clears, damage, fault, ik_a, ratio, share, voltage, breaks, energy=None, i_min=0):
     """The strip of a trip curve against a damage curve, for the faults from ``i_min`` to
     ``ik_a``. ``clears(current)`` is the time of the device, or None if it does not trip, and
     ``breaks`` the currents of the points of its curve. ``ratio`` converts a current to the device.
@@ -574,4 +615,4 @@ def _damage_strip(clears, damage, fault, ik_a, ratio, share, vn_kv, breaks, ener
                                  [withstand(i) for i in currents], 'withstand_s')
         if energy is not None:
             readout.update(_margins('i2t', [energy[1].i2t_limited(i/1000) for i in currents], energy[2]))
-    return _strip(fault, share, vn_kv, ik_a, intervals, readout)
+    return _strip(fault, share, voltage, ik_a, intervals, readout)

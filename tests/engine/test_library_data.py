@@ -109,12 +109,12 @@ def test_names_and_order_follow_the_scheme(filename):
 RATING_COLUMN = {'cable_iec.csv': ('conductor_cross_section', 1), 'capacitor.csv': ('q_kvar', -1000), 'cb.csv': ('In', 1),
                  'fuse.csv': ('In', 1), 'generator.csv': ('sn_mva', 1e6), 'line_busbar.csv': ('max_i_ka', 1000),
                  'motor.csv': ('p_kw', 1000), 'motor1ph.csv': ('p_kw', 1000), 'transformer.csv': ('sn_mva', 1e6),
-                 'transformer3w.csv': ('sn_hv_mva', 1e6)}
+                 'transformer3w.csv': ('sn_hv_mva', 1e6), 'transformer_1ph.csv': ('sn_kva', 1000)}
 
 
 @pytest.mark.parametrize('filename', RATING_COLUMN)
 def test_the_rating_in_the_name_is_the_rating_of_the_row(filename):
-    # 1 %: the medical bank of 3x3.15 kVA is stored as 9.5 kVA
+    # 1 %: rounded ratings
     column, factor = RATING_COLUMN[filename]
     for row in rows_of(filename):
         assert rating(row['item_name']) == pytest.approx(float(row[column])*factor, rel=0.01), where(row)
@@ -124,8 +124,6 @@ def test_voltages_in_transformer_names_are_those_of_the_row():
     for row in rows_of('transformer.csv'):
         hv, lv = (float(value)*(1 if unit == 'kV' else 0.001)
                   for value, unit in re.findall(r'([\d.]+)(kV|V)\b', row['item_name']))
-        if 'Medical' in row['item_category']:
-            hv, lv = hv*3**0.5, lv*3**0.5  # a bank of three, named by the phase voltage
         assert (hv, lv) == pytest.approx((float(row['vn_hv_kv']), float(row['vn_lv_kv'])), rel=0.005), where(row)
 
 

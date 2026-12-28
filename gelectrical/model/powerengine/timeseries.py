@@ -28,6 +28,7 @@ import pandas as pd
 from pandapower import control, timeseries
 from pandapower.timeseries.data_sources.frame_data import DFData
 
+from ...core.equipment import SinglePhaseTransformerData
 from .loadflow import POWER_COLUMNS
 
 
@@ -38,7 +39,9 @@ class HourlyPowers:
     def __init__(self, power_network, factors):
         self._tables = []
         for table, columns in POWER_COLUMNS.items():
-            rows = [row for row in power_network.net[table].index if (table, row) in power_network.ekeys]
+            # The power of a single-phase transformer follows from the circuit behind it
+            rows = [row for row in power_network.net[table].index if (table, row) in power_network.ekeys
+                    and not isinstance(power_network.equipment[table, row], SinglePhaseTransformerData)]
             if rows:
                 profiles = np.array([factors[power_network.ekeys[table, row]] for row in rows], dtype=float)
                 frame = power_network.net[table]

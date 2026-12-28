@@ -538,9 +538,10 @@ class ProjectModel:
             f_hz = sim_settings['grid_frequency']['value']
             from .studies import PowerNetworks  # lazy: pandapower loads on the first analysis
             self.power_networks = PowerNetworks(self.networkmodel, f_hz, which)
+            self.networkmodel.two_wire.set_node_voltages(self.power_networks.load_flow.node_voltages)
             self.results = StudyResults()
             self.results.add_network(self.power_networks.load_flow.node_voltages, self.power_networks.load_flow.elements,
-                                     self.networkmodel.circuit_phases)
+                                     self.networkmodel.circuit_phases, self.networkmodel.two_wire)
             self.status['power_model'] = True
             log.info('ProjectModel - build_power_model - model generated')
         else:

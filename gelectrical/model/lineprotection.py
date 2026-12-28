@@ -43,6 +43,8 @@ The range of the second check is found for each type of fault (:class:`FaultRang
   release, or an RCCB between the device and the line. The fastest of them counts.
 * An IT system has its second earth fault too. It can be smaller than any other. Two faults
   below one device give no residual current there, so only the line curve counts.
+* Behind a single-phase transformer there are two wires: a fault between the two poles
+  (named L-N), faults to earth, and in IT the second earth fault. No others can occur.
 * Where a generator can feed the line alone, each range starts at 1.45 Iz. The smallest fault
   is calculated with the first current of the generator, which falls while the fault lasts.
   The sustained current is not calculated yet (backlog C100).
@@ -59,6 +61,7 @@ import itertools
 import math
 from dataclasses import dataclass, replace
 
+from ..core import constants
 from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, fault_of, largest,
                              node_faults, overload_setting, sure_trip_current)
 from .ruleinfo import LineNotProtected, MissingData
@@ -327,12 +330,15 @@ class LineProtection:
         # Step 1: the largest faults, at the origin of the line
         origin = node_faults(zones.node_results, sides.source, line)
         vn_kv = largest(node.vn_kv for node in origin)
-        ik3 = largest(node.ik3_max for node in origin)
-        between = largest(node.between_max for node in origin)
-        if ik3 is None:
+        two_wire = is_two_wire(origin)
+        ik3 = None if two_wire else largest(node.ik3_max for node in origin)
+        between = None if two_wire else largest(node.between_max for node in origin)
+        if two_wire and largest(node.ikn_max for node in origin) is None:
+            raise MissingData('fault current between the two poles at the source end')
+        if ik3 is None and not two_wire:
             raise MissingData('Isc (sym, max) at the source end')
         highest = {LINE_LINE: between and min(between, math.sqrt(3)/2*ik3),
-                   THREE_PHASE: ik3 if between == ik3 else None,
+                   THREE_PHASE: ik3 if ik3 is not None and between == ik3 else None,
                    LINE_NEUTRAL: None if any('-' in node.phases for node in origin) else largest(node.ikn_max for node in origin),
                    LINE_EARTH: largest(node.ik1_max for node in origin)}
         missing = []
@@ -369,7 +375,8 @@ class LineProtection:
             except MissingData as error:
                 missing.append(error.reason)
             else:
-                i_hi = max(math.sqrt(3)/2*ik3, fault.i_ka)
+                # Not above a fault between two phases, or between the two poles
+                i_hi = max(highest[LINE_NEUTRAL] if two_wire else math.sqrt(3)/2*ik3, fault.i_ka)
                 curve = Curve(self._line_curve(device), fault.seen_by(device)/fault.i_ka/1000)
                 i_min = fault.i_ka*1000
                 found.append(FaultRange(SECOND_EARTH_FAULT, min(i_min, start), i_hi*1000, fault.share, Trip([[curve]]), i_min))
@@ -391,6 +398,8 @@ class LineProtection:
                   for kind in (LINE_LINE, LINE_NEUTRAL)}
         if any(node.neutral_unknown for node in node_faults(zones.node_results, nodes)):
             missing.append('smallest fault current between phase and neutral at the load end')
+        elif highest[LINE_NEUTRAL] and lowest[LINE_NEUTRAL] is None and is_two_wire(node_faults(zones.node_results, nodes)):
+            missing.append('smallest fault current between the two poles at the load end')
         elif highest[LINE_NEUTRAL] and lowest[LINE_NEUTRAL] is None:
             # The neutral ends at the origin of this line
             lowest[LINE_NEUTRAL] = highest[LINE_NEUTRAL]
@@ -436,6 +445,11 @@ class LineProtection:
             else:
                 ways.append(curves)
         return ways
+
+
+def is_two_wire(nodes):
+    """True if the :class:`NodeFaults` are those of a circuit behind a single-phase transformer"""
+    return any(node.phases == constants.PHASES_TWO_WIRE for node in nodes)
 
 
 def _has_curve(model):

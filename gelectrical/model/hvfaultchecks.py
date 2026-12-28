@@ -130,7 +130,10 @@ class FedWinding:
 
         In TN and TT both are U0. An IT system may already have a first fault,
         and the voltage to earth is then the line to line voltage. The limit
-        uses that voltage too, unless the neutral is distributed."""
+        uses that voltage too, unless the neutral is distributed. Behind a single-phase
+        transformer the voltage to earth is that between the two poles."""
+        if self.element.code == constants.TRAFO_1PH_CODE:
+            return vn_kv*1000, vn_kv*1000
         u0 = vn_kv*1000/math.sqrt(3)
         if system != 'IT':
             return u0, u0

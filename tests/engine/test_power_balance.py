@@ -91,8 +91,9 @@ def line_flow(result, net, ref='W1'):
 
 def test_every_element_that_takes_power_is_checked_here():
     checked = {cls.code for cls, *_rest in ELEMENTS.values()}
-    # A ward and an extended ward are not possible in an unbalanced run (below, and backlog C36)
-    assert set(constants.CIRCUIT_LOAD_CODES) - checked == {'element_ward', 'element_xward'}
+    # A ward and an extended ward are not possible in an unbalanced run (below, and backlog C36).
+    # test_two_wire_circuits.py checks the single-phase transformer
+    assert set(constants.CIRCUIT_LOAD_CODES) - checked == {'element_ward', 'element_xward', constants.TRAFO_1PH_CODE}
 
 
 @pytest.mark.parametrize('in_turns', [False, True])

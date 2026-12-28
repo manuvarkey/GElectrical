@@ -108,7 +108,8 @@ LOADPROFILE_CODES = ('element_load', 'element_asymmetric_load', 'element_single_
                      'element_staticgenerator', 'element_single_phase_staticgenerator', 'element_async_motor',
                      'element_async_motor_3ph', 'element_async_motor_1ph')
 LINE_ELEMENT_CODES = ('element_line', 'element_line_cable', 'element_line_custom', 'element_line_bus')
-TRAFO_ELEMENT_CODES = ('element_transformer', 'element_transformer3w')
+TRAFO_1PH_CODE = 'element_transformer_1ph'
+TRAFO_ELEMENT_CODES = ('element_transformer', 'element_transformer3w', TRAFO_1PH_CODE)
 MOTOR_ELEMENT_CODES = ('element_async_motor_3ph', 'element_async_motor_1ph')
 LOAD_ELEMENT_CODES = ('element_load', 'element_asymmetric_load', 'element_single_phase_load', 'element_async_motor_3ph', 'element_async_motor_1ph')
 SWITCH_ELEMENT_CODES = ('element_switch', 'element_circuitbreaker', 'element_fuse', 'element_contactor')
@@ -122,14 +123,19 @@ DISPLAY_ELEMENT_CODES = ('element_display_node', )
 # neutral, two letters are a circuit between two phases
 PHASES_ABC = 'ABC'
 PHASES_REDUCED = ('A', 'B', 'C', 'A-B', 'B-C', 'C-A')
+# Circuit behind a single-phase transformer: two wires that belong to no phase of the
+# network above. It follows from the transformer and cannot be selected
+PHASES_TWO_WIRE = 'Two wires'
 CIRCUIT_PHASES_INHERIT = 'Inherit'  # Line and device: the phases of the circuit above
 CIRCUIT_PHASES_VALUES = (CIRCUIT_PHASES_INHERIT, PHASES_ABC, *PHASES_REDUCED)
 PHASE_AS_CIRCUIT = 'As circuit'  # Single phase load, motor and generator: the phases of its circuit
 PHASE_VALUES = (PHASE_AS_CIRCUIT, *PHASES_REDUCED)
-SINGLE_PHASE_CODES = ('element_single_phase_load', 'element_async_motor_1ph', 'element_single_phase_staticgenerator')
+SINGLE_PHASE_CODES = ('element_single_phase_load', 'element_async_motor_1ph', 'element_single_phase_staticgenerator',
+                      TRAFO_1PH_CODE)
 # What takes power from a circuit or feeds it, and so has to fit its phases
 CIRCUIT_LOAD_CODES = (*LOAD_ELEMENT_CODES, 'element_staticgenerator', 'element_single_phase_staticgenerator',
-                      'element_async_motor', 'element_shunt', 'element_shunt_cap', 'element_ward', 'element_xward')
+                      'element_async_motor', 'element_shunt', 'element_shunt_cap', 'element_ward', 'element_xward',
+                      TRAFO_1PH_CODE)
 # Earthing systems (ADR 0037)
 EARTHING_SYSTEMS = ('TN-S', 'TN-C', 'TN-C-S', 'TT', 'IT')
 EARTHING_DEFAULT = 'Default'  # Source value: use the project setting
@@ -156,7 +162,7 @@ VECTOR_GROUP_CURRENTS = {'Dyn': _DELTA, 'Yzn': _DELTA,
                          'YNyn': ((1, 0, 0), (0, 1, 0), (0, 0, 1))}
 EARTHING_IT_FIELDS = ('imd_provided', 'z_imd_ohm', 'it_c_leak_uf', 'neutral_distributed')  # Shown only for IT sources
 # Sources that define the earthing system of their zone
-EARTHING_SOURCE_CODES = ('element_grid', 'element_generator', 'element_transformer', 'element_transformer3w')
+EARTHING_SOURCE_CODES = ('element_grid', 'element_generator', *TRAFO_ELEMENT_CODES)
 # Earthing inputs (ADR 0043). RE: substation earth (HV side and source
 # body); RB: LV neutral earth where separate from RE; RA: earth of the
 # exposed parts of an LV installation.

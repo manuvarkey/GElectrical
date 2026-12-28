@@ -34,7 +34,7 @@ import networkx as nx
 import numpy as np
 from scipy.linalg import lu_factor, lu_solve
 
-from ...core.equipment import COUPLED, NO_NEUTRAL, OWN_NEUTRAL, PE, PEN_NEUTRAL, PHASE, PHASES, N
+from ...core.equipment import CONDUCTORS, COUPLED, NO_NEUTRAL, OWN_NEUTRAL, PE, PEN_NEUTRAL, PHASE, PHASES, N
 from .solver import ZoneState, active_phases, phase_matrix, source_matrix, source_voltages
 
 TOLERANCE_V = 1e-7
@@ -233,9 +233,12 @@ class LoadFlowZones:
 
 class GroupLoadFlow:
     """The load flow of the zones of one group, the first zone of ``zone_set``.
-    ``solved`` are those of its zones that are solved with their phases."""
+    ``solved`` are those of its zones that are solved with their phases. ``conductors``
+    are those of the zones, by default all: the circuit behind a single-phase
+    transformer has L1, N and PE only."""
 
-    def __init__(self, zone_set, solved, loads, source_data, neutral_nodes):
+    def __init__(self, zone_set, solved, loads, source_data, neutral_nodes, conductors=CONDUCTORS):
+        self.phases = active_phases(conductors)
         self.zone = zone_set.zones[0]
         self.nodes = set(self.zone.nodes)
         self.solved_nodes = {node for zone in solved for node in zone.nodes}
@@ -248,6 +251,8 @@ class GroupLoadFlow:
         self.sources = {node: list(source_data[node]) for zone in solved for node in zone.sources}
         sources = {node: [source_data[node][ekey] for ekey in ekeys] for node, ekeys in self.sources.items()}
         self.models = zone_set.load_flow_models(0, sources, self.nodes - self.solved_nodes)
+        if len(self.phases) < len(PHASES):
+            self.models = [model.changed(conductors=conductors) for model in self.models]
         loads = self.own(loads)
         self.solvers = [ZoneLoadFlow(model, loads) for model in self.models]
         self._states = [None]*len(self.models)
@@ -336,14 +341,14 @@ class GroupLoadFlow:
         return (N, self.nearest_neutral.get(node, next(iter(self.sources))))
 
     def phase_voltages(self, node):
-        """Voltages (V) of L1, L2 and L3 at a node to its N"""
+        """Voltages (V) of the phases at a node to its N"""
         neutral = self.state.voltage(*self.reference(node))
-        return np.array([self.state.voltage(c, node) - neutral for c in PHASES])
+        return np.array([self.state.voltage(c, node) - neutral for c in self.phases])
 
     def source_currents(self, node, ekey):
-        """Currents (A) of L1, L2 and L3 from a source into the zone"""
+        """Currents (A) of the phases from a source into the zone"""
         currents = self.state.source_currents(node, self.sources[node].index(ekey))
-        return np.array([currents[c] for c in PHASES])
+        return np.array([currents[c] for c in self.phases])
 
     def line_flow(self, index):
         """``(currents into the first end, currents out of the second, losses in W)``
@@ -352,10 +357,10 @@ class GroupLoadFlow:
         state = self.state
         currents = state.line_currents(index)
         losses = sum(((state.voltage(c, u) - state.voltage(c, w))*current.conjugate()).real for c, current in currents.items())
-        inner = np.array([currents[c] for c in PHASES])
+        inner = np.array([currents[c] for c in self.phases])
         ends = []
         for node in (u, w):
-            y = phase_matrix(np.array([[section.y_1/2]]), np.array([[section.y_0/2]]), list(PHASES))
+            y = phase_matrix(np.array([[section.y_1/2]]), np.array([[section.y_0/2]]), self.phases)
             ends.append(y @ self.phase_voltages(node))
         losses += sum((self.phase_voltages(node) @ np.conj(charge)).real for node, charge in zip((u, w), ends))
         return inner + ends[0], inner - ends[1], losses
@@ -363,7 +368,7 @@ class GroupLoadFlow:
     def phases_agree(self):
         """False if the voltages of the phases depend on data that a line lacks"""
         return all(self._agreed(lambda state: state.voltage(c, node) - state.voltage(*self.reference(node))) is not None
-                   for node in self.solved_nodes for c in PHASES)
+                   for node in self.solved_nodes for c in self.phases)
 
     def protective_voltages(self):
         """``{node: (U N-PE, U PE)}`` in V, each None where there is no such voltage: no

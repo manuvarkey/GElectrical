@@ -38,6 +38,8 @@ from ..powerengine.shortcircuit import run_short_circuit, voltage_factors, with_
 from ..powerengine.sourcenetwork import source_network
 from ..studyresults import EarthFault, EarthFaultResult, NeutralFault, SymmetricalFault, SymmetricalFaultResult
 
+from .twowirefaults import TwoWireFaults
+
 log = logging.getLogger(__name__)
 
 GENERATOR = 'element_generator'
@@ -90,7 +92,7 @@ def generators_to_replace(network, return_path):
 def corrected_earth_fault(fault, correction, c, vn_kv):
     """Line to earth fault current (kA) from the impedances of ``fault``
     (:class:`BusFault`) with ``correction`` (complex, Ohm) added to Z0. ``c`` is
-    the voltage factor."""
+    the voltage factor and ``vn_kv`` the nominal voltage (:meth:`TwoWireCircuits.star_vn_kv`)."""
     r0 = fault.z0.real + correction.real
     x0 = fault.z0.imag + correction.imag
     z_eff = ((fault.z1.real*2 + r0)**2 + (fault.z1.imag*2 + x0)**2)**0.5
@@ -128,10 +130,14 @@ class EarthFaultStudy:
         self.return_path.use_source_networks({
             case: [source_network(power_network, nodes, cut, case, self.settings, generators) for nodes, cut in needed]
             for case in ('max', 'min')})
-        corrections = self.return_path.corrections(node_vn_kv)
+        # The nodes behind single-phase transformers join those of pandapower here
+        circuits = TwoWireFaults(power_network.network, self.return_path, self.settings)
+        circuits.add_loops(solved, node_vn_kv)
+        corrections = self.return_path.corrections(node_vn_kv, circuits.unknown)
 
         # Step 3: fault currents with the corrected Z0
-        nodes = {}
+        star_vn_kv = power_network.network.two_wire.star_vn_kv
+        nodes = {gnode: EarthFault(None, None, basis) for gnode, basis in circuits.unknown.items()}
         for gnode, vn_kv in node_vn_kv.items():
             correction, largest, smallest = corrections[gnode], solved['max'][gnode], solved['min'][gnode]
 
@@ -143,8 +149,8 @@ class EarthFaultStudy:
                 continue
 
             c_max, c_min = voltage_factors(vn_kv, tolerance)
-            ik1_max = corrected_earth_fault(largest, correction['max'], c_max, vn_kv)
-            ik1_min = corrected_earth_fault(smallest, correction['min'], c_min, vn_kv)
+            ik1_max = corrected_earth_fault(largest, correction['max'], c_max, star_vn_kv(gnode, vn_kv))
+            ik1_min = corrected_earth_fault(smallest, correction['min'], c_min, star_vn_kv(gnode, vn_kv))
             # A node with no earth return path, or in a zone fed only by
             # isolated neutrals, drives no earth-fault current (ADR 0043).
             # A node without supply (NaN) keeps pandapower's result.
@@ -161,6 +167,7 @@ class EarthFaultStudy:
         line_fault_ka = self._return_conductor_faults(solved, corrections, node_vn_kv)
         # Step 5: faults between phase and neutral, from the same run
         neutral = self._neutral_faults(solved, node_vn_kv)
+        neutral.update({gnode: NeutralFault(None, None, basis) for gnode, basis in circuits.unknown.items()})
         return EarthFaultResult(nodes, corrections, self.return_path, line_fault_ka, neutral)
 
     def _neutral_faults(self, solved, node_vn_kv):
@@ -173,8 +180,9 @@ class EarthFaultStudy:
                 nodes[gnode] = NeutralFault(None, None)
                 continue
             vn_kv = node_vn_kv[gnode]
+            loop_vn_kv = self.power_network.network.two_wire.star_vn_kv(gnode, vn_kv)
             # The correction of the loop counts three times in Z0
-            nodes[gnode] = NeutralFault(*(corrected_earth_fault(solved[case][gnode], 3*corrections[case], c, vn_kv) for case, c
+            nodes[gnode] = NeutralFault(*(corrected_earth_fault(solved[case][gnode], 3*corrections[case], c, loop_vn_kv) for case, c
                                           in zip(('max', 'min'), voltage_factors(vn_kv, self.settings.lv_tol_percent))))
         return nodes
 
@@ -236,7 +244,7 @@ class EarthFaultStudy:
                 if math.isnan(abs(z_loop)) or abs(z_loop) == 0:
                     values = None
                     break
-                values.append(c*vn_kv/(3**0.5)/abs(z_loop))
+                values.append(c*network.two_wire.star_vn_kv(node_a, vn_kv)/(3**0.5)/abs(z_loop))
             if values:
                 results[ekey] = tuple(values)
         return results

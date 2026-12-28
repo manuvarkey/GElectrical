@@ -328,7 +328,8 @@ def test_faults_that_cannot_occur_are_not_shown(phases, shown):
 
 # Old files
 
-@pytest.mark.parametrize('code', constants.SINGLE_PHASE_CODES)
+# The single-phase transformer is newer than the empty phase, so no old file has one without it
+@pytest.mark.parametrize('code', [code for code in constants.SINGLE_PHASE_CODES if code != constants.TRAFO_1PH_CODE])
 def test_a_stored_load_without_a_phase_keeps_phase_a(code):
     page = ['DrawingModel', {'elements': [{'code': code, 'fields': {'ref': {'value': 'X1', 'type': 'str'}}},
                                           {'code': code, 'fields': {'phase': {'value': 'C', 'type': 'str'}}}]}]

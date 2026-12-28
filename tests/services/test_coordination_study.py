@@ -189,3 +189,22 @@ def test_curves_can_be_referred_to_each_voltage(runtime):
     assert view(33)['graphs'] == high['graphs']
     with pytest.raises(ServiceError):
         view('high')
+
+
+@pytest.mark.parametrize('base', (0.415, 0.23))
+@pytest.mark.parametrize('names', (('Q2', 'Q3', 'TM'), ('Q6', 'Q7', 'TC')))
+def test_strips_lie_on_the_curves_behind_a_single_phase_transformer(runtime, names, base):
+    """The two answers fit together: the current from which the lower device trips is at one place
+    in both, also with the transformer in the selection"""
+    opened(runtime, os.path.join(ROOT, 'tests', 'projects', 'cov_two_wire.gepro'))
+    by_ref = {runtime.call('drawing.element', {'uid': e['uid']})['fields'].get('ref'): e['uid'] for e in elements_of(runtime)}
+    uids = [by_ref[name] for name in names]
+    view = runtime.call('protection.coordination', {'uids': uids, 'base': base})
+    study = runtime.call('protection.study', {'uids': uids})
+    assert view['base_kv'] == base
+    curves = {item['uid']: item['model']['xval'] for item in view['graphs']['line']['items'] if item['role'] == 'device'}
+    (check,) = [check for check in study['checks'] if check['group'] == 'selectivity']
+    (strip,) = check['strips']
+    assert strip['vn_kv'] == 0.23 and strip['share'] == 1
+    start = strip['intervals'][0]['i_lo']*strip['vn_curves_kv']/view['base_curves_kv']
+    assert start == pytest.approx(min(curves[by_ref[names[1]]]), rel=0.02)

@@ -42,6 +42,7 @@ POINT_OF_FIELD = {'neutral_network': 'neutral', 'body_network': 'body', 'earth_n
 DESIGNATION = {'neutral': 'RB', 'body': 'RE', 'return': 'PE'}
 # Rated voltage field of each winding of a source, in node order
 WINDING_VOLTAGE_CODES = {'element_transformer': ('vn_hv_kv', 'vn_lv_kv'),
+                         constants.TRAFO_1PH_CODE: ('vn_hv_kv', 'vn_lv_kv'),
                          'element_transformer3w': ('vn_hv_kv', 'vn_mv_kv', 'vn_lv_kv')}
 # Ends of a line whose return conductor is not connected
 OPEN_ENDS = {constants.RETURN_SOURCE_END: ('load',), constants.RETURN_LOAD_END: ('source',),

@@ -28,6 +28,7 @@ import numpy as np
 from ..core import constants
 from .circuitphases import CircuitPhases
 from .topology import NetworkTopology
+from .twowire import TwoWireCircuits
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -74,6 +75,7 @@ class NetworkModel:
         self.graph_sink_nodes = set()
         self._topology = None  # see the topology property
         self._circuit_phases = None  # see the circuit_phases property
+        self._two_wire = None  # see the two_wire property
 
     # Build models
 
@@ -307,6 +309,15 @@ class NetworkModel:
             self._circuit_phases = (topology, CircuitPhases(self))
         return self._circuit_phases[1]
 
+    @property
+    def two_wire(self):
+        """The :class:`TwoWireCircuits` of the current elements: the circuits behind
+        single-phase transformers. Worked out once and kept, like :attr:`topology`."""
+        topology = self.topology
+        if self._two_wire is None or self._two_wire[0] is not topology:
+            self._two_wire = (topology, TwoWireCircuits(self))
+        return self._two_wire[1]
+
     def with_elements(self, elements):
         """The same network with some elements replaced, ``{ekey: element}``.
         This network is not changed."""
@@ -393,7 +404,7 @@ class NetworkModel:
             gnodes = self.element_nodes(ekey)
             if element.code in ('element_grid', 'element_generator') and gnodes:
                 results.append((gnodes[0], ekey, ''))
-            elif element.code == 'element_transformer' and len(gnodes) == 2:
+            elif element.code in ('element_transformer', constants.TRAFO_1PH_CODE) and len(gnodes) == 2:
                 results.append((gnodes[1], ekey, ''))
             elif element.code == 'element_transformer3w' and len(gnodes) == 3:
                 results.append((gnodes[1], ekey, '_mv'))

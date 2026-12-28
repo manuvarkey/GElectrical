@@ -64,12 +64,14 @@ const view: Coordination = {
   labels: { f: "F1 (Fuse)", q: "Q1 (Circuit Breaker)", w: "W1 (Cable)" },
   voltages: [11, 0.4],
   base_kv: 0.4,
+  base_curves_kv: 0.4,
 };
 
 const strip = (values: Partial<StudyStrip>): StudyStrip => ({
   fault: "max",
   share: 1,
   vn_kv: 0.4,
+  vn_curves_kv: 0.4,
   i_max_a: 6000,
   is_a: null,
   ik_min_a: null,
@@ -128,14 +130,14 @@ const cable = check({
   strips: [
     strip({ intervals: [{ i_lo: 200, i_hi: 6000, status: "not_protected", method: "Energy", panel: "energy" }] }),
   ],
-  levels: [{ uid: "w", panel: "energy", vn_kv: 0.4, i_lo: 1000, i_hi: 6000 }],
+  levels: [{ uid: "w", panel: "energy", vn_kv: 0.4, vn_curves_kv: 0.4, i_lo: 1000, i_hi: 6000 }],
 });
 const study: Study = {
   state: "current",
   checks: [partial, cable],
   ranges: [
-    { uid: "f", vn_kv: 11, ik_max_a: 20000, ik_min_a: null, isc_a: 40000 },
-    { uid: "q", vn_kv: 0.4, ik_max_a: 6000, ik_min_a: 300, isc_a: 10000 },
+    { uid: "f", vn_kv: 11, vn_curves_kv: 11, ik_max_a: 20000, ik_min_a: null, isc_a: 40000 },
+    { uid: "q", vn_kv: 0.4, vn_curves_kv: 0.4, ik_max_a: 6000, ik_min_a: 300, isc_a: 10000 },
   ],
   refs: { f: "F1", q: "Q1", w: "W1" },
 };
@@ -225,7 +227,7 @@ describe("combined coordination view", () => {
   });
 
   it("moves the currents of the checks to the voltage of the curves", () => {
-    const high = combinedData({ ...view, base_kv: 11 }, study);
+    const high = combinedData({ ...view, base_kv: 11, base_curves_kv: 11 }, study);
     const selective = high.rows[0]!.intervals.find((part) => part.tone === "ok")!;
     expect(selective.to).toBeCloseTo((4000 * 0.4) / 11);
     expect(high.x.label).toBe("Current at 11 kV");
@@ -234,6 +236,44 @@ describe("combined coordination view", () => {
     // The read-out keeps the values at the element
     expect(high.rows[0]!.detail![1]!.value).toBe("4 kA");
   });
+
+  it.each([
+    // Mains of 0.415 kV above, 0.23 kV behind: [transformer, curves voltage behind, base, its curves voltage]
+    ["phase to neutral, 230/230 V", 0.415, 0.415, 0.415],
+    ["phase to neutral, 230/230 V", 0.415, 0.23, 0.415],
+    ["between phases, 400/230 V", 0.238625, 0.415, 0.415],
+    ["between phases, 400/230 V", 0.238625, 0.23, 0.238625],
+  ])(
+    "places the checks behind a single-phase transformer with the curves: %s, %d kV, base %d kV",
+    (_, own, base, on) => {
+      const at = own / on; // the factor of the curves in Python
+      const behind = { vn_kv: 0.23, vn_curves_kv: own };
+      const intervals = [
+        { i_lo: 100, i_hi: 990, status: "selective" as const, method: "Curves", panel: "time" as const },
+      ];
+      const readout = { current_a: [100, 300, 990], clear_s: [5, 1, 0.01] };
+      const pair = check({ strips: [strip({ ...behind, fault: "lg", i_max_a: 990, is_a: 500, intervals, readout })] });
+      const curve = graph([item("device", "q", "Q1 - L", [100 * at, 990 * at], [5, 0.01])], "Time", "s");
+      const data = combinedData(
+        { ...view, graphs: { line: curve }, voltages: [0.415, 0.23], base_kv: base, base_curves_kv: on },
+        { ...study, checks: [pair], ranges: [{ uid: "q", ...behind, ik_max_a: 990, ik_min_a: null, isc_a: null }] },
+        { selected: checkId(pair) },
+      );
+      const [band] = data.panels[0]!.bands;
+      const part = data.rows[0]!.intervals.find((entry) => entry.tone === "ok")!;
+      expect([part.from, part.to]).toEqual(band!.points.map(([x]) => x));
+      expect(data.panels[0]!.regions).toEqual([{ from: part.from, to: part.to, tone: "ok" }]);
+      expect(band!.fadeFrom).toBe(part.to);
+      expect(data.markers!.find((marker) => marker.id === "check.max")!.value).toBe(part.to);
+      expect(data.rows[0]!.marks).toEqual([500 * at]);
+      // No second curve: the whole ratio is in the voltages
+      expect(data.panels[0]!.bands).toHaveLength(1);
+      // The words keep the real voltage, and the read-out the current at the element
+      expect(data.x.label).toBe(`Current at ${base} kV`);
+      const lines = checkReadout(pair, { ...view, base_kv: base, base_curves_kv: on }, study, 300 * at);
+      expect(lines).toContainEqual({ label: "Q1 clears within", value: "1 s" });
+    },
+  );
 
   it("marks and tints the range of the selected check, and reads its values", () => {
     const none = combinedData(view, study);

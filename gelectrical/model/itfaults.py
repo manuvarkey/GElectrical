@@ -100,7 +100,12 @@ class ItFaults:
                     if z_n:
                         admittance += 1/z_n
             c_total_uf = c_lines_nf*1e-3 + c_leak_uf
-            admittance += 1j*3*omega*c_total_uf*1e-6
+            # A two-wire circuit has two poles. The fault earths one of them, and the current
+            # is that of the other pole. The worst place of the insulation monitor is
+            # there too. Both poles carry the voltage at RA
+            two_wire = self._two_wire(it_nodes)
+            admittance += 1j*(1 if two_wire else 3)*omega*c_total_uf*1e-6
+            other_pole = 1j*omega*c_total_uf*1e-6 if two_wire else 0
             vn_kv = next((node_voltage(node) for node in sorted(it_nodes) if node_voltage(node)), None)
 
             # Step 3: check at the busbars of the IT part, else at its sources
@@ -113,8 +118,8 @@ class ItFaults:
                 r_a = self.earthing.node_ra.get(node)
                 result = {'c_total_uf': c_total_uf, 'r_a': r_a, 'id_a': None, 'u_touch_v': None}
                 if abs(admittance) > 0 and r_a is not None and vn_kv:
-                    u0 = vn_kv*1000/math.sqrt(3)
-                    i_d = u0/abs(1/admittance + r_a)
+                    u0 = net.two_wire.star_vn_kv(node, vn_kv)*1000/math.sqrt(3)
+                    i_d = u0/abs((1 + r_a*other_pole)/admittance + r_a)
                     result['id_a'] = i_d
                     result['u_touch_v'] = r_a*i_d
                 results[ekey] = result
@@ -167,7 +172,9 @@ class ItFaults:
             z_s = abs(2*fault.z1_min + fault.z0_min + path['dz0'])/3
             if not z_s:
                 continue
-            u_kv = vn_kv/math.sqrt(3) if node in neutral_distributed else vn_kv
+            # In a two-wire circuit the second fault is on the other pole
+            star_vn_kv = self.network.two_wire.star_vn_kv(node, vn_kv)
+            u_kv = star_vn_kv/math.sqrt(3) if node in neutral_distributed else vn_kv
             earthed = path['interconnected'] or path['r_a'] is not None
             i_ka = fault.c_min*u_kv/(2*z_s) if earthed else None
             results[node] = {'i_ka': i_ka, 'interconnected': path['interconnected'], 'r_a': path['r_a'],
@@ -187,9 +194,14 @@ class ItFaults:
             it_anchors = [anchor for anchor in zone['anchors'] if anchor.system == 'IT']
             if not nodes or not it_anchors:
                 continue
-            if any(net.base_elements[anchor.ekey].fields['neutral_distributed']['value'] for anchor in it_anchors):
+            if self._two_wire(nodes) or any(net.base_elements[anchor.ekey].fields['neutral_distributed']['value']
+                                            for anchor in it_anchors):
                 neutral_distributed |= nodes
         return it_nodes, neutral_distributed
+
+    def _two_wire(self, nodes):
+        """True for the nodes of a circuit behind a single-phase transformer"""
+        return any(self.network.two_wire.of_node(node) is not None for node in nodes)
 
     @functools.cached_property
     def second_elements(self):

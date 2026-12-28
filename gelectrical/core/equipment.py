@@ -241,6 +241,39 @@ class Transformer3wData(Equipment):
 
 
 @dataclass(frozen=True, kw_only=True)
+class SinglePhaseTransformerData(Equipment):
+    """A single-phase transformer with two windings, terminals primary and secondary.
+    ``phase`` says between which conductors the primary is, as for
+    :class:`SinglePhaseLoadData`. The secondary is a two-wire circuit of its own.
+    The voltages are the rated ones between the two poles of each winding."""
+    terminals: tuple = (0, 1)
+    phase: str = None
+    sn_kva: float
+    vn_hv_kv: float
+    vn_lv_kv: float
+    vk_percent: float
+    p_load_w: float   # load loss at rated current
+    p_iron_w: float
+    i0_percent: float
+
+    @property
+    def z_ohm(self):
+        """Short circuit impedance (Ohm) as seen from the secondary. None if the
+        load loss alone gives more than Usc, which no transformer can have"""
+        r_percent = self.p_load_w/(self.sn_kva*1e3)*100
+        if r_percent > self.vk_percent:
+            return None
+        percent = complex(r_percent, math.sqrt(self.vk_percent**2 - r_percent**2))
+        return percent/100*(self.vn_lv_kv*1e3)**2/(self.sn_kva*1e3)
+
+    @property
+    def s_no_load_va(self):
+        """Power (VA) without load at the rated voltage: iron loss and magnetising power"""
+        s_va = self.i0_percent/100*self.sn_kva*1e3
+        return complex(self.p_iron_w, math.sqrt(max(s_va**2 - self.p_iron_w**2, 0)))
+
+
+@dataclass(frozen=True, kw_only=True)
 class LineData(Equipment):
     """A line, cable or bus trunking of ``parallel`` equal circuits. Values are
     for one circuit and km.

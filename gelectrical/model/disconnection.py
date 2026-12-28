@@ -392,7 +392,7 @@ DEVICE_VALUES = {
     # fault current that flows in the most loaded phase at the device. The part
     # is 1 without a transformer between, and 0.577 (1/sqrt 3) behind a Dyn one.
     'lg_model': lambda v: v.curve(v.earth_fault().curve_of(v.device)),
-    'lg_share': lambda v: v.earth_fault().share,
+    'lg_share': lambda v: v.earth_fault().share/v.earth_fault().ratio,
     # Disconnection rules: the current that trips the device within the time
     # limit, and the fault current at the device (A)
     'trip_a': lambda v: v.disconnection.trip_values(v.ekey, v.device_key)[0],
@@ -407,11 +407,12 @@ DEVICE_VALUES = {
     # get the current at the second. Line and motor rules: device to the
     # source side of the circuit, and the fault at the origin (source side) or
     # far end (load side) of a line to the device. Transformer rules: device to
-    # the rated LV voltage, at which the damage curve is given. IT second fault:
+    # the rated LV voltage, at which the damage curve is given. For a circuit behind a
+    # single-phase transformer they have its real ratio (``ratio``). IT second fault:
     # device to the voltage of the fault.
-    'to_line': lambda v: voltage_ratio(v.device_kv(), v.side_kv(load_side=False)),
-    'from_origin': lambda v: voltage_ratio(v.side_kv(load_side=False), v.device_kv()),
-    'from_far_end': lambda v: voltage_ratio(v.side_kv(load_side=True), v.device_kv()),
+    'to_line': lambda v: voltage_ratio(v.device_kv(), v.side_kv(load_side=False))/v.earth_fault().ratio,
+    'from_origin': lambda v: voltage_ratio(v.side_kv(load_side=False), v.device_kv())*v.earth_fault().ratio,
+    'from_far_end': lambda v: voltage_ratio(v.side_kv(load_side=True), v.device_kv())*v.earth_fault().ratio,
     'to_lv': lambda v: voltage_ratio(v.device_kv(), v.rated_lv_kv()),
     'to_second_fault': lambda v: voltage_ratio(v.device_kv(), v.second_fault_kv()),
 }

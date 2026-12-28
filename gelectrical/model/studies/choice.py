@@ -31,7 +31,8 @@ from typing import NamedTuple
 
 from ...core import constants
 from ..powerengine.loadflow import unbalanced_obstacles
-from ..studyresults import NOTE_NO_DATA, NOTE_OPEN_NEUTRAL
+from ..studyresults import NOTE_NO_DATA, NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL
+from ..twowire import OTHER_SUPPLY
 
 TITLE = 'Load Flow'
 NAMES_SHOWN = 20  # names in one message. The message selects all the elements
@@ -66,6 +67,13 @@ class LoadFlowChoice(NamedTuple):
 def choose_load_flow(power_network, unbalanced_setting):
     """The :class:`LoadFlowChoice` for ``power_network`` (:class:`PowerNetwork`).
     ``unbalanced_setting`` is the project setting."""
+    choice = _choose(power_network, unbalanced_setting)
+    return choice._replace(messages=(*choice.messages, *_circuits_left_out(power_network.network)))
+
+
+def _choose(power_network, unbalanced_setting):
+    """The choice for the three phase network. What is behind a single-phase transformer
+    plays no part in it: such a circuit is calculated in both runs."""
     network = power_network.network
     circuits = network.circuit_phases
     # Step 1: which circuits need an unbalanced run
@@ -79,7 +87,8 @@ def choose_load_flow(power_network, unbalanced_setting):
     reasons = [('the phase of these elements is open', circuits.open_loads)]
     if special:
         reasons += [('circuits with different phases are connected together by', circuits.joined),
-                    ('these elements do not fit the phases of their circuit', circuits.misfits | circuits.load_misfits)]
+                    ('these elements do not fit the phases of their circuit',
+                     {ekey for ekey in circuits.misfits | circuits.load_misfits if ekey not in network.two_wire.ekeys})]
         reasons += unbalanced_obstacles(power_network)
     reasons = [(reason, ekeys) for reason, ekeys in reasons if ekeys]
 
@@ -105,7 +114,10 @@ def unsolved_messages(network, unsolved):
     """``[Message]`` of the parts of the network without a load flow result
     (:class:`UnsolvedZones`)"""
     messages = []
+    problems = {NOTE_NOT_POSSIBLE + str(circuit.problem) for circuit in network.two_wire.circuits.values()}
     for item in unsolved:
+        if item.reason in problems:
+            continue  # said already when the load flow was chosen
         where = _names(network, item.busbars) if item.busbars else 'part of the network'
         when = ' at %s h' % ', '.join(map(str, item.hours)) if item.hours else ''
         if item.reason == NOTE_NO_DATA:
@@ -127,13 +139,28 @@ def unsolved_messages(network, unsolved):
 def _divided_loads(network):
     """The warning about single phase elements in a balanced run"""
     ekeys = tuple(ekey for ekey, element in sorted(network.base_elements.items())
-                  if element.code in constants.SINGLE_PHASE_CODES and element.fields['in_service']['value']
+                  if element.code in constants.SINGLE_PHASE_CODES
+                  and element.fields.get('in_service', {}).get('value') is not False
+                  and ekey not in network.two_wire.ekeys
                   and network.circuit_phases.of_circuit(ekey) is not None)
     if not ekeys:
         return ()
     return (Message('The load flow was run balanced, so the power of these single phase elements is divided over the '
                     'three phases: %s. The current and voltage drop of their circuits are then too low. Set Circuit '
                     'phases at the start of these circuits.' % _names(network, ekeys), 'warning', ekeys),)
+
+
+def _circuits_left_out(network):
+    """The warnings about circuits behind single-phase transformers that are not calculated"""
+    messages = []
+    for circuit in network.two_wire.circuits.values():
+        if circuit.problem is None:
+            continue
+        load = ('Its load is missing in the currents of the network above.' if circuit.problem == OTHER_SUPPLY else
+                'The network above has the load of this circuit without its losses.')
+        messages.append(Message('The circuit behind %s was not calculated: %s. %s'
+                                % (_names(network, [circuit.ekey]), circuit.problem, load), 'warning', (circuit.ekey,)))
+    return tuple(messages)
 
 
 def _names(network, ekeys):

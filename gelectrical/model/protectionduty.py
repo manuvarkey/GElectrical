@@ -118,6 +118,8 @@ class FaultCurrent:
     transformed: bool = False  # seen from beyond a transformer
     earth_fault: bool = True   # current to earth, else L-L or L-N (kept beyond a transformer)
     to_neutral: bool = False   # L-N
+    ratio: float = 1           # part of ``phases`` that comes from single-phase transformers
+    returns_by_neutral: bool = False  # the current of one phase comes back on the neutral
 
     def through(self, transformer):
         """The same fault as it is seen on the HV side of a transformer.
@@ -126,7 +128,17 @@ class FaultCurrent:
         division between the phases is then left as it is."""
         if not hasattr(transformer, 'hv_phase_currents'):
             return self
-        return replace(self, phases=transformer.hv_phase_currents(self.phases), transformed=True)
+        return replace(self, phases=transformer.hv_phase_currents(self.phases), transformed=True,
+                       returns_by_neutral=False)
+
+    def through_single_phase(self, phases):
+        """The same fault as it is seen on the primary side of a single-phase transformer
+        (:attr:`TwoWireCircuit.primary_currents`). All faults behind it are between the ends
+        of its one winding, so they differ in size only. On the primary side the current
+        flows between two phases, or in one phase and the neutral. None flows to earth."""
+        share = max(abs(i) for i in phases)
+        return replace(self, phases=tuple(self.share*i for i in phases), transformed=True, ratio=self.ratio*share,
+                       returns_by_neutral=abs(sum(phases)) > 1e-9)
 
     @property
     def kind(self):
@@ -143,7 +155,7 @@ class FaultCurrent:
     def has_residual(self):
         """True if the phase currents do not add up to 0. Only then does an earth
         fault release detect the fault."""
-        return abs(sum(self.phases)) > 1e-9
+        return not self.returns_by_neutral and abs(sum(self.phases)) > 1e-9
 
     def curve_of(self, device):
         """The trip curve with which the device clears this fault. For a fault to
@@ -222,8 +234,8 @@ class NodeFaults:
 
     @property
     def to_neutral(self):
-        """True on a circuit of one phase and neutral"""
-        return self.phases in ('A', 'B', 'C')
+        """True on a circuit of one phase and neutral, or of two wires"""
+        return self.phases in ('A', 'B', 'C', constants.PHASES_TWO_WIRE)
 
     @property
     def between_max(self):
@@ -243,7 +255,7 @@ class NodeFaults:
     def neutral_unknown(self):
         """True if a fault between phase and neutral can occur here but has no value:
         the neutral of a line is not known, or a circuit of phase and neutral has none"""
-        if self.to_neutral:
+        if self.to_neutral and self.phases != constants.PHASES_TWO_WIRE:
             return self.ik3_max is not None and self.ikn_max is None
         return '-' not in self.phases and bool((self._results or {}).get('ln_fault_path'))
 
@@ -288,7 +300,9 @@ def carried_to(topology, fault, gnodes, device_key):
     for way in sorted(ways):
         current = fault
         for key in way:
-            current = current.through(topology.network.base_elements[key])
+            circuit = topology.network.two_wire.circuits.get(key)
+            current = (current.through(topology.network.base_elements[key]) if circuit is None else
+                       current.through_single_phase(circuit.primary_currents))
         seen.append(current)
     return min(seen, key=lambda current: current.share) if seen else fault
 

@@ -100,7 +100,9 @@ class ElementModel:
         it = any(self.fields[code]['value'] == 'IT'
                  for code in ('earthing_system', 'earthing_system_mv', 'earthing_system_lv') if code in self.fields)
         for code in constants.EARTHING_IT_FIELDS:
-            self.fields[code]['status_enable'] = it
+            # A single-phase transformer has no neutral to choose
+            if code in self.fields:
+                self.fields[code]['status_enable'] = it
 
     def refresh_symbol(self):
         """Update the symbol (ports) after field edits; a view drawing the

@@ -45,6 +45,8 @@ def load_phase(element):
     if element.code not in constants.SINGLE_PHASE_CODES:
         return None
     circuit = element.res_fields.get('circuit_phases')
+    if circuit and circuit['value'] == constants.PHASES_TWO_WIRE:
+        return None  # behind a single-phase transformer a load has no phase
     return element.own_phase() or (circuit['value'] if circuit else None)
 
 

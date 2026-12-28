@@ -5735,6 +5735,50 @@ The owner approved the values, the trip curves and the decision of [ADR 0093](..
 | 24 projects at full precision against `master` | Only the power of the grid in three projects, unbalanced. All 2120 verdicts are the same |
 | `tools/cable_damage_study.py check` | Pass |
 
+## 2026-12-28: ADR 0086 stage 5, single-phase transformer (branch `claude/adr-0086-stage-5-single-phase-transformer`)
+
+[ADR 0086](../decisions/0086-multiphase-zone-solver.md), *As built: stage 5*. **No result moves**, and `tests/baseline/` is not changed. Compared with
+`master` at `1df5f66` on Linux, at full precision: `sample_files`, `tests/projects`, `tests/circuit_phases` and `tests/neutral_faults`, balanced
+and unbalanced, as power flow, power flow with diversity and time series, with the values and verdicts of the rules. The three pairs of files are the same, byte for byte.
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 2178 pass, 16 skipped, 24 expected failures |
+| Service tests | 519 pass, 2 skipped |
+| Baseline tests | 70 pass, baseline not updated |
+| Schematic, earthing validation, circuit phases, neutral faults, baseline wording | 225 pass |
+| `test_two_wire_circuits.py` | 44 cases by hand; load flow and faults between the poles also in OpenDSS, for primaries on A, C, B-C and C-A |
+| `test_two_wire_project.py` | 12 cases by hand: faults, first and second fault in IT, rules, network graphs |
+| `npm run check`, `npm run build-storybook` | Pass |
+| End to end tests | 48 pass, 2 fail: `labels.spec.ts` for `sample.gepro` and `cov_earthing.gepro` (labels up to 0.8 px too wide). They fail in the same way on `master` on this machine |
+| Sidecar build and smoke test | Pass. The new library file and icon are in it |
+| The element in the app, both themes | Properties, library dialog, results and coordination view looked at |
+
+The browser of the npm and end to end tests was Chromium build 1243, not the 1254 of the pinned Playwright. Two errors were found by these checks and corrected: the study of
+the coordination view lost T-02 and T-03 of ordinary transformers, as the new variants have the same number, and rules behind a transformer with impossible
+data gave a program error in place of *Not checked*.
+
+Not run: `cargo check` (the GTK libraries are missing on this machine; no Rust file changes), Sphinx build, checks on Windows.
+First and second fault in IT were not compared with OpenDSS.
+
+### Review and new regression project, 2026-12-28
+
+The owner accepted the choices of stage 5 and the test project, now `tests/projects/cov_two_wire.gepro` with its files in `tests/baseline/`. No other baseline file changes.
+Checked again in the review: 24 projects at full precision against `master`, balanced and unbalanced, no value and no verdict moves. By separate hand calculation:
+between the poles of TM 0.992 kA (0.993) and of TC 1.33 kA (1.324), first fault 0.72 mA (0.72).
+
+### Correction of the coordination view (2026-12-28)
+
+Found in review: behind a single-phase transformer the strips of the checks did not lie on the curves (ADR 0086, *As built: stage 5*).
+
+- **Same place on the axis:** tested for TM (230/230 V, phase to neutral) and TC (400/230 V, between phases), at 0.415 kV and 0.23 kV, in the engine, in
+  the answers of the backend, in the figure of the report and in `combined.spec.ts`. The four charts were also looked at in the app. This showed a second error, a base voltage taken
+  from the transformer itself, which was corrected and is in the tests.
+- **Existing projects:** checks, graphs at every base voltage and report figures are the same as before the correction for all projects that have a complete
+  analysis. Baseline and chart fixtures are not changed.
+- **Runs:** engine 2186 pass (17 skipped, 24 expected failures), services 525 pass (2 skipped), baseline 73 pass, other Python tests 225 pass, `npm run check` and
+  `npm run build-storybook` pass, end to end 48 pass and the 2 of `labels.spec.ts` fail as before. The sidecar was not built again.
+
 ## 2026-12-28: L-04 checks overload and short circuit apart (branch `claude/l04-overload-and-short-circuit`)
 
 Linux, pandapower 3.5.6. Compared with `master` at `1df5f665`. [ADR 0093](../decisions/0093-cable-damage-curve-beyond-5-s.md), *Built*. The owner approved the choices and the two verdicts on the same day.
@@ -5774,3 +5818,21 @@ Two changes by the owner after the review: all currents from 1.45 Iz up where a 
 | Engine tests | 2209 pass, 16 skipped, 24 expected failures |
 | Setting against I2 | In proportion for all 55 curve files of the library with a setting |
 | Type check, unit tests and build of the app | Pass |
+
+### L-04 behind a single-phase transformer, 2026-12-28
+
+`master` at `d7f2c1e6` (ADR 0086 stage 5) merged. L-04 now has the faults of two wires.
+
+| Check | Result |
+| --- | --- |
+| 25 projects at full precision against `master` at `d7f2c1e6`, balanced and unbalanced, with `cov_two_wire` | 38163 values and verdicts. Only `cov_radial_lv` W3 (failed to not checked) and `cov_multisheet` W13 (passed to not checked) move |
+| By hand, line protected from the primary, 380/110 V between phases and 220/110 V to neutral in a 400 V network | In, I2 and the trip time at 300 A have the rated ratio once |
+| Strips of W2, W4, W6 and W7 of `cov_two_wire` at 0.415 kV and 0.23 kV, also with the devices above the transformers | On the drawn trip and damage curves. Same faults and same result as the rule |
+| Engine tests | 2305 pass, 17 skipped, 24 expected failures |
+| Services, schematic, circuit phases, neutral faults, earthing validation, baseline wording | 730 pass, 2 skipped, 20 fail: comparisons with the baseline, not updated yet |
+| Baseline | 47 pass, 26 fail in 16 projects. Only `rules.json` and `report.txt` differ. All 105 `rules.json` are the same outside L-04 |
+| Report besides the texts of L-04 | Column for the reason in the rule tables, 6 counts of verdicts, and 39 values of *Ik min* of lines in the coordination study, empty before |
+| Parts of `npm run check`, `npm run build-storybook` | Pass |
+| End to end | 48 pass, 2 fail (`labels.spec.ts`, as on `master` on this machine) |
+
+Not run: checks on Windows, sidecar build, a look at the strips in the app.

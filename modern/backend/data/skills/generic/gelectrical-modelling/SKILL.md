@@ -58,6 +58,10 @@ right).
   breaker. Everything below inherits it, and single-phase loads with `phase`
   *As circuit* follow. Spread the circuits over the phases. Without it, the
   load is divided over three phases or has no phase (rules V-05, V-08).
+- Isolating and control transformers with one phase: `element_transformer_1ph`.
+  Its primary follows the circuit above (`phase` *As circuit*). The circuit behind
+  has *Two wires*: use single-phase loads with `phase` *As circuit* there, no
+  other source, and no second single-phase transformer.
 - Earthing (ADR 0037): `earthing_system` on grids, generators and
   transformers (`earthing_system_mv`/`_lv` on three-winding transformers;
   *Default* = project setting `default_earthing_system`); busbar
