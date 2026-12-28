@@ -41,6 +41,11 @@ log = logging.getLogger(__name__)
 # Module constants
 PROT_LOWER = -1
 PROT_UPPER = 1
+# Shortest time (s) in which a generic device may trip, for its lower curve. The formulas of
+# the thermal releases have only the heating: far above the setting they give microseconds.
+# But the trip also needs the mechanism to unlatch and the contacts to part. 1 ms is the
+# shortest time of the instantaneous releases of these devices (Ti min, MCB) too (C131).
+SHORTEST_TRIP_TIME = 0.001
 
 class ProtectionModel():
     """Generic protection base element"""
@@ -727,7 +732,7 @@ def get_protection_model(protection_type, ground_model=False, conventional_time=
         i_tol = '-d.tol_ir_m'
         t_tol = '-d.tol_tr_m'
         t_tol_f = '-d.tol_trf_m'
-        t_min = 0
+        t_min = SHORTEST_TRIP_TIME
         I1 = '(100-d.tol_ir_m)/100*' + Ir
         curve_type = PROT_LOWER
         curve_l = get_curves(Ir, Tr, i_tol, t_tol, t_tol_f, t_min, I1, curve_type)
@@ -790,7 +795,7 @@ def get_protection_model(protection_type, ground_model=False, conventional_time=
         curve_u1, curve_u2, curve_u3, curve_u4 = get_curves(Im, Tm, Ii, Ti, i2t_tol)
         # Lower curves
         Im = '(d.i_m*(100-d.tol_im_m)/100)*' + In
-        Tm = 'max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))'
+        Tm = 'max(%s, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))' % SHORTEST_TRIP_TIME
         Ii = '(d.i_i*(100-d.tol_ii_m)/100)*' + In
         Ti = 'd.t_i_m'
         i2t_tol = '(100-d.tol_m_i2t_m)/100'
@@ -876,7 +881,7 @@ def get_protection_model(protection_type, ground_model=False, conventional_time=
         Tr = 'd.t_r'
         T_conv = 1e5
         Im = '(d.i_m*(100-d.tol_im_m)/100)*' + In
-        Tm = 'max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))'
+        Tm = 'max(%s, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))' % SHORTEST_TRIP_TIME
         i_tol = 'd.i_nf*100-100'
         t_tol = '-d.tol_tr_m'
         t_tol_f = '-d.tol_trf_m'
@@ -988,7 +993,7 @@ def get_protection_model(protection_type, ground_model=False, conventional_time=
         Tr = 'd.t_r'
         T_conv = 1e5
         Im = '(d.i_m*(100-d.tol_im_m)/100)*' + Ir
-        Tm = 'max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))'
+        Tm = 'max(%s, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))' % SHORTEST_TRIP_TIME
         Ii = '(d.i_i*(100-d.tol_ii_m)/100)*' + In
         Ti = 'd.t_i_m'
         i_tol = 'd.i_nf*100-100'
@@ -1086,7 +1091,7 @@ def get_thermal_protection_models(prot_class, magnetic=False):
         # Lower curve
         Ir = '1.05*d.i_r*' + In
         Tr = tms_dict[prot_class][0]
-        t_min = 0
+        t_min = SHORTEST_TRIP_TIME
         curve_l = get_curves(Ir, Tr, t_min)
         
         parameters = {'head_t'  : ['Thermal protection', '', '', None, '', 'heading'],
@@ -1119,7 +1124,7 @@ def get_thermal_protection_models(prot_class, magnetic=False):
         # Lower curve
         Ir = '1.05*d.i_r*' + In
         Tr = tms_dict[prot_class][0]
-        t_min = 0
+        t_min = SHORTEST_TRIP_TIME
         Ii = '(d.i_i*(100-d.tol_ii_m)/100)*' + In
         Ti = 'd.t_i_m'
         curve_l1, curve_l2 = get_curves(Ir, Tr, t_min, Ii, Ti)

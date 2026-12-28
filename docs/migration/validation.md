@@ -5868,3 +5868,18 @@ No verdict moves, as no project has a custom geometry line of this type.
 | --- | --- |
 | All types and laying methods of the four line elements | A decision for each in `test_circuit_phases.py`. The test fails for a new method or a new line element without one |
 | Line of the type *1 phase with neutral* in `tests/circuit_phases` | V-08 warns on a circuit with three phases, and passes on phase B. A line of three phases with neutral gets no result of V-08 |
+
+### C131, shortest time of the lower trip curve
+
+The lower curve of generic motor breakers (MPCB) and of the overload relays of contactors ends at 1 ms. Before, it followed the formula of the heating down to 1e-10 s, and no time
+could be read from a curve that went below 0.1 ms.
+
+| Check | Result |
+| --- | --- |
+| 25 projects at full precision | No value and no verdict moves |
+| Curves of all 288 devices, lines, transformers and motors in them | One moves: A2-Q1 of `sample` (MPCB 20 A, 10 kA), lower curve above 7 kA, from 0.98 to 0.41 ms before to 1 ms |
+| 42 kinds of generic breakers and relays, rated currents from 0.16 A to 6300 A, breaking capacities from 1 kA to 150 kA | Before, 1114 of 2976 curves of MPCB and overload relays could not be read. Now all can. All others are above 1 ms as before |
+| MPCB and overload relays from 1 A to 63 A, 10, 16 and 50 kA, above a line that fits them, faults of 1, 5 and 9 kA (324 cases) | L-05 and L-06 move from failed to passed in 168 cases, L-09 in 156. No verdict moves the other way. L-04 does not move: since ADR 0093 it reads the points of the upper curve |
+| Selectivity limit of an MPCB of 10 A, 16 kA above a generic MCB C6 | From 10.5 A to 1432 A, partial before and after |
+| Lower curve of the four trip classes by hand, from 2 to 1600 times In | Within 1 % |
+
