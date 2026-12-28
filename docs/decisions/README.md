@@ -104,6 +104,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0090](0090-library-names-and-order.md) | Equipment library: names that start with the rating, one order, load profiles of ECSBC 2024, solar profiles by climate, basis of load profiles, US building stock | Accepted (2026-12-26), built |
 | [0091](0091-each-fault-with-the-curve-that-detects-it.md) | Each type of fault is checked with the curve that detects it: P-01 and P-02 for faults to earth; L-09 for the heating of the conductors by L-L and L-N, which must be large enough to trip the device; L-N in the transformer rules; conventional times of lines and breakers | Accepted (owner, 2026-12-27 and 2026-12-28), built |
 | [0092](0092-line-checks-rccb-neutral-and-missing-rating.md) | Line checks: breaker above an RCCB, largest L-N with a reduced neutral, missing short-time current rating | Accepted (owner, 2026-12-27), built |
+| [0093](0093-cable-damage-curve-beyond-5-s.md) | Study: damage curve of cables beyond 5 s (1 h at 1.45 Iz as before), overload by the two numbers of IEC 60364-4-43 433.1 | Proposed (2026-12-28), awaiting owner decision |
 
 ## Template
 
