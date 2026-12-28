@@ -9,13 +9,14 @@ import math
 import numpy as np
 import pytest
 from dss import DSS
+from pandapower.pf import runpp_3ph as pandapower_3ph
 
 from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.core import constants
 from gelectrical.elementmodel import busbar, generator, load, shunt, ward
 from gelectrical.elementmodel.registry import ELEMENT_MODELS
-from gelectrical.model.powerengine import loadflow, zoneexchange
-from gelectrical.model.powerengine.powerbalance import PowerLeftOut, check_power
+from gelectrical.model.powerengine import loadflow, powerbalance, zoneexchange
+from gelectrical.model.powerengine.powerbalance import C_GRID, PowerLeftOut, check_power
 from gelectrical.model.studies import LoadFlowStudy, PowerNetworks, TimeSeriesStudy
 from gelectrical.model.zonesolver import ReturnPathModel, ZoneSet
 
@@ -366,3 +367,154 @@ def test_diversity_at_the_node_of_the_grid():
     board = make(busbar.BusBar, ref='B1', DF=0.5)
     net = network((source(), 1), (line(), 1, 2), (board, 1), (element('load'), 1))
     assert abs(grid_power(run(net, True, True), net).sum() - 10*(0.8 + 0.6j)) < 1e-3
+
+
+# Grids with a zero sequence impedance that is not Z1 (C141)
+
+GRIDS = [{}, {'x0x_max': 3}, {'x0x_max': 0.3}, {'x0x_max': 10, 'r0x0_max': 0}, {'r0x0_max': 1}, {'rx_max': 0.5}]
+
+
+def real_grid(ref='G1', **values):
+    return source(ref=ref, **{'s_sc_max_mva': 10, 'rx_max': 0.1, 'r0x0_max': 0.1, 'x0x_max': 1, **values})
+
+
+def grid_impedances(values):
+    """Z1 and Z0 (Ohm) of a grid"""
+    z = C_GRID*0.415**2/values.get('s_sc_max_mva', 10)
+    x = z/math.hypot(1, values.get('rx_max', 0.1))
+    return complex(values.get('rx_max', 0.1), 1)*x, complex(values.get('r0x0_max', 0.1), 1)*values.get('x0x_max', 1)*x
+
+
+def opendss_at_the_grid(grids):
+    """``(voltages, kVA of the phases)`` at the node of ``grids`` with the loads of
+    :func:`network_with_loads_at_the_grid`"""
+    # The load flow holds the positive sequence voltage at the node, so only Z2 and Z0 are left
+    z2, z0 = (1/sum(1/z for z in values) for values in zip(*map(grid_impedances, grids)))
+    z = (Z_PHASE + Z_NEUTRAL, Z_NEUTRAL)
+    rows = tuple('(%s)' % ' | '.join(' '.join(str(getattr(z[a != b], part)) for b in range(3)) for a in range(3))
+                 for part in ('real', 'imag'))
+    for text in ('Clear', 'Set DefaultBaseFrequency=50',
+                 'New Circuit.c bus1=s phases=3 basekv=0.415 pu=1 Z1=[1e-8, 1e-7] Z2=[%r, %r] Z0=[%r, %r] basefreq=50' % (
+                     z2.real, z2.imag, z0.real, z0.imag),
+                 'New Line.w bus1=s bus2=b phases=3 rmatrix=%s xmatrix=%s cmatrix=(0 | 0 0 | 0 0 0) length=1 basefreq=50' % rows,
+                 'New Load.x1 bus1=b.2 phases=1 kv=%r kw=4 kvar=3 model=1 vminpu=0.01 vmaxpu=10' % (E_V/1e3),
+                 'New Load.x2 bus1=s.1.2 phases=1 kv=0.415 kw=8 kvar=6 model=1 vminpu=0.01 vmaxpu=10',
+                 'New Load.x3 bus1=s.3 phases=1 kv=%r kw=9 kvar=0 model=1 vminpu=0.01 vmaxpu=10' % (E_V/1e3),
+                 'Set voltagebases=[0.415]', 'CalcVoltageBases', 'Set tolerance=1e-10', 'Set maxiterations=500', 'Solve'):
+        DSS.Text.Command = text
+        assert not DSS.Error.Description, (text, DSS.Error.Description)
+    assert DSS.ActiveCircuit.Solution.Converged
+
+    def phases(values):
+        return np.array([complex(*values[2*k:2*k + 2]) for k in range(3)])
+
+    DSS.ActiveCircuit.SetActiveBus('s')
+    voltages = phases(DSS.ActiveCircuit.ActiveBus.Voltages)
+    DSS.ActiveCircuit.SetActiveElement('Vsource.source')
+    return voltages, -phases(DSS.ActiveCircuit.ActiveCktElement.Powers)
+
+
+def network_with_loads_at_the_grid(*grids):
+    """The grids at one node with two loads, and a third load behind a line"""
+    parts = [(real_grid('G%d' % (k + 1), **values), 1 if k == 0 else 2 + k) for k, values in enumerate(grids)]
+    parts += [(breaker('Q%d' % k), 1, 2 + k) for k in range(1, len(grids))]
+    return network(*parts, (line(), 1, 2), (element('single phase load'), 2),
+                   (make(load.SinglePhaseLoad, ref='X2', phase='A-B', sn_kva=10, cos_phi=0.8), 1),
+                   (make(load.SinglePhaseLoad, ref='X3', phase='C', sn_kva=9, cos_phi=1), 1))
+
+
+@pytest.mark.parametrize('in_turns', [False, True])
+@pytest.mark.parametrize('grids', [*([values] for values in GRIDS), [{'x0x_max': 3}, {'s_sc_max_mva': 25, 'r0x0_max': 1}]])
+def test_power_and_voltage_of_a_grid_against_opendss(monkeypatch, grids, in_turns):
+    if in_turns:
+        monkeypatch.setattr(ZoneSet, 'neutral_shares_current', lambda *_args: True)
+    net = network_with_loads_at_the_grid(*grids)
+    result = run(net)
+    voltages, power = opendss_at_the_grid(grids)
+    assert [result.nodes[1]['vm_%s_pu' % c]*E_V for c in 'abc'] == pytest.approx(abs(voltages), abs=1e-3)
+    for k in range(len(grids)):
+        assert abs(grid_power(result, net, 'G%d' % (k + 1)) - power/len(grids)).max() < 1e-3
+
+
+@pytest.mark.parametrize('in_turns', [False, True])
+def test_power_of_a_grid_in_a_time_series(monkeypatch, in_turns):
+    if in_turns:
+        monkeypatch.setattr(ZoneSet, 'neutral_shares_current', lambda *_args: True)
+    net = network((real_grid(x0x_max=3), 1), (line(), 1, 2), (element('single phase load'), 2))
+    power = PowerNetworks(net, 50, 'load_flow').load_flow
+    study = TimeSeriesStudy(power, ReturnPathModel(net, 50, 100), constants.default_load_profile(), True)
+    factors, elements = study.load_factors()[key(net, 'X1')], study.run().elements
+    grid, wire_values = elements[key(net, 'G1')].values, elements[key(net, 'W1')].values
+    assert len(factors) == len(grid['p_b_mw']) == 24
+    for hour, factor in enumerate(factors):
+        given = np.array([complex(grid['p_%s_mw' % c][hour], grid['q_%s_mvar' % c][hour]) for c in 'abc'])*1e3
+        # Only phase B has a current: the load and the losses in the phase and the neutral
+        current = wire_values['i_b_ka'][hour]*1e3
+        expected = factor*(4 + 3j) + current**2*(Z_PHASE + Z_NEUTRAL)/1e3
+        assert abs(given - [0, expected, 0]).max() < 1e-3, hour
+
+
+@pytest.mark.parametrize('gnode', [1, 2])
+@pytest.mark.parametrize('name', ['asynchronous motor', 'static generator'])
+def test_an_element_without_a_connection_stops_the_run(monkeypatch, name, gnode):
+    def without_connection(power_network, _neutral_nodes):
+        power_network.net.sgen['type'] = None
+
+    monkeypatch.setattr(zoneexchange, 'set_connections', without_connection)
+    net = network((real_grid(x0x_max=3), 1), (line(), 1, 2), (element(name), gnode), (make(load.Load, ref='X2', sn_kva=9, cos_phi=1), 2))
+    with pytest.raises(PowerLeftOut, match='cannot calculate these elements: X1'):
+        run(net)
+    # The comparison of the powers alone finds it as well
+    power = PowerNetworks(net, 50, 'load_flow').load_flow
+    without_connection(power, None)
+    loadflow.run_unbalanced(power)
+    given = sum(values.sum() for values in powerbalance.source_powers(power).values())*1e3
+    line_values = power.net.res_line_3ph.iloc[0]
+    losses = sum(complex(line_values['pl_%s_mw' % c], line_values['ql_%s_mvar' % c]) for c in 'abc')*1e3
+    _cls, _values, _kind, powers = ELEMENTS[name]
+    missing = 9 + sum(powers) + losses - given
+    assert abs(missing - sum(powers)) < 1e-2
+
+
+@pytest.mark.parametrize('gnode, message', [(1, 'voltages at the grid G1'), (2, 'power from the grids differs')])
+@pytest.mark.parametrize('name', ['single phase load', 'single phase static generator', 'asymmetric load, delta'])
+def test_an_element_that_pandapower_drops_for_any_reason_stops_the_run(monkeypatch, name, gnode, message):
+    # The element is in the tables with a valid connection, but not in the calculation. At the node of
+    # the grid its power is in the sum of the grid too, so the voltage of the grid has to show it
+    mapping = pandapower_3ph._load_mapping
+
+    def dropped(net, ppci):
+        return tuple(0*powers for powers in mapping(net, ppci))
+
+    net = network((real_grid(), 1), (line(), 1, 2), (element(name), gnode))
+    run(net)
+    monkeypatch.setattr(pandapower_3ph, '_load_mapping', dropped)
+    with pytest.raises(PowerLeftOut, match=message):
+        run(net)
+
+
+def test_a_capacitor_at_the_grid_beside_an_unbalanced_load_gives_no_wrong_voltages():
+    # pandapower puts the capacitor in the place of the zero sequence impedance of the grid (backlog C142)
+    net = network((real_grid(), 1), (line(), 1, 2), (element('single phase load'), 2), (element('capacitor'), 1))
+    with pytest.raises(PowerLeftOut, match='not consistent'):
+        run(net)
+
+
+@pytest.mark.parametrize('name', ELEMENTS)
+@pytest.mark.parametrize('values', GRIDS)
+def test_an_element_at_the_grid_alone_gives_no_false_alarm(values, name):
+    # Nothing else has a load, so pandapower ends after its first pass
+    net = network((real_grid(**values), 1), (line(), 1, 2), (element(name), 1))
+    _cls, _values, _kind, powers = ELEMENTS[name]
+    assert abs(grid_power(run(net), net).sum() - sum(powers)) < 0.02
+
+
+def test_a_capacitor_at_the_grid_beside_a_load_between_the_phases():
+    # Without a zero sequence current it is right
+    net = network((real_grid(x0x_max=3), 1), (line(), 1, 2), (element('single phase load between two phases'), 2),
+                  (element('capacitor'), 1))
+    result = run(net)
+    values = result.elements[key(net, 'W1')].values
+    into_line = np.array([complex(values['p_%s_from_mw' % c], values['q_%s_from_mvar' % c]) for c in 'abc'])*1e3
+    assert abs(grid_power(result, net) - into_line - [-4j]*3).max() < 0.05
+    assert abs((grid_power(result, net) - into_line).sum() + 12j) < 1e-3

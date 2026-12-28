@@ -48,7 +48,8 @@ def _by_phase(row, pattern):
     return np.array([row[pattern % phase] for phase in 'abc'], dtype=float)
 
 
-def _complex_power(row, p, q):
+def complex_power(row, p, q):
+    """Power (VA) of the three phases in a ``row``, whose columns have the names ``p`` and ``q``"""
     return (_by_phase(row, p) + 1j*_by_phase(row, q))*1e6
 
 
@@ -117,7 +118,7 @@ def add_powers(power_network, rows, elements):
 
 def network_loads(power_network, only=None):
     """``[Load]``: the loads, static generators and shunts of the network, as its tables
-    have them now without those of :class:`ZoneBorder`, or the loads of the rows ``only``
+    have them now without those of :class:`ZoneBorder`, or those of the rows ``only``
     ``[(table, row)]``. The order stays the same for each hour of a time series.
 
     Rows that are neither in star nor in delta are left out, as pandapower leaves them out.
@@ -138,12 +139,12 @@ def network_loads(power_network, only=None):
             if not wanted or row.type not in ('wye', 'delta'):
                 continue
             values = row._asdict()
-            powers = (_complex_power(values, 'p_%s_mw', 'q_%s_mvar') if table.startswith('asymmetric')
+            powers = (complex_power(values, 'p_%s_mw', 'q_%s_mvar') if table.startswith('asymmetric')
                       else np.full(3, complex(row.p_mw, row.q_mvar)*1e6/3))
             add(row.bus, sign*row.scaling*powers, row.type == 'delta')
-    if only is not None:
-        return loads
     for row in net.shunt[net.shunt.in_service.astype(bool)].itertuples():
+        if only is not None and ('shunt', row.Index) not in only:
+            continue
         # The power of a shunt is that at its own rated voltage
         power = complex(row.p_mw, row.q_mvar)*1e6/3*row.step*(net.bus.at[row.bus, 'vn_kv']/row.vn_kv)**2
         add(row.bus, np.full(3, power), True, constant_power=False)
@@ -257,7 +258,7 @@ class ZoneBorder:
                 grids.setdefault(border, []).append((node, ekey, side))
             else:
                 values = net.res_trafo_3ph.loc[row]
-                power = _complex_power(values, 'p_%s_' + side + '_mw', 'q_%s_' + side + '_mvar')
+                power = complex_power(values, 'p_%s_' + side + '_mw', 'q_%s_' + side + '_mvar')
                 currents[node, ekey, side] = -np.conj(power/voltages[border])
         if not grids:
             return currents
@@ -269,7 +270,7 @@ class ZoneBorder:
                 border = self.nodes.get(self.power_network.nodes.get(bus))
                 if border is not None and net.line.at[row, 'in_service']:
                     values = net.res_line_3ph.loc[row]
-                    power = _complex_power(values, 'p_%s_' + end + '_mw', 'q_%s_' + end + '_mvar')
+                    power = complex_power(values, 'p_%s_' + end + '_mw', 'q_%s_' + end + '_mvar')
                     taken[border] += np.conj(power/voltages[border])
         for load in loads:
             if load.node in self.nodes:
@@ -288,7 +289,7 @@ class ZoneBorder:
     def added_currents(self, voltages):
         """Currents of the added loads in the last run"""
         rows = self.power_network.net.asymmetric_load.loc[self.rows]
-        power = np.array([_complex_power(row, 'p_%s_mw', 'q_%s_mvar') for _index, row in rows.iterrows()]).reshape(-1, 3)
+        power = np.array([complex_power(row, 'p_%s_mw', 'q_%s_mvar') for _index, row in rows.iterrows()]).reshape(-1, 3)
         return np.conj(power/voltages)
 
     def correct(self, voltages, outside, zone_voltages, zone_currents):
@@ -315,7 +316,7 @@ def line_current_sums(power_network, ekeys):
         values, line = net.res_line_3ph.loc[row], net.line.loc[row]
         total = 0
         for end, sign in (('from', 1), ('to', -1)):
-            power = _complex_power(values, 'p_%s_' + end + '_mw', 'q_%s_' + end + '_mvar')
+            power = complex_power(values, 'p_%s_' + end + '_mw', 'q_%s_' + end + '_mvar')
             total += sign*np.conj(power/phase_voltages(net, line[end + '_bus'])).sum()/2
         result[ekey] = total
     return result

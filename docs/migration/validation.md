@@ -5899,3 +5899,20 @@ that remain are links from `docs/audits/` to decisions and two pages there witho
 | Sphinx build | Pass |
 
 Not run: `npm` checks and end to end tests (nothing of the frontend changes), sidecar build, `cargo check`, checks on Windows, the app by hand.
+
+### C141, grids with Z0 other than Z1 in the unbalanced load flow
+
+| Check | Result |
+| --- | --- |
+| Cause: pandapower alone against an own solution of a grid, a line and a load, for X0/X1 of 1 and 3, R0/X0 of 0.1 and 1, R1/X1 of 0.1 and 0.5 | Voltages the same within 0.01 mV. The power of the grid agrees only if Z0 = Z1. The power into the line agrees always |
+| Voltage and power of the grid for each phase against OpenDSS: X0/X1 of 0.3, 1, 3 and 10, R0/X0 of 0, 0.1 and 1, R1/X1 of 0.5, and two different grids at one node, with loads at the grid and behind a line, by pandapower alone and in turns | Within 1 mV and 1 VA |
+| Time series, X0/X1 = 3, by hand for each of the 24 hours, by pandapower alone and in turns | Within 1 VA |
+| False alarms: 11 projects, each with 36 grids (10, 100 and 1000 MVA, X0/X1 of 0.3, 1, 3 and 10, R0/X0 of 0, 0.1 and 1) | None in 396 runs. On `master`, 24 of 36 stop in `voltage_test` and 19 of 36 in `cov_static_generation` |
+| Each kind of element alone at a grid of 10 MVA, with 6 kinds of grid | No false alarm |
+| Asynchronous motor and static generator without a connection, at the grid and away from it | The run stops with their name. The powers alone show it too |
+| Loads and generators with unbalanced currents that pandapower is made to drop | At the grid the voltage check stops the run, away from it the comparison of the powers |
+| `voltage_test` with X0/X1 = 3 | 14.8, 5.7 and 5.7 kW |
+| 25 projects at full precision, against `master` | 435237 values and all verdicts. Only 4573 powers of grids differ, by rounding: 5e-15 MVA at most |
+
+Test parts repeated with this correction: engine 2521 pass, 24 expected failures; services and the others 750 pass, 2 skipped; baseline 72 pass. The two
+failures of C131 above are the only ones (`test_chart_fixtures_up_to_date` and `sample`).

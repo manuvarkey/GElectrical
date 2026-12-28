@@ -5,7 +5,8 @@
   Stage 3 is built, see *As built: stage 3*. Its values before and after were approved by the owner (2026-12-27).
   Stage 4 is built, see *As built: stage 4*; its values were approved by the owner (2026-12-27).
   C124 is corrected, see *As built: correction of the asynchronous motor*. C112 is corrected, see *As built: diversity of
-  loads between the phases*; its values wait for the approval of the owner. Stage 5 is built and moves
+  loads between the phases*; its values wait for the approval of the owner. C141 is corrected, see *As built: grids with
+  Z0 other than Z1*. It moves no result of the existing projects. Stage 5 is built and moves
   no result, see *As built: stage 5*. Its choices were accepted by the owner (2026-12-28). Its open questions need the text of the standards
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
@@ -755,6 +756,34 @@ The runs with diversity move by the same values. The results hold these powers t
 
 By hand (`tests/engine/test_power_balance.py`): each type of element at the node of the grid beside a line with a load, by phase, solved by pandapower
 alone and in turns: below 2 VA. Two grids at one node: half of the balanced result each.
+
+## As built: grids with Z0 other than Z1 (C141, 2026-12-28)
+
+**What was wrong.** An unbalanced load flow stopped with "not consistent" for a grid whose X0/X1 is not 1, or whose R0/X0 is not R1/X1. The
+network was solved correctly. pandapower's power of the grid (`res_ext_grid_3ph`) was wrong, and the check of C124 and the power shown for the grid (C123) started from it.
+
+The cause is in `runpp_3ph`. It adds the impedance of the grid to the node, solves, and takes it out again to get the power. In the zero sequence it
+takes out the impedance of the negative sequence. What remains is a zero sequence current of V0·(1/Z0 - 1/Z2), which is 0 only if both are equal. Example (`voltage_test`, 10 MVA, X0/X1 = 3): 20.9, 6.5 and -1.3 kW in place of 14.8, 5.7 and 5.7 kW.
+
+**Decision.** The power of a grid is what leaves its node: into the lines, transformers, loads, static generators and shunts there. pandapower's own value is no longer read.
+
+An element that is left out at that node would now be missing on neither side, so the comparison of the powers cannot find it. A second check does: **the negative and zero sequence
+voltages at the grid have to be the voltage drop of these currents in Z2 and Z0 of the grid.** They come from pandapower's solution, and the currents
+come from the elements.
+
+| Left out by pandapower | Found by |
+| --- | --- |
+| Element without a connection in star or delta, anywhere | Its name, as before. The comparison of the powers finds it too |
+| Any other, away from the grid | Comparison of the powers |
+| Any other with unbalanced currents, at the grid | Voltages of the grid |
+| Three equal phases with a valid connection, at the grid | Not found, and nothing is wrong then: the voltage there is given, so no other result depends on it, and the power of the grid has it from the element |
+
+The second check allows what one pass of pandapower can change, I·(V0 + V2)/V1 with a factor of 2. pandapower does not look at the node of the grid
+when it decides to end (C140), so with a load only there it ends one pass early. This makes the check coarse for a large unbalanced load at a weak grid.
+
+A shunt or capacitor at the node of the grid beside a load from phase to neutral still stops the run, now as before: pandapower's voltages are wrong there (C142).
+
+**Results of existing projects.** All use X0/X1 = 1 and the same R/X. No value moves by more than rounding (5e-15 MVA, in the power of the grids), and no verdict moves.
 
 ## As built: diversity of loads between the phases (C112, 2026-12-28)
 
