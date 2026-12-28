@@ -57,7 +57,7 @@
   ],
   [
    {
-    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W5, W1",
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q1 (2120 A) is above the current rating of W5 (1000 A) (currents at the voltage of W5). Short circuit: Q1 takes up to 41.5 s to clear 13753 A (L-G). The conductors withstand it for 4.76 s\nElements: W5",
     "type": "warning"
    },
    [
@@ -67,7 +67,20 @@
       [
        0,
        19
-      ],
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: There is no breaker or fuse with overcurrent protection above the line\nElements: W1",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
       [
        0,
        3

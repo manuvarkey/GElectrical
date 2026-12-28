@@ -5836,3 +5836,9 @@ Two changes by the owner after the review: all currents from 1.45 Iz up where a 
 | End to end | 48 pass, 2 fail (`labels.spec.ts`, as on `master` on this machine) |
 
 Not run: checks on Windows, sidecar build, a look at the strips in the app.
+
+### Review and baseline update, 2026-12-28
+
+Checked again in the review against `master` at `d7f2c1e6`: 25 projects at full precision, balanced and unbalanced. No value moves, and only the two verdicts that the owner approved. On all
+lines a scan with 3000 currents for each type of fault finds no worse point than the rule. After the update of `tests/baseline/` (`rules.json` for L-04 only, `report.txt`) all
+Python tests pass.

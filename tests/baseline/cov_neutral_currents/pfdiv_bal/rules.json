@@ -2,7 +2,92 @@
  "Electrical Rules Check - Failed": [
   [
    {
-    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W3, W4, W6, W33, W5, W25, W35, W12, W26, W13, W32, W34, W22, W10",
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q12 (40 A) is above the current rating of W12 (34 A)\nElements: W12",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       28
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q13 (40 A) is above the current rating of W13 (34 A)\nElements: W13",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       31
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q22 (40 A) is above the current rating of W22 (34 A)\nElements: W22",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       40
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q25 (40 A) is above the current rating of W25 (34 A)\nElements: W25",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       48
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q26 (40 A) is above the current rating of W26 (34 A)\nElements: W26",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       51
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q3 (40 A) is above the current rating of W3 (34 A)\nElements: W3",
     "type": "warning"
    },
    [
@@ -12,55 +97,139 @@
       [
        0,
        7
-      ],
-      [
-       0,
-       10
-      ],
-      [
-       0,
-       16
-      ],
-      [
-       0,
-       63
-      ],
-      [
-       0,
-       13
-      ],
-      [
-       0,
-       48
-      ],
-      [
-       0,
-       69
-      ],
-      [
-       0,
-       28
-      ],
-      [
-       0,
-       51
-      ],
-      [
-       0,
-       31
-      ],
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q32 (40 A) is above the current rating of W32 (34 A)\nElements: W32",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
       [
        0,
        60
-      ],
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q33 (40 A) is above the current rating of W33 (34 A)\nElements: W33",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       63
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q34 (40 A) is above the current rating of W34 (34 A)\nElements: W34",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
       [
        0,
        66
-      ],
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q35 (40 A) is above the current rating of W35 (34 A)\nElements: W35",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
       [
        0,
-       40
-      ],
+       69
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q4 (40 A) is above the current rating of W4 (34 A)\nElements: W4",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       10
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q5 (32 A) is above the current rating of W5 (31 A)\nElements: W5",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       13
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q6 (40 A) is above the current rating of W6 (34 A)\nElements: W6",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       16
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: There is no breaker or fuse with overcurrent protection above the line\nElements: W10",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
       [
        0,
        24

@@ -325,98 +325,122 @@ These checks are not met.
 | Rule
 | Check
 | Standard
+| Found
 | Elements
 | L-02
 | Line loading % < 100%
 | IEC 60364-4-43 433.1
+|
 | W8, W10
 | L-03
 | Line loss % < 3 %
+|
 |
 | W7
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q14 (32 A) is above the current rating of W7 (18 A). Short circuit: Q14 may not clear 28.42 A (second earth fault). The conductors withstand it for 2406 s
 | W7
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+|
 | W1, W3, W4, W5, W6
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
+|
 | W3, W4, W5, W6
 | L-09
 | Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
+|
 | W7
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
+|
 | T1, T2, T4, T7, T10, T12
 | T-03
 | Transformer inrush current coordination with upstream breaker
+|
 |
 | T1, T2, T4, T7, T10, T12
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | W3, W4, W9, W10
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | X3, X4, X9, X10
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
+|
 | Q1, Q2, Q4, Q7, Q10, Q12, Q14, Q15, Q16, Q17
 | P-04
 | Selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
+|
 | Q3, Q6, Q9, Q11, Q13
 | V-01
 | Voltage drop % < 5 %
 | IEC 60364-5-52 525
+|
 | X7, X8, X10
 | E-01
 | Earthing system override allowed below the upstream system
 | IEC 60364-1 312.2
+|
 | B3
 | E-02
 | Sources of a zone have the same earthing system
 | IEC 60364-1 312.2
+|
 | G21, G22
 | E-04
 | TN-C: PEN conductor at least 10 sq.mm Cu / 16 sq.mm Al
 | IEC 60364-5-54 543.4.1
+|
 | W1
 | E-05
 | TN-C: no switching device opens the PEN conductor
 | IEC 60364-4-46 461.2
+|
 | Q1
 | E-06
 | TN-C: no RCD in a TN-C system
 | IEC 60364-4-41 411.4.5
+|
 | Q1
 | E-08
 | TT: RA x IΔn ≤ UL for the RCD
 | IEC 60364-4-41 411.5.3
+|
 | Q5
 | E-11
 | IT: RA x Id ≤ UL for the first fault
 | IEC 60364-4-41 411.6.2
+|
 | B10
 | E-17
 | IT: second fault disconnected within the TN time, exposed parts interconnected
 | IEC 60364-4-41 411.6.4
+|
 | W7, X7
 | E-18
 | IT: RA x Ia ≤ UL, exposed parts earthed in groups
 | IEC 60364-4-41 411.6.4
+|
 | W5, X5
 | E-20
 | Neutral earthing matches the earthing system
 | IEC 60364-1 312.2
+|
 | T12
 Warnings
 These checks are not met. Please review them.
@@ -466,47 +490,47 @@ These checks could not be made because data is missing. They are neither met nor
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q1 for the largest fault
+| let-through energy (I²t) of Q1 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W1
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q2 for the largest fault
+| let-through energy (I²t) of Q2 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W2
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q4 for the largest fault
+| let-through energy (I²t) of Q4 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W3
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q7 for the largest fault
+| let-through energy (I²t) of Q7 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W4
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q10 for the largest fault
+| let-through energy (I²t) of Q10 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W5
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q12 for the largest fault
+| earth connection of the exposed parts (protective conductor or earth electrode); let-through energy (I²t) of Q12 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W6
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q15 for the largest fault
+| let-through energy (I²t) of Q15 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W8
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q16 for the largest fault
+| let-through energy (I²t) of Q16 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W9
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q17 for the largest fault
+| let-through energy (I²t) of Q17 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W10
 | E-18
 | IT: RA x Ia ≤ UL, exposed parts earthed in groups
@@ -6722,10 +6746,10 @@ Q2
 | Protection
 | W2
 | Not checked
-|
+| 1.30
 | 26.89
 |
-| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q2 for the largest fault
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q2 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 Q4
 [img]
 | Check
@@ -6759,10 +6783,10 @@ Q4
 | Protection
 | W3
 | Not checked
-|
+| 0.00108
 | 26.89
 |
-| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q4 for the largest fault
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q4 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 Q4 - Earth faults
 [img]
 | Check
@@ -6842,10 +6866,10 @@ Q7
 | Protection
 | W4
 | Not checked
-|
+| 1.30
 | 26.89
 |
-| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q7 for the largest fault
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q7 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 Q7 - Earth faults
 | Check
 | With
@@ -6916,10 +6940,10 @@ Q10
 | Protection
 | W5
 | Not checked
-|
+| 0.00981
 | 26.50
 |
-| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q10 for the largest fault
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q10 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 Q12
 [img]
 | Check
@@ -6947,9 +6971,9 @@ Q12
 | W6
 | Not checked
 |
-| 26.50
 |
-| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q12 for the largest fault
+|
+| L-04 Line protection by upstream breaker. Missing data: earth connection of the exposed parts (protective conductor or earth electrode); let-through energy (I²t) of Q12 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 Q14
 [img]
 | Check
@@ -6969,10 +6993,10 @@ Q14
 | Protection
 | W7
 | Not protected
-|
+| 0.0284
 | 26.50
 |
-| L-04 Line protection by upstream breaker; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q14 (32 A) is above the current rating of W7 (18 A). Short circuit: Q14 may not clear 28.42 A (second earth fault). The conductors withstand it for 2406 s; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat
 Detailed results
 1 - Network Node
 | Sl.No.

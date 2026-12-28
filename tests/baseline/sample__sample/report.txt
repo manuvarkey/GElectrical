@@ -210,62 +210,82 @@ These checks are not met.
 | Rule
 | Check
 | Standard
+| Found
 | Elements
 | L-03
 | Line loss % < 3 %
+|
 |
 | W3
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| W1, W5
+| There is no breaker or fuse with overcurrent protection above the line
+| W1
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q1 (2120 A) is above the current rating of W5 (1000 A) (currents at the voltage of W5). Short circuit: Q1 takes up to 41.5 s to clear 13753 A (L-G). The conductors withstand it for 4.76 s
+| W5
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+|
 | W1, W5
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
+|
 | W1, W5
 | L-09
 | Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
+|
 | W5
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
+|
 | T1
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | W1, W2, W3, W4, W5
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | M1, X1
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
+|
 | A2-K1
 | P-04
 | Selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
+|
 | A2-Q1
 | V-02
 | Motor protection by upstream breaker
 | IEC 60947-4-1
+|
 | M1
 | V-03
 | Motor inrush current coordination with upstream breaker
 | IEC 60947-4-1
+|
 | M1
 | E-14
 | Earth potential rise UE of the HV earth within UE permissible (UTp), with no touch voltage measures; if not, provide measures and verify the touch voltages
 | IEC 61936-1 10.4; EN 50522 5.4.2
+|
 | G1, T1
 | E-15
 | Voltage on LV equipment enclosures (Uf) from a high voltage earth fault within the permissible touch voltage
 | IEC 60364-4-44 442.2
+|
 | A1-B1
 Warnings
 These checks are not met. Please review them.
@@ -2871,10 +2891,10 @@ Q1
 | Protection
 | W5
 | Not protected
-|
+| 12.92
 | 20.09
 |
-| L-04 Line protection by upstream breaker; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q1 (2120 A) is above the current rating of W5 (1000 A) (currents at the voltage of W5). Short circuit: Q1 takes up to 41.5 s to clear 13753 A (L-G). The conductors withstand it for 4.76 s; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | Inrush and starting
 | T1
 | Passed
@@ -2945,7 +2965,7 @@ A1-Q2
 | Protection
 | W2
 | Protected
-|
+| 0.41
 | 18.97
 |
 |

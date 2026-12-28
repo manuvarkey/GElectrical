@@ -343,46 +343,122 @@ These checks are not met.
 | Rule
 | Check
 | Standard
+| Found
 | Elements
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| W3, W4, W5, W6, W10, W12, W13, W22, W25, W26, W32, W33, W34, W35
+| Overload: the rated current of Q3 (40 A) is above the current rating of W3 (34 A)
+| W3
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q4 (40 A) is above the current rating of W4 (34 A)
+| W4
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q5 (32 A) is above the current rating of W5 (31 A)
+| W5
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q6 (40 A) is above the current rating of W6 (34 A)
+| W6
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| There is no breaker or fuse with overcurrent protection above the line
+| W10
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q12 (40 A) is above the current rating of W12 (34 A)
+| W12
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q13 (40 A) is above the current rating of W13 (34 A)
+| W13
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q22 (40 A) is above the current rating of W22 (34 A)
+| W22
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q25 (40 A) is above the current rating of W25 (34 A)
+| W25
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q26 (40 A) is above the current rating of W26 (34 A)
+| W26
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q32 (40 A) is above the current rating of W32 (34 A)
+| W32
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q33 (40 A) is above the current rating of W33 (34 A)
+| W33
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q34 (40 A) is above the current rating of W34 (34 A)
+| W34
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q35 (40 A) is above the current rating of W35 (34 A)
+| W35
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+|
 | W10
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
+|
 | W10
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
+|
 | T1, T2, T3, T4, T5, T6
 | T-03
 | Transformer inrush current coordination with upstream breaker
+|
 |
 | T1, T2, T3, T4, T5, T6
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | W10
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
+|
 | Q2, Q6, Q12, Q13, Q31, Q35
 | P-04
 | Selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
+|
 | Q3, Q4, Q5, Q22, Q24, Q25, Q26
 | V-02
 | Motor protection by upstream breaker
 | IEC 60947-4-1
+|
 | M5
 | V-03
 | Motor inrush current coordination with upstream breaker
 | IEC 60947-4-1
+|
 | M5
 Warnings
 These checks are not met. Please review them.
@@ -7872,7 +7948,7 @@ Q2
 | Protection
 | W2
 | Protected
-|
+| 2.23
 | 11.00
 |
 |
@@ -7895,10 +7971,10 @@ Q3
 | Protection
 | W3
 | Not protected
-|
+| 0.78
 | 3.60
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q3 (40 A) is above the current rating of W3 (34 A)
 Q4
 [img]
 | Check
@@ -7918,10 +7994,10 @@ Q4
 | Protection
 | W4
 | Not protected
-|
+| 0.78
 | 3.60
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q4 (40 A) is above the current rating of W4 (34 A)
 Q5
 [img]
 | Check
@@ -7941,10 +8017,10 @@ Q5
 | Protection
 | W5
 | Not protected
-|
+| 0.59
 | 5.16
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q5 (32 A) is above the current rating of W5 (31 A)
 | Protection
 | M5
 | Not protected
@@ -7978,10 +8054,10 @@ Q6
 | Protection
 | W6
 | Not protected
-|
+| 1.15
 | 11.00
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q6 (40 A) is above the current rating of W6 (34 A)
 Q12
 [img]
 | Check
@@ -8001,10 +8077,10 @@ Q12
 | Protection
 | W12
 | Not protected
-|
+| 1.15
 | 16.30
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q12 (40 A) is above the current rating of W12 (34 A)
 Q13
 [img]
 | Check
@@ -8024,10 +8100,10 @@ Q13
 | Protection
 | W13
 | Not protected
-|
+| 1.13
 | 14.42
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q13 (40 A) is above the current rating of W13 (34 A)
 Q21
 [img]
 | Check
@@ -8061,7 +8137,7 @@ Q21
 | Protection
 | W21
 | Protected
-|
+| 3.05
 | 7.17
 |
 |
@@ -8098,10 +8174,10 @@ Q22
 | Protection
 | W22
 | Not protected
-|
+| 1.24
 | 4.41
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q22 (40 A) is above the current rating of W22 (34 A)
 Q24
 [img]
 | Check
@@ -8135,7 +8211,7 @@ Q24
 | Protection
 | W24
 | Protected
-|
+| 1.03
 | 1.75
 |
 |
@@ -8158,10 +8234,10 @@ Q25
 | Protection
 | W25
 | Not protected
-|
+| 0.62
 | 1.43
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q25 (40 A) is above the current rating of W25 (34 A)
 Q26
 [img]
 | Check
@@ -8181,10 +8257,10 @@ Q26
 | Protection
 | W26
 | Not protected
-|
+| 0.62
 | 1.43
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q26 (40 A) is above the current rating of W26 (34 A)
 Q31
 [img]
 | Check
@@ -8225,7 +8301,7 @@ Q31
 | Protection
 | W31
 | Protected
-|
+| 1.46
 | 10.95
 |
 |
@@ -8250,7 +8326,7 @@ Q32
 |
 |
 |
-| L-04 Line protection by upstream breaker; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: smallest fault current between phase and neutral at the load end
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q32 (40 A) is above the current rating of W32 (34 A); L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: smallest fault current between phase and neutral at the load end
 Q33
 | Check
 | With
@@ -8272,7 +8348,7 @@ Q33
 |
 |
 |
-| L-04 Line protection by upstream breaker; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: smallest fault current between phase and neutral at the load end
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q33 (40 A) is above the current rating of W33 (34 A); L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: smallest fault current between phase and neutral at the load end
 Q34
 | Check
 | With
@@ -8294,7 +8370,7 @@ Q34
 |
 |
 |
-| L-04 Line protection by upstream breaker; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: smallest fault current between phase and neutral at the load end
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q34 (40 A) is above the current rating of W34 (34 A); L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: smallest fault current between phase and neutral at the load end
 Q35
 [img]
 | Check
@@ -8314,10 +8390,10 @@ Q35
 | Protection
 | W35
 | Not protected
-|
+| 1.15
 | 10.95
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q35 (40 A) is above the current rating of W35 (34 A)
 Detailed results
 1 - Network Node
 | Sl.No.

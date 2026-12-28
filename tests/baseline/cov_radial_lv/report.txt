@@ -13,6 +13,7 @@ Rules check
 Overview
 Failed
 Warnings
+Not checked
 Passed
 Basis of calculation
 Methods
@@ -176,8 +177,8 @@ Rules check
 | 2
 | 2
 | Not checked
-| 0
-| 0
+| 1
+| 1
 | Passed
 | 20
 | 16
@@ -193,8 +194,8 @@ Overview
 | 2
 | 2
 | Not checked
-| 0
-| 0
+| 1
+| 1
 | Passed
 | 20
 | 16
@@ -203,50 +204,62 @@ These checks are not met.
 | Rule
 | Check
 | Standard
+| Found
 | Elements
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| W3, W4
+| There is no breaker or fuse with overcurrent protection above the line
+| W4
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+|
 | W2, W4
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
+|
 | W2, W4
 | L-08
 | Bus trunking peak withstand current > Peak fault current
 | IEC 61439-6
+|
 | W3
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
+|
 | T1
 | T-03
 | Transformer inrush current coordination with upstream breaker
+|
 |
 | T1
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | W2, W4
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | M4, X2
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
+|
 | K4, Q1, Q3, Q5, Q6
 | V-02
 | Motor protection by upstream breaker
 | IEC 60947-4-1
+|
 | M4, M6
 | V-03
 | Motor inrush current coordination with upstream breaker
 | IEC 60947-4-1
+|
 | M4, M6
 Warnings
 These checks are not met. Please review them.
@@ -262,6 +275,18 @@ These checks are not met. Please review them.
 | Supply grid at the transformer HV terminal with no cable or overhead line data between them: the grid neutral counts as earthed inside the substation, so the earth potential rise here is too low. Draw the supply cable or line
 |
 | T1
+Not checked
+These checks could not be made because data is missing. They are neither met nor failed.
+| Rule
+| Check
+| Standard
+| Missing data
+| Elements
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q3 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
+| W3
 Passed
 | Rule
 | Check
@@ -2306,7 +2331,7 @@ Lines
 | 6.61
 | 0.01
 | 0.40
-| L-04, L-08
+| L-08
 | W4
 | 9 → 10
 | 1
@@ -2818,10 +2843,10 @@ Q3
 | Protection
 | W3
 | Not protected
-|
+| 6.61
 | 15.21
 |
-| L-04 Line protection by upstream breaker; L-08 Bus trunking peak withstand current > Peak fault current
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q3 for the largest fault. The overload protection is sufficient, the short circuit protection is not known; L-08 Bus trunking peak withstand current > Peak fault current
 Q6
 [img]
 | Check
@@ -2841,7 +2866,7 @@ Q6
 | Protection
 | W6
 | Protected
-|
+| 3.44
 | 15.21
 |
 |

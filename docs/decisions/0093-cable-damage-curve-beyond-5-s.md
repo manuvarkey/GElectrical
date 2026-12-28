@@ -358,8 +358,8 @@ See *Options*.
 
 ## Consequences
 
-The damage curves in the regression baseline keep their values. L-09 stays. The reasons of L-04 in the rules check and in the report change for all failed and unchecked lines, so the regression baseline needs an
-update once the owner has approved the verdicts.
+The damage curves in the regression baseline keep their values. L-09 stays. The reasons of L-04 in the rules check and in the report change for all failed and unchecked lines, and
+`tests/baseline/` holds them since the owner approved the verdicts (2026-12-28).
 `tests/engine/test_line_protection.py` has MCB 80 A and gG 80, 200 and 630 A at exactly 433.1, a device just outside it, C16 on 1.5 mm² with a large and with a small smallest fault, a line without a known smallest
 fault, a small fault to earth with and without RCD, a device behind a transformer, and bus trunking.
 

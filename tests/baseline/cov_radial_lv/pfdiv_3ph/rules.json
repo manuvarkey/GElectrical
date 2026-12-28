@@ -2,7 +2,7 @@
  "Electrical Rules Check - Failed": [
   [
    {
-    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W4, W3",
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: There is no breaker or fuse with overcurrent protection above the line\nElements: W4",
     "type": "warning"
    },
    [
@@ -12,10 +12,6 @@
       [
        0,
        14
-      ],
-      [
-       0,
-       11
       ]
      ]
     ]
@@ -226,6 +222,25 @@
       [
        0,
        21
+      ]
+     ]
+    ]
+   ]
+  ]
+ ],
+ "Electrical Rules Check - Not checked": [
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q3 for the largest fault. The overload protection is sufficient, the short circuit protection is not known\nElements: W3",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       11
       ]
      ]
     ]

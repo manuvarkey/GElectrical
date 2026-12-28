@@ -207,7 +207,7 @@ Rules check
 | 2
 | 4
 | Not checked
-| 2
+| 3
 | 1
 | Passed
 | 23
@@ -224,7 +224,7 @@ Overview
 | 2
 | 4
 | Not checked
-| 2
+| 3
 | 1
 | Passed
 | 23
@@ -234,50 +234,62 @@ These checks are not met.
 | Rule
 | Check
 | Standard
+| Found
 | Elements
 | L-02
 | Line loading % < 100%
 | IEC 60364-4-43 433.1
+|
 | W13, W14
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
+| There is no breaker or fuse with overcurrent protection above the line
 | W14
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+|
 | W14
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
+|
 | W13, W14
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
+|
 | T1
 | T-03
 | Transformer inrush current coordination with upstream breaker
+|
 |
 | T1
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | W14
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | X1, X13, X14
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
+|
 | Q0
 | P-04
 | Selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
+|
 | Q11, Q12, Q13, Q22, Q23
 | V-01
 | Voltage drop % < 5 %
 | IEC 60364-5-52 525
+|
 | X13, X14
 Warnings
 These checks are not met. Please review them.
@@ -300,6 +312,11 @@ These checks could not be made because data is missing. They are neither met nor
 | Standard
 | Missing data
 | Elements
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| short circuit results at the load end. The overload protection is sufficient, the short circuit protection is not known
+| W13
 | L-09
 | Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
@@ -330,7 +347,7 @@ Passed
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| W1, W2, W12, W13, W21
+| W1, W2, W12, W21
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
@@ -3461,7 +3478,7 @@ Q1
 | Protection
 | W1
 | Protected
-|
+| 0.93
 | 8.18
 |
 |
@@ -3528,14 +3545,14 @@ Q2
 | Protection
 | W2
 | Protected
-|
+| 1.22
 | 8.18
 |
 |
 | Protection
 | W21
 | Protected
-|
+| 1.22
 | 4.65
 |
 |

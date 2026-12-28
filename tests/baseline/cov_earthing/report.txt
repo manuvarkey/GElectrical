@@ -239,58 +239,82 @@ These checks are not met.
 | Rule
 | Check
 | Standard
+| Found
 | Elements
 | L-02
 | Line loading % < 100%
 | IEC 60364-4-43 433.1
+|
 | W7
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| W1, W3, W4
+| Overload: the rated current of Q1 (63 A) is above the current rating of W1 (56 A)
+| W1
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q3 (25 A) is above the current rating of W3 (24 A)
+| W3
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q4 (32 A) is above the current rating of W4 (31 A)
+| W4
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+|
 | W2, W3, W5, W6, W7
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
+|
 | W5, W6
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
+|
 | T1, T2, T3
 | T-03
 | Transformer inrush current coordination with upstream breaker
+|
 |
 | T1, T2, T3
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | W5, W6
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | X4, X5
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
+|
 | Q1, Q3, Q4, Q5, Q6, Q7, Q8
 | P-04
 | Selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
+|
 | Q2
 | V-01
 | Voltage drop % < 5 %
 | IEC 60364-5-52 525
+|
 | X6
 | E-04
 | TN-C: PEN conductor at least 10 sq.mm Cu / 16 sq.mm Al
 | IEC 60364-5-54 543.4.1
+|
 | W3
 | E-05
 | TN-C: no switching device opens the PEN conductor
 | IEC 60364-4-46 461.2
+|
 | Q3
 Warnings
 These checks are not met. Please review them.
@@ -324,22 +348,22 @@ These checks could not be made because data is missing. They are neither met nor
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q2 for the largest fault
+| let-through energy (I²t) of Q2 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W2
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q6 for the largest fault
+| let-through energy (I²t) of Q6 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W5
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q7 for the largest fault
+| let-through energy (I²t) of Q7 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W6
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q8 for the largest fault
+| let-through energy (I²t) of Q8 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W7
 Passed
 | Rule
@@ -4111,10 +4135,10 @@ Q1
 | Protection
 | W1
 | Not protected
-|
+| 2.05
 | 26.89
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q1 (63 A) is above the current rating of W1 (56 A)
 Q1 - Earth faults
 [img]
 | Check
@@ -4157,10 +4181,10 @@ Q3
 | Protection
 | W3
 | Not protected
-|
+| 0.52
 | 26.89
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q3 (25 A) is above the current rating of W3 (24 A)
 Q4
 [img]
 | Check
@@ -4180,10 +4204,10 @@ Q4
 | Protection
 | W4
 | Not protected
-|
+| 0.68
 | 26.50
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q4 (32 A) is above the current rating of W4 (31 A)
 Q5 - Earth faults
 [img]
 | Check

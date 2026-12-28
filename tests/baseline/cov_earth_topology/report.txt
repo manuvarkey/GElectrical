@@ -240,38 +240,52 @@ These checks are not met.
 | Rule
 | Check
 | Standard
+| Found
 | Elements
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| W1, W2, W4
+| There is no breaker or fuse with overcurrent protection above the line
+| W1, W2
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q4 (32 A) is above the current rating of W4 (31 A). Short circuit: Q4 may not clear 44.95 A (L-L). The conductors withstand it for 3600 s. This current is checked because G5 can feed W4 alone, and the fault current of a generator falls while the fault lasts
+| W4
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+|
 | W1, W2, W3, W4
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
+|
 | W1, W2, W8
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
+|
 | T1, T2, T3, T5, T6
 | T-03
 | Transformer inrush current coordination with upstream breaker
+|
 |
 | T1, T2, T3, T5, T6
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | W1, W2, W8
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
+|
 | Q3, Q4, Q7
 | P-04
 | Selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
+|
 | Q5, Q8
 Warnings
 These checks are not met. Please review them.
@@ -313,17 +327,22 @@ These checks could not be made because data is missing. They are neither met nor
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q3 for the largest fault
+| let-through energy (I²t) of Q3 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W3
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q7 for the largest fault
-| W8, W9
+| far end of the line, as the direction of supply is not clear; let-through energy (I²t) of Q7 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
+| W8
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q8 for the largest fault
+| let-through energy (I²t) of Q7 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
+| W9
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| let-through energy (I²t) of Q8 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W10
 | L-09
 | Short circuits (L-L, L-N) are cleared before the line conductors overheat
@@ -4459,14 +4478,14 @@ Q4
 | Protection
 | W4
 | Not protected
-|
+| 0.50
 | 26.89
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q4 (32 A) is above the current rating of W4 (31 A). Short circuit: Q4 may not clear 44.95 A (L-L). The conductors withstand it for 3600 s. This current is checked because G5 can feed W4 alone, and the fault current of a generator falls while the fault lasts
 | Protection
 | W6
 | Protected
-|
+| 0.50
 | 2.65
 |
 |
@@ -4504,9 +4523,9 @@ Q7
 | W8
 | Not checked
 |
-| 26.89
 |
-| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q7 for the largest fault; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: far end of the line, as the direction of supply is not clear
+|
+| L-04 Line protection by upstream breaker. Missing data: far end of the line, as the direction of supply is not clear; let-through energy (I²t) of Q7 for the largest fault. The overload protection is sufficient, the short circuit protection is not known; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: far end of the line, as the direction of supply is not clear
 | Protection
 | T6
 | Not protected
@@ -4517,10 +4536,10 @@ Q7
 | Protection
 | W9
 | Not checked
-|
+| 1.30
 | 26.89
 |
-| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q7 for the largest fault
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q7 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | Inrush and starting
 | T5
 | Failed

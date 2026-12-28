@@ -162,30 +162,37 @@ These checks are not met.
 | Rule
 | Check
 | Standard
+| Found
 | Elements
 | L-03
 | Line loss % < 3 %
+|
 |
 | W4
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
+| There is no breaker or fuse with overcurrent protection above the line
 | W1, W2, W3, W4, W5
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+|
 | W1, W2, W3, W4, W5
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
+|
 | W1, W2, W3, W4, W5
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | W1, W2, W3, W4, W5
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | X1, X2, X3, X4, X5
 Warnings
 These checks are not met. Please review them.

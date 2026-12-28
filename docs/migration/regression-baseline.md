@@ -127,10 +127,18 @@ changing display-node handling) requires:
 
 No update is pending.
 
-The last applied one, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 5, was approved by the owner and applied on 2026-12-28. It adds the project
+The last applied one, [ADR 0093](../decisions/0093-cable-damage-curve-beyond-5-s.md) (rule L-04 in two parts), was approved by the owner and applied on
+2026-12-28. No value moves:
+
+| File | Change |
+| --- | --- |
+| `rules.json` of 96 runs, L-04 only | The reason is given. Two verdicts move: `cov_radial_lv` W3 from failed to *Not checked*, `cov_multisheet` W13 from passed to *Not checked* |
+| `report.txt` of 14 projects | The same, the counts of verdicts, and 39 values of *Ik min* of lines in the coordination study that were empty |
+
+The one before, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 5, was approved by the owner and applied on 2026-12-28. It adds the project
 `cov_two_wire` (single-phase transformers) and changes no file of another project.
 
-The one before, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) (C123, power of the grid) and
+Before that, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) (C123, power of the grid) and
 [ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md) parts 5 and 6 (trip curves of generic breakers), was approved by the owner and applied on
 2026-12-28. No verdict moves, and no damage curve of a line:
 

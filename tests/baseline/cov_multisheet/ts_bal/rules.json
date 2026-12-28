@@ -23,7 +23,7 @@
   ],
   [
    {
-    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W14",
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: There is no breaker or fuse with overcurrent protection above the line\nElements: W14",
     "type": "warning"
    },
    [
@@ -225,6 +225,23 @@
   ]
  ],
  "Electrical Rules Check - Not checked": [
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: short circuit results at the load end. The overload protection is sufficient, the short circuit protection is not known\nElements: W13",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       1,
+       7
+      ]
+     ]
+    ]
+   ]
+  ],
   [
    {
     "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: short circuit results at the load end\nElements: W13",
@@ -482,30 +499,26 @@
    ]
   ],
   [
-   "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W21, W12, W13, W1, W2",
+   "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W2, W12, W21, W1",
    [
     [
      "element",
      [
       [
-       2,
-       1
+       0,
+       8
       ],
       [
        1,
        4
       ],
       [
-       1,
-       7
+       2,
+       1
       ],
       [
        0,
        5
-      ],
-      [
-       0,
-       8
       ]
      ]
     ]

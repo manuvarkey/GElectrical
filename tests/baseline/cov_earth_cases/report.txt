@@ -238,54 +238,82 @@ These checks are not met.
 | Rule
 | Check
 | Standard
+| Found
 | Elements
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| W1, W2, W3, W4, W8
+| There is no breaker or fuse with overcurrent protection above the line
+| W1, W8
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q1 (63 A) is above the current rating of W2 (56 A)
+| W2
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q3 (63 A) is above the current rating of W3 (56 A)
+| W3
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| Overload: the rated current of Q5 (63 A) is above the current rating of W4 (56 A)
+| W4
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+|
 | W1, W5, W8
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
+|
 | W1, W2, W5, W8
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
+|
 | T1, T2
 | T-03
 | Transformer inrush current coordination with upstream breaker
+|
 |
 | T1, T2
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | W1, W5, W8
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
+|
 | X2, X4
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
+|
 | Q1, Q3, Q5, Q7, Q9
 | P-04
 | Selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
+|
 | Q2, Q4, Q6, Q8
 | E-14
 | Earth potential rise UE of the HV earth within UE permissible (UTp), with no touch voltage measures; if not, provide measures and verify the touch voltages
 | IEC 61936-1 10.4; EN 50522 5.4.2
+|
 | B1, B2, B6, G1, T1, T2
 | E-15
 | Voltage on LV equipment enclosures (Uf) from a high voltage earth fault within the permissible touch voltage
 | IEC 60364-4-44 442.2
+|
 | B8
 | E-22
 | Voltage across LV equipment insulation (U1, U2) from a high voltage earth fault within the permissible limit
 | IEC 60364-4-44 442.2, Table 44.A2
+|
 | B4, B5, B9
 Warnings
 These checks are not met. Please review them.
@@ -315,12 +343,12 @@ These checks could not be made because data is missing. They are neither met nor
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q9 for the largest fault
+| let-through energy (I²t) of Q9 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W9
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| let-through energy (I²t) of Q7 for the largest fault
+| let-through energy (I²t) of Q7 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W5
 Passed
 | Rule
@@ -3871,10 +3899,10 @@ Q1
 | Protection
 | W2
 | Not protected
-|
+| 1.04
 | 26.16
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q1 (63 A) is above the current rating of W2 (56 A)
 Q1 - Earth faults
 [img]
 | Check
@@ -3924,10 +3952,10 @@ Q3
 | Protection
 | W3
 | Not protected
-|
+| 0.0394
 | 26.16
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q3 (63 A) is above the current rating of W3 (56 A)
 Q3 - Earth faults
 [img]
 | Check
@@ -3977,10 +4005,10 @@ Q5
 | Protection
 | W4
 | Not protected
-|
+| 1.05
 | 26.16
 |
-| L-04 Line protection by upstream breaker
+| L-04 Line protection by upstream breaker. Overload: the rated current of Q5 (63 A) is above the current rating of W4 (56 A)
 Q5 - Earth faults
 [img]
 | Check
@@ -4030,10 +4058,10 @@ Q7
 | Protection
 | W5
 | Not checked
-|
+| 0.0110
 | 26.16
 |
-| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q7 for the largest fault
+| L-04 Line protection by upstream breaker. Missing data: let-through energy (I²t) of Q7 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 Detailed results
 1 - Network Node
 | Sl.No.
