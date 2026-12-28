@@ -29,6 +29,21 @@
  ],
  "changed": [
   {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 58.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 58.4
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 18062.714776632263
+  },
+  {
    "loaded": "<list 113 items>",
    "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/pcurve_l/value/data/curve_l",
    "stored": "<list 4 items>"
@@ -47,11 +62,56 @@
    "loaded": "<list 227 items>",
    "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/pcurve_l/value/graph_model/1/0/yval",
    "stored": "<list 9 items>"
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/10/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 91.35,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/10/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 91.98
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/10/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 18062.714776632263
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/16/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 23.2,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/16/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 23.36
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/16/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/19/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 14.5,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/19/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 14.6
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/19/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
   }
  ],
  "counts": {
   "added": 26,
-  "changed": 4,
+  "changed": 16,
   "removed": 25
  },
  "removed": [

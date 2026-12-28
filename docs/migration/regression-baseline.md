@@ -127,7 +127,18 @@ changing display-node handling) requires:
 
 No update is pending.
 
-The last applied one, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 4 (N and PE in the unbalanced load
+The last applied one, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) (C123, power of the grid) and
+[ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md) parts 5 and 6 (trip curves of generic breakers), was approved by the owner and applied on
+2026-12-28. No verdict moves, and no damage curve of a line:
+
+| File | Change |
+| --- | --- |
+| `results.json` of `cov_static_generation`, `edge__many_sheets`, `edge__missing_loadprofile`, unbalanced | Power of the grid includes the loads and generators at its own node: 23.6 to 4.6 kW, 8.0 to 9.6 kW, 4.0 to 5.6 kW |
+| `curves.json`, `model.json`, `d8.json`, `undo.json` of 13 projects | Upper trip curve of generic breakers starts with the conventional time |
+| `status.json` of `cov_advanced`, `cov_impedance`, `cov_trafo3w`, `cov_xward`, unbalanced | Place of the error in the code. These runs failed before too |
+| `report.txt` | Note that Ward equivalents stop the calculation |
+
+The one before, [ADR 0086](../decisions/0086-multiphase-zone-solver.md) stage 4 (N and PE in the unbalanced load
 flow), was approved by the owner and applied on 2026-12-27. Only unbalanced runs change. No rule goes from passed to failed or back:
 
 | File | Change |
@@ -138,7 +149,7 @@ flow), was approved by the owner and applied on 2026-12-27. Only unbalanced runs
 | `status.json` of `cov_advanced`, `cov_impedance`, `cov_trafo3w`, `cov_xward` | Place of the error in the code. These runs failed before too |
 | `cov_neutral_currents` | New project |
 
-The one before, [ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md) (rules for faults between
+Before that, [ADR 0091](../decisions/0091-each-fault-with-the-curve-that-detects-it.md) (rules for faults between
 live conductors), was approved by the owner and applied on 2026-12-27. No verdict of an existing rule moves:
 
 | File | Change |

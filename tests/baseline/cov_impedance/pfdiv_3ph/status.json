@@ -27,6 +27,7 @@
   "<ROOT>/gelectrical/model/project.py:run_powerflow",
   "<ROOT>/gelectrical/model/studies/loadflow.py:run",
   "<ROOT>/gelectrical/model/studies/unbalanced.py:run",
+  "<ROOT>/gelectrical/model/studies/unbalanced.py:_run_pandapower",
   "<ROOT>/gelectrical/model/powerengine/loadflow.py:run_unbalanced",
   "pandapower/pf/runpp_3ph.py:runpp_3ph",
   "pandapower/pd2ppc.py:_pd2ppc_recycle",

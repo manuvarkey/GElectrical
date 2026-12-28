@@ -5,13 +5,17 @@
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/fault_clear_time",
   "/pages/proj_drawing_page_0.json/1/elements/3/fields/circuit_phases",
   "/pages/proj_drawing_page_0.json/1/elements/4/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/data/curve_u/1/1/t_max",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/n_pe_joined",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/circuit_phases",
   "/pages/proj_drawing_page_0.json/1/elements/10/fields/circuit_phases",
   "/pages/proj_drawing_page_0.json/1/elements/13/fields/circuit_phases",
   "/pages/proj_drawing_page_0.json/1/elements/16/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/16/fields/pcurve_l/value/data/curve_u/1/1/t_max",
   "/pages/proj_drawing_page_0.json/1/elements/17/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/17/fields/pcurve_l/value/data/curve_u/1/1/t_max",
   "/pages/proj_drawing_page_0.json/1/elements/18/fields/circuit_phases",
+  "/pages/proj_drawing_page_0.json/1/elements/18/fields/pcurve_l/value/data/curve_u/1/1/t_max",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/circuit_phases",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/cpe",
   "/pages/proj_drawing_page_0.json/1/elements/19/fields/r_temp_degree",
@@ -28,14 +32,74 @@
  ],
  "changed": [
   {
+   "loaded": "<list 205 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/graph_model/1/0/xval",
+   "stored": "<list 207 items>"
+  },
+  {
+   "loaded": "<list 205 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/graph_model/1/0/yval",
+   "stored": "<list 207 items>"
+  },
+  {
+   "loaded": "<list 203 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/16/fields/pcurve_l/value/graph_model/1/0/xval",
+   "stored": "<list 207 items>"
+  },
+  {
+   "loaded": "<list 203 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/16/fields/pcurve_l/value/graph_model/1/0/yval",
+   "stored": "<list 207 items>"
+  },
+  {
+   "loaded": "<list 203 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/pcurve_l/value/graph_model/1/0/xval",
+   "stored": "<list 207 items>"
+  },
+  {
+   "loaded": "<list 203 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/pcurve_l/value/graph_model/1/0/yval",
+   "stored": "<list 207 items>"
+  },
+  {
+   "loaded": "<list 203 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/18/fields/pcurve_l/value/graph_model/1/0/xval",
+   "stored": "<list 207 items>"
+  },
+  {
+   "loaded": "<list 203 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/18/fields/pcurve_l/value/graph_model/1/0/yval",
+   "stored": "<list 207 items>"
+  },
+  {
    "loaded": "Aluminium",
    "path": "/pages/proj_drawing_page_0.json/1/elements/19/fields/conductor_material/value",
    "stored": "Copper"
+  },
+  {
+   "loaded": "<list 3 items>",
+   "path": "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/data/curve_u1",
+   "stored": "<list 2 items>"
+  },
+  {
+   "loaded": "<list 5 items>",
+   "path": "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/data/curve_u2",
+   "stored": "<list 4 items>"
+  },
+  {
+   "loaded": "<list 204 items>",
+   "path": "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/graph_model/1/0/xval",
+   "stored": "<list 203 items>"
+  },
+  {
+   "loaded": "<list 204 items>",
+   "path": "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/graph_model/1/0/yval",
+   "stored": "<list 203 items>"
   }
  ],
  "counts": {
-  "added": 25,
-  "changed": 1,
+  "added": 29,
+  "changed": 13,
   "removed": 34
  },
  "removed": [

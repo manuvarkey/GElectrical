@@ -71,10 +71,236 @@
   "/proj_fields/Rules Check/check_voltage_loads",
   "/proj_fields/Rules Check/sub_head_rule_groups"
  ],
- "changed": [],
+ "changed": [
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 23.2,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 23.36
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/9/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 46.4,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/9/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 46.72
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/9/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/12/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 23.2,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/12/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 23.36
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/12/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 46.4,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 46.72
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 23.2,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 23.36
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/21/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/23/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 46.4,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/23/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 46.72
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/23/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/27/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 23.2,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/27/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 23.36
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/27/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/32/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 46.4,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/32/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 46.72
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/32/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/35/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 23.2,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/35/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 23.36
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/35/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/37/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 46.4,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/37/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 46.72
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/37/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/40/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 23.2,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/40/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 23.36
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/40/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/45/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 46.4,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/45/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 46.72
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/45/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/51/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 23.2,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/51/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 23.36
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/51/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/57/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 23.2,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/57/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 23.36
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/57/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/62/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 23.2,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/62/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 23.36
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/62/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  }
+ ],
  "counts": {
   "added": 70,
-  "changed": 0,
+  "changed": 45,
   "removed": 67
  },
  "removed": [

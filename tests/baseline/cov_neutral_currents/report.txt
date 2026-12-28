@@ -572,8 +572,7 @@ Methods
 The load flow was not calculated for B30, B31, because these loads are connected from phase to neutral, but no neutral conductor reaches them: X32, X33, X34. Their voltages are not defined. All that is supplied together with it has no load flow results, and the rules that need them are not checked.
 Unbalanced power flow: check these by hand.
 - Generators are not supported: with a generator the results are not valid.
-- Impedances, inductances, XWard equivalents and 3-winding transformers stop the calculation.
-- Ward equivalents are left out of the calculation.
+- Impedances, inductances, Ward and XWard equivalents and 3-winding transformers stop the calculation.
 - Shunts and shunt capacitors are included, but their results are not shown.
 - Transformer taps stay at the set position: an OLTC is not simulated.
 Analysis options

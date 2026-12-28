@@ -5723,3 +5723,14 @@ The damage curves of all 158 elements that have one in these projects are the sa
 | Baseline tests | 50 pass, 20 fail in 18 projects: trip curves, number of stored curve values, note on Ward equivalents, power of the grid (C123) and longer error texts (C124). No damage curve differs. The baseline is not updated |
 
 Not run: `npm` checks and end to end tests, sidecar build, `cargo check`, Sphinx build, checks on Windows, the app by hand.
+
+### Baseline update and cable curve study, 2026-12-28
+
+The owner approved the values, the trip curves and the decision of [ADR 0093](../decisions/0093-cable-damage-curve-beyond-5-s.md). After the update of
+`tests/baseline/` and of four chart fixtures:
+
+| Check | Result |
+| --- | --- |
+| Engine / baseline / services / others | 2129 pass, 24 expected failures / 70 pass / 518 pass, 2 skipped / 225 pass |
+| 24 projects at full precision against `master` | Only the power of the grid in three projects, unbalanced. All 2120 verdicts are the same |
+| `tools/cable_damage_study.py check` | Pass |

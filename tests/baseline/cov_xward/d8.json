@@ -27,10 +27,41 @@
   "/proj_fields/Rules Check/check_voltage_loads",
   "/proj_fields/Rules Check/sub_head_rule_groups"
  ],
- "changed": [],
+ "changed": [
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 46.4,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 46.72
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 46.4,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 46.72
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
+  }
+ ],
  "counts": {
   "added": 26,
-  "changed": 0,
+  "changed": 6,
   "removed": 2
  },
  "removed": [

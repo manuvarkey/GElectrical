@@ -31,7 +31,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "MW",
-   "value": 0.0027
+   "value": 0.0032
   },
   "p_b_mw": {
    "alter_structure": false,
@@ -47,7 +47,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "MW",
-   "value": 0.0027
+   "value": 0.0032
   },
   "p_c_mw": {
    "alter_structure": false,
@@ -63,7 +63,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "MW",
-   "value": 0.0027
+   "value": 0.0032
   },
   "p_mw": {
    "alter_structure": false,
@@ -79,7 +79,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "MW",
-   "value": 0.008
+   "value": 0.0096
   },
   "pf": {
    "alter_structure": false,

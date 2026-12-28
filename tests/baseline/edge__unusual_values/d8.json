@@ -136,11 +136,26 @@
    "loaded": 0.886,
    "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/r_ohm_per_km/value",
    "stored": 0.899
+  },
+  {
+   "loaded": "<list 2 items>",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/9/fields/pcurve_l/value/data/curve_u/1",
+   "stored": "<list 10 items>"
+  },
+  {
+   "loaded": 8.7,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/9/fields/pcurve_l/value/graph_model/1/0/xval/51",
+   "stored": 8.76
+  },
+  {
+   "loaded": 3600.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/9/fields/pcurve_l/value/graph_model/1/0/yval/51",
+   "stored": 9031.357388316132
   }
  ],
  "counts": {
   "added": 70,
-  "changed": 13,
+  "changed": 16,
   "removed": 6
  },
  "removed": [

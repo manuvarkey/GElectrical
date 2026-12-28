@@ -31,7 +31,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "MW",
-   "value": 0.0013
+   "value": 0.0029
   },
   "p_b_mw": {
    "alter_structure": false,
@@ -79,7 +79,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "MW",
-   "value": 0.004
+   "value": 0.0056
   },
   "pf": {
    "alter_structure": false,

@@ -17,3 +17,7 @@ Wording-only baseline updates made with `tools/baseline/accept_wording.py` (regr
 ## 2026-12-27: New caption of rule L-09, which now also checks the larger L-N faults with a reduced neutral (ADR 0092, owner approved 2026-12-27)
 
 62 files in 10 projects: cov_advanced, cov_earth_cases, cov_earth_faults, cov_earth_topology, cov_earthing, cov_generation, cov_multisheet, cov_radial_lv, cov_static_generation, sample__sample. The lists of passed rules were changed by hand (the tool does not read them), the caption only
+
+## 2026-12-28: Ward equivalents stop the unbalanced calculation, the note said that they are left out (owner approved 2026-12-28)
+
+Taken in with the update of the baseline for ADR 0091 and C123: `report.txt` of cov_neutral_currents, sample__sample, sample__voltage_test
