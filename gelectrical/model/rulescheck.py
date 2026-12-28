@@ -39,7 +39,8 @@ from . import letthrough
 from .topology import CLEARING, OVERCURRENT
 from . import ruleinfo
 from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, OVERCURRENT_DEVICE, SELF, UPSTREAM, UPSTREAM_NODE,
-                       WARNING, Each, FailsRule, MissingData, Rule, RuleResult, group_enabled, rule_message)
+                       WARNING, Each, FailsRule, MissingData, Rule, RuleResult, TooSmallToTrip, group_enabled,
+                       rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
 
@@ -47,12 +48,14 @@ log = logging.getLogger(__name__)
 # Helper functions and classes
 
 def get_message_data_struct(network, results_dict_pass, results_dict_fail, results_dict_warning=None,
-                            results_dict_not_checked=None, rules_settings=None):
+                            results_dict_not_checked=None, rules_settings=None, found=None):
     """
     INPUT:
     results_dict_*  : Rules check result, ``{caption: set(eid)}``; for the
                       rules not checked ``{caption: {eid: reason}}``
     rules_settings  : Rules check settings, for the limits in the captions
+    found           : what is wrong with the elements of a failed rule, where the
+                      rule says it, ``{caption: {eid: text}}``
 
     OUTPUT:
     Format: {'Electrical Rules Check - Failed': [
@@ -63,36 +66,43 @@ def get_message_data_struct(network, results_dict_pass, results_dict_fail, resul
              'Electrical Rules Check - Passed': [['Title goes here', [['element', [(k1,k2), ...]]], ...]}
 
     A rule not checked for want of data (ADR 0065 D3) has one message for
-    each reason, with the missing data on its own line.
+    each reason, with the missing data on its own line. A failed rule that says what is
+    wrong has one message for each text.
     """
     def refs(eids):
         return ', '.join([network.base_elements[tuple(eid)].fields['ref']['value'] for eid in eids])
 
-    def text(caption, eids, missing=None):
+    def text(caption, eids, missing=None, wrong=None):
         rule = RULES.get(caption)
         shown = ruleinfo.shown_caption(rule, rules_settings) if rule else caption
-        return rule_message(shown, rule, refs(eids), missing)
+        return rule_message(shown, rule, refs(eids), missing, wrong)
+
+    def by_text(texts):
+        """``[(text, [eid, ...])]`` of ``{eid: text}``"""
+        groups = dict()
+        for eid, value in texts.items():
+            groups.setdefault(value, []).append(eid)
+        return [(value, sorted(eids)) for value, eids in sorted(groups.items())]
 
     def get_message(results_dict, warning=False):
         message_list = []
         # Sorted by rule ID, so the results read group by group (ADR 0061)
         for caption, result_eids in sorted(results_dict.items(), key=lambda item: _sort_key(item[0])):
-            message = text(caption, result_eids)
-            element_list = [['element', tuple(result_eids)]]
-            if warning:
-                message_list.append(({'message': message, 'type': 'warning'}, element_list))
-            else:
-                message_list.append((message, element_list))
+            wrong = {eid: value for eid, value in (found or {}).get(caption, {}).items() if eid in result_eids}
+            others = [eid for eid in result_eids if eid not in wrong]
+            for value, eids in ([(None, others)] if others else []) + by_text(wrong):
+                message = text(caption, eids, wrong=value)
+                element_list = [['element', tuple(eids)]]
+                if warning:
+                    message_list.append(({'message': message, 'type': 'warning'}, element_list))
+                else:
+                    message_list.append((message, element_list))
         return message_list
 
     def not_checked_messages(results_dict):
         message_list = []
         for caption, reasons in sorted(results_dict.items(), key=lambda item: _sort_key(item[0])):
-            by_reason = dict()
-            for eid, reason in reasons.items():
-                by_reason.setdefault(reason, []).append(eid)
-            for reason, eids in sorted(by_reason.items()):
-                eids = sorted(eids)
+            for reason, eids in by_text(reasons):
                 message = text(caption, eids, missing=reason)
                 message_list.append(({'message': message, 'type': 'info'}, [['element', tuple(eids)]]))
         return message_list
@@ -262,11 +272,12 @@ class Missing:
     """An input of a rule that could not be read. ``reason`` names the
     missing data in plain words. ``fails`` is set where the rule fails instead
     (owner, 2026-12-23): a device without a trip curve (D1), or a line without
-    a load end."""
+    a load end. ``shown``: the reason is shown with the failed rule."""
 
-    def __init__(self, reason, fails=False, as_none=False):
+    def __init__(self, reason, fails=False, as_none=False, shown=False):
         self.reason = reason
         self.fails = fails
+        self.shown = shown
         # A field the element type does not have: the input is None and the
         # check runs on it, as before D3 (see absent_field)
         self.as_none = as_none
@@ -403,9 +414,10 @@ ELECTRICAL_RULES = (
     # withstands lies beyond the end of the damage curve, so the curves say
     # nothing about it. Without the let-through energy the rule is not checked
     # (ADR 0077).
-    # Faults below the start of the damage curve (1.45 times the line rating) do no
-    # damage, as the rated current of the device is not above the line rating
-    # (below_start, backlog C119).
+    # The damage curve starts at 1.45 times the line rating. Where the largest fault is
+    # below that, there is nothing to compare here (below_start, backlog C119). It does not
+    # follow from In <= Iz that such a fault is cleared: rule L-09 checks this, as the smallest
+    # fault has to trip the device surely (ADR 0091 part 5).
     # p.sc_rating_known: without a short-time current rating there is no damage curve to
     # compare with, so the rule is not checked. The rated current comes before it, as
     # a device rated above the line fails the rule whatever the curve is (ADR 0092).
@@ -467,7 +479,8 @@ ELECTRICAL_RULES = (
          check='withstand_a >= (peak_a if p.ip_cut is None else min(peak_a, p.ip_cut))'),
     # L-09: the smallest fault between live conductors (L-L, and L-N with a neutral),
     # at the far end of the line, is cleared before the conductors reach the highest
-    # temperature they withstand (ADR 0091, model/conductorheating.py). For L-N the
+    # temperature they withstand (ADR 0091, model/conductorheating.py). It fails too if this fault
+    # is not sure to trip the device, whatever the line can carry. For L-N the
     # size of the neutral counts. With a reduced neutral all L-N faults up to the largest at
     # the origin are checked (ADR 0092). L-04 looks at the largest fault at the origin and at
     # the phase conductors only. Without overcurrent protection above, L-04 fails
@@ -688,7 +701,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
         try:
             value = evaluate(expression, variables, RULES_POLICY)
         except FailsRule as error:
-            return Missing(str(error), fails=True)
+            return Missing(str(error), fails=True, shown=isinstance(error, TooSmallToTrip))
         except MissingData as error:
             return Missing(error.reason)
         except ExpressionError:
@@ -744,8 +757,8 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
         raise ValueError('Unknown kind of rule input %r' % (each.over,))
 
     def check_rule(rule, eid, element, g, p, c):
-        """Result of one rule for one element: ``(PASSED|FAILED, None)``,
-        ``(NOT_CHECKED, reason)`` or None where the rule does not apply"""
+        """Result of one rule for one element: ``(PASSED, None)``, ``(FAILED, what is wrong
+        or None)``, ``(NOT_CHECKED, reason)`` or None where the rule does not apply"""
         base = {'sr': sr, 'ss': ss, 'g': g, 'p': p, 'c': c, 'l': LoadFlowView(element)}
 
         # Step 1: does the rule apply to the element? Missing data here means
@@ -806,7 +819,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
                 if error.name not in missing:
                     raise  # a name no input gives: an error in the rule
                 if missing[error.name].fails:
-                    return FAILED, None
+                    return FAILED, missing[error.name].reason if missing[error.name].shown else None
                 reasons.append(missing[error.name].reason)
                 continue
             except MissingData as error:
@@ -879,4 +892,8 @@ def electrical_rules_check(context, sim_settings, rules_settings):
     # A failed rule of the warning level is shown as a warning, not an error
     warnings = {caption: failed.pop(caption) for caption in list(failed)
                 if caption in RULES and RULES[caption].level == WARNING}
-    return get_message_data_struct(context.network, passed, failed, warnings, not_checked, rules_settings)
+    found = {}
+    for result in results:
+        if result.status in (ruleinfo.FAILED, ruleinfo.WARNED) and result.reason:
+            found.setdefault(result.rule.caption, {})[result.ekey] = result.reason
+    return get_message_data_struct(context.network, passed, failed, warnings, not_checked, rules_settings, found)

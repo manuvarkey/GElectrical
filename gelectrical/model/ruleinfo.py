@@ -74,6 +74,11 @@ class NoCurve(FailsRule):
     checked."""
 
 
+class TooSmallToTrip(FailsRule):
+    """A fault current with which the breaker or fuse is not sure to trip. This fails the
+    rule, and the message is shown with the rule (:attr:`RuleResult.reason`)."""
+
+
 class NoLoadEnd(FailsRule):
     """The line has nodes on its source side only, so no fault at its load end
     can be found: the direction of supply is not clear, for example on a line
@@ -196,7 +201,7 @@ class RuleResult:
     rule: Rule
     ekey: tuple       # element key
     status: str
-    reason: str = ''  # the missing data of a rule not checked
+    reason: str = ''  # the missing data of a rule not checked, or what is wrong where the rule says it
 
 
 # Line of a Not checked message that names the missing data
@@ -229,15 +234,22 @@ def rule_title(caption, rule):
     return '%s %s' % (rule.id, caption) if rule else caption
 
 
-def rule_message(caption, rule, refs, missing=None):
+# Line of a Failed message that says what is wrong
+FOUND = 'Found: '
+
+
+def rule_message(caption, rule, refs, missing=None, found=None):
     """Text of one rule entry in the rules check results: the ID and
     caption, the standard clause on its own line (when there is one), the
-    missing data of a rule not checked (ADR 0065 D3), then the elements"""
+    missing data of a rule not checked (ADR 0065 D3) or what was ``found`` wrong, then the
+    elements"""
     lines = [rule_title(caption, rule)]
     if rule and rule.clause:
         lines.append('Standard: ' + rule.clause)
     if missing:
         lines.append(MISSING_DATA + missing)
+    if found:
+        lines.append(FOUND + found)
     lines.append('Elements: ' + refs)
     return '\n'.join(lines)
 
@@ -259,7 +271,7 @@ def split_message(text):
     """``(caption, refs)`` of a rule message made by :func:`rule_message`:
     the caption without its ID, and the element references as text"""
     head, refs = text.split('\nElements: ')
-    title = head.split('\nStandard: ')[0].split('\n' + MISSING_DATA)[0]
+    title = head.split('\nStandard: ')[0].split('\n' + MISSING_DATA)[0].split('\n' + FOUND)[0]
     first, _, rest = title.partition(' ')
     letter, _, number = first.partition('-')
     caption = rest if len(letter) == 1 and number.isdigit() else title

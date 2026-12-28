@@ -9,11 +9,14 @@ from types import SimpleNamespace
 import pytest
 
 from gelectrical.core.fields import get_field_dict
+from gelectrical.model import coordinationstudy
 from gelectrical.model.analysiscontext import AnalysisContext
-from gelectrical.model.protectionduty import LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NodeFaults
-from gelectrical.model.ruleinfo import MissingData
-from gelectrical.model.rulescheck import rules_check
+from gelectrical.model.protectionduty import LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NodeFaults, sure_trip_current
+from gelectrical.model.ruleinfo import MissingData, TooSmallToTrip, split_message
+from gelectrical.model.rulescheck import HEATING, electrical_rules_check, rules_check
+from gelectrical.reports.document.sections import rulescheck as report_rules
 
+from .test_earthing import new
 from .test_protection_parts import MCB, feeder, parts
 from .test_rule_errors import ALL_RULES
 from .test_selectivity import _Node, model
@@ -228,45 +231,134 @@ def test_five_seconds_is_no_limit():
     assert line.withstand_time(1000, 0.5) == pytest.approx(1)
 
 
-@pytest.mark.parametrize('i_n, i_z, ln_min, verdict', [
-    (16, 20, 0.018, 'passed'),   # carried without a time limit, and never tripped
-    (16, 20, 0.022, 'failed'),   # above Iz, and below the curve of the device (1.45 x 16 = 23.2 A)
-    (16, 20, 0.026, 'passed'),   # above Iz, cleared within the hour
-    (20, 20, 0.028, 'failed'),   # the same with a device rated as the line: 1.45 x 20 = 29 A
-    (32, 20, 0.018, 'passed'),   # carried without a time limit, whatever the device
-    (32, 20, 0.026, 'failed'),   # no overload protection: 32 A > 20 A, the fault stays on
-    (32, 20, 0.034, 'failed')])  # above 1.45 x 20 A, and below the curve of the device
-def test_a_fault_in_the_range_of_the_overload_protection(i_n, i_z, ln_min, verdict):
-    """The rated current of the device is not above that of the line (433.1), but this does not
-    show that a short circuit is cleared (434.5.2)"""
+@pytest.mark.parametrize('i_n, i_z, ln_min, needed', [
+    (16, 20, 0.012, 23.2),   # below the rated current of the device
+    (16, 20, 0.018, 23.2),   # the line can carry it for good, but a short circuit has to be interrupted
+    (16, 20, 0.022, 23.2),   # above the rating of the line
+    (20, 20, 0.028, 29),     # a device rated as the line
+    (32, 20, 0.034, 46.4),   # no overload protection
+    (16, 20, 0.0231, 23.2),
+    (16, 20, 0.026, None), (20, 20, 0.030, None)])
+def test_the_smallest_fault_trips_the_device_surely(i_n, i_z, ln_min, needed):
+    """Decided by the owner, 2026-12-28. By hand: the upper curve of a breaker starts at I2 = 1.45 In. A
+    smaller fault may stay on, whatever the line can carry"""
     net, k, nodes = circuit('A', ln_min=ln_min, Q1=i_n)
     cable(net, k, i_z=i_z)
-    assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+    assert rule_result(net, nodes, 'L-09', 'W1', k) == ('failed' if needed else 'passed')
+    if needed:
+        with pytest.raises(TooSmallToTrip) as error:
+            heating(net, k, nodes)
+        assert str(error.value) == ('The smallest L-N short circuit (%.4g A) may not trip Q1, which is sure to trip only '
+                                    'from %.4g A. The fault can then stay on for good' % (ln_min*1000, needed))
 
 
-def test_time_limit_just_above_the_rated_current():
-    """By hand: the damage curve starts at 1.45 x 20 = 29 A with 3600 s. A smaller current heats
-    the line less, so it is withstood for at least as long. The curve of a
-    C16 breaker starts at 1.45 x 16 = 23.2 A. At 26 A it takes 125/((26/23.2)^2 - 1) = 489 s."""
+def test_the_message_of_a_fault_that_is_too_small():
+    net, k, nodes = circuit('ABC', ln_min=0.022)
+    cable(net, k)
+    for node in nodes.values():
+        node['ikss_ka_2ph_min'] = {'value': 0.021}
+    net.model.node_elements = {(0, gnode): _Node(results) for gnode, results in nodes.items()}
+    messages = electrical_rules_check(AnalysisContext(net.model), {}, {})
+    text = next(message['message'] for message, _ in messages['Electrical Rules Check - Failed']
+                if message['message'].startswith('L-09'))
+    # The smaller of the two faults is named
+    assert text.split('\n')[1:] == ['Standard: IEC 60364-4-43 434.5.2, 431.2',
+                                    'Found: The smallest L-L short circuit (21 A) may not trip Q1, which is sure to trip '
+                                    'only from 23.2 A. The fault can then stay on for good', 'Elements: W1']
+    assert split_message(text) == (HEATING, 'W1')
+    # The coordination study gives it as the reason, and not as missing data
+    context = AnalysisContext(net.model)
+    electrical_rules_check(context, {}, {})
+    (result,) = [result for result in context.rule_results if result.rule.id == 'L-09']
+    assert coordinationstudy._reasons([result], '') == ['L-09 %s. %s' % (HEATING, result.reason)]
+    # ... and the report in a column of its own
+    report = SimpleNamespace(elements=net.model.base_elements, rules_settings={})
+    table = report_rules._status_table(report, 'failed', 'failed', [result])
+    assert [column.title for column in table.columns][3] == 'Found' and table.rows[0][3].value == result.reason
+
+
+@pytest.mark.parametrize('model_points, i_2', [
+    # A magnetic release only: sure to trip from the upper limit of its pickup on
+    ([(160, 1e5), (160, 0.02), (1e4, 0.02)], 160),
+    # Points that mean "does not trip" at the start of the curve
+    ([(20, 1e5), (30, 1e5), (31, 1000), (1e4, 0.02)], 30),
+    ([(25.6, 3600), (65, 5), (1e4, 0.004)], 25.6), ([(20, 1e5), (30, 1e6)], None)])
+def test_current_that_is_sure_to_trip(model_points, i_2):
+    assert sure_trip_current(model(model_points, [(i*0.8, t*0.5) for i, t in model_points])) == i_2
+
+
+def test_fault_that_is_too_small_for_a_device_beyond_a_transformer():
+    """By hand: Q1 at 11 kV is sure to trip from 5 A. A fault to the neutral behind a Dyn transformer
+    flows in two of its lines, each with 0.415/11/sqrt(3) of the current: 5 A are 229.5 A at 415 V."""
+    for ln_min, verdict in ((0.229, 'failed'), (0.230, 'passed')):
+        net, k, nodes = feeder(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2], MCB), ('T1', 'transformer', [2, 3]),
+                               ('W1', 'line_cable', [3, 4]), ('X1', 'load', [4]), voltages={1: 11, 2: 11})
+        elements = {ref: net.model.base_elements[key] for ref, key in k.items()}
+        elements['T1'].set_text_field_value('vector_group', 'Dyn')
+        elements['Q1'].res_fields['vn_kv']['value'] = 11
+        elements['Q1'].line_protection_model = model([(5, 1e5), (5, 0.1), (1e4, 0.1)], [(4, 1e5), (4, 0.05), (1e4, 0.05)])
+        cable(net, k, i_z=100, i_sc=10)
+        for node in nodes.values():
+            node.update(values(ln_min=ln_min))
+        assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+        if verdict == 'failed':
+            with pytest.raises(TooSmallToTrip, match=r'L-N short circuit \(229 A\) .* only from 229.5 A'):
+                heating(net, k, nodes)
+
+
+def test_time_limit_up_to_145_iz():
+    """By hand: the damage curve starts at 1.45 x 20 = 29 A with 1 h, the conventional time of a fuse of
+    20 A. The curve of a C16 breaker starts at 1.45 x 16 = 23.2 A. At 26 A it takes
+    125/((26/23.2)^2 - 1) = 489 s."""
     net, k, nodes = circuit('A', ln_min=0.026)
     cable(net, k)
     clearing_s, withstand_s = heating(net, k, nodes)
     assert clearing_s == pytest.approx(125/((26/23.2)**2 - 1), rel=2e-2) and withstand_s == 3600
-    # A slow device decides: 1 h is the limit from 20 to 29 A
-    for t_s, verdict in ((3500, 'passed'), (3700, 'failed')):
+    # A slow device decides. A line of 100 A has 2 h
+    for i_z, t_s, verdict in ((20, 3500, 'passed'), (20, 3700, 'failed'), (100, 7100, 'passed'), (100, 7300, 'failed')):
+        cable(net, k, i_z=i_z)
         points = [(21, t_s), (28, t_s), (28, 0.01), (50000, 0.01)]
         net.model.base_elements[k['Q1']].line_protection_model = model(points, [(i*0.8, t*0.5) for i, t in points])
         assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
 
 
-def test_all_faults_above_the_rating_of_a_reduced_neutral():
-    """Half a neutral of a line of 40 A carries 20 A. At the far end 18 A flow, which it carries.
-    Nearer to the source a fault has 20 to 23.2 A, and C16 never clears it. C10 trips from
-    14.5 A on."""
-    for i_n, verdict in ((16, 'failed'), (10, 'passed')):
-        net, k, nodes = circuit('A', ln_min=0.018, ln_max=1, Q1=i_n)
-        cable(net, k, 0.5, i_z=40)
-        assert rule_result(net, nodes, 'L-09', 'W1', k) == verdict
+@pytest.mark.parametrize('digits', [-1e-12, 0, 1e-12])
+def test_rounding_does_not_decide_where_the_limits_are_equal(digits):
+    """A gG fuse of 40 A has I2 = 64 A, with 1 h. This is 1.45 times the 44.1 A of the line, where the damage
+    curve starts with 1 h too. The smallest fault is just this current."""
+    net, k, nodes = circuit('A', ln_min=0.064*(1 + digits))
+    fuse = new('element_fuse')
+    fuse.set_text_field_value('In', 40)
+    net.model.base_elements[k['Q1']].line_protection_model = fuse.line_protection_model
+    cable(net, k, i_z=64/1.45)
+    assert rule_result(net, nodes, 'L-09', 'W1', k) == 'passed'
+    cable(net, k, i_z=64/1.45*(1 - 1e-3))
+    assert rule_result(net, nodes, 'L-09', 'W1', k) == 'failed'
+
+
+@pytest.mark.parametrize('neutral', [1, 0.5, 0.3])
+def test_no_fault_along_the_line_is_left_out(neutral):
+    """Backlog C130. Where L-04 and L-09 pass, every L-N fault from the far end to the origin trips the
+    device surely, within the time that the smaller of the two conductors withstands. Neither the current just
+    above the rating of the line, nor that just above the rating of its neutral, needs a check of its own."""
+    counts = {'passed': 0, 'failed': 0}
+    for i_n in (10, 16, 32, 63, 100):
+        for i_z in (12, 20, 35, 70, 105, 210):
+            for ln_min, ln_max in ((0.011, 0.014), (0.011, 0.5), (0.018, 0.028), (0.024, 0.06), (0.05, 0.3), (0.16, 1)):
+                net, k, nodes = circuit('A', ln_min=ln_min, ln_max=ln_max, Q1=i_n)
+                for node in nodes.values():
+                    node['ikss_ka_1ph_max'] = node['ikss_ka_3ph_max'] = {'value': ln_max}
+                line = cable(net, k, neutral, i_z=i_z, i_sc=i_z/10)
+                verdicts = [rule_result(net, nodes, rule, 'W1', k) for rule in ('L-04', 'L-09')]
+                breaker = net.model.base_elements[k['Q1']].line_protection_model
+                i_2 = 1.45*i_n
+                # Read between the points of the curves: 1 % for the straight lines there
+                cleared = all(i > i_2 and breaker.clearing_time(i) <= line.withstand_time(i, min(neutral, 1))*1.01
+                              for i in (ln_min*1000*(ln_max/ln_min)**(n/200) for n in range(201)))
+                verdict = 'passed' if verdicts == ['passed', 'passed'] else 'failed'
+                counts[verdict] += 1
+                assert cleared or verdict == 'failed', (i_n, i_z, ln_min, ln_max, verdicts)
+    assert min(counts.values()) > 10
 
 
 def test_a_line_without_a_rated_current():
@@ -282,11 +374,10 @@ def test_a_line_without_a_rated_current():
 @pytest.mark.parametrize('i_n, i_z, ln_min, verdict', [
     (16, 20, 0.1, 'not checked'),    # cleared in seconds
     (16, 20, 1, 'not checked'),      # cleared at once
-    (16, 20, 0.018, 'passed'),       # carried without a time limit
-    (16, 20, 0.022, 'failed'),       # above the rated current and never cleared
-    (16, 20, 0.026, 'not checked'),  # above the rated current, cleared in minutes
-    (32, 20, 0.034, 'failed'),       # above the rated current and never cleared
-    (32, 0, 0.034, 'not checked')])  # no rated current either
+    (16, 20, 0.026, 'not checked'),  # cleared in minutes
+    (16, 20, 0.018, 'failed'),       # may never be cleared, so the rating does not matter
+    (32, 0, 0.034, 'failed'),        # no rated current either
+    (16, 0, 0.026, 'not checked')])
 def test_a_line_without_a_short_time_current_rating(i_n, i_z, ln_min, verdict):
     # As the NAYY cables of the library
     net, k, nodes = circuit('A', ln_min=ln_min, Q1=i_n)

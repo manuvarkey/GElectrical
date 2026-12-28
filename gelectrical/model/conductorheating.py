@@ -36,11 +36,12 @@ the conductors withstand it. Rule L-09 compares the two (ADR 0091).
 * Up to 5 s the time follows from t = (k S / I)². 5 s is how far this formula holds
   and not a limit: longer times are read from the damage curve
   (:meth:`~gelectrical.elementmodel.line.Line.withstand_time`).
-* A current up to the current rating Iz is carried without a time limit, so it does not
-  have to be cleared. Every larger one does. A device that protects against overload may
-  leave up to 1.45 Iz on for a long time (433.1), and it does not follow that a fault of
-  this size is cleared. Its limit is 1 h, the time of the damage curve at 1.45 Iz: a
-  smaller current heats the conductor less, so it is withstood for at least as long.
+* The smallest fault has to be large enough to trip the device surely. This current (I2)
+  is where the upper trip curve starts. A smaller fault can stay on for good, so it fails,
+  also if the conductors can carry it: a short circuit has to be interrupted. Every fault
+  nearer to the source is larger, so all of them trip the device then.
+* From I2 up to 1.45 Iz the limit is the conventional time, with which the damage curve
+  starts. The device is slowest at the smallest fault, so this one decides there.
 
 L-04 differs: it compares the whole trip curve with the damage curve of the phase
 conductors, up to the largest fault at the origin of the line. It knows neither
@@ -54,9 +55,9 @@ import math
 
 from ..core.expressions import ExpressionError
 from .disconnection import DEVICE_VALUES, DeviceView
-from .protectionduty import (LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, curve_clearing_time, fault_of, largest,
-                             node_faults)
-from .ruleinfo import MissingData, NoCurve
+from .protectionduty import (LINE_LINE, LINE_NEUTRAL, carried_to, curve_clearing_time, fault_of, largest,
+                             node_faults, sure_trip_current)
+from .ruleinfo import MissingData, NoCurve, TooSmallToTrip
 from .selectivity import curve_currents
 from .shortcircuitdata import CURVE_TIME_LIMIT, prospective_i2t
 
@@ -65,6 +66,9 @@ ADIABATIC_TIME = 5
 # A neutral below this part of the phase conductor is a reduced one. The size of some
 # lines follows from rounded resistances, so a full neutral can come out just below 1.
 REDUCED_NEUTRAL = 0.99
+# Rounding must not decide where two currents or two times are equal by definition, for
+# example at I2 = 1.45 Iz
+ROUNDING = 1e-6
 
 
 class ConductorHeating:
@@ -82,9 +86,10 @@ class ConductorHeating:
     def times(self, ekey, device_key):
         """``(clearing time, withstand time)`` in s for the fault that is worst for the
         line ``ekey``, with the device above it ``device_key``. The first is infinite if the
-        device does not trip, the second if the fault does not have to be cleared.
+        device does not trip.
 
-        Raises :class:`ruleinfo.NoCurve` if the device has no trip curve, and
+        Raises :class:`ruleinfo.TooSmallToTrip` if the device is not sure to trip on a
+        fault at the far end, :class:`ruleinfo.NoCurve` if it has no trip curve, and
         :class:`ruleinfo.MissingData` if a fault or the size of the neutral is not
         known, unless the other fault already takes too long."""
         # Step 1: the smallest faults at the far end
@@ -105,7 +110,9 @@ class ConductorHeating:
         neutral_unknown = any(node.neutral_unknown for node in nodes)
         if neutral_unknown:
             missing.append('smallest fault current between phase and neutral at the load end')
-        # Step 2: the two times for each, the worst first
+        # Step 2: each of them trips the device surely
+        self._check_tripping(ekey, device_key, lowest, vn_kv)
+        # Step 3: the two times for each, the worst first
         found = []
         for phases, i_ka in lowest.items():
             size = 1
@@ -119,7 +126,7 @@ class ConductorHeating:
                 found.append(self._times(ekey, line, device_key, fault_of(phases, i_ka, vn_kv), min(size, 1), 'smallest'))
             except MissingData as error:
                 missing.append(error.reason)
-        # Step 3: the larger L-N faults, where the neutral is smaller than the phases
+        # Step 4: the larger L-N faults, where the neutral is smaller than the phases
         size = line.neutral_size()
         if size is not None and size < REDUCED_NEUTRAL and (LINE_NEUTRAL in lowest or neutral_unknown):
             origin = node_faults(self.fault_zones.node_results, self.network.topology.sides(ekey).source, line)
@@ -139,61 +146,69 @@ class ConductorHeating:
             raise MissingData('; '.join(dict.fromkeys(missing)) or 'short circuit results at the load end')
         return worst
 
+    def _seen(self, ekey, device_key, phases, vn_kv):
+        """``(model, factor)``: the trip curve with which the device clears a fault at the far
+        end of the line, and the current at the device as a part of that at the fault"""
+        topology, device = self.network.topology, self.network.base_elements[device_key]
+        fault = carried_to(topology, fault_of(phases, 1, vn_kv), topology.sides(ekey).load, device_key)
+        model = fault.curve_of(device)
+        if model is None or model.linestring_upper is None or model.linestring_upper.is_empty:
+            raise NoCurve('%s has no trip curve' % device.fields['ref']['value'])
+        return model, fault.seen_by(device)/1000
+
+    def _check_tripping(self, ekey, device_key, lowest, vn_kv):
+        """Raise :class:`ruleinfo.TooSmallToTrip` if one of the smallest faults ``lowest``
+        (``{phases: kA}``) is below the current I2 at which the device is sure to trip"""
+        ref = self.network.base_elements[device_key].fields['ref']['value']
+        small = []
+        for phases, i_ka in lowest.items():
+            model, factor = self._seen(ekey, device_key, phases, vn_kv)
+            i2_a, i_a = sure_trip_current(model), i_ka*1000
+            if i2_a is None or not i_a*factor >= i2_a*(1 - ROUNDING):
+                # Both currents as they flow in the line, also with a transformer between
+                needed = i2_a/factor if i2_a is not None else None
+                small.append((i_a/needed if needed else 0, 'L-N' if phases == LINE_NEUTRAL else 'L-L', i_a, needed))
+        if small:
+            _part, kind, i_a, needed = min(small)
+            sure = 'is sure to trip only from %s' % amperes(needed) if needed else 'is not sure to trip at any current'
+            raise TooSmallToTrip('The smallest %s short circuit (%s) may not trip %s, which %s. The fault can then stay on '
+                                 'for good' % (kind, amperes(i_a), ref, sure))
+
     def _neutral_currents(self, ekey, line, device_key, lowest, highest, vn_kv, size):
         """The L-N fault currents (kA) above ``lowest`` to check, up to ``highest``.
 
         A fault can occur anywhere on the line. Both the trip curve and the damage curve
         are straight between their points on a logarithmic chart, so the worst current is
         at such a point or at the end of the range. Just below a point the device takes
-        the longer time, for example below its instantaneous trip. Just above the current
-        rating of the neutral the time limit begins, so this current is checked too."""
-        device = self.network.base_elements[device_key]
-        fault = carried_to(self.network.topology, fault_of(LINE_NEUTRAL, highest, vn_kv),
-                           self.network.topology.sides(ekey).load, device_key)
-        ratio = fault.seen_by(device)/(highest*1000) if highest else 0
-        model = fault.curve_of(device)
-        currents = []
-        if ratio and model is not None:
-            currents += [i_a/ratio for i_a in curve_currents(model.linestring_upper)]
+        the longer time, for example below its instantaneous trip."""
+        model, factor = self._seen(ekey, device_key, LINE_NEUTRAL, vn_kv)
+        currents = [i_a/factor for i_a in curve_currents(model.linestring_upper)]
         currents += [i_a*size for i_a in curve_currents(line.damage_model.linestring_upper)]
-        found = [i_a/1000*(1 - 1e-6) for i_a in currents] + [line.rated_current()*size/1000*(1 + 1e-6)]
+        found = [i_a/1000*(1 - 1e-6) for i_a in currents]
         return [highest, *(i_ka for i_ka in found if lowest < i_ka < highest)]
 
     def _times(self, ekey, line, device_key, fault, size, which):
         """The two times of one fault, with a conductor of ``size`` times the
         cross-section of a phase conductor. ``which`` names the fault: smallest or largest."""
-        # Step 1: how long the device takes
-        device = self.network.base_elements[device_key]
-        ref = device.fields['ref']['value']
+        # Step 1: how long the device takes. At I2 itself some curves are vertical, so the
+        # time is read just above
         i_a = fault.i_ka*1000
-        fault = carried_to(self.network.topology, fault, self.network.topology.sides(ekey).load, device_key)
-        model = fault.curve_of(device)
-        if model is None:
-            raise NoCurve('%s has no trip curve' % ref)
-        try:
-            clearing_s = curve_clearing_time(model, fault.seen_by(device))
-        except ValueError:
-            # The curve has no points: as good as no curve
-            raise NoCurve('%s has no trip curve' % ref) from None
-        # Step 2: a current that the conductors carry does not have to be cleared. The
-        # rated current of the device does not count here: also a device that protects
-        # against overload can leave a fault above the rating on for good
-        rated_a = line.rated_current()*size
-        if i_a <= rated_a:
-            return clearing_s or NO_TRIP_TIME, math.inf
-        # Many lines of the library have no short-time current rating. How long the
-        # conductors withstand the fault is then not known. Only a fault above the rated
-        # current that is never cleared is known to overheat them.
+        ref = self.network.base_elements[device_key].fields['ref']['value']
+        model, factor = self._seen(ekey, device_key, LINE_NEUTRAL if fault.to_neutral else fault.phases, fault.vn_kv)
+        clearing_s = curve_clearing_time(model, max(i_a*factor, sure_trip_current(model)*(1 + ROUNDING)))
+        if clearing_s is None:
+            clearing_s = math.inf
+        # Step 2: how long the conductor withstands the fault. Many lines of the library
+        # have no short-time current rating, so this is not known
         missing = self.let_through.missing_rating(ekey)
         if missing is not None:
-            if clearing_s is None and rated_a:
-                return math.inf, NO_TRIP_TIME
             raise MissingData(missing)
         withstand_s = line.withstand_time(i_a, size)
-        if withstand_s > ADIABATIC_TIME and not rated_a and not (clearing_s and clearing_s <= withstand_s):
+        if withstand_s > ADIABATIC_TIME and not line.rated_current() and not clearing_s <= withstand_s:
             raise MissingData('current rating of %s' % line.fields['ref']['value'])
-        if clearing_s is None:
-            return math.inf, withstand_s
+        if clearing_s <= withstand_s*(1 + ROUNDING):
+            # Two equal times, as for a gG fuse with I2 = 1.45 Iz
+            clearing_s = min(clearing_s, withstand_s)
         # Step 3: a fast device lets through less energy than the current would carry
         # in the time of its trip curve. The energy is given as the time in which
         # the full current carries it. Below 0.01 s only this value can show that the
@@ -205,6 +220,11 @@ class ConductorHeating:
             if prospective_i2t(fault.i_ka) > withstand_s*i_a**2*(1 + 1e-9):
                 raise MissingData('let-through energy (I²t) of %s for the %s fault' % (ref, which))
         return clearing_s, withstand_s
+
+
+def amperes(i_a):
+    """A current for a message, with the digits that show a difference"""
+    return '%.4g A' % i_a
 
 
 # Rule expressions (``d``)

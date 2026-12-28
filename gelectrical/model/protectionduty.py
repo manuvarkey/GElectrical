@@ -311,6 +311,22 @@ def curve_clearing_time(model, current):
     return None if t is None or t >= NO_TRIP_TIME else t
 
 
+def sure_trip_current(model):
+    """I2 (A): the lowest current at which the device is sure to trip, the start of the
+    upper trip curve of its protection model. For a device with overload protection this is the
+    conventional tripping current. None if no current does."""
+    line = model.linestring_upper
+    if line is None or line.is_empty:
+        return None
+    before = None
+    for i_a, t_s in line.coords:
+        if t_s < NO_TRIP_TIME:
+            # Some curves have a first point with a time that means "does not trip"
+            return i_a if before is None else before
+        before = i_a
+    return None
+
+
 @dataclass(frozen=True)
 class Duty:
     """How the devices above a fault clear it (:func:`clearing_time`)"""

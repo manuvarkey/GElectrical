@@ -200,7 +200,12 @@ def _verdict(group, status, result):
 
 def _reasons(rules, reason):
     """Why a check has its verdict: the rules that do not pass, else its reason"""
-    named = ['%s %s%s' % (rule.rule.id, rule.rule.caption, '. Missing data: %s' % rule.reason if rule.reason else '')
+    def why(rule):
+        if not rule.reason:
+            return ''
+        return '. %s%s' % (ruleinfo.MISSING_DATA if rule.status == ruleinfo.NOT_CHECKED else '', rule.reason)
+
+    named = ['%s %s%s' % (rule.rule.id, rule.rule.caption, why(rule))
              for rule in rules if rule.status != ruleinfo.PASSED]
     return named or ([reason] if reason else [])
 

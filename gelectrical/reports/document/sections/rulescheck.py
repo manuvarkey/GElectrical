@@ -66,11 +66,12 @@ def counts_table(context, key):
 
 
 def _status_table(context, status, word, results):
-    """One row for each rule, and for each reason of a rule not checked"""
+    """One row for each rule, and for each reason of a rule not checked, or of a failed one
+    where the rule says what is wrong"""
     rows = {}
     for result in results:
         rows.setdefault((result.rule.id, result.reason), (result.rule, []))[1].append(result.ekey)
-    with_reason = status == ruleinfo.NOT_CHECKED
+    with_reason = status == ruleinfo.NOT_CHECKED or any(result.reason for result in results)
     cells = []
     for (_rule_id, reason), (rule, ekeys) in rows.items():
         names = sorted((reference(context.elements[ekey]) for ekey in ekeys), key=natural_key)
@@ -78,7 +79,7 @@ def _status_table(context, status, word, results):
                       *((Cell(reason),) if with_reason else ()), Cell(', '.join(names))))
     titles = [('Rule', 7), ('Check', 43), ('Standard', 22), ('Elements', 28)]
     if with_reason:
-        titles = [('Rule', 7), ('Check', 33), ('Standard', 18), ('Missing data', 24), ('Elements', 18)]
+        titles = [('Rule', 7), ('Check', 33), ('Standard', 18), ('Missing data' if status == ruleinfo.NOT_CHECKED else 'Found', 24), ('Elements', 18)]
     return Table('rules-' + status.replace('_', '-'), tuple(TableColumn(title, width=width) for title, width in titles),
                  tuple(cells), style='fixed')
 
