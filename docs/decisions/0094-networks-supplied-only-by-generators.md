@@ -149,7 +149,8 @@ The zone solver needs little: it already takes the voltage and current of a grid
 not equally. Results of zones with sets have to be checked against OpenDSS. This was not measured.
 
 Open points of the backlog that stage 5 meets, as a set becomes a grid there and often has loads or capacitors on its own busbar: an unbalanced load at the node of a grid (C140) and a capacitor at that node (C142).
-Both have to be solved first, or the run gives no result or a slightly wrong voltage. C143 (connection of capacitors) needs a decision of the owner.
+Both have to be solved first, or the run gives no result or a slightly wrong voltage. Until then both are known limits, and so is the
+connection of capacitors (C143, owner, 2026-12-29). C143 names a clean way for all capacitors that was built and taken back, which stage 5 can look at again.
 
 ## 3. Supply cases
 
