@@ -553,13 +553,6 @@ def test_an_element_that_pandapower_drops_for_any_reason_stops_the_run(monkeypat
         run(net)
 
 
-def test_a_capacitor_at_the_grid_beside_an_unbalanced_load_gives_no_wrong_voltages():
-    # pandapower puts the capacitor in the place of the zero sequence impedance of the grid (backlog C142)
-    net = network((real_grid(), 1), (line(), 1, 2), (element('single phase load'), 2), (element('capacitor'), 1))
-    with pytest.raises(PowerLeftOut, match='not consistent'):
-        run(net)
-
-
 @pytest.mark.parametrize('name', ELEMENTS)
 @pytest.mark.parametrize('values', GRIDS)
 def test_an_element_at_the_grid_alone_gives_no_false_alarm(values, name):
@@ -578,3 +571,52 @@ def test_a_capacitor_at_the_grid_beside_a_load_between_the_phases():
     into_line = np.array([complex(values['p_%s_from_mw' % c], values['q_%s_from_mvar' % c]) for c in 'abc'])*1e3
     assert abs(grid_power(result, net) - into_line - [-4j]*3).max() < 0.05
     assert abs((grid_power(result, net) - into_line).sum() + 12j) < 1e-3
+
+
+# Shunts and capacitors are connected between the phases (C143)
+
+def opendss_with_a_capacitor(node, kvar, grid_values):
+    """``(voltages at nodes 1 and 2, phase currents of the line)`` with 4 + j3 kVA on phase B behind the line and
+    a capacitor between the phases"""
+    z_1, z_0 = grid_impedances(grid_values)
+    z = (Z_PHASE + Z_NEUTRAL, Z_NEUTRAL)
+    rows = tuple('(%s)' % ' | '.join(' '.join(str(getattr(z[a != b], part)) for b in range(3)) for a in range(3))
+                 for part in ('real', 'imag'))
+    for text in ('Clear', 'Set DefaultBaseFrequency=50',
+                 'New Circuit.c bus1=b1 phases=3 basekv=0.415 pu=1 Z1=[1e-8, 1e-7] Z2=[%r, %r] Z0=[%r, %r] basefreq=50' % (
+                     z_1.real, z_1.imag, z_0.real, z_0.imag),
+                 'New Line.w bus1=b1 bus2=b2 phases=3 rmatrix=%s xmatrix=%s cmatrix=(0 | 0 0 | 0 0 0) length=1 basefreq=50' % rows,
+                 'New Load.x bus1=b2.2 phases=1 kv=%r kw=4 kvar=3 model=1 vminpu=0.01 vmaxpu=10' % (E_V/1e3),
+                 'New Capacitor.k bus1=b%d phases=3 conn=delta kv=0.415 kvar=%r basefreq=50' % (node, kvar),
+                 'Set voltagebases=[0.415]', 'CalcVoltageBases', 'Set tolerance=1e-10', 'Set maxiterations=500', 'Solve'):
+        DSS.Text.Command = text
+        assert not DSS.Error.Description, (text, DSS.Error.Description)
+    assert DSS.ActiveCircuit.Solution.Converged
+
+    def phases(values):
+        return [abs(complex(*values[2*k:2*k + 2])) for k in range(3)]
+
+    voltages = []
+    for bus in ('b1', 'b2'):
+        DSS.ActiveCircuit.SetActiveBus(bus)
+        voltages.append(phases(DSS.ActiveCircuit.ActiveBus.Voltages))
+    DSS.ActiveCircuit.SetActiveElement('Line.w')
+    return voltages, phases(DSS.ActiveCircuit.ActiveCktElement.Currents)
+
+
+@pytest.mark.parametrize('in_turns', [False, True])
+@pytest.mark.parametrize('kvar', [20, 50])
+@pytest.mark.parametrize('node', [1, 2])
+@pytest.mark.parametrize('grid_values', [{}, {'x0x_max': 3}, {'s_sc_max_mva': 1e6}])
+def test_a_capacitor_beside_an_unbalanced_load_against_opendss(monkeypatch, grid_values, node, kvar, in_turns):
+    """At the end of the line, and at the node of the grid, where the run stopped before (C142)"""
+    if in_turns:
+        monkeypatch.setattr(ZoneSet, 'neutral_shares_current', lambda *_args: True)
+    net = network((real_grid(**grid_values), 1), (line(), 1, 2), (element('single phase load'), 2),
+                  (make(shunt.ShuntCapacitor, ref='X2', p_kw=0, q_kvar=-kvar), node))
+    result = run(net)
+    voltages, currents = opendss_with_a_capacitor(node, kvar, grid_values)
+    for gnode, expected in zip((1, 2), voltages):
+        assert [result.nodes[gnode]['vm_%s_pu' % c]*E_V for c in 'abc'] == pytest.approx(expected, abs=2e-2), gnode
+    values = result.elements[key(net, 'W1')].values
+    assert [values['i_%s_ka' % c]*1e3 for c in 'abc'] == pytest.approx(currents, abs=5e-3)

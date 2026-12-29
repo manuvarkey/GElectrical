@@ -5952,3 +5952,15 @@ has values before and after. New tests in `tests/engine/test_transformers_opends
 | Factor 0 above Dyn, Yzn and YNyn transformers with six phase shifts | No current is left but that of the losses |
 | Step-up transformer, transformer in a zone solved in turns, parallel transformers, single-phase transformer behind a Dyn transformer | Agree with the equal network without them |
 | Parallel transformers with a different phase shift | The run stops and names the busbar |
+
+### C143, shunts and capacitors between the phases
+
+No value and no verdict moves. Two projects have shunts. `cov_trafo3w` and `cov_advanced` cannot have an unbalanced run, because of a transformer with three windings and a Ward
+equivalent. If the unbalanced run is forced on `cov_advanced`, it still gives no results, but for another reason: pandapower now finds a solution, and the check of the power stops it, because the
+Ward equivalent is left out. Before, pandapower found none, because of C142.
+
+| Check | Result |
+| --- | --- |
+| Capacitor of 20 and 50 kvar beside 4 kW + 3 kvar on phase B, at the end of a line and at the node of the grid, three grids, solved by pandapower and in turns, against OpenDSS | Voltages within 20 mV, currents within 5 mA |
+| Shunt with an active part on each side of a Dyn transformer, 11 kV and 415 V, beside four unbalanced loads, against OpenDSS | Phase currents within 2 mA |
+| Check of the power (C124) with shunts | No false alarm |

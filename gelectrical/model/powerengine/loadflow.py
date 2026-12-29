@@ -33,7 +33,7 @@ import networkx as nx
 import numpy as np
 import pandapower as pp
 from networkx.utils import UnionFind
-from pandapower import control, topology
+from pandapower import control, pd2ppc, topology
 
 from .translation import phase_parts
 
@@ -194,9 +194,30 @@ def run_balanced(power_network):
     pp.runpp(power_network.net, run_control=True, calculate_voltage_angles=True)
 
 
+@contextmanager
+def _shunts_between_phases():
+    """Shunts and capacitors connected between the phases, without a neutral, while pandapower
+    runs. pandapower 3.5.6 takes them in star with the neutral and has no setting for it.
+
+    The two differ only in the zero sequence. A shunt without a neutral has no current there,
+    so it is left out of the zero sequence network (backlog C143). ``pd2ppc`` calls this function
+    once for each sequence."""
+    original = pd2ppc._calc_shunts_and_add_on_ppc
+
+    def without_zero_sequence(net, ppc):
+        if ppc['sequence'] != 0:
+            original(net, ppc)
+
+    pd2ppc._calc_shunts_and_add_on_ppc = without_zero_sequence
+    try:
+        yield
+    finally:
+        pd2ppc._calc_shunts_and_add_on_ppc = original
+
+
 def run_unbalanced(power_network):
     """One run of the unbalanced load flow of pandapower"""
-    with solvable(power_network.net):
+    with solvable(power_network.net), _shunts_between_phases():
         pp.runpp_3ph(power_network.net, run_control=True)
 
 

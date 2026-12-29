@@ -865,6 +865,19 @@ Example: 50 kW on phase A behind a Dyn transformer (330°), feeder at 11 kV with
 
 No value of the 25 projects moves by more than rounding (2e-12 of a percent in the loading).
 
+## As built: shunts between the phases (C143, 2026-12-29)
+
+Shunts and capacitors are connected between the phases, without a neutral, in every unbalanced run (decision of the owner). The zone solver had this already. pandapower takes them in star
+with the neutral and has no setting for it. The two connections differ only in the zero sequence, so the shunts are now left out of pandapower's zero sequence network.
+
+- pandapower 3.5.6 has no option for this, so `loadflow._shunts_between_phases` replaces one of its internal functions (`pd2ppc._calc_shunts_and_add_on_ppc`) during the run. That function
+  is to be checked when pandapower is updated. The tests against OpenDSS fail if it no longer works.
+- The check of the power (`powerbalance.py`) takes the power of a shunt from the voltages between the phases.
+- The balanced run is not changed: a balanced voltage gives the same power in both connections.
+- **C142 is gone.** A shunt at the node of the grid no longer takes the place of the zero sequence impedance of the grid. What remains there is in the backlog.
+- **Above 1 kV** the same holds. Capacitor banks are usually in delta or in star without earth there, which is the same for the network. A bank or
+  reactor with an earthed star point, as in networks of about 100 kV and more, would have a zero sequence current. The program has no input for it.
+
 ## Stage 5: design checked against the code (2026-12-28)
 
 D6 was written before stages 1 to 4. This section says how it fits the code as it is now. The points marked **For review** are choices

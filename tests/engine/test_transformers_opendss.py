@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Diversity factor of a busbar on the primary side of transformers (backlog C139), against OpenDSS. There the
-part that the busbar takes off is a negative load behind transformers with almost no impedance."""
+"""Load flow with transformers against OpenDSS: the diversity factor of a busbar on the primary side (backlog
+C139), and capacitors on both sides (C143). In OpenDSS the part that the busbar takes off is a negative load behind
+transformers with almost no impedance."""
 
 import math
 
@@ -9,7 +10,7 @@ import pytest
 from dss import DSS
 
 from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
-from gelectrical.elementmodel import busbar, load, transformer
+from gelectrical.elementmodel import busbar, load, shunt, transformer
 from gelectrical.model.powerengine.loadflow import unbalanced_obstacles
 from gelectrical.model.studies import LoadFlowStudy, PowerNetworks
 from gelectrical.model.studies.diversity import DifferentTransformers, Diversity
@@ -203,3 +204,20 @@ def test_a_load_with_another_supply_behind_a_single_phase_transformer(three_phas
     power = PowerNetworks(net, 50, 'load_flow').load_flow
     values = LoadFlowStudy(power, ReturnPathModel(net, 50, 100), three_phase, True).run().elements[key(net, 'W1')].values
     assert abs(values['p_a_from_mw' if three_phase else 'p_from_mw']) < 1e-9
+
+
+# Shunts and capacitors are connected between the phases (C143)
+
+@pytest.mark.parametrize('name', LOADS)
+@pytest.mark.parametrize('node, u_kv', [(2, 11), (3, 0.415)])
+def test_a_shunt_on_each_side_of_a_transformer(name, node, u_kv):
+    """With an active part, beside an unbalanced load. Above 1 kV as well"""
+    connection, powers = LOADS[name]
+    net = network((grid(), 1), (feeder_wire(), 1, 2), (unit('T1'), 2, 3), (phase_load('X1', connection, powers), 3),
+                  (phase_load('X2', 'wye', [0, 15 + 10j, 0]), 2),
+                  (make(shunt.Shunt, ref='Z1', p_kw=12, q_kvar=-60, vn_kv=u_kv), node))
+    expected = dss_feeder_currents(
+        dss_unit('t1', 'b2', 'b3', (11, 0.415)), *dss_loads('x', 'b3', 0.415, connection, powers),
+        *dss_loads('z', 'b2', 11, 'wye', [0, 15 + 10j, 0]),
+        'New Load.s bus1=b%d phases=3 conn=delta kv=%r kw=12 kvar=-60 model=2 vminpu=0.01 vmaxpu=10' % (node, u_kv))
+    assert currents(net) == pytest.approx(expected, abs=2e-3)

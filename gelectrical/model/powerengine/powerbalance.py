@@ -64,8 +64,6 @@ def check_power(power_network):
     net = power_network.net
     voltages = net.res_bus_3ph[['vm_a_pu', 'vm_b_pu', 'vm_c_pu']]
     supplied = set(voltages.index[voltages.notna().all(axis=1)])
-    # The power of an impedance follows the square of the voltage, in each phase
-    squares = (voltages**2).mean(axis=1)
 
     # Step 1: the power of the elements, as entered. The connection does not count here
     powers, left_out = [], []
@@ -83,7 +81,7 @@ def check_power(power_network):
         left_out.extend((table, row) for row, value, connection in zip(frame.index, values, frame.type)
                         if value and connection not in ('wye', 'delta'))
     frame = in_use('shunt')
-    ratio = (net.bus.vn_kv.loc[frame.bus].to_numpy()/frame.vn_kv.to_numpy())**2*squares.loc[frame.bus].to_numpy()
+    ratio = (net.bus.vn_kv.loc[frame.bus].to_numpy()/frame.vn_kv.to_numpy())**2*_mean_square_between_phases(net, frame.bus)
     powers.extend((frame.p_mw + 1j*frame.q_mvar).to_numpy()*frame.step.to_numpy()*ratio)
     # pandapower has only a part of a ward and no result for it, also where it is not supplied
     left_out.extend(('ward', row) for row in net.ward.index[net.ward.in_service.astype(bool)])
@@ -113,6 +111,13 @@ def check_power(power_network):
                                'currents, by %.3g kVA. No results are shown.' % (net.ext_grid.at[rows[0], 'name'], difference*1e3))
 
 
+def _mean_square_between_phases(net, buses):
+    """Mean of the squares of the voltages AB, BC and CA (pu) of each bus. The power of shunts
+    and capacitors follows it, as they are connected between the phases."""
+    u = np.array([phase_voltages(net, bus)/(net.bus.at[bus, 'vn_kv']*1e3) for bus in buses]).reshape(-1, 3)
+    return (np.abs(u - np.roll(u, -1, axis=1))**2).mean(axis=1)
+
+
 def _impedance_difference(net, rows, power):
     """How far the negative and zero sequence voltage at the grids ``rows`` of one node is
     from the voltage drop of their currents, as a power in MVA. The grids give the ``power``
@@ -122,9 +127,8 @@ def _impedance_difference(net, rows, power):
     ends its passes when the other nodes no longer change, and the voltage of the grid can then be
     one pass behind (backlog C140).
 
-    Here ``power`` is without the shunts at the node. pandapower leaves them out in the negative
-    sequence, which hardly changes the voltage. In the zero sequence it puts them in the
-    place of the grid, and the voltage is then far off (backlog C142)."""
+    Here ``power`` is without the shunts at the node. pandapower leaves them out there in the
+    negative sequence, which hardly changes the voltage (backlog C142). In the zero sequence they have no current."""
     voltage = phase_voltages(net, net.ext_grid.at[rows[0], 'bus'])
     current = np.conj(power*1e6/voltage)
     y_2 = y_0 = 0
