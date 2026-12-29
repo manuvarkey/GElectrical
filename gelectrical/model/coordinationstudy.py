@@ -286,6 +286,7 @@ def _worst(results):
 # Read-out values
 
 def _readout_currents(i_lo, i_hi):
+    """Currents from ``i_lo`` to ``i_hi`` in equal steps on a logarithmic scale"""
     if not 0 < i_lo < i_hi:
         return []
     steps = max(1, math.ceil(math.log10(i_hi/i_lo)*READOUT_PER_DECADE))
@@ -385,6 +386,7 @@ def _times_readout(currents, clear, limit, name='trip_s'):
 
 
 def _earth_readout(pair, i_lo, i_hi):
+    """Clearing and trip times of a pair for earth faults from ``i_lo`` to ``i_hi``"""
     currents = _readout_currents(i_lo, i_hi)
     return _times_readout(currents, [pair.clears(i) for i in currents], [pair.trips(i) for i in currents])
 
@@ -548,31 +550,54 @@ def _line_strips(context, ekey, device_key):
     return strips, panels
 
 
+def _spans(ranges):
+    """``[(from, to)]``: the currents that ``ranges`` (:class:`lineprotection.FaultRange`) cover,
+    where ranges that overlap are one span"""
+    spans = []
+    for faults in sorted(ranges, key=lambda faults: faults.i_lo):
+        if spans and faults.i_lo <= spans[-1][1]:
+            i_lo, i_hi = spans.pop()
+            spans.append((i_lo, max(i_hi, faults.i_hi)))
+        else:
+            spans.append((faults.i_lo, faults.i_hi))
+    return spans
+
+
+def _joined_readouts(readouts):
+    """The values to read of several parts of a strip as one: the lists one after the other.
+    A limit is one number, the same in all parts."""
+    joined = dict(readouts[0])
+    for name, first in joined.items():
+        if isinstance(first, list):
+            joined[name] = [value for readout in readouts for value in readout[name]]
+    return joined
+
+
 def _line_strip(ranges, damage, fault, share, voltage, energy):
-    """The strip of several types of fault (:class:`lineprotection.FaultRange`)"""
+    """The strip of several types of fault (:class:`lineprotection.FaultRange`). ``energy`` as
+    for :func:`_damage_strip`."""
     def clears(current):
+        """The longest clearing time of the faults that can have this current, None if the
+        device does not trip for one of them"""
         times = [faults.trip.clearing_time(current) for faults in ranges
                  if faults.i_lo*(1 - 1e-9) <= current <= faults.i_hi*(1 + 1e-9)]
         return max(times) if times and None not in times else None
 
-    # Where no fault has a current, for example between a small earth fault in a TT system and
-    # the other faults, the strip has a gap
-    spans = []
-    for faults in sorted(ranges, key=lambda faults: faults.i_lo):
-        if spans and faults.i_lo <= spans[-1][1]:
-            spans[-1][1] = max(spans[-1][1], faults.i_hi)
-        else:
-            spans.append([faults.i_lo, faults.i_hi])
+    # Step 1: one part for each span of currents. Where no fault has a current, for example
+    # between a small earth fault in a TT system and the other faults, the strip has a gap
     breaks = [i for faults in ranges for curve in faults.trip.curves for i in curve.currents]
     breaks += [i for faults in ranges for i in (faults.i_lo, faults.i_hi)]
-    parts = [_damage_strip(clears, damage, fault, i_hi, 1, share, voltage, breaks, energy, i_lo) for i_lo, i_hi in spans]
+    parts = [_damage_strip(clears, damage, fault, i_hi, 1, share, voltage, breaks, energy, i_lo)
+             for i_lo, i_hi in _spans(ranges)]
+
+    # Step 2: put the parts together. A part below the damage curve has no intervals and no
+    # read-out. If all are, the last one gives the largest fault
     shown = [part for part in parts if part['intervals']] or parts[-1:]
-    strip = dict(shown[-1], ik_min_a=min(faults.i_min for faults in ranges),
-                 intervals=[interval for part in shown for interval in part['intervals']])
-    readouts = [part['readout'] for part in shown if part['readout']]
-    if len(readouts) > 1:
-        strip['readout'] = {name: [value for readout in readouts for value in readout[name]]
-                            if isinstance(readouts[0][name], list) else readouts[0][name] for name in readouts[0]}
+    strip = dict(shown[-1])
+    strip['ik_min_a'] = min(faults.i_min for faults in ranges)
+    strip['intervals'] = [interval for part in shown for interval in part['intervals']]
+    if len(shown) > 1:
+        strip['readout'] = _joined_readouts([part['readout'] for part in shown])
     return strip
 
 
@@ -590,10 +615,12 @@ def _damage_strip(clears, damage, fault, ik_a, ratio, share, voltage, breaks, en
     i_lo, i_end = max(line.bounds[0], i_min), line.bounds[2]
 
     def withstand(current):
+        """Time (s) of the damage curve, None beyond its end"""
         times = damage.get_time(current, mode='damage')
         return min(times) if times else None
 
     def status_at(current):
+        """``(status, method)`` at a current, the method is what decides it"""
         if energy is not None and current > energy[0]:
             value = energy[1].i2t_limited(current/1000)
             if value is not None:
