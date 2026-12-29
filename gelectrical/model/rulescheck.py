@@ -596,7 +596,7 @@ ELECTRICAL_RULES = (
     # V-07: otherwise there is a short circuit between the phases
     Rule('V-07', 'Circuits connected together have the same phases', None, CIRCUIT_CODES,
          when='c.supplied and (c.sets_phases or not c.same_phases)', check='c.same_phases'),
-    Rule('V-08', 'Circuit phases are set for a 1ph cable or a device with one or two poles', None, CIRCUIT_CODES,
+    Rule('V-08', 'A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set', None, CIRCUIT_CODES,
          when='c.supplied and c.two_wire', check="c.phases != 'ABC'", level=WARNING),
 )
 

@@ -385,6 +385,6 @@ L-04, L-05, L-06 and L-09 need the short-time current rating (1 s) of the conduc
   - Circuits connected together have the same phases
   - Checks that closed devices do not connect circuits with different phases, which would be a short circuit between the phases.
 * - V-08
-  - Circuit phases are set for a 1ph cable or a device with one or two poles
-  - Warns of a single phase cable, a *Line (Custom Geometry)* of the type *1 phase with neutral*, or an SP, SPN or DP device, on a circuit that has all three phases.
+  - A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set
+  - Warns of a single phase cable, an overhead line (*Line (Custom Geometry)*) of the type *1 phase with neutral*, or an SP, SPN or DP device, on a circuit that has all three phases.
 ```

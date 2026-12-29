@@ -5964,3 +5964,7 @@ Ward equivalent is left out. Before, pandapower found none, because of C142.
 | Capacitor of 20 and 50 kvar beside 4 kW + 3 kvar on phase B, at the end of a line and at the node of the grid, three grids, solved by pandapower and in turns, against OpenDSS | Voltages within 20 mV, currents within 5 mA |
 | Shunt with an active part on each side of a Dyn transformer, 11 kV and 415 V, beside four unbalanced loads, against OpenDSS | Phase currents within 2 mA |
 | Check of the power (C124) with shunts | No false alarm |
+
+### Title of V-08
+
+It is now "A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set". Only the wording moves, no verdict.
