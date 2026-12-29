@@ -11,9 +11,11 @@ from dss import DSS
 
 from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.elementmodel import busbar, load, shunt, transformer
+from gelectrical.model.powerengine import loadflow
 from gelectrical.model.powerengine.loadflow import unbalanced_obstacles
 from gelectrical.model.studies import LoadFlowStudy, PowerNetworks
 from gelectrical.model.studies.diversity import DifferentTransformers, Diversity
+from gelectrical.model.studies.followingpowers import FollowingPowers
 from gelectrical.model.zonesolver import ReturnPathModel, ZoneSet
 
 from .test_circuit_phases import breaker, key, make, network, source, wire
@@ -179,7 +181,8 @@ def test_parallel_transformers():
     assert currents(net(330)) == pytest.approx(currents(one), abs=2e-3)
     with pytest.raises(DifferentTransformers, match='busbar B1 cannot be used'):
         study(net(30)).run()
-    Diversity(PowerNetworks(net(30, factor=1), 50, 'load_flow').load_flow, True)      # nothing is taken off, so no message
+    power = PowerNetworks(net(30, factor=1), 50, 'load_flow').load_flow
+    Diversity(power, FollowingPowers(power))      # nothing is taken off, so no message
 
 
 def test_a_single_phase_transformer_behind_a_dyn_transformer():
@@ -221,3 +224,19 @@ def test_a_shunt_on_each_side_of_a_transformer(name, node, u_kv):
         *dss_loads('z', 'b2', 11, 'wye', [0, 15 + 10j, 0]),
         'New Load.s bus1=b%d phases=3 conn=delta kv=%r kw=12 kvar=-60 model=2 vminpu=0.01 vmaxpu=10' % (node, u_kv))
     assert currents(net) == pytest.approx(expected, abs=2e-3)
+
+
+def test_a_shunt_and_a_busbar_above_a_transformer_in_one_repeat(monkeypatch):
+    """Both follow the voltage. The busbar takes off a part of the load, and none of the shunt"""
+    runs, original = [], loadflow.run_unbalanced
+    monkeypatch.setattr(loadflow, 'run_unbalanced', lambda power: (runs.append(1), original(power))[1])
+    connection, powers = LOADS['star']
+    net = network((grid(), 1), (feeder_wire(), 1, 2), (make(busbar.BusBar, ref='B1', DF=0.6), 2), (unit('T1'), 2, 3),
+                  (phase_load('X1', connection, powers), 3), (make(shunt.Shunt, ref='Z1', p_kw=12, q_kvar=-60, vn_kv=0.415), 3))
+    kvs = (11, 0.415)
+    expected = dss_feeder_currents(
+        dss_unit('t1', 'b2', 'b3', kvs), *dss_loads('x', 'b3', 0.415, connection, powers),
+        dss_unit('i1', 'b2', 'i3', kvs, ideal=True), *dss_loads('y', 'i3', 0.415, connection, powers, -0.4),
+        'New Load.s bus1=b3 phases=3 conn=delta kv=0.415 kw=12 kvar=-60 model=2 vminpu=0.01 vmaxpu=10')
+    assert currents(net) == pytest.approx(expected, abs=2e-3)
+    assert len(runs) <= 5

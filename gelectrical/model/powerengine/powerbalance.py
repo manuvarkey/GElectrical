@@ -80,9 +80,6 @@ def check_power(power_network):
         powers.extend(values)
         left_out.extend((table, row) for row, value, connection in zip(frame.index, values, frame.type)
                         if value and connection not in ('wye', 'delta'))
-    frame = in_use('shunt')
-    ratio = (net.bus.vn_kv.loc[frame.bus].to_numpy()/frame.vn_kv.to_numpy())**2*_mean_square_between_phases(net, frame.bus)
-    powers.extend((frame.p_mw + 1j*frame.q_mvar).to_numpy()*frame.step.to_numpy()*ratio)
     # pandapower has only a part of a ward and no result for it, also where it is not supplied
     left_out.extend(('ward', row) for row in net.ward.index[net.ward.in_service.astype(bool)])
     if left_out:
@@ -103,19 +100,11 @@ def check_power(power_network):
                            'the power of the elements and the losses. No results are shown.' % (difference*1e3))
 
     # Step 3: compare the voltages of the grids with their currents
-    shunts = _powers_at_grids(power_network, ('shunt',))
     for rows, power in grids.items():
-        difference, one_pass = _impedance_difference(net, rows, power - shunts[rows])
+        difference, one_pass = _impedance_difference(net, rows, power)
         if difference > tolerance + one_pass:
             raise PowerLeftOut('The unbalanced load flow is not consistent: the voltages at the grid %s do not fit to its '
                                'currents, by %.3g kVA. No results are shown.' % (net.ext_grid.at[rows[0], 'name'], difference*1e3))
-
-
-def _mean_square_between_phases(net, buses):
-    """Mean of the squares of the voltages AB, BC and CA (pu) of each bus. The power of shunts
-    and capacitors follows it, as they are connected between the phases."""
-    u = np.array([phase_voltages(net, bus)/(net.bus.at[bus, 'vn_kv']*1e3) for bus in buses]).reshape(-1, 3)
-    return (np.abs(u - np.roll(u, -1, axis=1))**2).mean(axis=1)
 
 
 def _impedance_difference(net, rows, power):
@@ -125,10 +114,7 @@ def _impedance_difference(net, rows, power):
 
     The second value is how much the currents can change in one pass of pandapower. It
     ends its passes when the other nodes no longer change, and the voltage of the grid can then be
-    one pass behind (backlog C140).
-
-    Here ``power`` is without the shunts at the node. pandapower leaves them out there in the
-    negative sequence, which hardly changes the voltage (backlog C142). In the zero sequence they have no current."""
+    one pass behind (backlog C140)."""
     voltage = phase_voltages(net, net.ext_grid.at[rows[0], 'bus'])
     current = np.conj(power*1e6/voltage)
     y_2 = y_0 = 0
@@ -148,19 +134,15 @@ def source_powers(power_network):
     """``{(row of a grid, ...): MVA of the three phases}``: the power that the grids at one
     node give together in the last unbalanced run. Closed switches join buses to one node.
 
-    It is what leaves the node: into the lines, transformers, loads, static generators and
-    shunts there. pandapower's own value (``res_ext_grid_3ph``) is not used:
+    It is what leaves the node: into the lines, transformers, loads and static generators
+    there. Shunts are loads in this run (:class:`loadflow.ShuntLoads`). pandapower's own value
+    (``res_ext_grid_3ph``) is not used:
 
     - It is wrong if Z0 of the grid is not Z1. pandapower works it out from the voltage and takes
       the impedance of the grid out again, but in the zero sequence it takes out that of
       the negative sequence (backlog C141).
     - It leaves out the loads and static generators at the node (backlog C123).
     - Each of several grids has the power of all of them."""
-    return _powers_at_grids(power_network, (*SIGNS, 'shunt', 'line', 'trafo'))
-
-
-def _powers_at_grids(power_network, tables):
-    """The part of :func:`source_powers` that goes into the elements in ``tables``"""
     net = power_network.net
     joined = joined_buses(net)
     grids = {}
@@ -177,12 +159,12 @@ def _powers_at_grids(power_network, tables):
     # Step 1: both ends of the lines and transformers
     for table, column, end in (('line', 'from_bus', 'from'), ('line', 'to_bus', 'to'),
                                ('trafo', 'hv_bus', 'hv'), ('trafo', 'lv_bus', 'lv')):
-        for row, node in at_grid(table, column) if table in tables else ():
+        for row, node in at_grid(table, column):
             values = net['res_%s_3ph' % table].loc[row]
             powers[node] += complex_power(values, 'p_%s_' + end + '_mw', 'q_%s_' + end + '_mvar')/1e6
 
-    # Step 2: the loads, static generators and shunts
-    rows = {(table, row) for table in (*SIGNS, 'shunt') if table in tables for row, _node in at_grid(table)}
+    # Step 2: the loads and static generators
+    rows = {(table, row) for table in SIGNS for row, _node in at_grid(table)}
     for load in network_loads(power_network, only=rows) if rows else ():
         bus = power_network.buses[load.node]
         voltage = phase_voltages(net, bus)

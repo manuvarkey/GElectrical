@@ -575,8 +575,8 @@ def test_a_capacitor_at_the_grid_beside_a_load_between_the_phases():
 
 # Shunts and capacitors are connected between the phases (C143)
 
-def opendss_with_a_capacitor(node, kvar, grid_values):
-    """``(voltages at nodes 1 and 2, phase currents of the line)`` with 4 + j3 kVA on phase B behind the line and
+def opendss_with_a_capacitor(node, kvar, grid_values, power=4 + 3j):
+    """``(voltages at nodes 1 and 2, phase currents of the line)`` with the ``power`` (kVA) on phase B behind the line and
     a capacitor between the phases"""
     z_1, z_0 = grid_impedances(grid_values)
     z = (Z_PHASE + Z_NEUTRAL, Z_NEUTRAL)
@@ -586,7 +586,7 @@ def opendss_with_a_capacitor(node, kvar, grid_values):
                  'New Circuit.c bus1=b1 phases=3 basekv=0.415 pu=1 Z1=[1e-8, 1e-7] Z2=[%r, %r] Z0=[%r, %r] basefreq=50' % (
                      z_1.real, z_1.imag, z_0.real, z_0.imag),
                  'New Line.w bus1=b1 bus2=b2 phases=3 rmatrix=%s xmatrix=%s cmatrix=(0 | 0 0 | 0 0 0) length=1 basefreq=50' % rows,
-                 'New Load.x bus1=b2.2 phases=1 kv=%r kw=4 kvar=3 model=1 vminpu=0.01 vmaxpu=10' % (E_V/1e3),
+                 'New Load.x bus1=b2.2 phases=1 kv=%r kw=%r kvar=%r model=1 vminpu=0.01 vmaxpu=10' % (E_V/1e3, power.real, power.imag),
                  'New Capacitor.k bus1=b%d phases=3 conn=delta kv=0.415 kvar=%r basefreq=50' % (node, kvar),
                  'Set voltagebases=[0.415]', 'CalcVoltageBases', 'Set tolerance=1e-10', 'Set maxiterations=500', 'Solve'):
         DSS.Text.Command = text
@@ -607,7 +607,7 @@ def opendss_with_a_capacitor(node, kvar, grid_values):
 @pytest.mark.parametrize('in_turns', [False, True])
 @pytest.mark.parametrize('kvar', [20, 50])
 @pytest.mark.parametrize('node', [1, 2])
-@pytest.mark.parametrize('grid_values', [{}, {'x0x_max': 3}, {'s_sc_max_mva': 1e6}])
+@pytest.mark.parametrize('grid_values', [{}, {'x0x_max': 3}, {'s_sc_max_mva': 1e6}, {'s_sc_max_mva': 2}])
 def test_a_capacitor_beside_an_unbalanced_load_against_opendss(monkeypatch, grid_values, node, kvar, in_turns):
     """At the end of the line, and at the node of the grid, where the run stopped before (C142)"""
     if in_turns:
@@ -617,6 +617,98 @@ def test_a_capacitor_beside_an_unbalanced_load_against_opendss(monkeypatch, grid
     result = run(net)
     voltages, currents = opendss_with_a_capacitor(node, kvar, grid_values)
     for gnode, expected in zip((1, 2), voltages):
-        assert [result.nodes[gnode]['vm_%s_pu' % c]*E_V for c in 'abc'] == pytest.approx(expected, abs=2e-2), gnode
+        assert [result.nodes[gnode]['vm_%s_pu' % c]*E_V for c in 'abc'] == pytest.approx(expected, abs=1e-3), gnode
     values = result.elements[key(net, 'W1')].values
-    assert [values['i_%s_ka' % c]*1e3 for c in 'abc'] == pytest.approx(currents, abs=5e-3)
+    assert [values['i_%s_ka' % c]*1e3 for c in 'abc'] == pytest.approx(currents, abs=1e-3)
+
+
+def capacitor(kvar, **values):
+    return make(shunt.ShuntCapacitor, **{'ref': 'X2', 'p_kw': 0, 'q_kvar': -kvar, **values})
+
+
+def reactive_load(kvar):
+    """A load on phase B with a reactive power only"""
+    return make(load.AsymmetricLoad, ref='X1', type='wye', q_b_kvar=kvar, **{'p_%s_kw' % c: 0 for c in 'abc'})
+
+
+def test_a_capacitor_that_cancels_an_unbalanced_load():
+    """The powers of the node add up to 0 at the rated voltage, but not in each phase. pandapower ends its passes
+    too early with such powers (C140)"""
+    net = network((real_grid(), 1), (line(), 1, 2), (reactive_load(5), 2), (capacitor(5), 2))
+    result = run(net)
+    voltages, _currents = opendss_with_a_capacitor(2, 5, {}, 1e-9 + 5j)
+    for gnode, expected in zip((1, 2), voltages):
+        assert [result.nodes[gnode]['vm_%s_pu' % c]*E_V for c in 'abc'] == pytest.approx(expected, abs=1e-3), gnode
+
+
+@pytest.mark.parametrize('node', [1, 2])
+def test_a_capacitor_out_of_service_changes_nothing(node):
+    """pandapower puts it in the place of the grid at the same node (C142)"""
+    def voltages(*parts):
+        nodes = run(network((real_grid(), 1), (line(), 1, 2), (element('single phase load'), 2), *parts)).nodes
+        return [nodes[gnode]['vm_%s_pu' % c] for gnode in (1, 2) for c in 'abc']
+    assert voltages((capacitor(20, in_service=False), node)) == pytest.approx(voltages(), abs=1e-12)
+
+
+@pytest.mark.parametrize('three_phase', [False, True])
+def test_a_capacitor_is_a_shunt_again_after_the_run(three_phase):
+    net = network((real_grid(), 1), (line(), 1, 2), (element('single phase load'), 2), (capacitor(20), 2),
+                  (capacitor(10, ref='X3', in_service=False), 1))
+    power = PowerNetworks(net, 50, 'load_flow').load_flow
+    before = {table: power.net[table].copy() for table in ('shunt', 'asymmetric_load')}
+    LoadFlowStudy(power, ReturnPathModel(net, 50, 100), three_phase, False).run()
+    for table, frame in before.items():
+        assert power.net[table].equals(frame), table
+
+
+def counted_runs(monkeypatch):
+    """A list that gets one entry for each run of pandapower"""
+    runs, original = [], loadflow.run_unbalanced
+    monkeypatch.setattr(loadflow, 'run_unbalanced', lambda power: (runs.append(1), original(power))[1])
+    return runs
+
+
+def test_the_run_is_repeated_only_for_powers_that_follow_the_voltage(monkeypatch):
+    runs = counted_runs(monkeypatch)
+    run(network((real_grid(), 1), (line(), 1, 2), (element('single phase load'), 2)))
+    assert len(runs) == 1
+    runs.clear()
+    run(network((real_grid(), 1), (line(), 1, 2), (element('single phase load'), 2), (capacitor(20), 2)))
+    assert 1 < len(runs) <= 5
+
+
+def daily_profile():
+    """A load profile with another factor in each hour, from 0.1 to 1.25"""
+    profile = constants.default_load_profile()
+    for _name, (graph, *_more) in profile.values():
+        graph['xval'], graph['yval'] = list(range(25)), [(1 + 7*hour % 24)/20 + 0.05 for hour in range(24)] + [0.1]
+    return profile
+
+
+@pytest.mark.parametrize('in_turns', [False, True])
+def test_a_capacitor_in_a_time_series(monkeypatch, in_turns):
+    """Each hour is the same as a load flow with the load of this hour. An hour starts with the power of the
+    capacitor from the hour before"""
+    if in_turns:
+        monkeypatch.setattr(ZoneSet, 'neutral_shares_current', lambda *_args: True)
+
+    def make_network(factor=1):
+        single = make(load.AsymmetricLoad, ref='X1', type='wye', p_a_kw=0, p_b_kw=4*factor, p_c_kw=0, q_b_kvar=3*factor)
+        return network((real_grid(), 1), (line(), 1, 2), (single, 2), (capacitor(20), 2), (capacitor(10, ref='X3'), 1))
+
+    net = make_network()
+    power = PowerNetworks(net, 50, 'load_flow').load_flow
+    study = TimeSeriesStudy(power, ReturnPathModel(net, 50, 100), daily_profile(), True)
+    factors, values = study.load_factors()[key(net, 'X1')], study.run().elements[key(net, 'W1')].values
+    assert len(set(map(float, factors))) == 24
+    for hour, factor in enumerate(factors):
+        single = make_network(factor)
+        expected = run(single).elements[key(single, 'W1')].values
+        for c in 'abc':
+            assert values['i_%s_ka' % c][hour]*1e3 == pytest.approx(expected['i_%s_ka' % c]*1e3, abs=1e-3), hour
+
+
+def test_a_capacitor_too_large_for_the_grid():
+    net = network((real_grid(s_sc_max_mva=2), 1), (line(), 1, 2), (element('single phase load'), 2), (capacitor(3000), 2))
+    with pytest.raises(loadflow.NotConverged, match='The loads, shunts or capacitors may be too large'):
+        run(net)

@@ -783,7 +783,7 @@ come from the elements.
 The second check allows what one pass of pandapower can change, I·(V0 + V2)/V1 with a factor of 2. pandapower does not look at the node of the grid
 when it decides to end (C140), so with a load only there it ends one pass early. This makes the check coarse for a large unbalanced load at a weak grid.
 
-A shunt or capacitor at the node of the grid beside a load from phase to neutral still stops the run, now as before: pandapower's voltages are wrong there (C142).
+A shunt or capacitor at the node of the grid beside a load from phase to neutral still stops the run, now as before: pandapower's voltages are wrong there (C142; corrected since with C143).
 
 **Results of existing projects.** All use X0/X1 = 1 and the same R/X. No value moves by more than rounding (5e-15 MVA, in the power of the grids), and no verdict moves.
 
@@ -850,7 +850,7 @@ the side of the load, where the load is taken off as if it were connected to the
 2. The load, in star or delta, gives its currents at this voltage.
 3. The currents are turned back to the busbar. If no zero sequence passes, they are put between the phases, so they need no neutral.
 
-The powers follow the voltage of the busbar, so the run is repeated until they change by less than 0.01 VA (at most 50 times, then the run has no solution). Networks without a transformer
+The powers follow the voltage of the busbar, so the run is repeated until they change by less than 0.001 VA (at most 50 times, then the run has no solution). Networks without a transformer
 between a busbar and its loads have one run as before. The balanced run is not changed.
 
 **Limit.** If transformers with a different vector group or phase shift feed the same loads in parallel, there is no single answer. The run stops and names the busbar.
@@ -869,16 +869,26 @@ No value of the 25 projects moves by more than rounding.
 
 ## As built: shunts between the phases (C143, 2026-12-29)
 
-Shunts and capacitors are connected between the phases, without a neutral, in every unbalanced run (decision of the owner). The zone solver had this already. pandapower takes them in star
-with the neutral and has no setting for it. The two connections differ only in the zero sequence, so the shunts are now left out of pandapower's zero sequence network.
+Shunts and capacitors are connected between the phases, without a neutral, in every unbalanced run (decision of the owner). pandapower has shunts only from phase to neutral and no
+setting for it. But it has loads between the phases, so each shunt is one in an unbalanced run (`loadflow.ShuntLoads`). Only public functions of pandapower are used.
 
-- pandapower 3.5.6 has no option for this, so `loadflow._shunts_between_phases` replaces one of its internal functions (`pd2ppc._calc_shunts_and_add_on_ppc`) during the run. That function
-  is to be checked when pandapower is updated. The tests against OpenDSS fail if it no longer works.
-- The check of the power (`powerbalance.py`) takes the power of a shunt from the voltages between the phases.
-- The balanced run is not changed: a balanced voltage gives the same power in both connections.
-- **C142 is gone.** A shunt at the node of the grid no longer takes the place of the zero sequence impedance of the grid. What remains there is in the backlog.
+- **Power.** A load of pandapower has a constant power. That of a shunt follows the square of the voltage: S_ab = S_n/3 · (U_ab/U_n)², and the same for B-C and C-A. So the run is
+  repeated with the powers that fit to the last voltages, until no phase changes by more than 0.001 VA (`studies/followingpowers.py`, `FollowingPowers`). The diversity of busbars above transformers uses
+  the same repeat, so there is one for both. A network with neither has one run as before.
+- **Start.** The first run is without the shunts. With their rated power a capacitor could cancel the loads of its node exactly, for example 5 kvar beside a load of 5 kvar on
+  one phase, and pandapower then ends its passes too early (C140). Later runs, and the next hour of a time series, start with the last powers.
+- **Counted once.** The shunts are out of the shunt table during the run. The zone solver, the border between both solvers, the check of the power and the power of the grid see only the
+  loads. So no part of the program treats shunts apart in an unbalanced run.
+- **No solution.** A shunt that is too large for its supply gives a message in plain words.
+- The balanced run keeps the shunt of pandapower. A shunt has no result of its own in an unbalanced run, as before.
+- **C142 is gone.** pandapower writes the shunts of a node in the place of the grid there, also one that is out of service (as 0). Now there are none.
+- **Time.** A single run needs 3 to 5 runs of pandapower with usual shunts, up to 9 for 200 kvar at the end of a weak line. 24 hours of a small network with one capacitor and a load that changes every hour take 4.9 s in
+  place of 1.7 s (96 runs in place of 24). Without shunts the time is the same.
 - **Above 1 kV** the same holds. Capacitor banks are usually in delta or in star without earth there, which is the same for the network. A bank or
   reactor with an earthed star point, as in networks of about 100 kV and more, would have a zero sequence current. The program has no input for it.
+
+Rejected: replacing the function of pandapower that adds the shunts to the zero sequence network. Changes to the code of a library are not accepted unless critical (owner). It was also less exact: at the node
+of a grid pandapower leaves the shunt out of the negative sequence (3·10⁻⁴ pu at 2 MVA).
 
 ## Stage 5: design checked against the code (2026-12-28)
 

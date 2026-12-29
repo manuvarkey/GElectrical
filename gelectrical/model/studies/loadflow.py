@@ -78,13 +78,13 @@ class LoadFlowStudy:
         unsolved = ()
         if self.three_phase:
             with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
-                circuits, repeated = self._two_wire_load_flow(run.run)
-                nodes, elements, circuit_nodes = circuits.run(*repeated(), repeated)
+                circuits = self._two_wire_load_flow(run.following)
+                nodes, elements, circuit_nodes = circuits.run(*run.run(), run.run)
                 unsolved = run.unsolved()
         else:
-            circuits, repeated = self._two_wire_load_flow(self._run_balanced)
+            circuits = self._two_wire_load_flow()
             loadflow.add_tap_controllers(self.power_network)
-            nodes, elements, circuit_nodes = circuits.run(*repeated(), repeated)
+            nodes, elements, circuit_nodes = circuits.run(*self._run_balanced(), self._run_balanced)
         drops = dict(DROPS[self.three_phase])
         if self.three_phase:
             for pair in circuit_pairs(self.power_network):
@@ -101,13 +101,11 @@ class LoadFlowStudy:
         return LoadFlowResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()},
                               circuits.all_unsolved(unsolved))
 
-    def _two_wire_load_flow(self, run):
-        """``(TwoWireLoadFlow, run)``, with the diversity put into the network. The second is
-        ``run``, repeated where the diversity needs it."""
-        if not self.diversity:
-            return TwoWireLoadFlow(self.power_network, self.return_path), run
-        diversity = Diversity(self.power_network, self.three_phase)
-        return TwoWireLoadFlow(self.power_network, self.return_path, diversity.behind), diversity.repeated(run)
+    def _two_wire_load_flow(self, following=None):
+        """The :class:`TwoWireLoadFlow`, with the diversity put into the network. ``following``
+        as for :class:`Diversity`."""
+        behind = Diversity(self.power_network, following).behind if self.diversity else None
+        return TwoWireLoadFlow(self.power_network, self.return_path, behind)
 
     def _run_balanced(self):
         """One balanced run, as ``(nodes, elements)``"""

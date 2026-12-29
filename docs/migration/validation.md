@@ -5956,14 +5956,19 @@ has values before and after. New tests in `tests/engine/test_transformers_opends
 ### C143, shunts and capacitors between the phases
 
 No value and no verdict moves. Two projects have shunts. `cov_trafo3w` and `cov_advanced` cannot have an unbalanced run, because of a transformer with three windings and a Ward
-equivalent. If the unbalanced run is forced on `cov_advanced`, it still gives no results, but for another reason: pandapower now finds a solution, and the check of the power stops it, because the
-Ward equivalent is left out. Before, pandapower found none, because of C142.
+equivalent. If the unbalanced run is forced on `cov_advanced`, it finds no solution, as before, and says so in plain words.
 
 | Check | Result |
 | --- | --- |
-| Capacitor of 20 and 50 kvar beside 4 kW + 3 kvar on phase B, at the end of a line and at the node of the grid, three grids, solved by pandapower and in turns, against OpenDSS | Voltages within 20 mV, currents within 5 mA |
+| Capacitor of 20 and 50 kvar beside 4 kW + 3 kvar on phase B, at the end of a line and at the node of the grid, four grids from 2 MVA, solved by pandapower and in turns, against OpenDSS | Voltages within 1 mV, currents within 1 mA |
+| Six kinds of loads beside capacitors from 1 to 200 kvar at both nodes, grids of 2, 10 and 100 MVA (432 cases), against OpenDSS | All have a result, voltages within 0.1 mV. On `master` 83 of them stop |
+| Capacitor of 5 kvar beside a load of 5 kvar on phase B at the same node, against OpenDSS | Voltages within 1 mV. On `master` it stops (C140) |
+| Capacitor out of service at the node of the grid | Changes nothing. On `master` it stops |
 | Shunt with an active part on each side of a Dyn transformer, 11 kV and 415 V, beside four unbalanced loads, against OpenDSS | Phase currents within 2 mA |
-| Check of the power (C124) with shunts | No false alarm |
+| The same with a busbar with the factor 0.6 above the transformer | Phase currents within 2 mA, at most 5 runs for both together |
+| 24 hours with another load in each and two capacitors, against a load flow for each hour | Currents within 1 mA |
+| Network without shunts; shunt table after the run | One run; the same as before the run |
+| Capacitor of 3 Mvar at 2 MVA | Stops with a message in plain words |
 
 ### Title of V-08
 
@@ -5973,9 +5978,9 @@ It is now "A single-phase cable or overhead line, or a device with one or two po
 
 | Check | Result |
 | --- | --- |
-| 25 projects at full precision against `master` at `22b1c03c`, 435237 values and 13728 of them of the rules | No verdict moves. Values move in `edge__unusual_values` only (C138). All others agree within 1e-14. `cov_advanced`, forced to the unbalanced run, stops with another message (C143) |
-| Engine tests | 2682 pass, 24 expected failures, 1 fails: `test_chart_fixtures_up_to_date` (C131, as on 2026-12-28) |
-| Baseline tests | 65 pass, 8 fail: `edge__unusual_values` (C138), `cov_advanced` (message, C143), `sample` (C131 and title of V-08, two tests), `voltage_test` (title, two tests), `cov_two_wire` and `cov_neutral_currents` (title) |
+| 25 projects at full precision against `master` at `22b1c03c`, 435237 values and 13728 of them of the rules | No verdict moves. Values move in `edge__unusual_values` only (C138). All others agree within 1e-14. The error of forced unbalanced runs has another text or traceback, see below (C143) |
+| Engine tests | 2700 pass, 24 expected failures, 1 fails: `test_chart_fixtures_up_to_date` (C131, as on 2026-12-28) |
+| Baseline tests | 62 pass, 11 fail: `edge__unusual_values` (C138), `cov_advanced` (message, C143), `cov_impedance`, `cov_trafo3w` and `cov_xward` (C143: the traceback of the forced unbalanced run, which these projects cannot have, is two calls longer), `sample` (C131 and title of V-08, two tests), `voltage_test` (title, two tests), `cov_two_wire` and `cov_neutral_currents` (title) |
 | Services, schematic, earthing validation, circuit phases, neutral faults, baseline wording | 744 pass, 2 skipped, 6 fail. All six compare the rules or the report of these four projects with the baseline: title of V-08 |
 
 The user manual builds with Sphinx without a new warning. The baseline and the chart fixture are not updated: the owner approves first. Not run: `npm` checks and end to end tests, sidecar build, `cargo check`, checks on Windows, the app by hand.

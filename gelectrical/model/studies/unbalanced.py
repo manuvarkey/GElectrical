@@ -25,12 +25,14 @@
 
 import logging
 import math
+from functools import partial
 
 import numpy as np
 
 from ...core.equipment import PE, N
 from ..powerengine import loadflow, powerbalance, zoneexchange
 from ..studyresults import NOTE_NO_DATA, NOTE_NOT_CONVERGED, NOTE_OPEN_NEUTRAL, UnsolvedZones
+from .followingpowers import FollowingPowers
 
 log = logging.getLogger(__name__)
 
@@ -62,6 +64,12 @@ class UnbalancedLoadFlow:
         self.failed = set()  # all these nodes
         self.taken_out = []  # rows of the loads that only the zone solver has
         zoneexchange.set_connections(power_network, return_path.neutral_nodes())
+        # The shunts are loads between the phases here, for pandapower and the zone solver alike
+        self.following = FollowingPowers(power_network)
+        self.shunts = loadflow.ShuntLoads(power_network)
+        for row, load in self.shunts.rows.items():
+            node = power_network.nodes[self.shunts.shunts.at[row, 'bus']]
+            self.following.add(node, 'asymmetric_load', load, partial(self.shunts.phase_powers, row))
 
     def __enter__(self):
         return self
@@ -70,10 +78,15 @@ class UnbalancedLoadFlow:
         zoneexchange.switch(self.power_network, self.taken_out, True)
         if self.border is not None:
             self.border.remove()
+        self.shunts.remove()
 
     def run(self):
         """``(nodes, elements)`` as :func:`loadflow.run_load_flow`, with N and PE. A node
         or element without a result (:attr:`failed`) is not in them."""
+        return self.following.run(self._solve)
+
+    def _solve(self):
+        """The same with the powers that are in the tables now"""
         if self.zones is None:
             # Not before the first run, as the diversity of the busbars adds rows
             without_neutral = self.return_path.low_voltage_nodes() - self.return_path.neutral_nodes()
