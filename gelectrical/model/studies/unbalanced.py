@@ -41,6 +41,7 @@ MAX_PASSES = 60
 
 RETURN_CURRENTS = {N: 'i_n_ka', PE: 'i_pe_ka'}
 
+
 class UnbalancedLoadFlow:
     """The unbalanced load flow of ``power_network`` (:class:`PowerNetwork`) with its
     ``return_path`` (:class:`ReturnPathModel`).
@@ -223,28 +224,34 @@ class UnbalancedLoadFlow:
     def _add_return_conductors(self, loads, nodes, elements):
         """Put N and PE of all zones, and the phases of the zones solved in turns, into
         the results"""
-        # pandapower gives a neutral current for each line. It is the sum of the
+        # Step 1: pandapower gives a neutral current for each line. It is the sum of the
         # phase currents, also where the line has no neutral
         for kind, values in elements.values():
             if kind == 'line':
                 values.pop('i_n_ka', None)
+
         for group in self.zones.groups:
             if group.nodes & self.failed:
                 continue
+            # Step 2: N and PE of the zones where the result of pandapower holds. The
+            # other groups are solved already
             if not group.solved_nodes and not self._solve_group(group, loads):
                 log.warning('UnbalancedLoadFlow - N and PE of nodes %s not solved', sorted(group.nodes)[:5])
                 for ekey in group.lines_with_neutral:
                     elements[ekey][1]['i_n_ka'] = None
                 continue
+            # Step 3: the voltages of the nodes
             for node, (u_n_pe, u_pe) in group.protective_voltages().items():
                 if node in group.solved_nodes:
                     nodes[node].update(self._node_values(group, node))
                 nodes[node].update({name: np.float64(value) for name, value in (('u_n_pe_v', u_n_pe), ('u_pe_v', u_pe))
                                     if value is not None})
+            # Step 4: the power of the grids. ``sources`` are those of the zones solved in turns
             for node, ekeys in group.sources.items():
                 for ekey in ekeys:
                     if elements[ekey][0] == 'ext_grid':
                         elements[ekey][1].update(self._grid_values(group, node, ekey))
+            # Step 5: the lines
             for ekey, currents in group.return_currents().items():
                 if group.sections[group.lines[ekey]][0] in group.solved_nodes:
                     elements[ekey] = ('line', self._line_values(group, ekey))

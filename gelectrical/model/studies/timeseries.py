@@ -53,7 +53,7 @@ class TimeSeriesStudy:
     def run(self):
         """The :class:`TimeSeriesResult`"""
         drops = dict(DROPS[self.three_phase])
-        pairs = circuit_pairs(self.power_network) if self.three_phase else []
+        # Step 1: the load flow of all hours. Each quantity is a list with a value for each hour
         unsolved, circuit_nodes = (), {}
         if self.three_phase:
             voltages, elements, circuit_nodes, unsolved = self._run_unbalanced()
@@ -62,23 +62,29 @@ class TimeSeriesStudy:
         else:
             voltages, elements = run_time_series(self.power_network, self.load_factors(), HOURS, tuple(drops.values()),
                                                  series_quantities())
-        for pair in pairs:
+
+        # Step 2: the voltage between two phases, for the pairs that have a circuit
+        for pair in circuit_pairs(self.power_network) if self.three_phase else ():
             for values in voltages.values():
-                values['vm_%s_pu' % pair] = [pair_voltage(*hour)[0] for hour in zip(
-                    *(values[name % phase] for phase in pair for name in ('vm_%s_pu', 'va_%s_degree')))]
+                phasors = [values[name % phase] for phase in pair for name in ('vm_%s_pu', 'va_%s_degree')]
+                values['vm_%s_pu' % pair] = [pair_voltage(*hour)[0] for hour in zip(*phasors)]
             drops['drop_' + pair] = 'vm_%s_pu' % pair
-        nodes = {gnode: {name: values[name] for name in ('u_n_pe_v', 'u_pe_v') if name in values}
-                 for gnode, values in voltages.items()}
+
+        # Step 3: the series of each node: the voltages of N and PE, and the voltage drops
+        nodes = {}
         for gnode, values in voltages.items():
+            nodes[gnode] = {name: values[name] for name in ('u_n_pe_v', 'u_pe_v') if name in values}
             origins = [voltages[origin] for origin in self.power_network.voltage_origins[gnode]]
-            nodes[gnode].update({drop: [voltage_drop(vm_pu, [origin[voltage][hour] for origin in origins])
-                                   for hour, vm_pu in enumerate(values[voltage])] for drop, voltage in drops.items()})
+            for drop, voltage in drops.items():
+                nodes[gnode][drop] = [voltage_drop(vm_pu, [origin[voltage][hour] for origin in origins])
+                                      for hour, vm_pu in enumerate(values[voltage])]
         # The nodes behind single-phase transformers have their voltage drop already
         nodes.update(circuit_nodes)
         return TimeSeriesResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()},
                                 unsolved, HOURS)
 
     def _run_balanced(self):
+        """One balanced run, as ``(nodes, elements)``"""
         loadflow.run_balanced(self.power_network)
         return loadflow.results(self.power_network, False)
 
@@ -122,7 +128,8 @@ class _Hours:
         self.factors = study.load_factors()
         self.powers = HourlyPowers(study.power_network, self.factors)
         self.circuits = TwoWireLoadFlow(study.power_network, study.return_path)
-        self.hourly, self.unsolved = [], {}
+        self.hourly = []    # (nodes, elements, nodes of the two-wire circuits) of each hour
+        self.unsolved = {}  # {UnsolvedZones: [hour]}
 
     def start(self, hour):
         """Set the loads of an hour"""
@@ -140,13 +147,19 @@ class _Hours:
     def result(self):
         """``(nodes, elements, nodes of the two-wire circuits, unsolved)``. What has no result in
         one of the hours is left out."""
-        def series(first, *others):
-            return {name: [first[name], *(other[name] for other in others)]
-                    for name in first if all(name in other for other in others)}
+        def in_all_hours(hourly):
+            """``{key: [value of each hour]}`` of the dicts ``hourly``, one for each hour"""
+            return {key: [values[key] for values in hourly] for key in hourly[0] if all(key in values for values in hourly)}
 
-        nodes, elements, circuit_nodes = ({key: [hour[part][key] for hour in self.hourly] for key in self.hourly[0][part]
-                                           if all(key in hour[part] for hour in self.hourly)} for part in (0, 1, 2))
-        return ({gnode: series(*values) for gnode, values in nodes.items()},
-                {ekey: (flows[0][0], series(*(values for _kind, values in flows))) for ekey, flows in elements.items()},
-                {gnode: series(*values) for gnode, values in circuit_nodes.items()},
+        # Step 1: from a result for each hour to a list of hours for each node and element
+        nodes, elements, circuit_nodes = (in_all_hours(part) for part in zip(*self.hourly))
+
+        # Step 2: the same for each quantity of a node or element. An element also has its
+        # kind, which is the same in all hours
+        element_series = {}
+        for ekey, flows in elements.items():
+            kind, _values = flows[0]
+            element_series[ekey] = (kind, in_all_hours([values for _kind, values in flows]))
+        return ({gnode: in_all_hours(values) for gnode, values in nodes.items()}, element_series,
+                {gnode: in_all_hours(values) for gnode, values in circuit_nodes.items()},
                 tuple(item._replace(hours=tuple(hours)) for item, hours in self.unsolved.items()))

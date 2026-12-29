@@ -78,6 +78,7 @@ class TwoWireLoadFlow:
         return nodes, elements, circuit_nodes
 
     def _not_converged(self, circuit):
+        """Stop the load flow with a message that names the transformer of ``circuit``"""
         raise loadflow.NotConverged('The load flow found no solution for the circuit behind the single-phase transformer %s. '
                                     'Its load may be too large.' % self.network.base_elements[circuit.ekey].fields['ref']['value'])
 
@@ -206,6 +207,8 @@ class TwoWireLoadFlow:
         return None
 
     def _load_values(self, ekey, power):
+        """``(kind, values)`` of a load or source that takes ``power`` (VA). The power of a
+        generator counts in the other direction."""
         kind = KINDS.get(self.network.base_elements[ekey].code, 'load')
         sign = -1 if kind == 'sgen' else 1
         return kind, {'p_mw': np.float64(sign*power.real/1e6), 'q_mvar': np.float64(sign*power.imag/1e6)}

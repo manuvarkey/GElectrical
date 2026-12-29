@@ -75,6 +75,7 @@ class LoadFlowStudy:
 
     def run(self):
         """The :class:`LoadFlowResult`"""
+        # Step 1: the voltages and power flows, with the two-wire circuits
         unsolved = ()
         if self.three_phase:
             with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
@@ -85,6 +86,8 @@ class LoadFlowStudy:
             circuits, repeated = self._two_wire_load_flow(self._run_balanced)
             loadflow.add_tap_controllers(self.power_network)
             nodes, elements, circuit_nodes = circuits.run(*repeated(), repeated)
+
+        # Step 2: the voltage between two phases, for the pairs that have a circuit
         drops = dict(DROPS[self.three_phase])
         if self.three_phase:
             for pair in circuit_pairs(self.power_network):
@@ -92,6 +95,8 @@ class LoadFlowStudy:
                     values['vm_%s_pu' % pair], values['va_%s_degree' % pair] = pair_voltage(
                         *(values[name % phase] for phase in pair for name in ('vm_%s_pu', 'va_%s_degree')))
                 drops['drop_' + pair] = 'vm_%s_pu' % pair
+
+        # Step 3: the voltage drops
         for drop, voltage in drops.items():
             for gnode, values in nodes.items():
                 origins = self.power_network.voltage_origins.get(gnode, ())
