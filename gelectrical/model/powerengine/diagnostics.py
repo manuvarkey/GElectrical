@@ -113,8 +113,8 @@ def _different_voltage_levels(power_network, result):
     """``result``: ``{'lines' or 'switches': rows}``"""
     messages = []
     for name, rows in result.items():
-        text, model = _about_elements(power_network, 'Different voltage levels connected',
-                                      _ekeys(power_network, TABLES[name], rows))
+        text, model = _about_elements(power_network, 'The nominal voltages at the two ends are different. Check the voltages of '
+                                      'the grids and transformers on both sides.', _ekeys(power_network, TABLES[name], rows))
         messages.append([_error(text), model])
     return messages
 
@@ -122,12 +122,16 @@ def _different_voltage_levels(power_network, result):
 def _implausible_impedances(power_network, result):
     """``result``: dicts ``{table: rows}``, and one that says if the load flow has a solution
     without these elements"""
+    line = 'R or X is almost zero or very high, which can make the results inaccurate. Check its length or impedance.'
+    trafo = ('The impedance of the transformer is almost zero or very high, which can make the results inaccurate. Check its '
+             'short circuit voltage, rated power and rated voltages.')
+    texts = {'line': line, 'xward': line, 'impedance': line, 'trafo': trafo, 'trafo3w': trafo}
     messages = []
     for part in result:
         for table, rows in part.items():
-            if table in ('line', 'xward', 'impedance'):
+            if table in texts:
                 for ekey in _ekeys(power_network, table, rows):
-                    text, model = _about_elements(power_network, 'Line impedance values close to zero', [ekey])
+                    text, model = _about_elements(power_network, texts[table], [ekey])
                     messages.append([_warning(text), model])
     return messages
 
@@ -138,22 +142,23 @@ def _nominal_voltages(power_network, result):
     for table, terminals in result.items():
         # A transformer is in it once for each of its terminals with a wrong voltage
         rows = dict.fromkeys(row for rows_of_terminal in terminals.values() for row in rows_of_terminal)
-        text, model = _about_elements(power_network, 'Nominal voltages of transformer ports dont match',
-                                      _ekeys(power_network, table, rows))
+        text, model = _about_elements(power_network, 'A rated voltage of the transformer does not fit to the network connected '
+                                      'to it. Check the voltages of all its windings.', _ekeys(power_network, table, rows))
         messages.append([_error(text), model])
     return messages
 
 
 def _invalid_values(power_network, result):
     """``result``: ``{table: [(row, column, value, what is allowed)]}``"""
-    title = 'Invalid values found in model'
     messages = []
     for table, entries in result.items():
         for row, *_value in entries:
             if table == 'bus':
-                messages.append(list(_about_nodes(title, [power_network.nodes[row]])))
+                messages.append(list(_about_nodes('The nominal voltage here is not known. Check how the elements here are '
+                                                  'connected to a grid, generator or transformer.', [power_network.nodes[row]])))
             elif table in TABLES.values() or table == 'ext_grid':
-                text, model = _about_elements(power_network, title, _ekeys(power_network, table, [row]))
+                text, model = _about_elements(power_network, 'A value is missing or not possible, such as 0 for a length or '
+                                              'rated voltage. Check the data.', _ekeys(power_network, table, [row]))
                 messages.append([_error(text), model])
     return messages
 
@@ -166,23 +171,34 @@ def _several_voltage_sources(power_network, result):
         if name in ('buses_with_gens_and_ext_grids', 'buses_with_mult_ext_grids'):
             ekeys = [ekey for bus in buses for ekey in network.gnode_element_mapping[power_network.nodes[bus]]
                      if network.base_elements[ekey].code not in ('element_reference', 'element_wire', 'element_busbar')]
-            text, _model = _about_elements(power_network, 'Multiple voltage sources connected to bus', ekeys)
+            text, _model = _about_elements(power_network, 'Several grids, or a grid and a generator, are connected to the same '
+                                           'node. Check that their set voltages are the same.', ekeys)
             messages.append([_warning(text), [['elements', ekeys]]])
     return messages
 
 
 def _no_source(power_network, _result):
     """The parts without a source have their messages already. An empty drawing has no parts"""
-    return [] if power_network.parts else [[_error('No power source found in the model.'), []]]
+    return [] if power_network.parts else [[_error('The drawing has no electrical network to calculate.'), []]]
 
 
 def _parallel_switches(power_network, result):
     """``result``: the rows of each group of parallel switches"""
     messages = []
     for rows in result:
-        messages.append(['Parallel connected switches.', [['element', []]]])
-        text, model = _about_elements(power_network, 'Parallel connected switches',
+        text, model = _about_elements(power_network, 'These switches are connected in parallel. Check that this is intended.',
                                       _ekeys(power_network, 'switch', rows))
+        messages.append([_warning(text), model])
+    return messages
+
+
+def _negative_powers(power_network, result):
+    """``result``: ``{'loads', 'gens' or 'sgens': rows}``"""
+    messages = []
+    for name, rows in result.items():
+        what = 'load has a negative power, so it feeds' if name == 'loads' else 'generator has a negative power, so it draws'
+        text, model = _about_elements(power_network, 'A %s power. Check the sign.' % what,
+                                      _ekeys(power_network, TABLES[name], rows))
         messages.append([_warning(text), model])
     return messages
 
@@ -190,44 +206,50 @@ def _parallel_switches(power_network, result):
 def _problem_zones(_power_network, result):
     """``result``: ``{zone: ...}`` of the zones without a solution"""
     zones = list(result)
-    return [[_warning('Loadflow problems detected in zones: ' + ', '.join(zones)), [['node', zones]]]]
+    return [[_warning('The load flow found no solution in some zones: ' + ', '.join(zones)), [['node', zones]]]]
 
 
 def _deviations_from_type(_power_network, result):
     """``result``: ``{table: {row: {'std_type_in_lib', 'param', ...}}}``"""
-    return [[_warning('%s %s: Parameter %s deviates from standard type.' % (table, row, details['param'])
+    return [[_warning('%s %s: %s is not the value of the standard type.' % (table, row, details['param'])
                       if details.get('std_type_in_lib') else
-                      '%s %s: Invalid or missing standard type.' % (table, row)), []]
+                      '%s %s: the standard type is missing or not known.' % (table, row)), []]
             for table, rows in result.items() for row, details in rows.items()]
 
 
 def _numba_deviations(_power_network, result):
     """``result``: ``{table: {column: difference}}``"""
-    return [[_warning('%s.%s: Absolute deviations detected: %s' % (table, column, difference)), []]
+    return [[_warning('%s.%s: two ways to calculate this value differ by %s.' % (table, column, difference)), []]
             for table, columns in result.items() for column, difference in columns.items()]
 
 
 # When a load flow has no solution, pandapower repeats it with one thing changed. These checks
 # say with which change it has one. They name no element or node
 
-def _solution_with(text, kind='element'):
-    """The function of a check with one message ``text``. ``kind`` of its empty selection"""
-    return lambda _power_network, _result: [[_warning(text), [[kind, []]]]]
+NO_SOLUTION = 'The load flow found no solution, but finds one '
+
+
+def _solution_with(change, kind='element'):
+    """The function of a check with one message: the ``change`` that gives a solution, and what
+    to check. ``kind`` of its empty selection"""
+    return lambda _power_network, _result: [[_warning(NO_SOLUTION + change), [[kind, []]]]]
 
 
 def _overload(_power_network, result):
     """``result``: ``{'load', 'generation': True if the smaller power gives a solution}``"""
-    return [[_warning('Overload detected: Power flow converges with %s scaled down.' % name), [['element', []]]]
-            for name in ('load', 'generation') if result.get(name)]
+    changes = {'load': 'with much smaller loads. The loads may be too large for the network.',
+               'generation': 'with much less generated power. The generators may be too large for the network.'}
+    return [[_warning(NO_SOLUTION + change), [['element', []]]] for name, change in changes.items() if result.get(name)]
 
 
 def _optimistic_load_flow(_power_network, result):
     """``result``: ``{what is set to zero: True if this gives a solution}``. Each step sets one more
     thing to zero, so the message is that of the last step"""
-    for name, what in (('load_sgen_zero', 'load and generation'), ('trafo_pfe_kw_zero', 'transformer iron losses'),
-                       ('c_nf_per_km_zero', 'line susceptance')):
+    for name, what in (('load_sgen_zero', 'loads and inverters. Check their powers'),
+                       ('trafo_pfe_kw_zero', 'the iron losses of the transformers. Check these losses'),
+                       ('c_nf_per_km_zero', 'the capacitance of the lines. Check this capacitance')):
         if result.get(name):
-            return [[_warning('Optimistic power flow: Converges with %s set to zero.' % what), [['element', []]]]]
+            return [[_warning(NO_SOLUTION + 'without %s.' % what), [['element', []]]]]
     return []
 
 
@@ -242,13 +264,14 @@ MESSAGES = {
     'no_ext_grid': _no_source,
     'parallel_switches': _parallel_switches,
     'overload': _overload,
-    'wrong_line_capacitance': _solution_with(
-        'Line capacitance too high: Power flow converges with capacitance scaled down.'),
-    'wrong_switch_configuration': _solution_with(
-        'Switch configuration issue: Power flow converges with all switches closed.'),
+    'wrong_line_capacitance': _solution_with('with a smaller capacitance of the lines. Check this capacitance.'),
+    'wrong_line_resistance': _solution_with('with a smaller resistance of the lines. Check their length and resistance.'),
+    'wrong_line_reactance': _solution_with('with a smaller reactance of the lines. Check their length and reactance.'),
+    'wrong_switch_configuration': _solution_with('with all switches closed. Check the open switches.'),
     'test_subnet_from_zone': _problem_zones,
     'test_continuous_bus_indices': _solution_with(
-        'Continuous bus index required for power flow convergence.', kind='node'),
+        'with other internal numbers of the nodes. This is a fault of the program: please report it.', kind='node'),
+    'wrong_reference_system': _negative_powers,
     'optimistic_powerflow': _optimistic_load_flow,
     'deviation_from_std_type': _deviations_from_type,
     'numba_comparison': _numba_deviations,

@@ -27,13 +27,14 @@ and make them only when asked. State the limits and assumptions you used.
 | --- | --- | --- |
 | No power source found in the model | No grid, generator or static generator connected | Add or connect a source |
 | Disconnected Nodes / Disconnected element | Parts of the network are not fed | Check `get_topology`, close switches, add wires |
-| Different voltage levels connected | Elements of different nominal voltage share a node | Insert a transformer or correct `vn_kv` |
-| Nominal voltages of transformer ports dont match | Transformer `vn_hv_kv`/`vn_lv_kv` differ from the connected networks | Correct the transformer or source voltages |
-| Line impedance values close to zero | Very short or zero-impedance line | Check `length_km` and impedances |
-| Invalid values found in model | Missing or non-physical field values | Inspect the listed elements |
-| Multiple voltage sources connected to bus | Two sources on one node | Separate them or use a changeover switch |
-| Parallel connected switches | Switches in parallel between the same nodes | Remove the redundant switch |
-| Overload detected / Optimistic power flow / Line capacitance too high / Switch configuration issue | Power flow converges only with a modified model | Check load sizes, source capacity and switch states |
+| The nominal voltages at the two ends are different | A line or switch joins networks of different nominal voltage | Insert a transformer or correct `vn_kv` |
+| A rated voltage of the transformer does not fit to the network connected to it | Transformer `vn_hv_kv`/`vn_lv_kv` differ from the connected networks | Correct the transformer or source voltages |
+| R or X is almost zero or very high / The impedance of the transformer is almost zero or very high | Below 0.001 Ohm or above 100 Ohm: a very short line, or a wrong unit | Check `length_km` and impedances, or vk, rated power and voltages of the transformer |
+| The nominal voltage here is not known / A value is missing or not possible | Nothing gives this node a voltage, or a field value is missing or non-physical | Inspect the listed elements |
+| Several grids, or a grid and a generator, are connected to the same node | Each of them holds the voltage | Same set voltages, or separate them or use a changeover switch |
+| These switches are connected in parallel | Switches in parallel between the same nodes | Remove the redundant switch, if it is not intended |
+| A load (generator) has a negative power | It feeds (draws) power | Correct the sign, or use the other kind of element |
+| The load flow found no solution, but finds one with ... | It converges only with this change: smaller loads, line impedances or capacitances, all switches closed, ... | Check load sizes, line data, source capacity and switch states |
 | The earth resistance of ... is out of date / has not been calculated from its electrodes (category `Earthing Design`) | The analysis used a resistance that does not belong to the electrodes of the earthing layout | `run_earthing_design` for the layout, then `run_analysis` again |
 
 ## Rules check (failed means a violation)
