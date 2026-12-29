@@ -135,6 +135,8 @@ def _grid(data, mode):
 
 
 def _transformer(data, mode):
+    """Transformer with two windings: pandapower has the same names, except for the
+    magnetising impedance and the impedance in the neutral point"""
     values = {name: value for name, value in _same(
         data, 'sn_mva', 'vn_hv_kv', 'vn_lv_kv', 'vkr_percent', 'vk_percent', 'pfe_kw', 'i0_percent', 'vector_group',
         'vk0_percent', 'vkr0_percent', 'mag0_rx', 'si0_hv_partial', 'tap_side', 'tap_max', 'tap_min', 'tap_pos',

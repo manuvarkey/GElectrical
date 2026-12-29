@@ -399,6 +399,7 @@ class ReturnPathModel:
 
     @functools.cached_property
     def _electrode_resistances(self):
+        """The dictionary of :meth:`electrode_resistances`, worked out once"""
         zone_set = self.zone_set()
         results = {}
         for index in range(len(zone_set.zones)):

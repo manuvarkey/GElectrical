@@ -127,6 +127,7 @@ def network_loads(power_network, only=None):
     loads = []
 
     def add(bus, powers, delta, constant_power=True):
+        """The loads of one row: ``powers`` (VA) of the phases to N, or between them (``delta``)"""
         node, u_ll = power_network.nodes[bus], net.bus.at[bus, 'vn_kv']*1e3
         ends = PAIRS if delta else [(c, N) for c in PHASES]
         u_v = u_ll if delta else u_ll/math.sqrt(3)

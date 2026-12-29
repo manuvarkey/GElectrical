@@ -100,6 +100,8 @@ class Curve:
         return self._time(bisect.bisect_left(self.x, x), x)
 
     def _time(self, k, x):
+        """Logarithm of the trip time at ``x``, between the points ``k - 1`` and ``k`` of the
+        curve. Before the first point the device does not trip, after the last one its time stays"""
         if k == 0:
             return math.inf        # the device does not trip
         if k == len(self.x):

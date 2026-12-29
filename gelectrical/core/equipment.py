@@ -506,6 +506,7 @@ class Section:
         return {N: self.z_cn, PE: self.z_cs}.get(conductor, 0j)
 
     def _impedance(self, a, b):
+        """Self impedance (Ohm) of a conductor, or the mutual one between two of them"""
         if a == b:
             return {N: self.z_nn, PE: self.z_ss}.get(a, self.z_cc)
         if N in (a, b):
