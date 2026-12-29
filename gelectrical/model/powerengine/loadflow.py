@@ -30,6 +30,7 @@ rounded with their ``round``, which differs from that of Python floats."""
 from contextlib import contextmanager
 
 import networkx as nx
+import numpy as np
 import pandapower as pp
 from networkx.utils import UnionFind
 from pandapower import control, topology
@@ -73,18 +74,26 @@ def set_transformer_power(power_network, ekey, s_va):
         value*part/1e6 for value in (s_va.real, s_va.imag) for part in parts]
 
 
-def add_injections(power_network, injections, three_phase):
-    """Add static generators that feed power into nodes: ``injections`` is
-    ``[(gnode, P, Q, connection)]``, for an unbalanced run with P and Q of the three
-    phases ('wye') or between them ('delta')"""
-    for gnode, p, q, connection in injections:
-        bus = power_network.buses[gnode]
-        if three_phase:
-            pp.create_asymmetric_sgen(power_network.net, bus, p_a_mw=p[0], p_b_mw=p[1], p_c_mw=p[2],
-                                      q_a_mvar=q[0], q_b_mvar=q[1], q_c_mvar=q[2], type=connection)
-        else:
-            # type='wye': pandapower < 3.5 default, now None
-            pp.create_sgen(power_network.net, bus, p_mw=p, q_mvar=q, type='wye')
+def add_injection(power_network, gnode, power, connection):
+    """Add a static generator that feeds the ``power`` (complex, MVA) into a node, and return
+    its row. In an unbalanced run the power is that of the three phases ('wye') or
+    of AB, BC and CA ('delta'). In a balanced one it is the total."""
+    net, bus = power_network.net, power_network.buses[gnode]
+    if np.ndim(power):
+        row = pp.create_asymmetric_sgen(net, bus, p_a_mw=0, type=connection)
+        set_injection(power_network, row, power)
+        return row
+    # type='wye': pandapower < 3.5 default, now None
+    return pp.create_sgen(net, bus, p_mw=power.real, q_mvar=power.imag, type='wye')
+
+
+def set_injection(power_network, row, power):
+    """Change the power of the three phases of an :func:`add_injection`. Returns the largest
+    change of a phase (MVA)."""
+    table, columns = power_network.net.asymmetric_sgen, list(POWER_COLUMNS['asymmetric_sgen'])
+    before = table.loc[row, columns].to_numpy(dtype=float)
+    table.loc[row, columns] = values = np.concatenate([np.real(power), np.imag(power)])
+    return np.abs(values - before).max()
 
 
 # Vector groups for which pandapower has the zero sequence of an unbalanced load flow

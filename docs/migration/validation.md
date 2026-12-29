@@ -5939,3 +5939,16 @@ One project moves, `edge__unusual_values`, in the power flow with diversity. The
 | --- | --- |
 | Demand factors of the load and the busbar, load out of service, nested busbars, `cov_radial_lv` with 0.5 and 0.8, by hand | Agree, balanced and unbalanced. They fail with the old code |
 | Loads behind a single-phase transformer with a demand factor, by hand | Agrees, also with the old code: nothing is counted twice |
+
+### C139, busbar on the primary side of a transformer
+
+No value moves by more than rounding (largest 1.6e-12 % in a loading), and no verdict. [ADR 0086](../decisions/0086-multiphase-zone-solver.md), *As built: diversity above transformers*,
+has values before and after. New tests in `tests/engine/test_transformers_opendss.py`.
+
+| Check | Result |
+| --- | --- |
+| Loads on A, on three unequal phases, between A and B, and in delta behind a Dyn transformer (330° and 30°), busbar with 0.6 and 0, against OpenDSS | Phase currents within 2 mA (of up to 10 A) |
+| Two Dyn transformers in a row (330° + 330°, 330° + 30°), a busbar with 0.7 at 11 kV and one with 0.5 at 3.3 kV, a second load at 3.3 kV, against OpenDSS | Phase currents within 2 mA |
+| Factor 0 above Dyn, Yzn and YNyn transformers with six phase shifts | No current is left but that of the losses |
+| Step-up transformer, transformer in a zone solved in turns, parallel transformers, single-phase transformer behind a Dyn transformer | Agree with the equal network without them |
+| Parallel transformers with a different phase shift | The run stops and names the busbar |

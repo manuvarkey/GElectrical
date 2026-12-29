@@ -797,7 +797,7 @@ generators from the same network, so one correction holds for both.
 
 **Other loads between two phases:** single phase loads and motors between two phases, circuits of two phases, single-phase transformers with a primary
 between two phases, and three phase loads that no neutral reaches were right. A time series has no diversity factors, and its loads in delta are right.
-Found and not corrected here: backlog C138 to C140.
+Found and not corrected here: backlog C138 to C140. C138 and C139 are corrected since, see below.
 
 **Values.** Feeder of 0.1 + j0.02 Ω for a phase and 0.15 + j0.03 Ω for the neutral, 415 V, load of 6 + j2 kVA between A and B and 3 kVA between B and C at the busbar.
 "After" is the same as by hand in all digits.
@@ -834,6 +834,36 @@ single-phase transformer already counted both, as `TwoWireCircuits.loads` gives 
 
 In the test projects only `edge__unusual_values` moves, in the power flow with diversity. Its load X1 has DF 0, and the busbar gave back power that nobody draws: its
 415 V side fed 8 kW into the transformer. No verdict moves. The [validation log](../migration/validation.md) has the values.
+
+## As built: diversity above transformers (C139, 2026-12-29)
+
+A busbar on the primary side of a transformer now takes off the power of the loads behind it in the phases in which it flows there. Before, it took it off in the phases of the
+loads. The code is in `studies/diversity.py` (class `Diversity`), moved out of `LoadFlowStudy`.
+
+**Model.** The part taken off is the same load, connected to the busbar through transformers without impedance. This is the assumption that already holds for a busbar on
+the side of the load, where the load is taken off as if it were connected to the busbar itself, without the lines between them. The model is exact for this assumption:
+
+1. The voltage of the busbar is turned to the side of the load: positive sequence by the phase shift, negative sequence by the opposite angle. Zero sequence passes only
+   through YNyn. The shifts of transformers in a row add up, in both directions (step-down and step-up).
+2. The load, in star or delta, gives its currents at this voltage.
+3. The currents are turned back to the busbar. If no zero sequence passes, they are put between the phases, so they need no neutral.
+
+The powers follow the voltage of the busbar, so the run is repeated until they change by less than 0.01 VA (at most 50 times, then the run has no solution). Networks without a transformer
+between a busbar and its loads have one run as before. The balanced run is not changed.
+
+**Limit.** If transformers with a different vector group or phase shift feed the same loads in parallel, there is no single answer. The run stops and names the busbar.
+
+Example: 50 kW on phase A behind a Dyn transformer (330°), feeder at 11 kV with the busbar at its end. Currents of the feeder in A, for the phases A, B and C:
+
+| Load | DF of the busbar | Before | Now |
+| --- | --- | --- | --- |
+| Phase A, 50 kW | 1 | 4.561, 4.561, 0 | the same |
+| Phase A, 50 kW | 0.5 | 2.233, 4.560, 0 | 2.287, 2.287, 0 |
+| Phase A, 50 kW | 0 | 4.483, 4.559, 0 | 0.055, 0.055, 0 (losses of the transformer) |
+| A-B, 50 kW | 0.5 | 3.450, 5.261, 2.630 | 1.318, 2.636, 1.318 |
+| Three equal phases, 150 kW | 0.5 | 3.962, 3.962, 3.962 | the same |
+
+No value of the 25 projects moves by more than rounding (2e-12 of a percent in the loading).
 
 ## Stage 5: design checked against the code (2026-12-28)
 

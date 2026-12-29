@@ -28,11 +28,10 @@ import math
 
 import numpy as np
 
-from ...core import constants
 from ..circuitphases import letters
 from ..powerengine import loadflow
-from ..powerengine.translation import phase_parts
 from ..studyresults import ElementFlow, LoadFlowResult
+from .diversity import Diversity
 from .twowireflow import TwoWireLoadFlow
 from .unbalanced import UnbalancedLoadFlow
 
@@ -79,13 +78,13 @@ class LoadFlowStudy:
         unsolved = ()
         if self.three_phase:
             with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
-                circuits = self._two_wire_load_flow()
-                nodes, elements, circuit_nodes = circuits.run(*run.run(), run.run)
+                circuits, repeated = self._two_wire_load_flow(run.run)
+                nodes, elements, circuit_nodes = circuits.run(*repeated(), repeated)
                 unsolved = run.unsolved()
         else:
-            circuits = self._two_wire_load_flow()
+            circuits, repeated = self._two_wire_load_flow(self._run_balanced)
             loadflow.add_tap_controllers(self.power_network)
-            nodes, elements, circuit_nodes = circuits.run(*self._run_balanced(), self._run_balanced)
+            nodes, elements, circuit_nodes = circuits.run(*repeated(), repeated)
         drops = dict(DROPS[self.three_phase])
         if self.three_phase:
             for pair in circuit_pairs(self.power_network):
@@ -102,84 +101,15 @@ class LoadFlowStudy:
         return LoadFlowResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()},
                               circuits.all_unsolved(unsolved))
 
+    def _two_wire_load_flow(self, run):
+        """``(TwoWireLoadFlow, run)``, with the diversity put into the network. The second is
+        ``run``, repeated where the diversity needs it."""
+        if not self.diversity:
+            return TwoWireLoadFlow(self.power_network, self.return_path), run
+        diversity = Diversity(self.power_network, self.three_phase)
+        return TwoWireLoadFlow(self.power_network, self.return_path, diversity.behind), diversity.repeated(run)
+
     def _run_balanced(self):
+        """One balanced run, as ``(nodes, elements)``"""
         loadflow.run_balanced(self.power_network)
         return loadflow.results(self.power_network, False)
-
-    def _two_wire_load_flow(self):
-        """The :class:`TwoWireLoadFlow`, and the diversity put into the network"""
-        injections = self.diversity_injections() if self.diversity else []
-        # Those at busbars behind a single-phase transformer belong to its circuit
-        behind, others = {}, []
-        for injection in injections:
-            circuit = self.power_network.network.two_wire.of_node(injection[0])
-            if circuit is None:
-                others.append(injection)
-            else:
-                behind.setdefault(circuit.ekey, []).append((injection[0], *(np.sum(power) for power in injection[1:3])))
-        loadflow.add_injections(self.power_network, others, self.three_phase)
-        return TwoWireLoadFlow(self.power_network, self.return_path, behind)
-
-    def diversity_injections(self):
-        """``[(gnode, P, Q, connection)]``: the power that the diversity factor of each
-        busbar takes off its feeder.
-
-        The loads stay as they are. Each busbar gets a static generator that
-        gives back the part (1 - DF) of the power that the loads below it draw
-        there, after the diversity factors of the busbars between them. In an
-        unbalanced run, what the loads between two phases draw is given back
-        between these phases, by a second one."""
-        network = self.power_network.network
-        injections = []
-        for ekey, element in network.base_elements.items():
-            if element.code != 'element_busbar':
-                continue
-            busbar = network.element_nodes(ekey)[0]
-            loads = network.topology.nearest_below(ekey, codes=constants.LOAD_ELEMENT_CODES)
-            if not loads:
-                continue
-            totals = {}
-            for load in loads:
-                between = network.topology.nodes_between(busbar, network.element_nodes(load)[0]) - {busbar}
-                factor = np.prod([network.gnode_df_mapping[gnode] for gnode in between])*(1 - network.gnode_df_mapping[busbar])
-                power = self._load_power(load)
-                connection = 'delta' if self.three_phase and self.between_phases(load) else 'wye'
-                # P and Q, each for the phases of an unbalanced run or in total
-                sums = totals.setdefault(connection, [[0]*(3 if self.three_phase else 1) for _ in 'pq'])
-                for total, terms in zip(sums, power or ()):
-                    if self.three_phase and len(terms) == 1:
-                        terms = [terms[0]/3]*3
-                    # The phases of an unbalanced run add up on their own, those of
-                    # a balanced run to one total
-                    for index, term in enumerate(terms):
-                        total[index % len(total)] += term*factor
-            for connection, (p, q) in totals.items():
-                injections.append((busbar, p, q, connection) if self.three_phase else (busbar, p[0], q[0], connection))
-        return injections
-
-    def _load_power(self, ekey):
-        """``(P, Q)`` of a load as :func:`loadflow.element_power`. One behind a single-phase
-        transformer draws it from the phases that the transformer is connected to."""
-        circuit = self._circuit_of(ekey)
-        if circuit is None:
-            return loadflow.element_power(self.power_network, ekey)
-        power = sum(load.s_va for load in self.power_network.network.two_wire.loads(circuit).get(ekey, ()))/1e6
-        parts = phase_parts(circuit.data.phase) if circuit.data.phase in constants.PHASES_REDUCED else phase_parts(None)
-        return tuple(complex(power).real*part for part in parts), tuple(complex(power).imag*part for part in parts)
-
-    def _circuit_of(self, load):
-        """The :class:`TwoWireCircuit` of a load, or None"""
-        network = self.power_network.network
-        return network.two_wire.of_node(network.element_nodes(load)[0])
-
-    def between_phases(self, ekey):
-        """True for a load that is connected between the phases: a single phase load between
-        two phases, an asymmetric load in delta, and a load of three equal phases without
-        a neutral"""
-        circuit = self._circuit_of(ekey)
-        if circuit is not None:
-            return '-' in (circuit.data.phase or '')
-        table, row = self.power_network.elements[ekey]
-        # The network has the connection of every load, also that of an asymmetric load in
-        # delta (C112) and of loads that no neutral reaches (zoneexchange.set_connections)
-        return self.power_network.net[table].at[row, 'type'] == 'delta'
