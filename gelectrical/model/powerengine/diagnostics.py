@@ -56,8 +56,6 @@ def run_diagnostics(power_network):
                             'loads': 'load',
                             'gens': 'gen',
                             'sgens': 'sgen'}
-    tranfo_subs_dict = {'trafo': 'element_transformer',
-                        'trafo3w': 'element_transformer3w'}
 
     def error(message):
         return {'message': message, 'type': 'error'}
@@ -116,18 +114,13 @@ def run_diagnostics(power_network):
 
             elif code == 'nominal_voltages_dont_match':
                 ret_codes.append(constants.ERROR)
-                for element_error_code, bus_dict in result.items():
+                for element_error_code, terminals in result.items():
                     if element_error_code in ['trafo', 'trafo3w']:
-                        elementids_added = []
-                        for nodeids_power in bus_dict.values():
-                            for n_id in nodeids_power:
-                                gnodeid = power_network.nodes[n_id]
-                                elementids = network.gnode_element_mapping[gnodeid]
-                                for elementid in elementids:
-                                    if elements[elementid].code == tranfo_subs_dict[element_error_code]:
-                                        elementids_added.append(elementid)
+                        # The result has the rows of the transformers, for each of their terminals
+                        rows = dict.fromkeys(row for rows_of_terminal in terminals.values() for row in rows_of_terminal)
+                        elementids = [power_network.ekeys[element_error_code, row] for row in rows]
                         message = 'Nominal voltages of transformer ports dont match \nElements: ' + ref_eid(elementids)
-                        model = [['element', elementids_added]]
+                        model = [['element', elementids]]
                         result_parsed.append([error(message), model])
 
             elif code == 'invalid_values':
