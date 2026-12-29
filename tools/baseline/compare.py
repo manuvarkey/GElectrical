@@ -73,8 +73,6 @@ def _without_gtk_warnings(data):
 # traceback is still compared as recorded.
 _OLD_RUNS = '<ROOT>/gelectrical/model/pandapower.py:'
 MOVED_FRAMES = {
-    _OLD_RUNS + 'run_powerflow': ['<ROOT>/gelectrical/model/studies/loadflow.py:run',
-                                  '<ROOT>/gelectrical/model/powerengine/loadflow.py:run_load_flow'],
     _OLD_RUNS + 'run_powerflow_timeseries': ['<ROOT>/gelectrical/model/studies/timeseries.py:run',
                                              '<ROOT>/gelectrical/model/powerengine/timeseries.py:run_time_series'],
     _OLD_RUNS + 'run_linetoground_sccalc': ['<ROOT>/gelectrical/model/studies/faults.py:run',

@@ -73,7 +73,7 @@ class UnbalancedLoadFlow:
             self.border.remove()
 
     def run(self):
-        """``(nodes, elements)`` as :func:`loadflow.run_load_flow`, with N and PE. A node
+        """``(nodes, elements)`` as :func:`loadflow.results`, with N and PE. A node
         or element without a result (:attr:`failed`) is not in them."""
         if self.zones is None:
             # Not before the first run, as the diversity of the busbars adds rows

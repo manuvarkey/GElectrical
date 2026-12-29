@@ -168,18 +168,6 @@ def solvable(net):
         net.bus.drop(end, inplace=True)
 
 
-def run_load_flow(power_network, three_phase):
-    """``(nodes, elements)`` of one load flow: ``{gnode: {quantity: value}}`` and
-    ``{ekey: (kind, {quantity: value})}``, where the kind is the pandapower table.
-    Switches have no results."""
-    if three_phase:
-        run_unbalanced(power_network)
-    else:
-        add_tap_controllers(power_network)
-        run_balanced(power_network)
-    return results(power_network, three_phase)
-
-
 def add_tap_controllers(power_network):
     """Transformers with an on-load tap changer get a controller for the balanced load
     flow. Do this once, also if the load flow is repeated."""
@@ -211,7 +199,9 @@ def run_unbalanced(power_network):
 
 
 def results(power_network, three_phase):
-    """The results of the last run, as :func:`run_load_flow` gives them"""
+    """``(nodes, elements)`` of the last run: ``{gnode: {quantity: value}}`` and
+    ``{ekey: (kind, {quantity: value})}``, where the kind is the pandapower table.
+    Switches have no results."""
     net = power_network.net
     suffix = '_3ph' if three_phase else ''
 
