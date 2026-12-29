@@ -5942,7 +5942,7 @@ One project moves, `edge__unusual_values`, in the power flow with diversity. The
 
 ### C139, busbar on the primary side of a transformer
 
-No value moves by more than rounding (largest 1.6e-12 % in a loading), and no verdict. [ADR 0086](../decisions/0086-multiphase-zone-solver.md), *As built: diversity above transformers*,
+No value moves by more than rounding, and no verdict. [ADR 0086](../decisions/0086-multiphase-zone-solver.md), *As built: diversity above transformers*,
 has values before and after. New tests in `tests/engine/test_transformers_opendss.py`.
 
 | Check | Result |
@@ -5968,3 +5968,14 @@ Ward equivalent is left out. Before, pandapower found none, because of C142.
 ### Title of V-08
 
 It is now "A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set". Only the wording moves, no verdict.
+
+### Checks of all together, 2026-12-29
+
+| Check | Result |
+| --- | --- |
+| 25 projects at full precision against `master` at `22b1c03c`, 435237 values and 13728 of them of the rules | No verdict moves. Values move in `edge__unusual_values` only (C138). All others agree within 1e-14. `cov_advanced`, forced to the unbalanced run, stops with another message (C143) |
+| Engine tests | 2682 pass, 24 expected failures, 1 fails: `test_chart_fixtures_up_to_date` (C131, as on 2026-12-28) |
+| Baseline tests | 65 pass, 8 fail: `edge__unusual_values` (C138), `cov_advanced` (message, C143), `sample` (C131 and title of V-08, two tests), `voltage_test` (title, two tests), `cov_two_wire` and `cov_neutral_currents` (title) |
+| Services, schematic, earthing validation, circuit phases, neutral faults, baseline wording | 744 pass, 2 skipped, 6 fail. All six compare the rules or the report of these four projects with the baseline: title of V-08 |
+
+The user manual builds with Sphinx without a new warning. The baseline and the chart fixture are not updated: the owner approves first. Not run: `npm` checks and end to end tests, sidecar build, `cargo check`, checks on Windows, the app by hand.

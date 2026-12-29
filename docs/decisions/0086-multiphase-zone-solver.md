@@ -6,7 +6,9 @@
   Stage 4 is built, see *As built: stage 4*; its values were approved by the owner (2026-12-27).
   C124 is corrected, see *As built: correction of the asynchronous motor*. C112 is corrected, see *As built: diversity of
   loads between the phases*; its values are approved (owner, 2026-12-29). C141 is corrected, see *As built: grids with
-  Z0 other than Z1*. It moves no result of the existing projects. Stage 5 is built and moves
+  Z0 other than Z1*. It moves no result of the existing projects.
+  C138, C139 and C143 are corrected (2026-12-29), see *As built: diversity counts what a load draws*, *diversity above transformers* and
+  *shunts between the phases*. Stage 5 is built and moves
   no result, see *As built: stage 5*. Its choices were accepted by the owner (2026-12-28). Its open questions need the text of the standards
 - Date: 2026-12-26
 - Related: [ADR 0087](0087-analysis-layers.md) (code structure, built first);
@@ -863,7 +865,7 @@ Example: 50 kW on phase A behind a Dyn transformer (330°), feeder at 11 kV with
 | A-B, 50 kW | 0.5 | 3.450, 5.261, 2.630 | 1.318, 2.636, 1.318 |
 | Three equal phases, 150 kW | 0.5 | 3.962, 3.962, 3.962 | the same |
 
-No value of the 25 projects moves by more than rounding (2e-12 of a percent in the loading).
+No value of the 25 projects moves by more than rounding.
 
 ## As built: shunts between the phases (C143, 2026-12-29)
 
