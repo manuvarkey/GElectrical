@@ -124,24 +124,31 @@ class Diversity:
         """``{Part: power}`` of all busbars. The power (MVA) is that of the three phases in an
         unbalanced run, and otherwise the total."""
         parts = {}
+        factors = self.network.gnode_df_mapping
+        topology = self.network.topology
         for ekey, element in self.network.base_elements.items():
             if element.code != 'element_busbar':
                 continue
             busbar = self.network.element_nodes(ekey)[0]
-            for load in self.network.topology.nearest_below(ekey, codes=constants.LOAD_ELEMENT_CODES):
+            for load in topology.nearest_below(ekey, codes=constants.LOAD_ELEMENT_CODES):
                 if not self._feeds(ekey, load):
                     continue
+                # Step 1: the share of the load that this busbar takes off. It sees only what
+                # the busbars between them leave
+                between = topology.nodes_between(busbar, self.network.element_nodes(load)[0]) - {busbar}
+                left = np.prod([factors[gnode] for gnode in between])
+                share = left*(1 - factors[busbar])
+                # Step 2: the power, and how it flows at the busbar. A balanced run needs the total only
                 power = self._load_power(load)
-                part = Part(busbar, *self._connection(ekey, load)) if self.three_phase else Part(busbar, 'wye', SAME_PHASES)
-                parts[part] = parts.get(part, 0) + self._share(busbar, load)*(power if self.three_phase else power.sum())
+                if self.three_phase:
+                    connection, transfer = self._connection(ekey, load)
+                else:
+                    connection, transfer = 'wye', SAME_PHASES
+                    power = power.sum()
+                # Step 3: add it to what the busbar takes off in the same way for other loads
+                part = Part(busbar, connection, transfer)
+                parts[part] = parts.get(part, 0) + share*power
         return parts
-
-    def _share(self, busbar, load):
-        """The part of the power of a load that a busbar takes off, after the diversity
-        factors of the busbars between them"""
-        factors = self.network.gnode_df_mapping
-        between = self.network.topology.nodes_between(busbar, self.network.element_nodes(load)[0]) - {busbar}
-        return np.prod([factors[gnode] for gnode in between])*(1 - factors[busbar])
 
     def _load_power(self, ekey):
         """Power (MVA) that a load draws from each phase, or from AB, BC and CA. One behind a
@@ -149,12 +156,17 @@ class Diversity:
         circuit = self._two_wire_circuit(ekey)
         if circuit is None:
             p, q = loadflow.element_power(self.power_network, ekey)
-            return np.ones(3)*(np.array(p) + 1j*np.array(q))/(3 if len(p) == 1 else 1)
+            power = np.array(p) + 1j*np.array(q)
+            if len(power) == 1:
+                return np.ones(3)*power/3  # one value for the three phases together
+            return power
         two_wire = self.network.two_wire
         own = two_wire.of_node(self.network.element_nodes(ekey)[0])
         power = sum(load.s_va for load in two_wire.loads(own).get(ekey, ()))/1e6
         phase = circuit.data.phase
-        return power*np.array(phase_parts(phase if phase in constants.PHASES_REDUCED else None), dtype=complex)
+        if phase not in constants.PHASES_REDUCED:
+            phase = None  # not set
+        return power*np.array(phase_parts(phase), dtype=complex)
 
     def _two_wire_circuit(self, load):
         """The :class:`TwoWireCircuit` that connects a load to the three phase network, or
@@ -210,13 +222,16 @@ class Diversity:
         fewest transformers"""
         zone_of, graph = self._zones
         start = zone_of[self.network.element_nodes(busbar)[0]]
-        # Step 1: every such way, with every choice between parallel transformers
+        # Step 1: every such way, with every choice between parallel transformers. The transfers of
+        # the transformers on it are put one behind another
         found = set()
         for way in nx.all_shortest_paths(graph, start, zone_of[node]):
             transfers = {SAME_PHASES}
             for zone, following in zip(way, way[1:]):
-                steps = [self._transformer_transfer(ekey, zone == zone_of[self.network.element_nodes(ekey)[0]])
-                         for ekey in graph[zone][following]]
+                steps = set()
+                for ekey in graph[zone][following]:
+                    primary = zone_of[self.network.element_nodes(ekey)[0]]
+                    steps.add(self._transformer_transfer(ekey, from_primary=zone == primary))
                 transfers = {before.then(step) for before in transfers for step in steps}
             found |= transfers
         # Step 2: all have to agree
@@ -283,7 +298,8 @@ class Diversity:
             values = nodes.get(part.gnode)
             if values is None or math.isnan(values['vm_a_pu']):
                 continue  # no result or no supply
-            voltage = np.array([cmath.rect(values['vm_%s_pu' % c], math.radians(values['va_%s_degree' % c])) for c in 'abc'])
-            changes.append(loadflow.set_injection(self.power_network, row, part.transfer.power_at_busbar(
-                voltage, part.connection, power)))
+            size = np.array([values['vm_%s_pu' % c] for c in 'abc'])
+            angle = np.radians([values['va_%s_degree' % c] for c in 'abc'])
+            given_back = part.transfer.power_at_busbar(size*np.exp(1j*angle), part.connection, power)
+            changes.append(loadflow.set_injection(self.power_network, row, given_back))
         return max(changes)
