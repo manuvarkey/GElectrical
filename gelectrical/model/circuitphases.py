@@ -126,6 +126,7 @@ class CircuitPhases:
         return None if phases == INHERIT else phases
 
     def _make_sections(self):
+        """Join the nodes to sections, and collect the devices and lines between them"""
         links = []
         for ekey in self.network.base_elements:
             for a, b, closed in self.network.element_links(ekey):
@@ -143,49 +144,12 @@ class CircuitPhases:
 
     def _pass_on_phases(self):
         """Give each section its phases, from the sources outwards"""
-        network = self.network
-        # Step 1: the sources. The other windings of a transformer are three
-        # phase circuits of their own as soon as one of them has supply
-        level = {}
-        for ekey, element in network.base_elements.items():
-            if (element.code in ('element_grid', 'element_generator') and network.element_nodes(ekey)
-                    and network.element_in_service(ekey)):
-                level[self._section(network.element_nodes(ekey)[0])] = 0
-        transformers = [{self._section(gnode) for gnode in network.element_nodes(ekey)}
-                        for ekey, element in network.base_elements.items()
-                        if element.code in constants.TRAFO_ELEMENT_CODES and element.code != constants.TRAFO_1PH_CODE]
-        # Primary and secondary of the single-phase transformers. Only the primary
-        # passes its supply on, and the circuit behind has two wires
-        single = [tuple(self._section(gnode) for gnode in network.element_nodes(ekey))
-                  for ekey, element in network.base_elements.items()
-                  if element.code == constants.TRAFO_1PH_CODE and len(network.element_nodes(ekey)) == 2]
-        two_wire = set()
-        neighbours = {}
-        for link in self._links:
-            neighbours.setdefault(link.a, set()).add(link.b)
-            neighbours.setdefault(link.b, set()).add(link.a)
-
-        # Step 2: how many devices with phases of their own lie between each
-        # section and its source. First within a voltage level, then behind
-        # the transformers that this gives a supply, and so on
-        front, depth = set(level), 0
-        while front:
-            while front:
-                depth += 1
-                front = {other for section in front for other in neighbours.get(section, ()) if other not in level}
-                level.update(dict.fromkeys(front, depth))
-            front = {section for windings in transformers if any(section in level for section in windings)
-                     for section in windings if section not in level}
-            if not front:
-                # Only when the three phase network has all its supply: a circuit that has
-                # another one too is not a two-wire circuit
-                front = {secondary for primary, secondary in single if primary in level and secondary not in level}
-                two_wire |= front
-            level.update(dict.fromkeys(front, 0))
-            depth = 0
+        # Step 1: the sections with supply. Those at a source are three phase, those behind
+        # a single-phase transformer have two wires
+        level, two_wire = self._supplied_sections()
         self._phases = {section: TWO_WIRE if section in two_wire else ABC for section, depth in level.items() if depth == 0}
 
-        # Step 3: outwards, each section takes the phases of the devices that
+        # Step 2: outwards, each section takes the phases of the devices that
         # feed it. If these differ, two circuits are connected together there,
         # and the phases behind them are not clear
         for depth in range(1, max(level.values(), default=0) + 1):
@@ -203,7 +167,7 @@ class CircuitPhases:
                 self.misfits |= {link.ekey for link, above in found
                                  if self._phases[above] is not None and not fits(link.phases, self._phases[above])}
 
-        # Step 4: devices and lines that close a loop. Both sides have supply
+        # Step 3: devices and lines that close a loop. Both sides have supply
         # already, so all three must have the same phases
         for link in self._links:
             if link.a in level and level[link.a] == level[link.b]:
@@ -211,6 +175,52 @@ class CircuitPhases:
                     self.misfits.add(link.ekey)
                 elif not self._phases[link.a] == self._phases[link.b] == link.phases:
                     self.joined.add(link.ekey)
+
+    def _supplied_sections(self):
+        """``(level, two_wire)`` of the sections with supply. ``level`` is ``{section: number}``:
+        how many devices with phases of their own lie between the section and its supply, which
+        is a source or a transformer winding. ``two_wire`` holds the sections directly behind
+        single-phase transformers."""
+        network = self.network
+        # Step 1: the sources and transformers. The windings of a transformer are three phase
+        # circuits of their own
+        sources = {self._section(network.element_nodes(ekey)[0]) for ekey, element in network.base_elements.items()
+                   if element.code in ('element_grid', 'element_generator') and network.element_nodes(ekey)
+                   and network.element_in_service(ekey)}
+        transformers = [{self._section(gnode) for gnode in network.element_nodes(ekey)}
+                        for ekey, element in network.base_elements.items()
+                        if element.code in constants.TRAFO_ELEMENT_CODES and element.code != constants.TRAFO_1PH_CODE]
+        # Primary and secondary of the single-phase transformers. Only the primary
+        # passes its supply on, and the circuit behind has two wires
+        single = [tuple(self._section(gnode) for gnode in network.element_nodes(ekey))
+                  for ekey, element in network.base_elements.items()
+                  if element.code == constants.TRAFO_1PH_CODE and len(network.element_nodes(ekey)) == 2]
+        neighbours = {}
+        for link in self._links:
+            neighbours.setdefault(link.a, set()).add(link.b)
+            neighbours.setdefault(link.b, set()).add(link.a)
+
+        # Step 2: start at the sources and go on behind the transformers that get a supply
+        # from them, until no section is added any more
+        level, two_wire = {}, set()
+        starts = sources
+        while starts:
+            # The sections that the starts supply without a transformer, one device further
+            # in each pass
+            front, depth = starts, 0
+            while front:
+                level.update(dict.fromkeys(front, depth))
+                front = {other for section in front for other in neighbours.get(section, ()) if other not in level}
+                depth += 1
+            # One winding with supply gives it to the others of the transformer
+            starts = {section for windings in transformers if any(section in level for section in windings)
+                      for section in windings if section not in level}
+            if not starts:
+                # Only when the three phase network has all its supply: a circuit that has
+                # another one too is not a two-wire circuit
+                starts = {secondary for primary, secondary in single if primary in level and secondary not in level}
+                two_wire |= starts
+        return level, two_wire
 
     def _check_transformers(self):
         """These transformers are three phase, so their supply has to be. A single-phase
@@ -221,6 +231,8 @@ class CircuitPhases:
                     self.misfits.add(ekey)
 
     def _check_loads(self):
+        """Find the loads, motors and generators in service whose phases do not fit their
+        circuit, and those whose phase is open"""
         for ekey, element in self.network.base_elements.items():
             if element.code not in constants.CIRCUIT_LOAD_CODES or element.fields.get('in_service', {}).get('value') is False:
                 continue
