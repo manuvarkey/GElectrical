@@ -40,7 +40,7 @@ from typing import NamedTuple
 import numpy as np
 from pandapower import topology
 
-from .loadflow import add_injection
+from .loadflow import POWER_COLUMNS, add_injection, element_power
 
 # Tables of the inverters: static generators with three phases and with one
 INVERTERS = ('sgen', 'asymmetric_sgen')
@@ -106,15 +106,18 @@ class LoadSharing:
 
     The reference takes what the others leave. Each of the others is replaced by a fixed power,
     its share. The shares are known only from a load flow, as they contain the losses. So
-    the run is repeated: :meth:`update` corrects the shares after each one.
+    the run is repeated: :meth:`start` sets the first shares, and :meth:`update` corrects them
+    after each run.
 
     Make it once for a network, as it changes its tables. A part with one generator needs none
     of this."""
 
     def __init__(self, power_network):
+        self.power_network = power_network
         self.net = net = power_network.net
         self.generators = ()  # ekeys of all that share their load with others
         self._groups = []     # [(row of the reference, rows of the others, rows of their fixed powers)]
+        self._loads = []      # [ekeys of the loads and inverters], for each group
         self._ratings = {}    # {row of a generator: part of the load of its group}
         for part in power_network.parts:
             if part.reference is None or len(part.generators) < 2:
@@ -128,6 +131,20 @@ class LoadSharing:
             net.gen.loc[others, 'in_service'] = False
             fixed = [add_injection(power_network, power_network.nodes[net.gen.at[row, 'bus']], 0j, None) for row in others]
             self._groups.append((reference, others, fixed))
+            self._loads.append([ekey for ekey in power_network.elements_within(part.nodes)
+                                if power_network.elements.get(ekey, ('',))[0] in POWER_COLUMNS])
+
+    def start(self):
+        """The first shares, as if there were no losses. If the reference took the whole load in the
+        first run, a cable from it could be too long for that, although it carries its share."""
+        for (_reference, others, fixed), loads in zip(self._groups, self._loads):
+            total = np.zeros(2)
+            for ekey in loads:
+                p, q = element_power(self.power_network, ekey)
+                sign = -1 if self.power_network.elements[ekey][0] in INVERTERS else 1
+                total += sign*np.array([sum(p), sum(q)])
+            for row, fixed_row in zip(others, fixed):
+                self.net.sgen.loc[fixed_row, ['p_mw', 'q_mvar']] = self._ratings[row]*total
 
     def update(self):
         """Work out the shares from the last run, for the next one. Returns the largest change

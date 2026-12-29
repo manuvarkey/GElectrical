@@ -105,7 +105,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0091](0091-each-fault-with-the-curve-that-detects-it.md) | Each type of fault is checked with the curve that detects it: P-01 and P-02 for faults to earth; L-09 for the heating of the conductors by L-L and L-N, which must be large enough to trip the device; L-N in the transformer rules; conventional times of breakers | Accepted (owner, 2026-12-27 and 2026-12-28), built |
 | [0092](0092-line-checks-rccb-neutral-and-missing-rating.md) | Line checks: breaker above an RCCB, largest L-N with a reduced neutral, missing short-time current rating | Accepted (owner, 2026-12-27), built |
 | [0093](0093-cable-damage-curve-beyond-5-s.md) | Study: damage curve of cables beyond 5 s stays (1 h at 1.45 Iz); L-04 checks overload by the two numbers of IEC 60364-4-43 433.1 and short circuits between the smallest and the largest fault | Accepted (owner, 2026-12-28), built |
-| [0094](0094-networks-supplied-only-by-generators.md) | Networks supplied only by generators: reference and load sharing, sustained fault current, trip time, supply cases | Accepted in direction (owner, 2026-12-29), nothing built |
+| [0094](0094-networks-supplied-only-by-generators.md) | Networks supplied only by generators: reference and load sharing, sustained fault current, trip time, supply cases | Accepted in direction (owner, 2026-12-29), stage 1 built |
 
 ## Template
 

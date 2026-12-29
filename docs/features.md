@@ -88,7 +88,7 @@ This module allows various analysis functions to be run for simulating the behav
   - Runs diagnostics on the electrical scheme to identify common issues that may affect simulations.
 * - 2
   - Unbalanced (three-phase) power flow
-  - Calculates each phase, so unbalanced and single-phase elements can be used. Generators, impedances, inductances, XWard equivalents and 3-winding transformers are not supported, a Ward equivalent stops the calculation with a message that names it, and an OLTC is not simulated: the analysis dialog lists what to check by hand.
+  - Calculates each phase, so unbalanced and single-phase elements can be used. Impedances, inductances, XWard equivalents and 3-winding transformers are not supported, a part of the network with a generator in service has no results, a Ward equivalent stops the calculation with a message that names it, and an OLTC is not simulated: the analysis dialog lists what to check by hand.
 
     Used without this option too when a circuit has one or two phases, see [Single-phase circuits](single_phase_circuits).
 * - 3
@@ -115,6 +115,18 @@ This is a regular power flow analysis. The diversity factors (`DF`) specified fo
 This is a regular power flow analysis but considering diversity factors specified for the `Bus Bar` elements. The upstream power flow at each `Bus Bar` element with diversity factor (`DF`) is reduced by the selected factor. This is internally achived by adding phantom static generation elements at `Bus Bar` elements to inject the difference in power flow to be reduced. The `Load Profiles` specified for load and static generation elements are negleted.
 3. **Time series**:\
 This is a time series power flow analysis with power flow solutions obtained for each hour of the day. Each of the individual power flow analysis is performed similar to the first option but by adjusting the various loads and static generation elements according to the `Load Profiles` selected for these elements.
+
+### Networks supplied by generators
+
+A part of the network without a grid in service is supplied by its generators, for example a diesel generator set used as backup:
+
+* The largest generator in service holds the voltage, at its set value `Vm`.
+* All generators there share active and reactive power by their rated power `Sn`, as sets that run in parallel do. Their set power `P` has no effect.
+* Solar inverters (*Static Generator*) give their set power, but cannot hold the voltage. A part with only these has no load flow results, and a message says so.
+
+Beside a grid a generator gives its set power `P` and holds its set voltage. Rules V-09 and V-10 check the load of each generator.
+
+This is for the balanced power flow. In an unbalanced one, a part of the network with a generator in service has no results. The short circuit calculation does not depend on it.
 
 ## Single-phase circuits
 (single_phase_circuits)=
@@ -385,4 +397,21 @@ L-04, L-05, L-06 and L-09 need the short-time current rating (1 s) of the conduc
 * - V-08
   - A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set
   - Warns of a single phase cable, an overhead line (*Line (Custom Geometry)*) of the type *1 phase with neutral*, or an SP, SPN or DP device, on a circuit that has all three phases.
+```
+
+### Rules for generators
+
+```{list-table}
+:header-rows: 1
+:widths: 10 30 60
+
+* - ID
+  - Rule
+  - Description
+* - V-09
+  - Generator is not overloaded (S up to Sn, P up to Sn x PF)
+  - Compares the load of each generator in service with its rated power `Sn`, and its active power with `Sn` x `PF`, also beside a grid. In a time series the hour with the largest load counts. Not checked in an unbalanced power flow.
+* - V-10
+  - Generator feeds both active and reactive power into the network
+  - Warns when active power flows back into the generator, for example from solar inverters that give more than the load, and when it takes reactive power (leading power factor), for example from capacitors.
 ```

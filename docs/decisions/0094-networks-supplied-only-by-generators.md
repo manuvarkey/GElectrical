@@ -1,6 +1,6 @@
 # 0094. Networks supplied only by generators, and the fault current of a generator over time
 
-- Status: Accepted in direction (owner, 2026-12-29). Nothing is built
+- Status: Accepted in direction (owner, 2026-12-29). Stage 1 is built 2026-12-29 (*Stage 1 as built*). Stages 2 to 5 are proposed
 - Date: 2026-12-28
 - Related: issue #19; backlog C36, C98, C99, C100, C101, C125, C140 to C143; [ADR 0084](0084-generator-earth-faults-and-neutral-impedance.md),
   [ADR 0086](0086-multiphase-zone-solver.md), [ADR 0087](0087-analysis-layers.md), [ADR 0091](0091-each-fault-with-the-curve-that-detects-it.md),
@@ -323,6 +323,24 @@ No stage needs a later one:
 - Stage 2 treats sets without support as *Not checked*. Stage 3 needs X2, the field for the excitation and the clearing time of stage 2.
 - Until stage 4 a verdict holds for the switches as drawn, and the caution of L-04 for *grid lost* stays where the data is missing. **With a grid in service the present guess decides which lines a set can feed alone**, and stage 2 uses it for L-04 only.
 - In stage 4 a case with sets has the same limit for unbalanced runs as stage 1, until stage 5.
+
+### Stage 1 as built
+
+*Current.*
+
+| Place | Content |
+| --- | --- |
+| `powerengine/supplies.py` | `network_parts`: the parts and what feeds each. `set_references`: the largest set is `slack` of pandapower. `LoadSharing`: the others as fixed powers |
+| `studies/balanced.py` | `BalancedLoadFlow`: repeats the run until no share changes by more than 1e-8 MVA |
+| `studies/unsupplied.py` | Parts without a result: only inverters, or a set in an unbalanced run. The rules say *Not checked* with the reason |
+| `generatorload.py` | Rules V-09 (overload, fails) and V-10 (power into the set, warning). Two rules, as a rule has one level |
+| `powerengine/diagnostics.py` | One message for each part without a source |
+
+- **First shares.** The run starts with the shares of the load without losses. Starting with everything on the reference finds no solution where one set alone could not feed the load through its cable, but all together can.
+- **Runs needed.** One on one busbar, 4 with 50 m of cable, 12 with 500 m (voltage 0.79 pu), about 0.06 s each. 72 for a day with two sets 50 m apart: 2.1 s instead of 1.0 s for one set.
+- **Reactive limits.** pandapower works out Q from the limits of the set. With its own of 1e9 MVAr, Q is rounded to 1e-7 MVAr and the shares do not settle. The reference gets limits of 1 MVAr, which do not limit anything.
+- **Known limits.** Below about 0.7 pu no solution is found, although there may be one; a message names the sets. Transformer taps, and so an OLTC, have no effect in any load flow, behind a set or a grid (backlog C146).
+  A part that nothing feeds fails L-02 and V-01 as before (C147).
 
 Each stage is merged on its own, with the owner's approval of the baseline. Published worked examples of a set with sustained current were not found. IEC TR 60909-4 may have one for large machines (not checked).
 

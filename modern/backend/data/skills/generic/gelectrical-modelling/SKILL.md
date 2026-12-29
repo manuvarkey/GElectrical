@@ -130,6 +130,10 @@ right).
   Source `TN-C-S` is offered on grids only (utility PEN split at the
   origin); for a PEN split downstream use TN-C at the source and TN-C-S on
   the busbar.
+- Generators (`element_generator`): beside a grid each gives `p_mw` at the
+  voltage `vm_pu`. Where no grid is connected, the largest holds the voltage,
+  all share the load by `sn_mva`, and `p_mw` has no effect. A static generator
+  (inverter) cannot supply a network alone.
 - Load profiles (`load_profile` field of loads and static generators) are
   used by time series analysis; manage them with `edit_load_profiles`.
 - Project settings (`project` `set_settings`, pages `Information`,

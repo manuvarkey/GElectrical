@@ -25,8 +25,8 @@ and make them only when asked. State the limits and assumptions you used.
 
 | Message | Meaning | Typical remedy |
 | --- | --- | --- |
-| No power source found in the model | No grid, generator or static generator connected | Add or connect a source |
-| Disconnected Nodes / Disconnected element | Parts of the network are not fed | Check `get_topology`, close switches, add wires |
+| No grid or generator in service supplies this part of the network | One message for each such part, with its elements. An inverter (static generator) cannot hold the voltage alone. An error only if no part has a source | Add or connect a source, close switches |
+| An unbalanced load flow is not possible with a generator in service (category `Load Flow`) | The part of the network with the generator has no load flow results, and its rules are *Not checked* | Use the balanced load flow for it |
 | The nominal voltages at the two ends are different | A line or switch joins networks of different nominal voltage | Insert a transformer or correct `vn_kv` |
 | A rated voltage of the transformer does not fit to the network connected to it | Transformer `vn_hv_kv`/`vn_lv_kv` differ from the connected networks | Correct the transformer or source voltages |
 | R or X is almost zero or very high / The impedance of the transformer is almost zero or very high | Below 0.001 Ohm or above 100 Ohm: a very short line, or a wrong unit | Check `length_km` and impedances, or vk, rated power and voltages of the transformer |
@@ -65,6 +65,8 @@ Each rule message starts with its ID, then the caption; the standard clause, whe
 | V-06 | Phases of the device or line are part of the circuit above | `circuit_phases` against the circuit above: a circuit only loses phases on its way down | Correct `circuit_phases` |
 | V-07 | Circuits connected together have the same phases | Closed devices or lines that join circuits with different phases (a short circuit between phases) | Correct `circuit_phases`, or open the tie |
 | V-08 | A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set | Warning: 1ph cable, custom geometry line of the type *1 phase with neutral*, or SP/SPN/DP device on a circuit with all three phases. The balanced load flow divides the load over three phases there | Set `circuit_phases` |
+| V-09 | Generator is not overloaded (S up to Sn, P up to Sn x PF) | Load of each `element_generator` in service from the balanced load flow; the largest hour of a time series. Without a grid, all generators of a part share the load by `sn_mva`, and `p_mw` has no effect. *Not checked* in an unbalanced run | A larger set, or less load |
+| V-10 | Generator feeds both active and reactive power into the network | Warning: active power flows back into the set (more solar power than load), or it takes reactive power (leading power factor). In parallel with a grid the reactive power follows from `vm_pu` | Limit the solar power, switch capacitors off, or correct `vm_pu` |
 
 ## Earthing rules (ADR 0037)
 

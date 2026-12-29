@@ -106,16 +106,18 @@ def test_sets_on_one_busbar_share_by_rating():
     assert result.nodes[1]['vm_pu'] == pytest.approx(1.01)
 
 
-@pytest.mark.parametrize('ratings', [(1, 0.5), (0.5, 0.5)])
-def test_sets_at_a_distance_share_the_losses_too(ratings):
-    net = network((gen_set('G1', ratings[0]), 1), (cable('W1'), 1, 2), (gen_set('G2', ratings[1]), 2), (building('X1', 900), 2))
+@pytest.mark.parametrize('ratings, z', [((1, 0.5), Z_50M), ((0.5, 0.5), Z_50M), ((1, 0.5), 10*Z_50M)])
+def test_sets_at_a_distance_share_the_losses_too(ratings, z):
+    """With 500 m of cable, one set could not supply the load alone, and both together can"""
+    net = network((gen_set('G1', ratings[0]), 1), (cable('W1', z), 1, 2), (gen_set('G2', ratings[1]), 2), (building('X1', 900), 2))
     result = run(net)
-    total, u_2 = two_sets_apart(0.72 + 0.54j, ratings[1]/sum(ratings))
+    total, u_2 = two_sets_apart(0.72 + 0.54j, ratings[1]/sum(ratings), z)
     assert result.nodes[2]['vm_pu'] == pytest.approx(abs(u_2)/U_KV, abs=1e-8)
     powers = [power_of(net, result, 'G1'), power_of(net, result, 'G2')]
     assert sum(powers) == near(total)
     for power, sn_mva in zip(powers, ratings):
-        assert power == pytest.approx(sum(powers)*sn_mva/sum(ratings), abs=SHARE_TOLERANCE)
+        share = sum(powers)*sn_mva/sum(ratings)
+        assert abs(power.real - share.real) <= SHARE_TOLERANCE and abs(power.imag - share.imag) <= SHARE_TOLERANCE
     assert result.nodes[1]['va_degree'] == pytest.approx(0)     # the first one of two equal sets
 
 
@@ -123,7 +125,7 @@ def test_the_shares_need_few_runs(monkeypatch):
     runs, run_balanced = [], loadflow.run_balanced
     monkeypatch.setattr(loadflow, 'run_balanced', lambda power: (runs.append(1), run_balanced(power)))
     run(network((gen_set('G1'), 1), (cable('W1'), 1, 2), (gen_set('G2', 0.5), 2), (building('X1', 900), 2)))
-    assert len(runs) <= 5
+    assert len(runs) <= 4
     # One set has nothing to share
     runs.clear()
     run(network((gen_set('G1'), 1), (building('X1'), 1)))

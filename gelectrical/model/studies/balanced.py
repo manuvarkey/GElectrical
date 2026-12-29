@@ -37,7 +37,7 @@ class BalancedLoadFlow:
     """The balanced load flow of ``power_network`` (:class:`PowerNetwork`).
 
     :meth:`run` can be called again after the powers in the tables of the network have changed, as in
-    a time series. The shares of generators then start from those of the last run."""
+    a time series."""
 
     def __init__(self, power_network):
         self.power_network = power_network
@@ -60,6 +60,7 @@ class BalancedLoadFlow:
 
     def _run_with_shares(self):
         """Repeat the load flow until the generators share the load by rating"""
+        self.sharing.start()
         for count in range(MAX_PASSES):
             loadflow.run_balanced(self.power_network)
             if self.sharing.update() <= TOLERANCE_MVA:

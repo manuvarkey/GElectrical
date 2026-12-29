@@ -6011,3 +6011,43 @@ Nothing of it is in the code. A script put both ways side by side.
 | Dyn, YNyn and Yzn with grids of 0.5 and 50000 MVA | Within 2e-11 |
 | `cov_neutral_currents` and `neutral_faults`, the projects that use it | No earth fault result moves by more than rounding |
 | Time for one case | 0.2 s (6 runs) instead of 0.07 s with 2 sources, 0.3 s (12 runs) with 3, 0.8 s (30 runs) with 5 |
+
+## 2026-12-29: networks supplied only by generators, ADR 0094 stage 1, and C145 (branch `claude/adr-0094-stage-1-generator-load-flow`)
+
+The largest generator of a part without a grid holds the voltage, and all share the load by rating. New rules V-09 and V-10, one message for each part without a source, and the
+messages of the diagnostics in plain words (C145, a commit of its own).
+
+### Against hand calculations (`tests/engine/test_generator_supply.py`, 38 tests)
+
+| Case | Result |
+| --- | --- |
+| One set; two sets on one busbar; 1 and 0.5 MVA, and two equal sets, 50 m apart; 1 and 0.5 MVA 500 m apart | Voltages within 1e-8 pu, powers within 2e-8 MVA, P and Q of the shares within 1e-8 MVA |
+| Two islands beside a part with a grid; a set out of service; a changeover switch to the set; solar beside sets, with less and more power than the load | As by hand. The part with a grid is the same as alone |
+| Solar only, unbalanced run with a set | No values, and a message |
+| Diversity, time series, OLTC behind one and two sets | As by hand. For the OLTC the test sets a value that the program does not give to pandapower yet (backlog C146) |
+| Runs needed | 1 on one busbar, 4 at 50 m, 12 at 500 m |
+
+### 25 projects, power flow, with diversity and time series, balanced and unbalanced (150 runs), against `61486ebd`
+
+Every value of the other projects is the same to the last digit. Only these move:
+
+| Project | Run | Before | After |
+| --- | --- | --- | --- |
+| `cov_earthing` | Balanced | L-02 of W7 and V-01 of X6 failed on missing values | Passed. G4 and G5 0.0004 MW + 0.0003 MVAr each, W7 loaded 5.8 %, voltage drop at X6 0.078 % |
+| `cov_earth_faults` | Balanced | L-02 of W8 and W10, V-01 of X8 and X10 failed on missing values | Passed. G21 and G22 0.002 MW + 0.0015 MVAr each, G23 0.004 + 0.003, W8 and W10 loaded 29.1 %, voltage drop at X8 and X10 0.393 % |
+| `cov_earthing`, `cov_earth_faults`, `cov_generation` | Unbalanced | L-02 and V-01 failed, L-03 passed, all on missing values | Not checked, with the reason. L-07 is new there, *Not checked* too |
+| `neutral_faults` | Both (it is calculated balanced) | No rule | V-09 of G5 fails: 1.2073 MVA, Sn 1 MVA. V-10 warns: it takes 0.9042 MVAr |
+| `cov_earthing`, `cov_earth_faults`, `cov_generation` | Balanced | No rule | V-09 and V-10 passed |
+| 13 projects | All | | Texts of the diagnostics |
+
+### Tests
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 2702 pass, 24 expected failures. `test_registry.py` runs only together with another file, as before (circular import) |
+| Services, earthing validation | All pass but 4, which compare with the baseline: `cov_earthing`, `cov_earth_faults`, `cov_generation` and the report text of `sample` |
+| Baseline and baseline wording | 64 pass, 17 fail: the moves of the table above, the texts of the diagnostics, and the note on unbalanced runs in the report |
+| Sphinx build | Pass |
+
+The baseline and the chart fixtures are not updated: the owner approves the moved results first. Not run: `npm` checks and end to end tests (no frontend file, schema or method changes), sidecar build,
+`cargo check`, comparison with OpenDSS (the hand calculation is independent and exact), checks on Windows, the app by hand.
