@@ -190,16 +190,22 @@ def zone_groups(model, zones):
     root_of = model.link_groups()
     coupled = model.coupled_networks()
     groups = UnionFind(range(len(zones)))
+
+    # Step 1: join the zones on both sides of an open switching device
     for zone in zones:
         for u, w, _ekey in zone.bonds:
             if u in zone_of and w in zone_of:
                 groups.union(zone_of[u], zone_of[w])
-    first = {}
+
+    # Step 2: join the zones on the same earth network, each to the first one found on it
+    first_on = {}  # {network, or one of those linked with it: zone index}
     for c in model.connections:
         joins = c.kind == BODY and not c.local and not model.networks[c.network].ideal
         if c.gnode in zone_of and (joins or c.network in coupled):
             i = zone_of[c.gnode]
-            groups.union(first.setdefault(root_of[c.network], i), i)
+            groups.union(first_on.setdefault(root_of[c.network], i), i)
+
+    # Step 3: the members of the group of each zone
     result = {}
     for i in range(len(zones)):
         result.setdefault(groups[i], []).append(i)
@@ -522,32 +528,30 @@ class ZoneSet:
 
         ``zone_body`` are the same connections of the zone itself, ``zone_neutral``
         those of its source neutrals."""
-        model, zones, zone = self.earth_model, self.zones, self.zones[index]
+        model, zones = self.earth_model, self.zones
         members = [i for i in self.groups.get(index, [index]) if i != index]
-        empty = (frozenset(), (), [], [])
+        nothing = (frozenset(), (), [], [])
         if not members:
-            return empty
-        zone_nodes = set(zone.nodes)
+            return nothing
+        # The zone of each node of the group, the zone being solved included
+        zone_of = {node: i for i in (index, *members) for node in zones[i].nodes}
         member_nodes = {node for i in members for node in zones[i].nodes}
         member_sources = {node: keys for i in members for node, keys in zones[i].sources.items()}
-        conductors = [c for c in (N, PE) if c in self.conductors]
 
         # Step 1: lines and devices of the attached zones, and the open
         # switching devices between the zones (their PE runs through). A return
         # conductor without impedance (a line of no length) joins its ends
         sections = [(u, w, BOND_SECTION if sec.kind == COUPLED and not sec.z_ss else sec)
                     for i in members for u, w, sec in self.sections(i, case)]
-        # Which zone each node of the group is in (-1: the zone being solved).
-        # A device inside one zone is already a section of that zone.
-        zone_of = {node: i for i in members for node in zones[i].nodes}
-        zone_of.update({node: -1 for node in zone_nodes})
-        bonds = {bond for z in [zone, *(zones[i] for i in members)] for bond in z.bonds}
+        bonds = {bond for i in (index, *members) for bond in zones[i].bonds}
         for u, w, ekey in sorted(bonds, key=str):
-            if u in zone_of and w in zone_of and zone_of[u] != zone_of[w]:
-                section = open_section(self.network.base_elements[ekey])
-                if not all(self.has_neutral[index if zone_of[node] < 0 else zone_of[node]] for node in (u, w)):
-                    section = replace(section, neutral=NO_NEUTRAL)
-                sections.append((u, w, section))
+            # A device inside one zone is already a section of that zone
+            if u not in zone_of or w not in zone_of or zone_of[u] == zone_of[w]:
+                continue
+            section = open_section(self.network.base_elements[ekey])
+            if not (self.has_neutral[zone_of[u]] and self.has_neutral[zone_of[w]]):
+                section = replace(section, neutral=NO_NEUTRAL)
+            sections.append((u, w, section))
 
         # Step 2: their earth connections: the exposed parts, and the neutrals of
         # the sources (grids excluded). The neutral of a bonded source is on the
@@ -561,12 +565,30 @@ class ZoneSet:
         bonded = {c.gnode for c in neutrals if c.network in body_uids.get(c.gnode, ())}
         body = [(c.gnode, c.network) for c in connections if c.kind == BODY]
         body += [(c.gnode, c.network) for c in neutrals if c.gnode in bonded]
-        neutral = [(c.gnode, c.network) for c in neutrals] if N in conductors else []
+        neutral = [(c.gnode, c.network) for c in neutrals] if N in self.conductors else []
 
-        # Step 3: keep the attached parts that reach the zone being solved,
-        # through conductors or non-ideal networks; the others carry no
-        # current for its faults
-        parts = UnionFind([(c, node) for node in zone_nodes for c in (N, PE)])
+        # Step 3: leave out the nodes without a connection to the zone being solved
+        keep = self._joined_to_zone(index, members, sections, body + list(zone_body), neutral, zone_neutral)
+        if not keep:
+            return nothing
+        reached = keep.union(zones[index].nodes)
+        return (keep, tuple(s for s in sections if s[0] in reached and s[1] in reached),
+                [(node, uid) for node, uid in body if node in keep], [(node, uid) for node, uid in neutral if node in keep])
+
+    def _joined_to_zone(self, index, members, sections, body, neutral, zone_neutral):
+        """The nodes of the attached zones ``members`` that conductors or earth networks join
+        to zone ``index``. The others carry no current for its faults.
+
+        ``sections`` are the lines and devices of the attached zones, ``body`` the connections
+        of the exposed parts of all these zones, ``neutral`` those of the source neutrals of the
+        attached zones, and ``zone_neutral`` those of the zone itself."""
+        model, networks = self.earth_model, self.earth_model.networks
+        conductors = [c for c in (N, PE) if c in self.conductors]
+        # The N and PE of the zone itself count as parts, whether N takes part or not
+        own = [(c, node) for node in self.zones[index].nodes for c in (N, PE)]
+        parts = UnionFind(own)
+
+        # Step 1: what lines, devices and busbars join
         for u, w, sec in sections:
             for c in conductors:
                 if c in sec.joined or c in sec.conductors:
@@ -577,26 +599,26 @@ class ZoneSet:
             for i in (index, *members):
                 for node in self.n_pe_joined[i]:
                     parts.union((N, node), (PE, node))
-        for c, connected in ((PE, body + list(zone_body)), (N, neutral)):
-            for node, uid in connected:
-                if not model.networks[uid].ideal:
+
+        # Step 2: what earth networks and the links between them join. An ideal network joins
+        # nothing, as it stays at 0 V
+        for c, connections in ((PE, body), (N, neutral)):
+            for node, uid in connections:
+                if not networks[uid].ideal:
                     parts.union((c, node), network_key(uid))
         for link in model.links:
-            if not (model.networks[link.a].ideal or model.networks[link.b].ideal):
+            if not (networks[link.a].ideal or networks[link.b].ideal):
                 parts.union(network_key(link.a), network_key(link.b))
         # The neutral of the zone itself reaches them through its network, where the
         # neutrals take part. A soil coupling passes on a voltage in any case
         coupled = model.coupled_networks()
         for node, uid in zone_neutral:
-            if uid in coupled or (N in conductors and not model.networks[uid].ideal):
+            if uid in coupled or (N in conductors and not networks[uid].ideal):
                 parts.union((N, node), network_key(uid))
         for coupling in model.couplings:
             parts.union(*(network_key(uid) for uid in coupling.networks))
-        roots = {parts[(c, node)] for node in zone_nodes for c in (N, PE)}
-        keep = frozenset(node for node in member_nodes for c in conductors
-                         if (c, node) in parts.parents and parts[(c, node)] in roots)
-        if not keep:
-            return empty
-        reached = keep | zone_nodes
-        return (keep, tuple(s for s in sections if s[0] in reached and s[1] in reached),
-                [(node, uid) for node, uid in body if node in keep], [(node, uid) for node, uid in neutral if node in keep])
+
+        # Step 3: the nodes in one part with the zone. A node that nothing joins is in no part
+        reached = {parts[point] for point in own}
+        return frozenset(node for i in members for node in self.zones[i].nodes for c in conductors
+                         if (c, node) in parts.parents and parts[(c, node)] in reached)
