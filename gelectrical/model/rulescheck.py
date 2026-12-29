@@ -31,16 +31,18 @@ from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .circuitphases import CircuitView, circuit_view_attribute
 from .protection import ProtectionModel
 from .protectionduty import NodeFaults
-from .studyresults import NOTE_NO_DATA, NOTE_NO_NEUTRAL, NOTE_NOT_CONVERGED, NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL
+from .studyresults import (NOTE_GENERATOR, NOTE_NO_DATA, NOTE_NO_NEUTRAL, NOTE_NO_REFERENCE, NOTE_NOT_CONVERGED, NOTE_NOT_POSSIBLE,
+                           NOTE_OPEN_NEUTRAL)
 from . import earthingrules
 from . import conductorheating
 from . import disconnection
+from . import generatorload
 from . import letthrough
 from .topology import CLEARING, OVERCURRENT
 from . import ruleinfo
 from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, OVERCURRENT_DEVICE, SELF, UPSTREAM, UPSTREAM_NODE,
-                       WARNING, Each, FailsRule, LineNotProtected, MissingData, Rule, RuleResult, TooSmallToTrip, group_enabled,
-                       rule_message)
+                       WARNING, Each, FailsRule, GeneratorNotAsRated, LineNotProtected, MissingData, Rule, RuleResult, TooSmallToTrip,
+                       group_enabled, rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
 
@@ -181,12 +183,14 @@ class NodeFaultView:
 
 
 class LoadFlowView:
-    """The load flow of a line as the rules read it (``l``).
+    """The load flow of a line or generator as the rules read it (``l``).
 
     * ``unbalanced``: True if it had an unbalanced load flow,
     * ``neutral_ka``: current of the neutral with the third harmonic of the phases,
       as the rms sum of IN and 3*h*I. In a time series both are those of the same hour,
-      and the largest value of the day counts."""
+      and the largest value of the day counts.
+    * ``generator_within_rating`` and ``generator_gives_power``: the two checks of
+      :mod:`generatorload`."""
 
     def __init__(self, element):
         self.results, self.fields = element.res_fields, element.fields
@@ -201,6 +205,23 @@ class LoadFlowView:
         neutral, phase = (self._values(code) for code in ('i_n_ka', 'i_ka'))
         return max((i_n**2 + (harmonic*i)**2)**0.5 for i_n, i in zip(neutral, phase))
 
+    def generator_within_rating(self):
+        return generatorload.within_rating(self._generator_powers(), self.fields['sn_mva']['value'], self.fields['cos_phi']['value'])
+
+    def generator_gives_power(self):
+        return generatorload.gives_power(self._generator_powers())
+
+    def _generator_powers(self):
+        """The power (MW + j MVAr) of each hour, or the one of a single load flow"""
+        if 'p_mw,q_mvar' in self.results:
+            p, q = (curve['yval'] for curve in self.results['p_mw,q_mvar']['value'][1])
+        elif 'p_mw' in self.results:
+            p, q = [self.results['p_mw']['value']], [self.results['q_mvar']['value']]
+        else:
+            note = self.results.get('load_flow_note', {}).get('value')
+            raise MissingData(NOT_CALCULATED.get(note, 'load flow result'))
+        return [complex(*power) for power in zip(p, q)]
+
     def _values(self, code):
         """The value of each hour, or the one value of a single load flow"""
         if code in self.results:
@@ -208,7 +229,9 @@ class LoadFlowView:
         return [self.results[code + '_max']['value']]
 
 
-LOAD_FLOW_VALUES = {'unbalanced': LoadFlowView.unbalanced, 'neutral_ka': LoadFlowView.neutral_ka}
+LOAD_FLOW_VALUES = {'unbalanced': LoadFlowView.unbalanced, 'neutral_ka': LoadFlowView.neutral_ka,
+                    'generator_within_rating': LoadFlowView.generator_within_rating,
+                    'generator_gives_power': LoadFlowView.generator_gives_power}
 
 
 def load_flow_view_attribute(obj, name):
@@ -308,6 +331,8 @@ NO_UNBALANCED_RUN = 'unbalanced load flow, which a circuit with one or two phase
 NOT_CALCULATED = {NOTE_NOT_CONVERGED: 'load flow result, as no solution was found for this part of the network',
                   NOTE_NO_DATA: 'load flow result, as data of a neutral or protective conductor is not known',
                   NOTE_OPEN_NEUTRAL: 'load flow result, as no neutral conductor reaches some of the loads',
+                  NOTE_NO_REFERENCE: 'load flow result, as no grid or generator holds the voltage here',
+                  NOTE_GENERATOR: 'load flow result, as an unbalanced load flow is not possible with a generator in service',
                   NOTE_NO_NEUTRAL: 'IN, as the impedance of a neutral is not known'}
 
 
@@ -598,6 +623,14 @@ ELECTRICAL_RULES = (
          when='c.supplied and (c.sets_phases or not c.same_phases)', check='c.same_phases'),
     Rule('V-08', 'A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set', None, CIRCUIT_CODES,
          when='c.supplied and c.two_wire', check="c.phases != 'ABC'", level=WARNING),
+    # V-09, V-10: the load of a generator (ADR 0094). pandapower does not hold it to its rating. That
+    # goes for one that supplies its network alone, and for one in parallel with a grid, which gives
+    # the reactive power that keeps its voltage. The message says what is wrong, with the values.
+    Rule('V-09', 'Generator is not overloaded (S up to Sn, P up to Sn x PF)', None, ['element_generator'],
+         when='e.f.in_service', inputs={'within_rating': Each(SELF, 'l.generator_within_rating')}, check='within_rating'),
+    Rule('V-10', 'Generator feeds both active and reactive power into the network', None, ['element_generator'],
+         when='e.f.in_service', inputs={'gives_power': Each(SELF, 'l.generator_gives_power')}, check='gives_power',
+         level=WARNING),
 )
 
 electrical_rules = {rule.caption: rule for rule in ELECTRICAL_RULES}
@@ -693,7 +726,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
         try:
             value = evaluate(expression, variables, RULES_POLICY)
         except FailsRule as error:
-            return Missing(str(error), fails=True, shown=isinstance(error, (LineNotProtected, TooSmallToTrip)))
+            return Missing(str(error), fails=True, shown=isinstance(error, (GeneratorNotAsRated, LineNotProtected, TooSmallToTrip)))
         except MissingData as error:
             return Missing(error.reason)
         except ExpressionError:

@@ -517,7 +517,7 @@ default_program_settings = {'Defaults':{'drawing_field_dept':    get_field_dict(
 # notes in the analysis dialog (modern/backend/services/analysis.py).
 # Checked against pandapower 3.5.6 on 2026-12-18 (backlog C36 to C38).
 NOTE_UNBALANCED = ('Unbalanced power flow: check these by hand.\n'
-                   '- Generators are not supported: with a generator the results are not valid.\n'
+                   '- A part of the network with a generator in service is not calculated.\n'
                    '- Impedances, inductances, Ward and XWard equivalents and 3-winding transformers stop the calculation.\n'
                    '- Shunts and shunt capacitors are included, but their results are not shown.\n'
                    '- Transformer taps stay at the set position: an OLTC is not simulated.')

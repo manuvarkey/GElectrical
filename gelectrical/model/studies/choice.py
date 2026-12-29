@@ -31,7 +31,7 @@ from typing import NamedTuple
 
 from ...core import constants
 from ..powerengine.loadflow import unbalanced_obstacles
-from ..studyresults import NOTE_NO_DATA, NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL
+from ..studyresults import NOTE_GENERATOR, NOTE_NO_DATA, NOTE_NO_REFERENCE, NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL
 from ..twowire import OTHER_SUPPLY
 
 TITLE = 'Load Flow'
@@ -118,6 +118,18 @@ def unsolved_messages(network, unsolved):
     for item in unsolved:
         if item.reason in problems:
             continue  # said already when the load flow was chosen
+        if item.reason == NOTE_GENERATOR:
+            messages.append(Message(
+                'An unbalanced load flow is not possible with a generator in service: %s. The part of the network with it '
+                'has no load flow results, and the rules that need them are not checked. A balanced load flow is possible.'
+                % _names(network, item.causes), 'warning', item.causes))
+            continue
+        if item.reason == NOTE_NO_REFERENCE:
+            messages.append(Message(
+                'No grid or generator holds the voltage where these inverters (static generators) are connected: %s. This part of '
+                'the network has no load flow results, and the rules that need them are not checked.'
+                % _names(network, item.causes), 'warning', item.causes))
+            continue
         where = _names(network, item.busbars) if item.busbars else 'part of the network'
         when = ' at %s h' % ', '.join(map(str, item.hours)) if item.hours else ''
         if item.reason == NOTE_NO_DATA:

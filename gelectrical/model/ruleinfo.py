@@ -84,6 +84,11 @@ class LineNotProtected(FailsRule):
     message says which of the two, with the values, and is shown with the rule."""
 
 
+class GeneratorNotAsRated(FailsRule):
+    """The load of a generator does not fit to its rating. The message says how, with the values,
+    and is shown with the rule."""
+
+
 class NoLoadEnd(FailsRule):
     """The line has nodes on its source side only, so no fault at its load end
     can be found: the direction of supply is not clear, for example on a line

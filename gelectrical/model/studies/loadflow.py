@@ -31,6 +31,7 @@ import numpy as np
 from ..circuitphases import letters
 from ..powerengine import loadflow
 from ..studyresults import ElementFlow, LoadFlowResult
+from .balanced import BalancedLoadFlow
 from .diversity import Diversity
 from .twowireflow import TwoWireLoadFlow
 from .unbalanced import UnbalancedLoadFlow
@@ -76,16 +77,17 @@ class LoadFlowStudy:
     def run(self):
         """The :class:`LoadFlowResult`"""
         # Step 1: the voltages and power flows, with the two-wire circuits
-        unsolved = ()
         if self.three_phase:
             with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
                 circuits, repeated = self._two_wire_load_flow(run.run)
                 nodes, elements, circuit_nodes = circuits.run(*repeated(), repeated)
                 unsolved = run.unsolved()
         else:
-            circuits, repeated = self._two_wire_load_flow(self._run_balanced)
+            run = BalancedLoadFlow(self.power_network)
+            circuits, repeated = self._two_wire_load_flow(run.run)
             loadflow.add_tap_controllers(self.power_network)
             nodes, elements, circuit_nodes = circuits.run(*repeated(), repeated)
+            unsolved = run.unsolved()
 
         # Step 2: the voltage between two phases, for the pairs that have a circuit
         drops = dict(DROPS[self.three_phase])
@@ -113,8 +115,3 @@ class LoadFlowStudy:
             return TwoWireLoadFlow(self.power_network, self.return_path), run
         diversity = Diversity(self.power_network, self.three_phase)
         return TwoWireLoadFlow(self.power_network, self.return_path, diversity.behind), diversity.repeated(run)
-
-    def _run_balanced(self):
-        """One balanced run, as ``(nodes, elements)``"""
-        loadflow.run_balanced(self.power_network)
-        return loadflow.results(self.power_network, False)

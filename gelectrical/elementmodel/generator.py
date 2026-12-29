@@ -37,7 +37,8 @@ class Generator(ElementModel):
     icon = abs_path('icons', 'generator.svg')
     tooltip = """<b>Generator</b>
 
-Generators are modelled as voltage controlled PV nodes, with input parameters active power and a voltage set point. 
+In parallel with a grid, it gives the set active power P and holds the set voltage. 
+Without a grid, the largest generator holds the voltage, and all generators share the load by rated power.
 
 If you want to model a generator as PQ load with fixed reactive power and variable voltage, please use a static generator instead.
 """

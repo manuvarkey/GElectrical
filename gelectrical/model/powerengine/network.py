@@ -25,10 +25,13 @@
 
 import logging
 from dataclasses import replace
+from functools import cached_property
 
 import pandapower as pp
 
+from ...core import constants
 from ...core.equipment import CurrentSourceMotorData, MotorData
+from .supplies import network_parts, set_references
 from .translation import translate
 
 log = logging.getLogger(__name__)
@@ -80,12 +83,29 @@ class PowerNetwork:
         self.equipment = {}
         self._add_elements()
         self._set_voltages()
+        if mode == constants.POWER_MODEL_POWERFLOW:
+            set_references(self)
         log.info('PowerNetwork - network built - %s', mode)
 
     @property
     def node_voltages(self):
         """``{gnode: kV}``: nominal voltages"""
         return {self.nodes[bus]: vn_kv for bus, vn_kv in self.net.bus['vn_kv'].items()}
+
+    @cached_property
+    def parts(self):
+        """``[Part]``: what lines, transformers and closed switches join, with its sources"""
+        return network_parts(self)
+
+    def elements_within(self, nodes):
+        """Sorted keys of the elements that have all their terminals in this network at ``nodes``.
+        A single-phase transformer has only its primary here."""
+        network, found = self.network, []
+        for ekey, element in sorted(network.base_elements.items()):
+            terminals = {gnode for gnode in network.element_nodes(ekey) if gnode in self.buses}
+            if terminals and terminals <= nodes and element.code not in constants.NON_ELEMENT_CODES:
+                found.append(ekey)
+        return found
 
     def is_motor(self, row):
         """True if the row ``(table, index)`` is a three phase motor"""

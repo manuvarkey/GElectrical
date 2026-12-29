@@ -185,6 +185,9 @@ def run_balanced(power_network):
 def run_unbalanced(power_network):
     """One run of the unbalanced load flow of pandapower"""
     net = power_network.net
+    # It stops with an error if a generator is a reference (ADR 0094). Without one, the part of
+    # the network with the generator has no result, and the others are not affected
+    net.gen['slack'] = False
     # A shunt that is out of service at the node of a grid would still change the impedance of the
     # grid in pandapower (backlog C142). So only those in service are in the table during the run
     shunts = net.shunt

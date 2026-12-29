@@ -31,6 +31,7 @@ import numpy as np
 from ...core.equipment import PE, N
 from ..powerengine import loadflow, powerbalance, zoneexchange
 from ..studyresults import NOTE_NO_DATA, NOTE_NOT_CONVERGED, NOTE_OPEN_NEUTRAL, UnsolvedZones
+from .unsupplied import UnsuppliedParts
 
 log = logging.getLogger(__name__)
 
@@ -62,6 +63,7 @@ class UnbalancedLoadFlow:
         self.failures = {}   # {nodes of a network without a result: (reason, its causes)}
         self.failed = set()  # all these nodes
         self.taken_out = []  # rows of the loads that only the zone solver has
+        self.unsupplied = UnsuppliedParts(power_network, three_phase=True)
         zoneexchange.set_connections(power_network, return_path.neutral_nodes())
 
     def __enter__(self):
@@ -73,8 +75,8 @@ class UnbalancedLoadFlow:
             self.border.remove()
 
     def run(self):
-        """``(nodes, elements)`` as :func:`loadflow.results`, with N and PE. A node
-        or element without a result (:attr:`failed`) is not in them."""
+        """``(nodes, elements)`` as :func:`loadflow.results`, with N and PE. A node or
+        element without a result (:attr:`failed`, :attr:`unsupplied`) is not in them."""
         if self.zones is None:
             # Not before the first run, as the diversity of the busbars adds rows
             without_neutral = self.return_path.low_voltage_nodes() - self.return_path.neutral_nodes()
@@ -99,7 +101,7 @@ class UnbalancedLoadFlow:
             nodes = {gnode: values for gnode, values in nodes.items() if gnode not in self.failed}
             elements = {ekey: flow for ekey, flow in elements.items() if not self.failed & set(network.element_nodes(ekey))}
         self._add_return_conductors(loads, nodes, elements)
-        return nodes, elements
+        return self.unsupplied.taken_out(nodes, elements)
 
     def _run_pandapower(self):
         """One run of pandapower, which has to contain the power of every element"""
@@ -140,7 +142,7 @@ class UnbalancedLoadFlow:
                 causes = at(causes, loads)
             found.append(UnsolvedZones(reason, at(solved, busbars), tuple(sorted(causes)), tuple(sorted(part)),
                                        at(part, self.power_network.elements)))
-        return found
+        return [*found, *self.unsupplied.unsolved]
 
     # Zones solved in turns
 

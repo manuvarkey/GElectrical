@@ -27,6 +27,7 @@ from ..graph import GraphModel
 from ..powerengine import loadflow
 from ..powerengine.timeseries import HourlyPowers, run_time_series
 from ..studyresults import ElementFlow, TimeSeriesResult, series_quantities
+from .balanced import BalancedLoadFlow
 from .loadflow import DROPS, circuit_pairs, pair_voltage, voltage_drop
 from .twowireflow import TwoWireLoadFlow
 from .unbalanced import UnbalancedLoadFlow
@@ -42,7 +43,7 @@ class TimeSeriesStudy:
     one hour after the other. The hours of a balanced run are left to pandapower's own
     time series function, which keeps the parts of the network that do not change. With
     single-phase transformers each hour is a run of its own, as it is repeated until
-    their power is known."""
+    their power is known. So it is where generators share the load."""
 
     def __init__(self, power_network, return_path, load_profiles, three_phase=False):
         self.power_network = power_network
@@ -57,11 +58,14 @@ class TimeSeriesStudy:
         unsolved, circuit_nodes = (), {}
         if self.three_phase:
             voltages, elements, circuit_nodes, unsolved = self._run_unbalanced()
-        elif self.power_network.network.two_wire:
-            voltages, elements, circuit_nodes, unsolved = self._run_balanced_hours()
         else:
-            voltages, elements = run_time_series(self.power_network, self.load_factors(), HOURS, tuple(drops.values()),
-                                                 series_quantities())
+            run = BalancedLoadFlow(self.power_network)
+            if self.power_network.network.two_wire or run.sharing.generators:
+                voltages, elements, circuit_nodes, unsolved = self._run_balanced_hours(run)
+            else:
+                voltages, elements = run.unsupplied.taken_out(*run_time_series(
+                    self.power_network, self.load_factors(), HOURS, tuple(drops.values()), series_quantities()))
+                unsolved = run.unsolved()
 
         # Step 2: the voltage between two phases, for the pairs that have a circuit
         for pair in circuit_pairs(self.power_network) if self.three_phase else ():
@@ -83,11 +87,6 @@ class TimeSeriesStudy:
         return TimeSeriesResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()},
                                 unsolved, HOURS)
 
-    def _run_balanced(self):
-        """One balanced run, as ``(nodes, elements)``"""
-        loadflow.run_balanced(self.power_network)
-        return loadflow.results(self.power_network, False)
-
     def _run_unbalanced(self):
         """See :meth:`_Hours.result`"""
         with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
@@ -97,13 +96,16 @@ class TimeSeriesStudy:
                 hours.add(*run.run(), run.run, run.unsolved)
             return hours.result()
 
-    def _run_balanced_hours(self):
-        """The same with a balanced load flow, for a network with two-wire circuits"""
-        loadflow.add_tap_controllers(self.power_network)
+    def _run_balanced_hours(self, run):
+        """The same with the :class:`BalancedLoadFlow` ``run``, for a network with two-wire circuits
+        or with generators that share the load"""
+        if self.power_network.network.two_wire:
+            # Otherwise the taps stay as set in a time series (backlog C37)
+            loadflow.add_tap_controllers(self.power_network)
         hours = _Hours(self)
         for hour in HOURS:
             hours.start(hour)
-            hours.add(*self._run_balanced(), self._run_balanced, tuple)
+            hours.add(*run.run(), run.run, run.unsolved)
         return hours.result()
 
     def load_factors(self):

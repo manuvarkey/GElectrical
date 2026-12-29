@@ -89,17 +89,23 @@ def _ekeys(power_network, table, rows):
 
 # The messages of each check, from the ``result`` that pandapower gives for it
 
-def _disconnected_elements(power_network, result):
-    """``result``: one dict for each part without a source, ``{'buses' or a name of TABLES: rows}``"""
+def _parts_without_source(power_network, _result):
+    """One message for each part of the network where nothing holds the voltage. The parts
+    are those of :mod:`supplies`, as the ``result`` leaves out some kinds of elements.
+
+    The calculation goes on if another part has a source. Otherwise ``no_ext_grid`` stops it."""
+    kind = _warning if any(part.has_reference for part in power_network.parts) else _error
     messages = []
-    for part in result:
-        for name, rows in part.items():
-            if name == 'buses':
-                gnodes = [power_network.nodes[bus] for bus in rows]
-                messages.append(list(_about_nodes('Disconnected Nodes', gnodes)))
-            elif name in TABLES:
-                ekeys = _ekeys(power_network, TABLES[name], rows)
-                messages.append(list(_about_elements(power_network, 'Disconnected element', ekeys)))
+    for part in power_network.parts:
+        if part.has_reference:
+            continue
+        text = 'No grid or generator in service supplies this part of the network, so it has no load flow results.'
+        if part.inverters:
+            text += ' An inverter (static generator) cannot hold the voltage alone.'
+        nodes, ekeys = sorted(part.nodes), power_network.elements_within(part.nodes)
+        # The elements say best where it is. Without any, only nodes are left to name
+        title, model = _about_elements(power_network, text, ekeys) if ekeys else _about_nodes(text, nodes)
+        messages.append([kind(title), [['node', nodes], *model] if ekeys else model])
     return messages
 
 
@@ -165,8 +171,9 @@ def _several_voltage_sources(power_network, result):
     return messages
 
 
-def _no_source(_power_network, _result):
-    return [[_error('No power source found in the model.'), []]]
+def _no_source(power_network, _result):
+    """The parts without a source have their messages already. An empty drawing has no parts"""
+    return [] if power_network.parts else [[_error('No power source found in the model.'), []]]
 
 
 def _parallel_switches(power_network, result):
@@ -226,7 +233,7 @@ def _optimistic_load_flow(_power_network, result):
 
 # Check of pandapower -> the function that makes its messages. The others are shown as they are
 MESSAGES = {
-    'disconnected_elements': _disconnected_elements,
+    'disconnected_elements': _parts_without_source,
     'different_voltage_levels_connected': _different_voltage_levels,
     'implausible_impedance_values': _implausible_impedances,
     'nominal_voltages_dont_match': _nominal_voltages,
