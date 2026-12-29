@@ -381,6 +381,10 @@ Creates a three-winding transformer.
 
 
 class SinglePhaseTransformer(ElementModel):
+    """Transformer with two windings of one phase. Its primary is connected like a single
+    phase load. The secondary feeds a circuit of two wires, which is not in the network of
+    pandapower: ``model/twowire.py`` finds these circuits and ``model/studies/twowireflow.py``
+    solves them."""
 
     code = 'element_transformer_1ph'
     name = '1ph Transformer'

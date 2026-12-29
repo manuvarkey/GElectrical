@@ -505,15 +505,16 @@ class NetworkTopology:
         elements = self.network.base_elements
         if graph is None or not nodes or nodes[0] not in graph:
             return ()
+        # Step 1: the generators that any connection joins to the element
         found = {data['key'] for _u, _v, data in graph.edges(nx.node_connected_component(graph, nodes[0]), data=True)
                  if elements[data['key']].code == 'element_generator'}
-        # Each changeover switch by itself: with one of its two ways taken away, a
+        # Step 2: each changeover switch by itself: with one of its two ways taken away, a
         # connection has to remain. With several of them this can only keep too many generators
         for key, element in elements.items():
             ways = self.network.element_nodes(key)
             if not found or element.code != 'element_co_switch' or len(ways) != 3:
                 continue
-            fed = set()
+            fed = set()  # the generators that still reach the element with only one way left
             for way in ways[1:]:
                 part = nx.MultiGraph(graph)
                 part.remove_edges_from([(u, v, k) for u, v, k, data in graph.edges(ways[0], keys=True, data=True)

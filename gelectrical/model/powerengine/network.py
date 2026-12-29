@@ -120,10 +120,14 @@ class PowerNetwork:
         return self.buses[gnode]
 
     def _add_elements(self):
+        """Put every element into the tables of pandapower, and note which row belongs to which.
+        An element can have several rows, one for each of its ``equipment()``."""
         # What is behind a single-phase transformer has no model here (twowire.py)
         left_out = self.network.two_wire.ekeys
         for ekey, element in self.network.base_elements.items():
-            for data in () if ekey in left_out else element.equipment():
+            if ekey in left_out:
+                continue
+            for data in element.equipment():
                 # A single phase element without a phase of its own takes that
                 # of its circuit. It stays None where the phase is open
                 if getattr(data, 'phase', '') is None:
@@ -135,6 +139,7 @@ class PowerNetwork:
                     continue
                 table, values = translated
                 if table == 'bus':
+                    # The node has a row already or gets one here. The busbar only describes it
                     bus = self._bus(terminals[0])
                     for column in ('name', 'vn_kv', 'type'):
                         self.net.bus.at[bus, column] = values[column]

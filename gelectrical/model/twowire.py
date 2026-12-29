@@ -135,6 +135,7 @@ class TwoWireCircuits:
     ekeys: frozenset = frozenset()
 
     def __post_init__(self):
+        """Find the circuits, their nodes and elements, and what stands against calculating them"""
         network = self.network
         transformers = [ekey for ekey, element in sorted(network.base_elements.items())
                         if element.code == constants.TRAFO_1PH_CODE and len(network.element_nodes(ekey)) == 2]

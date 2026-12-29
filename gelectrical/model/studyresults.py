@@ -530,10 +530,12 @@ def _statistics(values, decimals):
 
 
 def _title(stats):
+    """The statistics as they stand above a graph"""
     return '[{} | μ: {} | {}]'.format(stats['min'], stats['avg'], stats['max'])
 
 
 def _put_statistics(fields, code, caption, unit, decimals, stats, wanted):
+    """The field with one of the ``stats`` of :func:`_statistics`, chosen by the names ``wanted``"""
     # All of them have the same code, so the last one wanted is the one kept
     for name in ('avg', 'max', 'min'):
         if name in wanted:
@@ -573,6 +575,8 @@ def _put_combined(fields, entry, values, hours):
 
 
 def _put_series(fields, entries, values, hours):
+    """The fields of ``entries`` from ``values`` ``{quantity: [value of each hour]}``. An entry is a
+    group of curves in one graph, a :class:`_Combined` or a :class:`_Stats`."""
     for entry in entries:
         if isinstance(entry, _Combined):
             _put_combined(fields, entry, values, hours)
@@ -650,6 +654,7 @@ class StudyResults:
         :class:`CircuitPhases` of the network; without them all is three phase.
         ``two_wire`` are the :class:`TwoWireCircuits`, which are not in the network of
         pandapower."""
+        # Step 1: the nodes with their nominal voltage, and the elements
         if two_wire is not None:
             node_voltages = {**node_voltages, **{gnode: circuit.vn_kv for gnode, circuit in two_wire.nodes.items()}}
             ekeys = [*ekeys, *sorted(two_wire.ekeys)]
@@ -663,6 +668,9 @@ class StudyResults:
             self.element_results.setdefault(ekey, {})
         if circuits is None:
             return
+
+        # Step 2: the phases of nodes and elements that are not on a three phase circuit. None
+        # where circuits with different phases are connected together
         self._node_phases = {**circuits.reduced_nodes(), **dict.fromkeys(circuits.unclear_nodes())}
         for ekey in self.element_results:
             gnode = circuits.carrying_node(ekey)
@@ -676,7 +684,8 @@ class StudyResults:
             # Also where the circuit has no supply, from which the phases follow otherwise
             self._node_phases.update(dict.fromkeys(two_wire.nodes, constants.PHASES_TWO_WIRE))
             self._element_phases.update(dict.fromkeys(two_wire.ekeys, constants.PHASES_TWO_WIRE))
-        # The phases are shown where they are not all three
+
+        # Step 3: show them, where they are clear
         for results, found in ((self.node_results, self._node_phases), (self.element_results, self._element_phases)):
             for key, phases in found.items():
                 if phases is not None and key in results:
