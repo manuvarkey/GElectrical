@@ -5980,3 +5980,34 @@ It is now "A single-phase cable or overhead line, or a device with one or two po
 | Sphinx build | Pass |
 
 The owner approved the changes on 2026-12-29. The baseline and the chart fixture `coordination-sample-s2.json` are updated, and the tests above ran with them. Not run: `npm` checks and end to end tests, sidecar build, `cargo check`, checks on Windows, the app by hand.
+
+## 2026-12-29: calculation code easier to read (branch `claude/cleanup-readable-calculation-code`)
+
+No result, verdict or stored value moves. Two errors in the messages of the network diagnostics are corrected, each in its own commit with a test
+(`tests/engine/test_diagnostics.py`):
+
+| Message | Before | Now |
+| --- | --- | --- |
+| Nominal voltages of transformer ports do not match | pandapower gives the rows of the transformers, and they were read as buses. The message named other elements ("W3, X1" for T6 in `cov_earth_topology`), or left the transformer out of the selection | Names and selects the transformer |
+| Parallel switches, with two groups or more | The selection was a list of lists, and the messages could not be sent to the app (`TypeError`) | One list. The text is the same |
+
+| Check | Result |
+| --- | --- |
+| 25 projects at full precision against `master` at `f54ba927`: power flow, with diversity and time series, each balanced and unbalanced (150 runs), after each group of commits | None of 3308419 values differs, to the last digit. Fields in order, verdicts, messages and the coordination study are in it |
+| The diagnostics before (with the two corrections) and after the clean-up, 333 made-up results of pandapower, as the projects cause 7 kinds of message only | 3400 messages the same |
+| Engine tests, chart fixtures included and not updated | 2660 pass, 24 expected failures |
+| Baseline tests, baseline not updated, and baseline wording | 81 pass. The pixels of `sample` drawings are not checked there, as before |
+| Services, schematic, earthing validation, circuit phases, neutral faults | 742 pass, 2 skipped |
+
+Not run: `npm` checks and end to end tests (no frontend file is touched), sidecar build, `cargo check`, Sphinx build, checks on Windows, the app by hand.
+
+### C144, source admittances with public functions, study only
+
+Nothing of it is in the code. A script put both ways side by side.
+
+| Check | Result |
+| --- | --- |
+| Two sources: grid of 5 and 500 MVA, a generator with its own X0, an impedance in the neutral point, a transformer without supply on the HV side; 3 and 5 transformers; maximum and minimum case | The admittance matrices agree within 3e-15 |
+| Dyn, YNyn and Yzn with grids of 0.5 and 50000 MVA | Within 2e-11 |
+| `cov_neutral_currents` and `neutral_faults`, the projects that use it | No earth fault result moves by more than rounding |
+| Time for one case | 0.2 s (6 runs) instead of 0.07 s with 2 sources, 0.3 s (12 runs) with 3, 0.8 s (30 runs) with 5 |
