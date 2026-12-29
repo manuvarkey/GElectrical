@@ -5971,9 +5971,11 @@ It is now "A single-phase cable or overhead line, or a device with one or two po
 
 | Check | Result |
 | --- | --- |
-| 25 projects at full precision against `master` at `22b1c03c`, 435237 values and 13728 of them of the rules | No verdict moves. Values move in `edge__unusual_values` only (C138). All others agree within 1e-14. The error of forced unbalanced runs has another text or traceback, see below (C143) |
-| Engine tests | 2700 pass, 24 expected failures, 1 fails: `test_chart_fixtures_up_to_date` (C131, as on 2026-12-28) |
-| Baseline tests | 62 pass, 11 fail: `edge__unusual_values` (C138), `cov_advanced` (message, C143), `cov_impedance`, `cov_trafo3w` and `cov_xward` (C143: the traceback of the forced unbalanced run, which these projects cannot have, is two calls longer), `sample` (C131 and title of V-08, two tests), `voltage_test` (title, two tests), `cov_two_wire` and `cov_neutral_currents` (title) |
-| Services, schematic, earthing validation, circuit phases, neutral faults, baseline wording | 744 pass, 2 skipped, 6 fail. All six compare the rules or the report of these four projects with the baseline: title of V-08 |
+| 25 projects at full precision against `master` at `22b1c03c`, 435237 values and 13728 of them of the rules | No verdict moves. Values move in `edge__unusual_values` only (C138). All others agree within 1e-14. The errors of runs without a solution are the same |
+| Fresh capture against the baseline before its update | Only the approved changes: `edge__unusual_values` with diversity (C138), the curve of A2-Q1 and the stored curve text of A1-Q1 to A1-Q4 in `sample` (C131), title of V-08 in four projects |
+| Engine tests | 2655 pass, 24 expected failures |
+| Baseline tests | 73 pass |
+| Services, schematic, earthing validation, circuit phases, neutral faults, baseline wording | 750 pass, 2 skipped |
+| Sphinx build | Pass |
 
-The user manual builds with Sphinx without a new warning. The baseline and the chart fixture are not updated: the owner approves first. Not run: `npm` checks and end to end tests, sidecar build, `cargo check`, checks on Windows, the app by hand.
+The owner approved the changes on 2026-12-29. The baseline and the chart fixture `coordination-sample-s2.json` are updated, and the tests above ran with them. Not run: `npm` checks and end to end tests, sidecar build, `cargo check`, checks on Windows, the app by hand.

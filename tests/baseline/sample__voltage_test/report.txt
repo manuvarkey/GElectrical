@@ -201,7 +201,7 @@ These checks are not met. Please review them.
 | Standard
 | Elements
 | V-08
-| Circuit phases are set for a 1ph cable or a device with one or two poles
+| A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set
 |
 | W3, W4
 Passed

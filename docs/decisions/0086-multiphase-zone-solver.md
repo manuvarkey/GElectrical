@@ -835,7 +835,8 @@ single-phase transformer already counted both, as `TwoWireCircuits.loads` gives 
 | DF of the busbar 0 | -10 kVA with DF 0.5 at the load | 0 |
 
 In the test projects only `edge__unusual_values` moves, in the power flow with diversity. Its load X1 has DF 0, and the busbar gave back power that nobody draws: its
-415 V side fed 8 kW into the transformer. No verdict moves. The [validation log](../migration/validation.md) has the values.
+415 V side fed 8 kW into the transformer. No verdict moves. The [validation log](../migration/validation.md) has the values. The owner approved them on 2026-12-29, and
+`tests/baseline/` holds them.
 
 ## As built: diversity above transformers (C139, 2026-12-29)
 

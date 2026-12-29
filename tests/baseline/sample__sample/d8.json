@@ -32,6 +32,21 @@
  ],
  "changed": [
   {
+   "loaded": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/data/curve_l/1/1/t_min",
+   "stored": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+  },
+  {
+   "loaded": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/data/curve_l/2/2",
+   "stored": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+  },
+  {
+   "loaded": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/data/curve_l/3/2",
+   "stored": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+  },
+  {
    "loaded": "<list 205 items>",
    "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/graph_model/1/0/xval",
    "stored": "<list 207 items>"
@@ -40,6 +55,21 @@
    "loaded": "<list 205 items>",
    "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/pcurve_l/value/graph_model/1/0/yval",
    "stored": "<list 207 items>"
+  },
+  {
+   "loaded": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/16/fields/pcurve_l/value/data/curve_l/1/1/t_min",
+   "stored": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+  },
+  {
+   "loaded": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/16/fields/pcurve_l/value/data/curve_l/2/2",
+   "stored": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+  },
+  {
+   "loaded": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/16/fields/pcurve_l/value/data/curve_l/3/2",
+   "stored": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
   },
   {
    "loaded": "<list 203 items>",
@@ -52,6 +82,21 @@
    "stored": "<list 207 items>"
   },
   {
+   "loaded": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/pcurve_l/value/data/curve_l/1/1/t_min",
+   "stored": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+  },
+  {
+   "loaded": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/pcurve_l/value/data/curve_l/2/2",
+   "stored": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+  },
+  {
+   "loaded": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/pcurve_l/value/data/curve_l/3/2",
+   "stored": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+  },
+  {
    "loaded": "<list 203 items>",
    "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/pcurve_l/value/graph_model/1/0/xval",
    "stored": "<list 207 items>"
@@ -60,6 +105,21 @@
    "loaded": "<list 203 items>",
    "path": "/pages/proj_drawing_page_0.json/1/elements/17/fields/pcurve_l/value/graph_model/1/0/yval",
    "stored": "<list 207 items>"
+  },
+  {
+   "loaded": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/18/fields/pcurve_l/value/data/curve_l/1/1/t_min",
+   "stored": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+  },
+  {
+   "loaded": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/18/fields/pcurve_l/value/data/curve_l/2/2",
+   "stored": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+  },
+  {
+   "loaded": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/18/fields/pcurve_l/value/data/curve_l/3/2",
+   "stored": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
   },
   {
    "loaded": "<list 203 items>",
@@ -75,6 +135,11 @@
    "loaded": "Aluminium",
    "path": "/pages/proj_drawing_page_0.json/1/elements/19/fields/conductor_material/value",
    "stored": "Copper"
+  },
+  {
+   "loaded": 0.001,
+   "path": "/pages/proj_drawing_page_1.json/1/elements/3/fields/pcurve_l/value/data/curve_l1/1/5",
+   "stored": 0
   },
   {
    "loaded": "<list 3 items>",
@@ -99,7 +164,7 @@
  ],
  "counts": {
   "added": 29,
-  "changed": 13,
+  "changed": 26,
   "removed": 34
  },
  "removed": [

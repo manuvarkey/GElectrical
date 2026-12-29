@@ -5546,7 +5546,7 @@
             "k_i2t": "((d.ir_i2t)**2)*d.tr_i2t",
             "k_iec": "d.k_iec",
             "n": 100,
-            "t_min": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+            "t_min": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
             "t_tol": "-d.tol_tr_m",
             "t_tol_f": "-d.tol_trf_m",
             "tms": "d.t_r"
@@ -5555,12 +5555,12 @@
           [
            "point",
            "(d.i_m*(100-d.tol_im_m)/100)*f.In",
-           "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+           "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
           ],
           [
            "point",
            "1000*f.Isc",
-           "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+           "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
           ]
          ],
          "curve_u": [
@@ -11546,7 +11546,7 @@
             "k_i2t": "((d.ir_i2t)**2)*d.tr_i2t",
             "k_iec": "d.k_iec",
             "n": 100,
-            "t_min": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+            "t_min": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
             "t_tol": "-d.tol_tr_m",
             "t_tol_f": "-d.tol_trf_m",
             "tms": "d.t_r"
@@ -11555,12 +11555,12 @@
           [
            "point",
            "(d.i_m*(100-d.tol_im_m)/100)*f.In",
-           "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+           "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
           ],
           [
            "point",
            "1000*f.Isc",
-           "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+           "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
           ]
          ],
          "curve_u": [
@@ -12811,7 +12811,7 @@
             "k_i2t": "((d.ir_i2t)**2)*d.tr_i2t",
             "k_iec": "d.k_iec",
             "n": 100,
-            "t_min": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+            "t_min": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
             "t_tol": "-d.tol_tr_m",
             "t_tol_f": "-d.tol_trf_m",
             "tms": "d.t_r"
@@ -12820,12 +12820,12 @@
           [
            "point",
            "(d.i_m*(100-d.tol_im_m)/100)*f.In",
-           "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+           "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
           ],
           [
            "point",
            "1000*f.Isc",
-           "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+           "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
           ]
          ],
          "curve_u": [
@@ -14076,7 +14076,7 @@
             "k_i2t": "((d.ir_i2t)**2)*d.tr_i2t",
             "k_iec": "d.k_iec",
             "n": 100,
-            "t_min": "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
+            "t_min": "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))",
             "t_tol": "-d.tol_tr_m",
             "t_tol_f": "-d.tol_trf_m",
             "tms": "d.t_r"
@@ -14085,12 +14085,12 @@
           [
            "point",
            "(d.i_m*(100-d.tol_im_m)/100)*f.In",
-           "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+           "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
           ],
           [
            "point",
            "1000*f.Isc",
-           "max(0.00001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
+           "max(0.001, min(d.t_m*(100-d.tol_tm_m)/100, d.t_m-d.tol_tmf_m))"
           ]
          ],
          "curve_u": [
@@ -16541,7 +16541,7 @@
            "1.05*d.i_r*f.In",
            "1.05*d.i_r*f.In*1.01",
            "1000*f.Isc",
-           0,
+           0.001,
            100
           ]
          ],
@@ -17036,14 +17036,14 @@
             0.001422386603799978,
             0.0012560530592192537,
             0.0011091706350183379,
-            0.0009794646827685233,
-            0.0008649265611029145,
-            0.0007637825264487156,
-            0.0006744662622523964,
-            0.0005955946211441619,
-            0.0005259462039470668,
-            0.0004644424441380698,
-            0.0004101309043486827,
+            0.001,
+            0.001,
+            0.001,
+            0.001,
+            0.001,
+            0.001,
+            0.001,
+            0.001,
             0.1
            ]
           }

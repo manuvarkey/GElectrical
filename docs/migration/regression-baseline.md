@@ -127,7 +127,16 @@ changing display-node handling) requires:
 
 No update is pending.
 
-The last applied one, [ADR 0093](../decisions/0093-cable-damage-curve-beyond-5-s.md) (rule L-04 in two parts), was approved by the owner and applied on
+The last applied one, corrections C138 ([ADR 0086](../decisions/0086-multiphase-zone-solver.md)) and C131 and the title of rule V-08, was approved by the
+owner and applied on 2026-12-29. No verdict moves. The values before and after are in the [validation log](validation.md):
+
+| File | Change |
+| --- | --- |
+| `pf.json`, `results.json`, `node_results.json` of `edge__unusual_values`, both runs with diversity | Diversity counts what the loads draw, with their demand factor (C138). For example the loading of the transformer from 1.478 to 2.479 % |
+| `model.json`, `curves.json`, `d8.json` of `sample__sample` | Lower trip curve of A2-Q1 is at least 1 ms (C131). The text of the curves of A1-Q1 to A1-Q4 has the same limit, and none of their points moves |
+| `rules.json`, `report.txt` of `sample__sample`, `sample__voltage_test`, `cov_two_wire`, `cov_neutral_currents` | Title of V-08 |
+
+The one before, [ADR 0093](../decisions/0093-cable-damage-curve-beyond-5-s.md) (rule L-04 in two parts), was approved by the owner and applied on
 2026-12-28. No value moves:
 
 | File | Change |

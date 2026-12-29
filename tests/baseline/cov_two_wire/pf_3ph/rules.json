@@ -843,7 +843,7 @@
    ]
   ],
   [
-   "V-08 Circuit phases are set for a 1ph cable or a device with one or two poles\nElements: W2, Q7, Q3, Q2, W4, W5, W7, W6, Q5, Q4, Q6",
+   "V-08 A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set\nElements: W2, Q7, Q3, Q2, W4, W5, W7, W6, Q5, Q4, Q6",
    [
     [
      "element",

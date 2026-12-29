@@ -298,7 +298,7 @@ These checks are not met. Please review them.
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
 | A1-Q2, A1-Q3, A1-Q4
 | V-08
-| Circuit phases are set for a 1ph cable or a device with one or two poles
+| A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set
 |
 | A1-Q4
 Passed

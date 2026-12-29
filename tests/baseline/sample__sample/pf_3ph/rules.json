@@ -780,7 +780,7 @@
   ],
   [
    {
-    "message": "V-08 Circuit phases are set for a 1ph cable or a device with one or two poles\nElements: A1-Q4",
+    "message": "V-08 A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set\nElements: A1-Q4",
     "type": "warning"
    },
    [

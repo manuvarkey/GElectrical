@@ -21,3 +21,7 @@ Wording-only baseline updates made with `tools/baseline/accept_wording.py` (regr
 ## 2026-12-28: Ward equivalents stop the unbalanced calculation, the note said that they are left out (owner approved 2026-12-28)
 
 Taken in with the update of the baseline for ADR 0091 and C123: `report.txt` of cov_neutral_currents, sample__sample, sample__voltage_test
+
+## 2026-12-29: Title of rule V-08 names the overhead line with one phase and neutral (owner approved 2026-12-29)
+
+12 files in 2 projects: sample__sample, sample__voltage_test. The report texts of these two projects, and `rules.json` and `report.txt` of cov_neutral_currents and cov_two_wire, were copied from the capture (the tool does not change the lists of passed rules)

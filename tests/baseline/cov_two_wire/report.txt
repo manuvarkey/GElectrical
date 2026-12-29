@@ -368,7 +368,7 @@ Passed
 |
 | Q2, Q6
 | V-08
-| Circuit phases are set for a 1ph cable or a device with one or two poles
+| A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set
 |
 | Q2, Q3, Q4, Q5, Q6, Q7, W2, W4, W5, W6, W7
 | E-02
