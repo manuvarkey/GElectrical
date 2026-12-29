@@ -166,12 +166,11 @@ def run_diagnostics(power_network):
 
             elif code == 'parallel_switches':
                 ret_codes.append(constants.WARNING)
-                model = []
                 for elementids_power in result:
                     elementids = [power_network.ekeys['switch', e_id]
                                   for e_id in elementids_power]
                     result_parsed.append(
-                        ['Parallel connected switches.', [['element', model]]])
+                        ['Parallel connected switches.', [['element', []]]])
                     message = 'Parallel connected switches \nElements: ' + ref_eid(elementids)
                     model = [['element', elementids]]
                     result_parsed.append([warning(message), model])
