@@ -5916,3 +5916,26 @@ Not run: `npm` checks and end to end tests (nothing of the frontend changes), si
 
 Test parts repeated with this correction: engine 2521 pass, 24 expected failures; services and the others 750 pass, 2 skipped; baseline 72 pass. The two
 failures of C131 above are the only ones (`test_chart_fixtures_up_to_date` and `sample`).
+
+## 2026-12-29: corrections C138, C139 and C143, title of V-08 (branch `claude/corrections-c112-c113-c127-c131`)
+
+Each correction apart was compared with `master` at `22b1c03c` as on 2026-12-28: 25 projects at full precision. The owner has approved C112, C113, C127, C131 (1 ms) and C141 as built.
+
+### C138, demand factor of the loads and loads out of service
+
+One project moves, `edge__unusual_values`, in the power flow with diversity. The balanced and the unbalanced run move by the same amount. No verdict moves.
+
+| Quantity | Before | Now |
+| --- | --- | --- |
+| Voltage at B1 | 1.000726 pu | 0.999899 pu |
+| Voltage at node 4 | 0.968861 pu | 0.968005 pu |
+| Power of the transformer, primary | 22.00 kW - 29.70 kvar | 61.98 kW + 0.33 kvar |
+| Loading of the transformer | 1.478 % | 2.479 % |
+| Current of the transformer, 415 V side | 42.81 A | 44.50 A |
+| Current of the line | 86.155 A | 86.231 A |
+| Largest voltage drop | 3.1865 % | 3.1893 % |
+
+| Check | Result |
+| --- | --- |
+| Demand factors of the load and the busbar, load out of service, nested busbars, `cov_radial_lv` with 0.5 and 0.8, by hand | Agree, balanced and unbalanced. They fail with the old code |
+| Loads behind a single-phase transformer with a demand factor, by hand | Agrees, also with the old code: nothing is counted twice |

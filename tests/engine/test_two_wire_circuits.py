@@ -234,6 +234,21 @@ def test_diversity_of_a_busbar_above_the_transformer(phase):
 
 
 @pytest.mark.parametrize('three_phase', [False, True])
+@pytest.mark.parametrize('upper, lower', [(0.8, 1), (1, 0.8), (0.8, 0.5), (0, 1)])
+def test_diversity_counts_demand_factors_behind_the_transformer(three_phase, upper, lower):
+    """A load with a demand factor of 0.5 and one out of service, behind a transformer between two busbars (C138)"""
+    net = network((source(), 1), (line('W1', Z_1, Z_1N), 1, 2), (make(busbar.BusBar, ref='B1', DF=upper), 2), (breaker('Q1'), 2, 5),
+                  (unit('A'), 5, 3), (make(busbar.BusBar, ref='B2', DF=lower), 3), (load_1ph('X1', sn_kva=6, cos_phi=1, scaling=0.5), 3),
+                  (load_1ph('X2', sn_kva=9, cos_phi=1, in_service=False), 3))
+    elements = run(net, three_phase, diversity=True).elements
+    values, unit_values = elements[key(net, 'W1')].values, elements[key(net, 'T1')].values
+    phases = 'abc' if three_phase else ('',)
+    names = [(('p_%s_from_mw' % c, 'pl_%s_mw' % c) if c else ('p_from_mw', 'pl_mw')) for c in phases]
+    drawn = sum(values[power] - values[loss] for power, loss in names) - unit_values['pl_mw']
+    assert drawn*1e3 == pytest.approx(6*0.5*lower*upper, abs=1e-3)
+
+
+@pytest.mark.parametrize('three_phase', [False, True])
 def test_time_series(three_phase):
     net = feeder('A')
     factors = [1, 0.5] + [0.25]*22

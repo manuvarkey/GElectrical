@@ -48,14 +48,19 @@ POWER_COLUMNS = {
 
 
 def element_power(power_network, ekey):
-    """``(P, Q)`` that a load or static generator is given in the network: each
-    a tuple with the total, or with the power of the three phases (AB, BC and CA
-    for a load between two phases). None for an element of another kind."""
+    """``(P, Q)`` that a load or static generator draws in the load flow: each a tuple with
+    the total, or with the power of the three phases (AB, BC and CA for a load between two
+    phases). None for an element of another kind.
+
+    It counts the demand factor of the element (``scaling`` in the tables), and is 0 if the
+    element is out of service (C138)."""
     table, row = power_network.elements[ekey]
     columns = POWER_COLUMNS.get(table)
     if columns is None:
         return None
-    values = [power_network.net[table].at[row, column] for column in columns]
+    values = power_network.net[table].loc[row]
+    factor = values['scaling'] if values['in_service'] else 0
+    values = [values[column]*factor for column in columns]
     middle = len(values)//2
     return tuple(values[:middle]), tuple(values[middle:])
 

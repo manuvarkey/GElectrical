@@ -5,13 +5,15 @@ against the balanced run, in networks solved by pandapower alone and in zones so
 
 import cmath
 import math
+import os
 
 import numpy as np
 import pytest
 from dss import DSS
 from pandapower.pf import runpp_3ph as pandapower_3ph
 
-from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
+from gelectrical import persistence, undo
+from gelectrical.model.project import ProjectModel
 from gelectrical.core import constants
 from gelectrical.elementmodel import busbar, generator, load, shunt, ward
 from gelectrical.elementmodel.registry import ELEMENT_MODELS
@@ -22,6 +24,7 @@ from gelectrical.model.zonesolver import ReturnPathModel, ZoneSet
 
 from .test_circuit_phases import breaker, key, make, network, source, wire
 
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 E_V = 415/math.sqrt(3)
 Z_PHASE, Z_NEUTRAL = 0.1 + 0.02j, 0.15 + 0.03j
 
@@ -189,8 +192,7 @@ def test_asynchronous_motor_beside_a_single_phase_load_against_opendss():
 
 # Diversity factors of busbars (C112)
 
-COUNTED = [name for name, (cls, *_rest) in ELEMENTS.items()
-           if cls.code in constants.LOAD_ELEMENT_CODES and name != 'load with a demand factor']     # backlog C138
+COUNTED = [name for name, (cls, *_rest) in ELEMENTS.items() if cls.code in constants.LOAD_ELEMENT_CODES]
 
 
 @pytest.mark.parametrize('in_turns', [False, True])
@@ -210,6 +212,64 @@ def test_a_diversity_factor_takes_the_power_off_the_same_phases(monkeypatch, nam
     assert [values['i_%s_ka' % c]*1e3 for c in 'abc'] == pytest.approx(abs(i), rel=1e-5, abs=2e-3)
     assert values['i_n_ka']*1e3 == pytest.approx(abs(i.sum()), rel=1e-5, abs=2e-3)
     assert [result.nodes[2]['vm_%s_pu' % c] for c in 'abc'] == pytest.approx(abs(u)/E_V, abs=1e-6)
+
+
+# Diversity factors with the demand factor of the load, and out of service (C138)
+
+def feeder_kva(net, three_phase):
+    """Power (kVA) of a load flow with diversity into the line W1, without the losses of the line"""
+    result = run(net, three_phase, diversity=True)
+    values = result.elements[key(net, 'W1')].values
+    names = ['pl_%s_mw' % c for c in 'abc'] if three_phase else ['pl_mw']
+    return line_flow(result, net).real - sum(values[name] for name in names)*1e3
+
+
+@pytest.mark.parametrize('three_phase', [False, True])
+@pytest.mark.parametrize('load_df, busbar_df, expected', [(0.5, 0.8, 8), (0.5, 0.5, 5), (0.5, 0, 0), (1, 0.8, 16), (0, 0.5, 0)])
+def test_diversity_counts_the_demand_factor_of_the_load(three_phase, load_df, busbar_df, expected):
+    # 20 kVA at cos phi 1. The factor of the load holds first, then that of the busbar
+    net = network((source(), 1), (line(), 1, 2), (make(busbar.BusBar, ref='B1', DF=busbar_df), 2),
+                  (make(load.Load, ref='X1', sn_kva=20, cos_phi=1, scaling=load_df), 2))
+    assert feeder_kva(net, three_phase) == pytest.approx(expected, abs=1e-3)
+
+
+@pytest.mark.parametrize('three_phase', [False, True])
+def test_diversity_takes_nothing_off_for_a_load_out_of_service(three_phase):
+    net = network((source(), 1), (line(), 1, 2), (make(busbar.BusBar, ref='B1', DF=0.5), 2),
+                  (make(load.Load, ref='X1', sn_kva=20, cos_phi=1), 2),
+                  (make(load.Load, ref='X2', sn_kva=60, cos_phi=1, in_service=False), 2),
+                  (make(load.AsymmetricLoad, ref='X3', p_a_kw=6, in_service=False), 2))
+    assert feeder_kva(net, three_phase) == pytest.approx(10, abs=1e-3)
+
+
+@pytest.mark.parametrize('three_phase', [False, True])
+def test_diversity_of_nested_busbars_with_demand_factors(three_phase):
+    # Lower busbar: 0.5 x (0.5 x 20 + 9) = 9.5. Upper one: 0.8 x (9.5 + 0.25 x 12) = 10 kW
+    net = network((source(), 1), (line(), 1, 2), (make(busbar.BusBar, ref='B1', DF=0.8), 2),
+                  (breaker('Q1'), 2, 3), (make(busbar.BusBar, ref='B2', DF=0.5), 3),
+                  (make(load.Load, ref='X1', sn_kva=20, cos_phi=1, scaling=0.5), 3),
+                  (make(load.AsymmetricLoad, ref='X2', p_a_kw=5, p_b_kw=4), 3),
+                  (make(load.Load, ref='X3', sn_kva=12, cos_phi=1, scaling=0.25), 2))
+    assert feeder_kva(net, three_phase) == pytest.approx(10, abs=1e-3)
+
+
+@pytest.mark.parametrize('three_phase', [False, True])
+def test_diversity_with_demand_factors_in_a_project(three_phase):
+    """cov_radial_lv with a demand factor of 0.5 for each load and 0.8 for the board: 0.4 of the full load"""
+    model = ProjectModel(stack=undo.Stack())
+    persistence.load_project(model, os.path.join(ROOT, 'tests', 'projects', 'cov_radial_lv.gepro'))
+    for element in model.drawing_models[0].elements:
+        if element.code in constants.LOAD_ELEMENT_CODES:
+            element.fields['scaling']['value'] = 0.5
+        elif element.code == 'element_busbar':
+            element.fields['DF']['value'] = 0.8
+    model.setup_base_model()
+    result = run(model.networkmodel, three_phase, diversity=True)
+    names = [('p_%s_hv_mw' % c, 'pl_%s_mw' % c) for c in 'abc'] if three_phase else [('p_hv_mw', 'pl_mw')]
+    losses = sum(flow.values[loss] for flow in result.elements.values() if flow.kind in ('line', 'trafo') for _p, loss in names)
+    (values,) = [flow.values for flow in result.elements.values() if flow.kind == 'trafo']
+    full = 15*0.9 + 20*0.85 + 30*0.8 + 5.5/0.85 + 3*0.8 + 1.1/0.85     # kW
+    assert (sum(values[p] for p, _loss in names) - losses)*1e3 == pytest.approx(0.4*full, abs=1e-3)
 
 
 def phase_load(ref, connection, powers):

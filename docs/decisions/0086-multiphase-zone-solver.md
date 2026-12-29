@@ -5,7 +5,7 @@
   Stage 3 is built, see *As built: stage 3*. Its values before and after were approved by the owner (2026-12-27).
   Stage 4 is built, see *As built: stage 4*; its values were approved by the owner (2026-12-27).
   C124 is corrected, see *As built: correction of the asynchronous motor*. C112 is corrected, see *As built: diversity of
-  loads between the phases*; its values wait for the approval of the owner. C141 is corrected, see *As built: grids with
+  loads between the phases*; its values are approved (owner, 2026-12-29). C141 is corrected, see *As built: grids with
   Z0 other than Z1*. It moves no result of the existing projects. Stage 5 is built and moves
   no result, see *As built: stage 5*. Its choices were accepted by the owner (2026-12-28). Its open questions need the text of the standards
 - Date: 2026-12-26
@@ -819,6 +819,21 @@ them has an asymmetric load in delta.
 **Checks** (`tests/engine/test_power_balance.py`, `test_two_wire_circuits.py`): each kind of load with factors of 0.4 and 0 by hand, solved by pandapower alone and in turns; two busbars in
 series with loads in delta, in star and between C and A against OpenDSS (voltages within 1 mV, currents within 2 mA); a single-phase transformer on A, C, B-C and C-A by hand; loads
 between the phases for the 24 hours of a time series by hand.
+
+## As built: diversity counts what a load draws (C138, 2026-12-29)
+
+What a busbar takes off now comes from the power that the load draws in the run: with its own demand factor *DF*, and nothing for a load that is out of service.
+Before, it came from the rated power, so the feeder current was too low. This holds for the balanced and the unbalanced run (`loadflow.element_power`). Loads behind a
+single-phase transformer already counted both, as `TwoWireCircuits.loads` gives their power, so nothing is counted twice.
+
+| 20 kVA below a busbar | Power in the feeder before | Now |
+| --- | --- | --- |
+| DF of the load 0.5, of the busbar 0.8 | 6 kVA | 8 kVA |
+| DF of the load 0.5, of the busbar 0.5 | 0 | 5 kVA |
+| DF of the busbar 0 | -10 kVA with DF 0.5 at the load | 0 |
+
+In the test projects only `edge__unusual_values` moves, in the power flow with diversity. Its load X1 has DF 0, and the busbar gave back power that nobody draws: its
+415 V side fed 8 kW into the transformer. No verdict moves. The [validation log](../migration/validation.md) has the values.
 
 ## Stage 5: design checked against the code (2026-12-28)
 
