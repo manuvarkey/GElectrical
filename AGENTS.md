@@ -78,6 +78,15 @@ A06 and A07. Do not start migration milestone work unless the user asks.
 10. **Report honestly.** Say which checks ran, their results and which were
     not run; when you change calculations, say which values moved. Record
     validation evidence in the [validation log](docs/migration/validation.md).
+11. **Clean and simple first.** No patches or replacements of upstream code,
+    no private functions of libraries, no hacks and no unusual or complex
+    constructions, unless the need is critical and no clean way exists; then
+    the owner approves it first, and the code says why. Before building a
+    correction or feature, estimate its practical effect: a small gain does
+    not justify complex code, so record a known limit in the backlog instead.
+    Judge complexity by how easily a reader can follow the code, not by its
+    length: clear steps in order with plain comments are fine, deep nesting
+    and dense expressions are not.
 
 ## Environment
 
