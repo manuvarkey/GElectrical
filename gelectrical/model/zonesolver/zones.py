@@ -240,6 +240,15 @@ def _with_other_limits(section):
     return _returns_side_by_side(section) if section.kind == PHASE else section
 
 
+def _with_sections(model, change, **inputs):
+    """The :class:`ZoneModel` ``model`` with ``change(section)`` in place of each section, also of
+    those of the attached zones. ``inputs``: what else is different (:meth:`ZoneModel.changed`)"""
+    def changed(sections):
+        return [(u, w, change(sec)) for u, w, sec in sections]
+    return model.changed(sections=changed(model.sections),
+                         earth=replace(model.earth, sections=tuple(changed(model.earth.sections))), **inputs)
+
+
 class ZoneSet:
     """The zones of a network for one set of nodes, with their sections and
     earth connections.
@@ -354,12 +363,10 @@ class ZoneSet:
         missing (:meth:`uncertain_nodes`): each takes the missing part at one of its
         limits. A value counts only where both give the same."""
         model = self.model(index, 'load')
-        limits = [model.changed(sources=sources, known=known, neutral_impedances=self._neutral_impedances(index),
-                                sections=[(u, w, change(sec)) for u, w, sec in model.sections],
-                                earth=replace(model.earth, sections=tuple((u, w, change(sec)) for u, w, sec in model.earth.sections)))
-                  for change in (_with_known_neutral, _with_other_limits)]
-        differ = any(_missing_data(sec) for _u, _w, sec in (*model.sections, *model.earth.sections))
-        return limits if differ else limits[:1]
+        data_missing = any(_missing_data(sec) for _u, _w, sec in (*model.sections, *model.earth.sections))
+        limits = (_with_known_neutral, _with_other_limits) if data_missing else (_with_known_neutral,)
+        return [_with_sections(model, limit, sources=sources, known=known,
+                               neutral_impedances=self._neutral_impedances(index)) for limit in limits]
 
     def lines_without_data(self, index):
         """The lines of a zone for which :meth:`load_flow_models` has two models"""
@@ -459,12 +466,12 @@ class ZoneSet:
         if unknown:
             variants.append(model.changed(neutral_joins=unknown))
         if any(sec.kind == PHASE and sec.neutral == OWN_NEUTRAL for _u, _w, sec in everywhere) and model.neutral_takes_part():
-            def otherwise(sections):
+            def shared_otherwise(section):
+                if section.kind != PHASE:
+                    return section
                 # Line to earth: the PE alone. To the neutral: N and PE side by side
-                change = (lambda sec: replace(sec, neutral=NO_NEUTRAL)) if conductor == PE else _returns_side_by_side
-                return [(u, w, change(sec) if sec.kind == PHASE else sec) for u, w, sec in sections]
-            variants.append(model.changed(sections=otherwise(model.sections),
-                                          earth=replace(model.earth, sections=tuple(otherwise(model.earth.sections)))))
+                return replace(section, neutral=NO_NEUTRAL) if conductor == PE else _returns_side_by_side(section)
+            variants.append(_with_sections(model, shared_otherwise))
         if not variants:
             return set()
 
@@ -472,13 +479,14 @@ class ZoneSet:
         faults = [m.faults(L1, conductor, through_ties=conductor == PE) for m in (model, *variants)]
         if None in faults:
             return set(model.nodes)
-        nodes = set()
-        for node in model.nodes:
-            loops = [f.loop(node) for f in faults]
-            if any((z is None) != (loops[0] is None) for z in loops) or (
-                    loops[0] is not None and any(abs(z - loops[0]) > 1e-9*max(abs(loops[0]), 1e-3) for z in loops)):
-                nodes.add(node)
-        return nodes
+
+        def differs(loop, other):
+            if loop is None or other is None:
+                return loop is not other
+            return abs(other - loop) > 1e-9*max(abs(loop), 1e-3)
+
+        first, *others = faults
+        return {node for node in model.nodes if any(differs(first.loop(node), other.loop(node)) for other in others)}
 
     def _earth(self, index, case):
         """:class:`ZoneEarth` of a zone: its own earth networks, and the protective
