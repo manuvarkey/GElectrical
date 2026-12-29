@@ -5917,7 +5917,7 @@ Not run: `npm` checks and end to end tests (nothing of the frontend changes), si
 Test parts repeated with this correction: engine 2521 pass, 24 expected failures; services and the others 750 pass, 2 skipped; baseline 72 pass. The two
 failures of C131 above are the only ones (`test_chart_fixtures_up_to_date` and `sample`).
 
-## 2026-12-29: corrections C138, C139 and C143, title of V-08 (branch `claude/corrections-c112-c113-c127-c131`)
+## 2026-12-29: corrections C138 and C139, title of V-08 (branch `claude/corrections-c112-c113-c127-c131`)
 
 Each correction apart was compared with `master` at `22b1c03c` as on 2026-12-28: 25 projects at full precision. The owner has approved C112, C113, C127, C131 (1 ms) and C141 as built.
 
@@ -5953,22 +5953,15 @@ has values before and after. New tests in `tests/engine/test_transformers_opends
 | Step-up transformer, transformer in a zone solved in turns, parallel transformers, single-phase transformer behind a Dyn transformer | Agree with the equal network without them |
 | Parallel transformers with a different phase shift | The run stops and names the busbar |
 
-### C143, shunts and capacitors between the phases
+### C142 and C143, shunts and capacitors
 
-No value and no verdict moves. Two projects have shunts. `cov_trafo3w` and `cov_advanced` cannot have an unbalanced run, because of a transformer with three windings and a Ward
-equivalent. If the unbalanced run is forced on `cov_advanced`, it finds no solution, as before, and says so in plain words.
+C143 (shunts between the phases in every unbalanced run) was built and taken back: its effect is small (owner). Shunts are calculated as on `master`. For C142 the message says now
+what to do.
 
 | Check | Result |
 | --- | --- |
-| Capacitor of 20 and 50 kvar beside 4 kW + 3 kvar on phase B, at the end of a line and at the node of the grid, four grids from 2 MVA, solved by pandapower and in turns, against OpenDSS | Voltages within 1 mV, currents within 1 mA |
-| Six kinds of loads beside capacitors from 1 to 200 kvar at both nodes, grids of 2, 10 and 100 MVA (432 cases), against OpenDSS | All have a result, voltages within 0.1 mV. On `master` 83 of them stop |
-| Capacitor of 5 kvar beside a load of 5 kvar on phase B at the same node, against OpenDSS | Voltages within 1 mV. On `master` it stops (C140) |
-| Capacitor out of service at the node of the grid | Changes nothing. On `master` it stops |
-| Shunt with an active part on each side of a Dyn transformer, 11 kV and 415 V, beside four unbalanced loads, against OpenDSS | Phase currents within 2 mA |
-| The same with a busbar with the factor 0.6 above the transformer | Phase currents within 2 mA, at most 5 runs for both together |
-| 24 hours with another load in each and two capacitors, against a load flow for each hour | Currents within 1 mA |
-| Network without shunts; shunt table after the run | One run; the same as before the run |
-| Capacitor of 3 Mvar at 2 MVA | Stops with a message in plain words |
+| Capacitor at the node of the grid beside a load on phase B | Stops as on `master`, and the message names the capacitor |
+| The same behind a cable of 1 microohm to 10 milliohm, capacitors from 1 to 200 kvar, grids of 2, 10 and 500 MVA (75 cases) | All have a result |
 
 ### Title of V-08
 

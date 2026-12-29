@@ -45,6 +45,8 @@ from ...core import constants
 from ..powerengine import loadflow
 from ..powerengine.translation import phase_parts
 
+TOLERANCE_MVA = 1e-8  # that of pandapower for the power at a node
+MAX_PASSES = 50
 TURN = cmath.exp(2j*math.pi/3)
 TO_PHASES = np.array([[1, 1, 1], [1, TURN**2, TURN], [1, TURN, TURN**2]])  # from zero, positive and negative sequence
 # Vector groups that pass the zero sequence on. The others have a winding without a neutral
@@ -105,17 +107,14 @@ class Part(NamedTuple):
 
 class Diversity:
     """What the diversity factors of all busbars take off in the network ``power_network``
-    (:class:`PowerNetwork`), for a balanced run or an unbalanced one.
+    (:class:`PowerNetwork`), for a balanced run or an unbalanced one (``three_phase``)."""
 
-    ``following``: the :class:`FollowingPowers` of the unbalanced run, None for a balanced one. It
-    gets what is taken off through transformers, as this follows the voltage of the busbar."""
-
-    def __init__(self, power_network, following=None):
+    def __init__(self, power_network, three_phase):
         self.power_network = power_network
         self.network = power_network.network
-        self.following = following
-        self.three_phase = following is not None
+        self.three_phase = three_phase
         self.behind = {}  # {ekey of a single-phase transformer: [(gnode, P, Q)]}, at the busbars of its circuit
+        self._turned = []  # [(Part, power, row)] whose power follows from the voltage of the busbar
         for part, power in self._parts().items():
             self._add(part, power)
 
@@ -276,9 +275,31 @@ class Diversity:
             loadflow.add_injection(self.power_network, part.gnode, power, part.connection)
         else:
             connection = 'wye' if part.transfer.zero_sequence else 'delta'
+            given_back = part.transfer.power_at_busbar(np.array([1, TURN**2, TURN]), part.connection, power)
+            row = loadflow.add_injection(self.power_network, part.gnode, given_back, connection)
+            self._turned.append((part, power, row))
 
-            def given_back(voltage):
-                return part.transfer.power_at_busbar(voltage, part.connection, power)
+    def repeated(self, run):
+        """``run`` as a function that repeats it until the power given back fits to the
+        voltages of the busbars. ``run()`` gives ``(nodes, elements)`` of a load flow."""
+        def repeat():
+            for _ in range(MAX_PASSES):
+                nodes, elements = run()
+                if self._update(nodes) <= TOLERANCE_MVA:
+                    return nodes, elements
+            raise loadflow.NotConverged('The load flow found no solution with the diversity factors of the busbars.')
+        return repeat if self._turned else run
 
-            row = loadflow.add_injection(self.power_network, part.gnode, given_back(np.array([1, TURN**2, TURN])), connection)
-            self.following.add(part.gnode, 'asymmetric_sgen', row, given_back)
+    def _update(self, nodes):
+        """Work out the powers given back from the voltages in ``nodes``. Returns the
+        largest change (MVA)."""
+        changes = [0]
+        for part, power, row in self._turned:
+            values = nodes.get(part.gnode)
+            if values is None or math.isnan(values['vm_a_pu']):
+                continue  # no result or no supply
+            size = np.array([values['vm_%s_pu' % c] for c in 'abc'])
+            angle = np.radians([values['va_%s_degree' % c] for c in 'abc'])
+            given_back = part.transfer.power_at_busbar(size*np.exp(1j*angle), part.connection, power)
+            changes.append(loadflow.set_injection(self.power_network, row, given_back))
+        return max(changes)

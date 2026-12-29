@@ -61,11 +61,10 @@ def phase_voltages(net, bus):
 
 
 def phase_currents(load, voltage):
-    """Currents that a :class:`Load` of constant power draws from the three phases at the
-    ``voltage`` of its node"""
+    """Currents that a :class:`Load` draws from the three phases at the ``voltage`` of its node"""
     a, b = PHASES.index(load.a), None if load.b == N else PHASES.index(load.b)
     u = voltage[a] - (0 if b is None else voltage[b])
-    current = np.conj(load.s_va/u)
+    current = np.conj(load.s_va/u) if load.constant_power else np.conj(load.s_va)/load.u_v**2*u
     currents = np.zeros(3, dtype=complex)
     currents[a] = current
     if b is not None:
@@ -118,21 +117,20 @@ def add_powers(power_network, rows, elements):
 
 
 def network_loads(power_network, only=None):
-    """``[Load]``: the loads and static generators of the network, as its tables
+    """``[Load]``: the loads, static generators and shunts of the network, as its tables
     have them now without those of :class:`ZoneBorder`, or those of the rows ``only``
     ``[(table, row)]``. The order stays the same for each hour of a time series.
 
     Rows that are neither in star nor in delta are left out, as pandapower leaves them out.
-    :func:`powerbalance.check_power` makes sure that there are none with a power. Shunts are
-    loads in this run (:class:`loadflow.ShuntLoads`)."""
+    :func:`powerbalance.check_power` makes sure that there are none with a power."""
     net = power_network.net
     loads = []
 
-    def add(bus, powers, delta):
+    def add(bus, powers, delta, constant_power=True):
         node, u_ll = power_network.nodes[bus], net.bus.at[bus, 'vn_kv']*1e3
         ends = PAIRS if delta else [(c, N) for c in PHASES]
         u_v = u_ll if delta else u_ll/math.sqrt(3)
-        loads.extend(Load(node=node, a=a, b=b, s_va=complex(s), u_v=u_v)
+        loads.extend(Load(node=node, a=a, b=b, s_va=complex(s), u_v=u_v, constant_power=constant_power)
                      for (a, b), s in zip(ends, powers))
 
     for table, sign in (('load', 1), ('sgen', -1), ('asymmetric_load', 1), ('asymmetric_sgen', -1)):
@@ -144,6 +142,12 @@ def network_loads(power_network, only=None):
             powers = (complex_power(values, 'p_%s_mw', 'q_%s_mvar') if table.startswith('asymmetric')
                       else np.full(3, complex(row.p_mw, row.q_mvar)*1e6/3))
             add(row.bus, sign*row.scaling*powers, row.type == 'delta')
+    for row in net.shunt[net.shunt.in_service.astype(bool)].itertuples():
+        if only is not None and ('shunt', row.Index) not in only:
+            continue
+        # The power of a shunt is that at its own rated voltage
+        power = complex(row.p_mw, row.q_mvar)*1e6/3*row.step*(net.bus.at[row.bus, 'vn_kv']/row.vn_kv)**2
+        add(row.bus, np.full(3, power), True, constant_power=False)
     return loads
 
 

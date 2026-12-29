@@ -81,64 +81,19 @@ def add_injection(power_network, gnode, power, connection):
     net, bus = power_network.net, power_network.buses[gnode]
     if np.ndim(power):
         row = pp.create_asymmetric_sgen(net, bus, p_a_mw=0, type=connection)
-        set_phase_powers(power_network, 'asymmetric_sgen', row, power)
+        set_injection(power_network, row, power)
         return row
     # type='wye': pandapower < 3.5 default, now None
     return pp.create_sgen(net, bus, p_mw=power.real, q_mvar=power.imag, type='wye')
 
 
-def set_phase_powers(power_network, table, row, power):
-    """Change the power (complex, MVA) of the three phases of a ``row`` of the ``table``
-    'asymmetric_load' or 'asymmetric_sgen'. Returns the largest change of a phase (MVA)."""
-    frame, columns = power_network.net[table], list(POWER_COLUMNS[table])
-    before = frame.loc[row, columns].to_numpy(dtype=float)
-    values = np.concatenate([np.real(power), np.imag(power)])
-    frame.loc[row, columns] = values
+def set_injection(power_network, row, power):
+    """Change the power of the three phases of an :func:`add_injection`. Returns the largest
+    change of a phase (MVA)."""
+    table, columns = power_network.net.asymmetric_sgen, list(POWER_COLUMNS['asymmetric_sgen'])
+    before = table.loc[row, columns].to_numpy(dtype=float)
+    table.loc[row, columns] = values = np.concatenate([np.real(power), np.imag(power)])
     return np.abs(values - before).max()
-
-
-class ShuntLoads:
-    """The shunts and capacitors of ``power_network`` (:class:`PowerNetwork`) as loads between the
-    phases, for unbalanced runs. :meth:`remove` puts the shunts back.
-
-    They are connected between the phases, without a neutral (backlog C143), but pandapower has shunts
-    only from phase to neutral. The shunts leave the table, as pandapower 3.5.6 puts 0 in the
-    place of the grid also for one that is out of service at the same node (backlog C142).
-
-    ``rows``: ``{row of the shunt: row of its load}``, for the shunts in service. The loads start
-    without a power. With the rated power a capacitor could cancel the loads at its node exactly, and
-    pandapower then ends the first run too early (backlog C140)."""
-
-    NAME = 'shunt between the phases'  # of the loads
-
-    def __init__(self, power_network):
-        self.power_network = power_network
-        net = power_network.net
-        self.shunts = net.shunt
-        net.shunt = net.shunt.iloc[:0].copy()
-        self.rows = {}
-        for row in self.shunts.index[self.shunts.in_service.astype(bool)]:
-            load = pp.create_asymmetric_load(net, self.shunts.at[row, 'bus'], p_a_mw=0, name=self.NAME, type='delta')
-            self.rows[row] = load
-
-    def _power(self, row):
-        """Power (complex, MVA) of a shunt at the nominal voltage of its node. The power that is
-        entered is that at the rated voltage of the shunt."""
-        shunt = self.shunts.loc[row]
-        ratio = self.power_network.net.bus.at[shunt.bus, 'vn_kv']/shunt.vn_kv
-        return complex(shunt.p_mw, shunt.q_mvar)*shunt.step*ratio**2
-
-    def phase_powers(self, row, voltage):
-        """Power (complex, MVA) that a shunt takes between A and B, B and C, C and A. It follows the
-        square of the voltage between the phases. ``voltage``: from phase to neutral, in pu."""
-        between = (voltage - np.roll(voltage, -1))/np.sqrt(3)
-        return self._power(row)/3*np.abs(between)**2
-
-    def remove(self):
-        """Take the loads out and put the shunts back into the network"""
-        net = self.power_network.net
-        net.asymmetric_load.drop(list(self.rows.values()), inplace=True)
-        net.shunt = self.shunts
 
 
 # Vector groups for which pandapower has the zero sequence of an unbalanced load flow
@@ -251,8 +206,6 @@ def results(power_network, three_phase):
     suffix = '_3ph' if three_phase else ''
 
     def values(kind, row):
-        if three_phase and kind == 'shunt':
-            return {}  # pandapower has no result of a shunt in an unbalanced run
         result = getattr(net, 'res_' + kind + suffix).loc[row]
         return dict(zip(result.index, result.to_numpy()))
 
