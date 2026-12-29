@@ -115,11 +115,12 @@ def check_power(power_network):
 
 
 def _advice_on_shunts(net):
-    """What to do about shunts and capacitors at the node of a grid, or '' without any. pandapower puts
-    them in the place of the zero sequence impedance of the grid, also those out of service (backlog C142)."""
+    """What to do about shunts and capacitors at the node of a grid, or '' without any in service. pandapower
+    puts them in the place of the zero sequence impedance of the grid (backlog C142)."""
     joined = joined_buses(net)
     grids = {joined[bus] for bus in net.ext_grid.bus}
-    names = [str(name) for name, bus in zip(net.shunt.name, net.shunt.bus) if joined[bus] in grids]
+    shunts = net.shunt[net.shunt.in_service.astype(bool)]
+    names = [str(name) for name, bus in zip(shunts.name, shunts.bus) if joined[bus] in grids]
     if not names:
         return ''
     return (' The cause can be a shunt or capacitor directly at a grid: %s. Put a line, for example a short cable, '

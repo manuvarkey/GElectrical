@@ -196,8 +196,18 @@ def run_balanced(power_network):
 
 def run_unbalanced(power_network):
     """One run of the unbalanced load flow of pandapower"""
-    with solvable(power_network.net):
-        pp.runpp_3ph(power_network.net, run_control=True)
+    net = power_network.net
+    # A shunt that is out of service at the node of a grid would still change the impedance of the
+    # grid in pandapower (backlog C142). So only those in service are in the table during the run
+    shunts = net.shunt
+    net.shunt = shunts[shunts.in_service.astype(bool)]
+    try:
+        with solvable(net):
+            pp.runpp_3ph(net, run_control=True)
+        # The results have a row for every shunt, as for other elements out of service
+        net.res_shunt_3ph = net.res_shunt_3ph.reindex(shunts.index)
+    finally:
+        net.shunt = shunts
 
 
 def results(power_network, three_phase):

@@ -5961,6 +5961,7 @@ what to do.
 | Check | Result |
 | --- | --- |
 | Capacitor at the node of the grid beside a load on phase B | Stops as on `master`, and the message names the capacitor |
+| The same capacitor out of service, at the grid or behind the line | The same voltages as without it. On `master` the run stops if it is at the grid |
 | The same behind a cable of 1 microohm to 10 milliohm, capacitors from 1 to 200 kvar, grids of 2, 10 and 500 MVA (75 cases) | All have a result |
 
 ### Title of V-08
@@ -5973,7 +5974,7 @@ It is now "A single-phase cable or overhead line, or a device with one or two po
 | --- | --- |
 | 25 projects at full precision against `master` at `22b1c03c`, 435237 values and 13728 of them of the rules | No verdict moves. Values move in `edge__unusual_values` only (C138). All others agree within 1e-14. The errors of runs without a solution are the same |
 | Fresh capture against the baseline before its update | Only the approved changes: `edge__unusual_values` with diversity (C138), the curve of A2-Q1 and the stored curve text of A1-Q1 to A1-Q4 in `sample` (C131), title of V-08 in four projects |
-| Engine tests | 2655 pass, 24 expected failures |
+| Engine tests | 2657 pass, 24 expected failures |
 | Baseline tests | 73 pass |
 | Services, schematic, earthing validation, circuit phases, neutral faults, baseline wording | 750 pass, 2 skipped |
 | Sphinx build | Pass |

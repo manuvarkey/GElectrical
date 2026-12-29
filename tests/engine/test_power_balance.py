@@ -541,6 +541,7 @@ def test_an_element_without_a_connection_stops_the_run(monkeypatch, name, gnode)
 def test_an_element_that_pandapower_drops_for_any_reason_stops_the_run(monkeypatch, name, gnode, message):
     # The element is in the tables with a valid connection, but not in the calculation. At the node of
     # the grid its power is in the sum of the grid too, so the voltage of the grid has to show it
+    # The test replaces a function of pandapower on purpose, to make this fault. The program never does so
     mapping = pandapower_3ph._load_mapping
 
     def dropped(net, ppci):
@@ -569,6 +570,20 @@ def test_a_short_cable_between_the_grid_and_a_capacitor(milliohm):
     values = run(net).elements[key(net, 'W1')].values
     line_power = np.array([complex(values['p_%s_from_mw' % c], values['q_%s_from_mvar' % c]) for c in 'abc'])*1e3
     assert abs(grid_power(run(net), net) - line_power - [-4j]*3).max() < 0.05
+
+
+@pytest.mark.parametrize('node', [1, 2])
+def test_a_capacitor_out_of_service_changes_nothing(node):
+    """pandapower would put it in the place of the impedance of the grid at the same node (backlog C142)"""
+    def solve(*capacitor):
+        net = network((real_grid(), 1), (line(), 1, 2), (element('single phase load'), 2), *capacitor)
+        power = PowerNetworks(net, 50, 'load_flow').load_flow
+        nodes = LoadFlowStudy(power, ReturnPathModel(net, 50, 100), True, False).run().nodes
+        return power.net, [nodes[gnode]['vm_%s_pu' % c] for gnode in (1, 2) for c in 'abc']
+
+    tables, voltages = solve((element('capacitor', in_service=False), node))
+    assert voltages == pytest.approx(solve()[1], abs=1e-12)
+    assert len(tables.shunt) == 1  # it is in the network again after the run
 
 
 def test_no_advice_without_a_shunt_at_the_grid():
