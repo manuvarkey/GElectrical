@@ -1,15 +1,15 @@
 # 0094. Networks supplied only by generators, and the fault current of a generator over time
 
-- Status: Proposed. Nothing is built. The owner decides on the questions below
+- Status: Accepted in direction (owner, 2026-12-29). Nothing is built
 - Date: 2026-12-28
-- Related: issue #19; backlog C36, C98, C99, C100, C101, C125; [ADR 0084](0084-generator-earth-faults-and-neutral-impedance.md),
+- Related: issue #19; backlog C36, C98, C99, C100, C101, C125, C140 to C143; [ADR 0084](0084-generator-earth-faults-and-neutral-impedance.md),
   [ADR 0086](0086-multiphase-zone-solver.md), [ADR 0087](0087-analysis-layers.md), [ADR 0091](0091-each-fault-with-the-curve-that-detects-it.md),
   [ADR 0093](0093-cable-damage-curve-beyond-5-s.md) (*Generators*), [ADR 0064](0064-fault-durations-grid-clearing-time-and-disconnection-time.md).
   Numbers: `tools/generator_supply_study.py`, and a prototype that is not kept (*Effect on projects*)
 
 *Set* is short for generating set, *sustained current* for the fault current that is left after the first fraction of a second. *x In* is a multiple of the rated current of the set.
 
-## Recommendation
+## Summary
 
 1. **Reference.** In each part of the network without a grid, the largest set in service holds voltage and angle. All sets there share P and Q by rating. No slack settings for the user.
 2. **Supply cases.** The user can list cases such as *Grid* and *Generator*, each with its switch positions. All are calculated, and a rule shows its worst verdict and the case it comes from.
@@ -17,21 +17,23 @@
 3. **Fault currents.** Largest fault: first current, as today. Smallest fault: the sustained current from the data sheet, by the formula of IEC 60909 for such generators.
    Without this data the rules that need it are *Not checked* where only sets supply the fault.
 4. **Trip time.** The time is taken at the *lowest* current of the maker's curve, as the current dips before the excitation supports it. Or at the sustained current plus the time until it flows, if that is shorter.
-   A set that cannot sustain a current needs the decay with its time constants (last stage).
+   A set that cannot sustain a current needs the decay with its time constants (stage 3).
 5. **Unbalanced load flow.** Each set becomes a grid of pandapower with its own X2 and X0. One design covers C98 and C99, with the same reference and shares.
 
-## Questions to the owner
+## Decisions
 
-| No. | Question | Suggested answer |
+Approved by the owner on 2026-12-29.
+
+| No. | Subject | Decision |
 | --- | --- | --- |
-| 1 | **Supply cases, or one run for each state of the switches?** | Cases, as stage 3. IEC 60364-5-55 asks for each source and each combination. It costs one full run per case: 0.8 to 2.4 s for the test projects |
-| 2 | No data on the sustained current: *Not checked*, or the first current as today with a note? | *Not checked*. 10 verdicts of the test projects go from Passed to Not checked. The first current is about 3 times the sustained one, so a pass on it says little |
-| 3 | Do all sets of a group share the load by rating? | Yes. Fixed power of one set only if you need it (a field *Fixed power*, later) |
-| 4 | X2 of a set: a new field, and X''d as today if it is empty? | Yes. X2 is above X''d in nearly all sheets (median 1.45 times), so today's L-N current is too high: with X2 it is 0.84 of it (median) |
-| 5 | Rule for an overloaded set? | Yes: S above Sn or P above Sn x power factor fails. Power fed back into the set, or a leading power factor, warns. Smallest load only shown, as its limit is a value of the engine maker |
-| 6 | May the library take the sustained current and the time constants from the sheets in `source/`? | Yes, marked as valid only with the PMG or the auxiliary winding |
-| 7 | A set in parallel with the grid holds its voltage today and can give far more reactive power than it is rated for. Change that? | Not now, as it moves results. The rule of question 5 shows it |
-| 8 | Order of the stages | 1 reference, 2 sustained current, 3 supply cases, 4 unbalanced load flow, 5 decay |
+| 1 | Grid and generator operation | **Supply cases.** IEC 60364-5-55 asks for each source and each combination. It costs one full run per case: 0.8 to 2.4 s for the test projects |
+| 2 | No data on the sustained current | *Not checked*. 10 verdicts of the test projects go from Passed to Not checked. The first current is about 3 times the sustained one, so a pass on it says little |
+| 3 | Load of the sets of a group | Shared by rating. A field *Fixed power* for one set only if it is needed later |
+| 4 | X2 of a set | A new field, X''d as today if it is empty. X2 is above X''d in nearly all sheets (median 1.45 times), so today's L-N current is too high: with X2 it is 0.84 of it (median) |
+| 5 | Overloaded set | A new rule. S above Sn or P above Sn x power factor fails. Power fed back into the set, or a leading power factor, warns. Smallest load only shown, as its limit is a value of the engine maker |
+| 6 | Data of the library | Taken from the sheets in `source/`. The sustained and the lowest current are marked as valid only with excitation support (PMG or auxiliary winding). Reactances and time constants hold without it too |
+| 7 | Set in parallel with the grid | Voltage control unchanged: it holds its voltage and can give more reactive power than it is rated for. The rule of decision 5 shows it |
+| 8 | Order of the stages | 1 reference, shares, messages and overload rule; 2 sustained and lowest current, X2; 3 decay; 4 supply cases; 5 unbalanced load flow. The decay comes early because small sets often have no excitation support and stay *Not checked* until it is there |
 
 **To be supplied by the owner:** the text of IEC 60909-0:2016 (or 2026) on the steady-state current, ISO 8528-3:2020 clause 8.3 and the clause on short circuits in ISO 8528-5, IEC 60034-1 on the sustained current;
 the test certificate of a small set you really use, to confirm its alternator, winding and excitation; the usual excitation of the Kirloskar sets sold in India.
@@ -113,15 +115,15 @@ Load 0.6 MW + 0.3 MVAr, sets of 1 and 0.5 MVA.
 
 So the `slack` and `slack_weight` of issue #19 are not enough: Q is wrong and several islands are not possible.
 
-### Proposal
+### Method
 
 - A *part* is what lines, transformers and closed switches join. With a grid in service it is calculated as today.
 - Without a grid, the set with the largest Sn is the reference (the first by key if equal). The others get their share of P and Q as a fixed power. The run is repeated until the shares are right.
   Measured with two islands and a grid in one network: five runs to 1e-8 MVA.
 - *P* of a set is not used in such a part, as the load decides it. The tooltip says so.
-- Overload, power factor and power fed back are seen in the results (question 5). pandapower does not hold the reference to a reactive limit, also with `enforce_q_lims`.
+- Overload, power factor and power fed back are seen in the results (decision 5). pandapower does not hold the reference to a reactive limit, also with `enforce_q_lims`.
 - **Solar inverters** (static generators) count as a fixed power and are never the reference. A part with only these stays without results, with the message "No grid or generator holds the voltage here".
-  If they give more than the load, the set has negative power, which question 5 reports.
+  If they give more than the load, the set has negative power, which decision 5 reports.
 - **Motor starting** on a set is not part of this ADR. It needs X'd and the voltage regulator, so it is a study of its own.
 
 | Alternative | Why not |
@@ -143,15 +145,18 @@ A grid of pandapower keeps the positive sequence voltage at its terminals, with 
 This answers C99: **take the power of a source from what leaves its node, never from pandapower's result of the grid.** The same method covers C98 (one set is the reference), a set beside a grid (P and voltage given)
 and groups. Sets on one busbar become one grid with their impedances in parallel, and the result is divided afterwards. An isolated neutral is a very large Z0.
 
-The zone solver needs little: it already takes the voltage and current of a grid at its border node. It has to know generators in `source_data`, and to divide the current of several sources at one node by rating and
+The zone solver needs little: it already takes the voltage and current of a grid at its border node. It has to know generators as sources, and to divide the current of several sources at one node by rating and
 not equally. Results of zones with sets have to be checked against OpenDSS. This was not measured.
+
+Open points of the backlog that stage 5 meets, as a set becomes a grid there and often has loads or capacitors on its own busbar: an unbalanced load at the node of a grid (C140) and a capacitor at that node (C142).
+Both have to be solved first, or the run gives no result or a slightly wrong voltage. C143 (connection of capacitors) needs a decision of the owner.
 
 ## 3. Supply cases
 
 IEC 60364-5-55 (551.2.2, 551.4.1) wants the checks for each source and combination. The highest current comes from the grid or from everything in parallel, the lowest from the smallest set.
 A verdict from one state says nothing about the other.
 
-| | A. One run per state, as today | B. Supply cases (recommended) | C. One run, sources only combined for faults |
+| | A. One run per state, as today | B. Supply cases (chosen) | C. One run, sources only combined for faults |
 | --- | --- | --- | --- |
 | How | Change switches, run, compare by hand | Named list. Each case has its own switch positions and elements in service | Smallest fault with the weakest source, largest with all |
 | Rules | Of the last run only | Worst verdict, with the name of the case | Fault rules only. Load flow, earthing and selectivity stay on one state |
@@ -165,10 +170,10 @@ Points for B:
 - Each case is a complete analysis: earthing, neutral of the changeover, phases and return path change with the source. A rule is evaluated within one case. Values of different cases are never mixed in one check.
 - The worst verdict is Failed, then Warning, then Not checked, then Passed.
 - A case holds only what differs from the drawing: position of changeover switches, closed or open, in service. Loads that are shed on the set are switched off the same way.
-- *Grid lost* is a case like any other. It replaces the guess in `generators_feeding`, but only if the user has listed the cases. The program cannot find them all, so without a list it keeps the present caution in L-04.
+- *Grid lost* is a case like any other. It replaces the guess which lines a set can feed alone, but only if the user has listed the cases. The program cannot find them all, so without a list it keeps the present caution in L-04.
 - The list names elements by their `uid`, which stays the same when others are deleted. A case whose element is gone is reported, not silently changed.
 
-A remains possible at any time and is what stages 1 and 2 use.
+A remains possible at any time and is what stages 1 to 3 use: the user switches and runs again.
 
 ## 4. Fault currents
 
@@ -204,13 +209,13 @@ for a forced excitation, and without forcing the program uses 0.
 | *Excitation during a short circuit*: Not known (default), Keeps up a current, Does not keep up a current | Choice of the method | *Not known*, see below |
 | *Ik sustained*, x In, three phase | X_dP | Rules *Not checked* |
 | *Lowest current*, x In, three phase, and *Sustained from*, s | Part 5. One of the two is enough | Both empty: rules *Not checked* |
-| *X2*, pu | Z2 of all unbalanced faults and of the unbalanced load flow | X''d as today (question 4) |
-| *X'd*, *Xd*, *T''d*, *T'd* (stage 5) | Decay | Rules *Not checked* for sets without support |
+| *X2*, pu | Z2 of all unbalanced faults and of the unbalanced load flow | X''d as today (decision 4) |
+| *X'd*, *Xd*, *T''d*, *T'd* (stage 3) | Decay | Rules *Not checked* for sets without support |
 
 | Excitation | Smallest fault |
 | --- | --- |
 | Keeps up a current, with data | Sustained current |
-| Does not | 0 in the long run. The device has to trip in the first part (stage 5). Until then *Not checked* |
+| Does not | 0 in the long run. The device has to trip in the first part (stage 3). Until then *Not checked* |
 | Not known, a grid also feeds the fault | The set counts as 0. This is a lower limit, not a made-up value |
 | Not known, only sets feed the fault | *Not checked*, "sustained fault current of G1". A rule that fails already with the first current stays failed |
 
@@ -236,12 +241,12 @@ The curves of four sheets, read by eye (about 10 %):
 | Option | Assessment |
 | --- | --- |
 | A. Sustained current alone | Simple. Too favourable during the dip, which can last longer than the limit of 0.4 s |
-| **B. Time until the sustained current flows + trip time at that current** (recommended with E) | Safe for every type of device, as nothing is assumed about the first part. Alone it is too strict: every final circuit of the 1500 kVA set would fail, though its breaker trips at once |
-| **E. Trip time at the lowest current** (recommended with B) | Safe, as the current is never below it. The lowest current replaces the sustained one in the formula of part 4, so a far fault hardly changes. For L-N it stays below the maker's factor: 3.2 against 4.5 x In (small set), 4.8 against 7.3 (large set). Strict for delayed releases near the set, where B can be shorter |
+| **B. Time until the sustained current flows + trip time at that current** (chosen with E) | Safe for every type of device, as nothing is assumed about the first part. Alone it is too strict: every final circuit of the 1500 kVA set would fail, though its breaker trips at once |
+| **E. Trip time at the lowest current** (chosen with B) | Safe, as the current is never below it. The lowest current replaces the sustained one in the formula of part 4, so a far fault hardly changes. For L-N it stays below the maker's factor: 3.2 against 4.5 x In (small set), 4.8 against 7.3 (large set). Strict for delayed releases near the set, where B can be shorter |
 | C. Integration over the trip curve | Right for inverse time relays (IEEE C37.112, secondary). Not valid for breakers with fixed delays or for fuses with bands, which are most of the library |
-| **D. Trip in the first part** (stage 5, in addition) | The device has surely tripped at time t if it needs no longer than t at the *lowest* current up to t. Exact enough, no integration, valid for all curves. Needs the decay data |
+| **D. Trip in the first part** (stage 3, in addition) | The device has surely tripped at time t if it needs no longer than t at the *lowest* current up to t. Exact enough, no integration, valid for all curves. Needs the decay data |
 
-Each of B, E and D is an upper limit of the time, so the shortest holds: B and E in stage 2, D in addition in stage 5. The first part also heats the conductor: without decay data I''² times its duration, or times the whole trip time if the duration is not given (too much, but safe), with it the integral. Median integral over 0.3 s without forcing: 2.4 In²s, the same as 0.27 s at 3 x In.
+Each of B, E and D is an upper limit of the time, so the shortest holds: B and E in stage 2, D in addition in stage 3. The first part also heats the conductor: without decay data I''² times its duration, or times the whole trip time if the duration is not given (too much, but safe), with it the integral. Median integral over 0.3 s without forcing: 2.4 In²s, the same as 0.27 s at 3 x In.
 
 The decay formula was compared with one sheet (S4L1D-D4, 380 V): 3179 A after 1 ms and 761 A after 0.1 s, the curve shows about 3200 and 780 A.
 
@@ -274,21 +279,23 @@ It has neither the added time of option B nor the lowest current of option E, so
 | Set without support, current 0 | `cov_earthing`, `cov_earth_faults` | Fails P-01, P-02 and L-09. Shows that the input matters |
 | X2 = 1.45 X''d entered | `cov_earthing` | L-G max at B5 30.6 to 25.9 kA, min 27.7 to 23.4. No verdict. The largest fault gets smaller too |
 | L-04 | All | *Not checked* before and after for lines of sets, as let-through data is missing. **What the stopgap does was not measured** |
-| Stage 3: cases | All | Nothing moves without a list |
-| Stage 4: unbalanced | `cov_generation`, only if set to unbalanced | Values instead of none |
+| Stage 4: cases | All | Nothing moves without a list |
+| Stage 5: unbalanced | `cov_generation`, only if set to unbalanced | Values instead of none |
 
 Small final circuits at the end of a cable hardly see the difference. It matters near a small set: a type C breaker needs 10 x its rated current (memory), so on a median set without support it can have at most about a fifth
 of the rated current of the set for a three phase fault, if it needs 0.1 s. With the first current the program accepts nine tenths.
 
 ## Compatibility
 
-- All new fields have defaults that mean *not known*. An old file loads without a migration: a missing key takes the default. No field changes its meaning, so the loader needs nothing for stages 1 and 2.
+- All new fields have defaults that mean *not known*. An old file loads without a migration: a missing key takes the default. No field changes its meaning, so the loader needs nothing for stages 1 to 3.
 - *P* of a set stays as it is. In a part without a grid it has no effect.
-- New section of the project file for the cases in stage 3. Old files have none.
+- New section of the project file for the cases in stage 4. Old files have none.
 - Library: new columns. Sets placed from the library before get no values; the user picks the entry again.
 - Messages: "No power source found in the model" becomes one message for each part, with its elements, also where another part has a grid.
 
 ## Structure and stages
+
+A clean-up of the code comes before stage 1 and may move some of these places. What counts is which part is responsible for what.
 
 | Layer | New |
 | --- | --- |
@@ -297,17 +304,24 @@ of the rated current of the set for a three phase fault, if it needs 0.1 s. With
 | `model/studies/` | The load flow repeats with the shares. Faults take the case *smallest* from the sustained current |
 | `model/protectionduty.py` | The clearing time with a current that changes, in one place for all rules |
 | Rules | No knowledge of generators. They read the current, the time or *missing data* |
-| `services`, UI | Fields, results per case (stage 3) |
+| `services`, UI | Fields, results per case (stage 4) |
 
 `BusFault` gets a `z2` of its own. Today 2·Z1 stands for Z1 + Z2 in several places.
 
 | Stage | Content | Moves | Tests |
 | --- | --- | --- | --- |
-| 1 | Reference, shares, messages, loading rule | 6 verdicts Failed to Passed, new results | Hand calculation with one set, a group on one busbar and 50 m apart, two islands, solar only, reverse power. OpenDSS |
+| 1 | Reference, shares, messages, overload rule | 6 verdicts Failed to Passed, new results | Hand calculation with one set, a group on one busbar and 50 m apart, two islands, solar only, reverse power. OpenDSS |
 | 2 | Sustained and lowest current, X2, options B and E, L-04 without the stopgap where the data is there | About 10 Passed to Not checked, smallest faults | IEC formula by hand at the terminals and behind a cable, set beside a grid, maker's factors as upper limit, current 0 in every rule that reads it |
-| 3 | Supply cases | Nothing | One case gives the same as no list. Two cases give the same as two runs by hand |
-| 4 | Unbalanced load flow, with zones | Unbalanced runs with sets | OpenDSS, own solution as in the tool, sum of powers |
-| 5 | Decay, option D | Not checked to Passed or Failed | The decrement curves of three sheets, currents and trip times by hand |
+| 3 | Decay, option D | Not checked to Passed or Failed | The decrement curves of three sheets, currents and trip times by hand |
+| 4 | Supply cases | Nothing | One case gives the same as no list. Two cases give the same as two runs by hand |
+| 5 | Unbalanced load flow, with zones | Unbalanced runs with sets | OpenDSS, own solution as in the tool, sum of powers |
+
+No stage needs a later one:
+
+- Stage 1 is for the balanced load flow. Until stage 5 an unbalanced run with a set in service gives no values, as today, but stage 1 says so in a message. The overload rule is *Not checked* there.
+- Stage 2 treats sets without support as *Not checked*. Stage 3 needs X2, the field for the excitation and the clearing time of stage 2.
+- Until stage 4 a verdict holds for the switches as drawn, and the caution of L-04 for *grid lost* stays where the data is missing. **With a grid in service the present guess decides which lines a set can feed alone**, and stage 2 uses it for L-04 only.
+- In stage 4 a case with sets has the same limit for unbalanced runs as stage 1, until stage 5.
 
 Each stage is merged on its own, with the owner's approval of the baseline. Published worked examples of a set with sustained current were not found. IEC TR 60909-4 may have one for large machines (not checked).
 
@@ -319,11 +333,9 @@ Each stage is merged on its own, with the owner's approval of the baseline. Publ
 - The current before the fault is left out. The maker's curves are for no load; a loaded set gives more.
 - C101 is not changed. It can matter for a transformer with an *Isolated* neutral beside a set.
 
-## Found along the way: a fault in the present program
+## Found along the way
 
-**An unbalanced load flow gives no results at all if a grid has X0/X1 other than 1.** Tried with `voltage_test.gepro`: with its own 10 MVA and only X0/X1 changed to 3, and with 500 MVA and X0/X1 of 3 and 10. Each time the run stops with "The unbalanced load flow is not consistent".
-The network is solved correctly. The power check reads pandapower's power of the grid, which is wrong as shown in part 2. At 10 MVA: 20.9, 6.5 and -1.3 kW instead of 14.8, 5.7 and 5.7 kW. With the default of 1 all is right. It is
-independent of generators and should be corrected on its own, before stage 4.
+The unbalanced load flow gave no results if X0/X1 of a grid was not 1, because its power check read pandapower's power of the grid (part 2). Independent of generators. Corrected as backlog C141, see ADR 0086.
 
 ## Verification
 
