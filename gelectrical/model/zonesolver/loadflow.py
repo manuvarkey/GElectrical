@@ -63,7 +63,7 @@ class ZoneLoadFlow:
 
         # Step 1: the loads that are an impedance in the equations
         islands = model._islands()
-        earthed = {islands[rep] for rep in model.ground | set(model.shunts)}
+        earthed = model._earthed_islands(islands)
         self.y_loads = np.zeros(len(loads), dtype=complex)
         self.joining = []  # for each load: True if it joins a part without earth
         for k, (load, (a, b)) in enumerate(zip(loads, self.ends)):
@@ -177,6 +177,8 @@ class ZoneLoadFlow:
         return None
 
     def _load_currents(self, loads, s, u):
+        """Current (A) of each load at its voltage ``u`` (V), ``s`` its power (VA) at the rated
+        voltage: conj(S/U) for constant power, U*conj(S)/Un^2 for constant impedance"""
         constant = np.array([load.constant_power for load in loads], dtype=bool)
         rated = np.array([load.u_v for load in loads], dtype=float)
         with np.errstate(divide='ignore', invalid='ignore'):
@@ -243,16 +245,23 @@ class GroupLoadFlow:
         self.nodes = set(self.zone.nodes)
         self.solved_nodes = {node for zone in solved for node in zone.nodes}
         self.neutral_nodes = neutral_nodes & self.nodes
-        self.lines = {ekey: index for index, ((_u, _w, ekey), (_a, _b, sec)) in enumerate(
-            zip(self.zone.branches, zone_set.sections(0, 'load'))) if sec.conductors}
+
+        # Step 1: the lines. ``branches`` and ``sections`` list the same lines and devices in
+        # the same order. A device has no conductor with an impedance
         self.sections = zone_set.sections(0, 'load')
+        self.lines = {ekey: index for index, (_u, _w, ekey) in enumerate(self.zone.branches)
+                      if self.sections[index][2].conductors}
         self.lines_with_neutral = [ekey for ekey, index in self.lines.items() if self.sections[index][2].neutral != NO_NEUTRAL]
         self.lines_without_data = zone_set.lines_without_data(0)
+
+        # Step 2: the sources: {node: [ekey]}, and their data in the same order for the models
         self.sources = {node: list(source_data[node]) for zone in solved for node in zone.sources}
         sources = {node: [source_data[node][ekey] for ekey in ekeys] for node, ekeys in self.sources.items()}
         self.models = zone_set.load_flow_models(0, sources, self.nodes - self.solved_nodes)
         if len(self.phases) < len(PHASES):
             self.models = [model.changed(conductors=conductors) for model in self.models]
+
+        # Step 3: the equations of each model. There are two where a line lacks data
         loads = self.own(loads)
         self.solvers = [ZoneLoadFlow(model, loads) for model in self.models]
         self._states = [None]*len(self.models)
