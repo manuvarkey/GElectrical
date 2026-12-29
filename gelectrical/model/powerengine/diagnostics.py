@@ -32,223 +32,217 @@ from ...core import constants
 log = logging.getLogger(__name__)
 
 
+# Names of the elements in the results of pandapower -> its tables
+TABLES = {'switches': 'switch', 'lines': 'line', 'trafos': 'trafo', 'trafos3w': 'trafo3w', 'loads': 'load',
+          'gens': 'gen', 'sgens': 'sgen'}
+# Checks of pandapower after which the calculation does not go on
+CRITICAL = {'different_voltage_levels_connected', 'nominal_voltages_dont_match', 'invalid_values', 'no_ext_grid'}
+
+
 def run_diagnostics(power_network):
     """Check a :class:`PowerNetwork` with pandapower.
 
     Returns ``(messages, code)``. A message is ``[text or {'message', 'type'},
     model]``, where the model lists the nodes and elements to select in the
-    drawing. ``code`` is the worst result, ``constants.ERROR`` or ``WARNING``."""
-    network = power_network.network
-    elements = network.base_elements
+    drawing. ``code`` is ``constants.ERROR`` if one of the ``CRITICAL`` checks found
+    something, otherwise ``WARNING``."""
     log.info('run_diagnostics - running diagnostic...')
-    pp_diagnostic_result = pp.diagnostic(
-        power_network.net, report_style='None', warnings_only=True, return_result_dict=True)
-
-    # Turn the result of pandapower into messages
-    result_parsed = []
-    ret_codes = []
-    element_tables = ['switch', 'line', 'trafo',
-                      'trafo3w', 'load', 'gen', 'sgen', 'ext_grid']
-    error_code_subs_dict = {'switches': 'switch',
-                            'lines': 'line',
-                            'trafos': 'trafo',
-                            'trafos3w': 'trafo3w',
-                            'loads': 'load',
-                            'gens': 'gen',
-                            'sgens': 'sgen'}
-
-    def error(message):
-        return {'message': message, 'type': 'error'}
-
-    def warning(message):
-        return {'message': message, 'type': 'warning'}
-
-    def ref_eid(elementids):
-        return ', '.join([elements[tuple(eid)].fields['ref']['value'] for eid in elementids])
-
-    for code, result in pp_diagnostic_result.items():
-        if result:
-
-            if code == 'disconnected_elements':
-                ret_codes.append(constants.OK)
-                for element_result in result:
-                    for element_error_code, elementids_power in element_result.items():
-                        if element_error_code in ['buses']:
-                            gnodeids = [power_network.nodes[e_id]
-                                        for e_id in elementids_power]
-                            message = 'Disconnected Nodes \n' + 'Nodes: ' + ', '.join(map(str, gnodeids))
-                            model = [['node', gnodeids]]
-                            result_parsed.append([message, model])
-
-                        elif element_error_code in error_code_subs_dict:
-                            code = error_code_subs_dict[element_error_code]
-                            elementids = [
-                                power_network.ekeys[code, e_id] for e_id in elementids_power]
-                            message = 'Disconnected element \nElements: ' + ref_eid(elementids)
-                            model = [['element', elementids]]
-                            result_parsed.append([message, model])
-
-            elif code == 'different_voltage_levels_connected':
-                ret_codes.append(constants.ERROR)
-                for element_error_code, elementids_power in result.items():
-                    code = error_code_subs_dict[element_error_code]
-                    elementids = [power_network.ekeys[code, e_id]
-                                  for e_id in elementids_power]
-                    message = 'Different voltage levels connected \nElements: ' + ref_eid(elementids)
-                    model = [['element', elementids]]
-                    result_parsed.append([error(message), model])
-
-            elif code == 'implausible_impedance_values':
-                ret_codes.append(constants.WARNING)
-                for element_result in result:
-                    for element_error_code, elementids_power in element_result.items():
-                        if element_error_code in ['line', 'xward', 'impedance']:
-                            code = element_error_code
-                            for elementid_power in elementids_power:
-                                elementids = power_network.ekeys[code,
-                                                                         elementid_power]
-                                message = 'Line impedance values close to zero \nElements: ' + ref_eid([elementids])
-                                model = [['element', [elementids]]]
-                                result_parsed.append(
-                                    [warning(message), model])
-
-            elif code == 'nominal_voltages_dont_match':
-                ret_codes.append(constants.ERROR)
-                for element_error_code, terminals in result.items():
-                    if element_error_code in ['trafo', 'trafo3w']:
-                        # The result has the rows of the transformers, for each of their terminals
-                        rows = dict.fromkeys(row for rows_of_terminal in terminals.values() for row in rows_of_terminal)
-                        elementids = [power_network.ekeys[element_error_code, row] for row in rows]
-                        message = 'Nominal voltages of transformer ports dont match \nElements: ' + ref_eid(elementids)
-                        model = [['element', elementids]]
-                        result_parsed.append([error(message), model])
-
-            elif code == 'invalid_values':
-                ret_codes.append(constants.ERROR)
-                for element_error_code, error_lists in result.items():
-                    for error_list in error_lists:
-                        if element_error_code in ['bus']:
-                            elementid_power = error_list[0]
-                            gnodeids = [
-                                power_network.nodes[elementid_power]]
-                            message = 'Invalid values found in model \n' + 'Nodes: ' + ', '.join(map(str, gnodeids))
-                            model = [['node', gnodeids]]
-                            result_parsed.append([message, model])
-
-                        elif element_error_code in element_tables:
-                            code = element_error_code
-                            elementid_power = error_list[0]
-                            elementids = [
-                                power_network.ekeys[code, elementid_power]]
-                            message = 'Invalid values found in model \nElements: ' + ref_eid(elementids)
-                            model = [['element', elementids]]
-                            result_parsed.append([error(message), model])
-
-            elif code == 'multiple_voltage_controlling_elements_per_bus':
-                ret_codes.append(constants.WARNING)
-                for element_error_code, error_lists in result.items():
-                    if element_error_code in ['buses_with_gens_and_ext_grids', 'buses_with_mult_ext_grids']:
-                        elementids_added = []
-                        for n_id in error_lists:
-                            gnodeid = power_network.nodes[n_id]
-                            elementids = network.gnode_element_mapping[gnodeid]
-                            for elementid in elementids:
-                                if elements[elementid].code not in ['element_reference', 'element_wire', 'element_busbar']:
-                                    elementids_added.append(elementid)
-                        message = 'Multiple voltage sources connected to bus \nElements: ' + ref_eid(elementids_added)
-                        model = [['elements', elementids_added]]
-                        result_parsed.append([warning(message), model])
-
-            elif code == 'no_ext_grid':
-                ret_codes.append(constants.ERROR)
-                result_parsed.append(
-                    [error('No power source found in the model.'), []])
-
-            elif code == 'parallel_switches':
-                ret_codes.append(constants.WARNING)
-                for elementids_power in result:
-                    elementids = [power_network.ekeys['switch', e_id]
-                                  for e_id in elementids_power]
-                    result_parsed.append(
-                        ['Parallel connected switches.', [['element', []]]])
-                    message = 'Parallel connected switches \nElements: ' + ref_eid(elementids)
-                    model = [['element', elementids]]
-                    result_parsed.append([warning(message), model])
-
-            elif code == 'overload':
-                ret_codes.append(constants.WARNING)
-                if result.get('load'):
-                    message = 'Overload detected: Power flow converges with load scaled down.'
-                    model = [['element', []]]  # Placeholder for elements if applicable
-                    result_parsed.append([warning(message), model])
-                if result.get('generation'):
-                    message = 'Overload detected: Power flow converges with generation scaled down.'
-                    model = [['element', []]]  # Placeholder for elements if applicable
-                    result_parsed.append([warning(message), model])
-
-            elif code == 'wrong_line_capacitance':
-                ret_codes.append(constants.WARNING)
-                message = 'Line capacitance too high: Power flow converges with capacitance scaled down.'
-                model = [['element', []]]  # Placeholder for elements if applicable
-                result_parsed.append([warning(message), model])
-
-            elif code == 'wrong_switch_configuration':
-                ret_codes.append(constants.WARNING)
-                if result:
-                    message = 'Switch configuration issue: Power flow converges with all switches closed.'
-                    model = [['element', []]]  # Placeholder for elements if applicable
-                    result_parsed.append([warning(message), model])
-
-            elif code == 'test_subnet_from_zone':
-                ret_codes.append(constants.WARNING)
-                problematic_zones = ', '.join(result.keys())
-                message = f'Loadflow problems detected in zones: {problematic_zones}'
-                model = [['node', list(result.keys())]]  # Assuming zones correspond to nodes
-                result_parsed.append([warning(message), model])
-
-            elif code == 'test_continuous_bus_indices':
-                ret_codes.append(constants.WARNING)
-                message = 'Continuous bus index required for power flow convergence.'
-                model = [['node', []]]  # Placeholder for nodes if applicable
-                result_parsed.append([warning(message), model])
-
-            elif code == 'optimistic_powerflow':
-                ret_codes.append(constants.WARNING)
-                if result.get('load_sgen_zero'):
-                    message = 'Optimistic power flow: Converges with load and generation set to zero.'
-                    model = [['element', []]]  # Placeholder for elements if applicable
-                    result_parsed.append([warning(message), model])
-                elif result.get('trafo_pfe_kw_zero'):
-                    message = 'Optimistic power flow: Converges with transformer iron losses set to zero.'
-                    model = [['element', []]]  # Placeholder for elements if applicable
-                    result_parsed.append([warning(message), model])
-                elif result.get('c_nf_per_km_zero'):
-                    message = 'Optimistic power flow: Converges with line susceptance set to zero.'
-                    model = [['element', []]]  # Placeholder for elements if applicable
-                    result_parsed.append([warning(message), model])
-
-            elif code == 'deviation_from_std_type':
-                ret_codes.append(constants.WARNING)
-                for element_type, deviations in result.items():
-                    for element_id, details in deviations.items():
-                        if details.get('std_type_in_lib'):
-                            message = f'{element_type} {element_id}: Parameter {details["param"]} deviates from standard type.'
-                            result_parsed.append([warning(message), []])
-                        else:
-                            message = f'{element_type} {element_id}: Invalid or missing standard type.'
-                            result_parsed.append([warning(message), []])
-
-            elif code == 'numba_comparison':
-                ret_codes.append(constants.WARNING)
-                for element_type, deviations in result.items():
-                    for res_type, diff in deviations.items():
-                        message = f'{element_type}.{res_type}: Absolute deviations detected: {diff}'
-                        result_parsed.append([warning(message), []])
-            
-            else:
-                ret_codes.append(constants.WARNING)
-                result_parsed.append(
-                    [warning(code + ': ' + str(result)), []])
-
+    results = pp.diagnostic(power_network.net, report_style='None', warnings_only=True, return_result_dict=True)
+    # A check that ran and found nothing can have a result too, such as False
+    found = {check: result for check, result in results.items() if result}
+    messages = []
+    for check, result in found.items():
+        if check in MESSAGES:
+            messages += MESSAGES[check](power_network, result)
+        else:
+            messages.append([_warning(check + ': ' + str(result)), []])
     log.info('run_diagnostics - diagnostic run')
-    return result_parsed, constants.ERROR if constants.ERROR in ret_codes else constants.WARNING
+    return messages, constants.ERROR if CRITICAL & set(found) else constants.WARNING
+
+
+# Parts of a message
+
+def _error(text):
+    return {'message': text, 'type': 'error'}
+
+
+def _warning(text):
+    return {'message': text, 'type': 'warning'}
+
+
+def _about_elements(power_network, title, ekeys):
+    """``(text, model)`` of a message about elements"""
+    elements = power_network.network.base_elements
+    refs = ', '.join(elements[ekey].fields['ref']['value'] for ekey in ekeys)
+    return title + ' \nElements: ' + refs, [['element', ekeys]]
+
+
+def _about_nodes(title, gnodes):
+    """``(text, model)`` of a message about nodes"""
+    return title + ' \nNodes: ' + ', '.join(map(str, gnodes)), [['node', gnodes]]
+
+
+def _ekeys(power_network, table, rows):
+    """The keys of the elements in the ``rows`` of a table of pandapower"""
+    return [power_network.ekeys[table, row] for row in rows]
+
+
+# The messages of each check, from the ``result`` that pandapower gives for it
+
+def _disconnected_elements(power_network, result):
+    """``result``: one dict for each part without a source, ``{'buses' or a name of TABLES: rows}``"""
+    messages = []
+    for part in result:
+        for name, rows in part.items():
+            if name == 'buses':
+                gnodes = [power_network.nodes[bus] for bus in rows]
+                messages.append(list(_about_nodes('Disconnected Nodes', gnodes)))
+            elif name in TABLES:
+                ekeys = _ekeys(power_network, TABLES[name], rows)
+                messages.append(list(_about_elements(power_network, 'Disconnected element', ekeys)))
+    return messages
+
+
+def _different_voltage_levels(power_network, result):
+    """``result``: ``{'lines' or 'switches': rows}``"""
+    messages = []
+    for name, rows in result.items():
+        text, model = _about_elements(power_network, 'Different voltage levels connected',
+                                      _ekeys(power_network, TABLES[name], rows))
+        messages.append([_error(text), model])
+    return messages
+
+
+def _implausible_impedances(power_network, result):
+    """``result``: dicts ``{table: rows}``, and one that says if the load flow has a solution
+    without these elements"""
+    messages = []
+    for part in result:
+        for table, rows in part.items():
+            if table in ('line', 'xward', 'impedance'):
+                for ekey in _ekeys(power_network, table, rows):
+                    text, model = _about_elements(power_network, 'Line impedance values close to zero', [ekey])
+                    messages.append([_warning(text), model])
+    return messages
+
+
+def _nominal_voltages(power_network, result):
+    """``result``: ``{'trafo' or 'trafo3w': {terminal: rows of the transformers}}``"""
+    messages = []
+    for table, terminals in result.items():
+        # A transformer is in it once for each of its terminals with a wrong voltage
+        rows = dict.fromkeys(row for rows_of_terminal in terminals.values() for row in rows_of_terminal)
+        text, model = _about_elements(power_network, 'Nominal voltages of transformer ports dont match',
+                                      _ekeys(power_network, table, rows))
+        messages.append([_error(text), model])
+    return messages
+
+
+def _invalid_values(power_network, result):
+    """``result``: ``{table: [(row, column, value, what is allowed)]}``"""
+    title = 'Invalid values found in model'
+    messages = []
+    for table, entries in result.items():
+        for row, *_value in entries:
+            if table == 'bus':
+                messages.append(list(_about_nodes(title, [power_network.nodes[row]])))
+            elif table in TABLES.values() or table == 'ext_grid':
+                text, model = _about_elements(power_network, title, _ekeys(power_network, table, [row]))
+                messages.append([_error(text), model])
+    return messages
+
+
+def _several_voltage_sources(power_network, result):
+    """``result``: ``{which kinds of sources are together: buses}``"""
+    network = power_network.network
+    messages = []
+    for name, buses in result.items():
+        if name in ('buses_with_gens_and_ext_grids', 'buses_with_mult_ext_grids'):
+            ekeys = [ekey for bus in buses for ekey in network.gnode_element_mapping[power_network.nodes[bus]]
+                     if network.base_elements[ekey].code not in ('element_reference', 'element_wire', 'element_busbar')]
+            text, _model = _about_elements(power_network, 'Multiple voltage sources connected to bus', ekeys)
+            messages.append([_warning(text), [['elements', ekeys]]])
+    return messages
+
+
+def _no_source(_power_network, _result):
+    return [[_error('No power source found in the model.'), []]]
+
+
+def _parallel_switches(power_network, result):
+    """``result``: the rows of each group of parallel switches"""
+    messages = []
+    for rows in result:
+        messages.append(['Parallel connected switches.', [['element', []]]])
+        text, model = _about_elements(power_network, 'Parallel connected switches',
+                                      _ekeys(power_network, 'switch', rows))
+        messages.append([_warning(text), model])
+    return messages
+
+
+def _problem_zones(_power_network, result):
+    """``result``: ``{zone: ...}`` of the zones without a solution"""
+    zones = list(result)
+    return [[_warning('Loadflow problems detected in zones: ' + ', '.join(zones)), [['node', zones]]]]
+
+
+def _deviations_from_type(_power_network, result):
+    """``result``: ``{table: {row: {'std_type_in_lib', 'param', ...}}}``"""
+    return [[_warning('%s %s: Parameter %s deviates from standard type.' % (table, row, details['param'])
+                      if details.get('std_type_in_lib') else
+                      '%s %s: Invalid or missing standard type.' % (table, row)), []]
+            for table, rows in result.items() for row, details in rows.items()]
+
+
+def _numba_deviations(_power_network, result):
+    """``result``: ``{table: {column: difference}}``"""
+    return [[_warning('%s.%s: Absolute deviations detected: %s' % (table, column, difference)), []]
+            for table, columns in result.items() for column, difference in columns.items()]
+
+
+# When a load flow has no solution, pandapower repeats it with one thing changed. These checks
+# say with which change it has one. They name no element or node
+
+def _solution_with(text, kind='element'):
+    """The function of a check with one message ``text``. ``kind`` of its empty selection"""
+    return lambda _power_network, _result: [[_warning(text), [[kind, []]]]]
+
+
+def _overload(_power_network, result):
+    """``result``: ``{'load', 'generation': True if the smaller power gives a solution}``"""
+    return [[_warning('Overload detected: Power flow converges with %s scaled down.' % name), [['element', []]]]
+            for name in ('load', 'generation') if result.get(name)]
+
+
+def _optimistic_load_flow(_power_network, result):
+    """``result``: ``{what is set to zero: True if this gives a solution}``. Each step sets one more
+    thing to zero, so the message is that of the last step"""
+    for name, what in (('load_sgen_zero', 'load and generation'), ('trafo_pfe_kw_zero', 'transformer iron losses'),
+                       ('c_nf_per_km_zero', 'line susceptance')):
+        if result.get(name):
+            return [[_warning('Optimistic power flow: Converges with %s set to zero.' % what), [['element', []]]]]
+    return []
+
+
+# Check of pandapower -> the function that makes its messages. The others are shown as they are
+MESSAGES = {
+    'disconnected_elements': _disconnected_elements,
+    'different_voltage_levels_connected': _different_voltage_levels,
+    'implausible_impedance_values': _implausible_impedances,
+    'nominal_voltages_dont_match': _nominal_voltages,
+    'invalid_values': _invalid_values,
+    'multiple_voltage_controlling_elements_per_bus': _several_voltage_sources,
+    'no_ext_grid': _no_source,
+    'parallel_switches': _parallel_switches,
+    'overload': _overload,
+    'wrong_line_capacitance': _solution_with(
+        'Line capacitance too high: Power flow converges with capacitance scaled down.'),
+    'wrong_switch_configuration': _solution_with(
+        'Switch configuration issue: Power flow converges with all switches closed.'),
+    'test_subnet_from_zone': _problem_zones,
+    'test_continuous_bus_indices': _solution_with(
+        'Continuous bus index required for power flow convergence.', kind='node'),
+    'optimistic_powerflow': _optimistic_load_flow,
+    'deviation_from_std_type': _deviations_from_type,
+    'numba_comparison': _numba_deviations,
+}
