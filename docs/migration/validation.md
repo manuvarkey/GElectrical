@@ -6051,3 +6051,37 @@ Every value of the other projects is the same to the last digit. Only these move
 
 The owner approved the moved results on 2026-12-30, and the baseline is updated: 93 files, only with the moves above. The chart fixtures do not change. Not run then: `npm` checks and end to end tests (no frontend file, schema or method changes), sidecar build,
 `cargo check`, comparison with OpenDSS (the hand calculation is independent and exact), checks on Windows, the app by hand.
+
+## 2026-12-30: source admittances with public functions (C144, branch `claude/c144-public-pandapower-functions`)
+
+`powerengine/sourcenetwork.py` now uses `calc_sc` and the functions that create elements, and no private function of pandapower. Method in
+[ADR 0086](../decisions/0086-multiphase-zone-solver.md), addendum. It needs one run for each matrix pair, not the 3 to 15 of the study above.
+"Before" is `master` at `61486ebd`.
+
+| Check | Result |
+| --- | --- |
+| Matrices before and after, difference relative to the largest element. One to five sources, equal and of 0.05 to 50 MVA, grids of 0.5 to 50000 MVA; Dyn, Yyn, Yzn, YNyn; three-winding transformers; generators with their own X0; impedances in the neutral point; a tap and a line on the HV side; tolerance 6 and 10 %; two sources without a connection; one source node; maximum and minimum case | Within 1e-13. Y1 and Y0 of a transformer without supply on the HV side within 1e-15 |
+| Elements that are 0 (no zero sequence path between two nodes, or a YNd winding, which the app does not offer) | Exactly 0 or far below 1e-10 before, rounding below 1e-9 1/Ohm now |
+| Earth fault study before and after for 162 made-up networks with two sources: TN-S, TT and IT, vector groups, neutral solid, isolated or with an impedance | All currents and texts the same, largest relative difference 1.4e-11 |
+| 25 projects at full precision, balanced and unbalanced (38163 values) | Only `cov_neutral_currents` and `neutral_faults` use it. Largest relative difference 8.5e-13, apart from values that are 0 and hold rounding of about 1e-16 |
+| Verdicts, reasons (4637 rule results), rule messages and diagnostics of these 50 runs | The same |
+| Baseline, not updated, and baseline wording | 81 pass. The pixels of some drawings are not checked there, as before |
+| Engine | 2686 pass, 24 expected failures |
+| Services | 525 pass, 2 skipped |
+| Earthing validation, circuit phases, neutral faults (`tests/schematic` holds no tests) | 217 pass |
+
+| Time, best of 5 | Before | After |
+| --- | --- | --- |
+| Source impedances of one case, 2 sources | 0.06 s | 0.09 s |
+| 3, 4 and 5 sources | 0.06, 0.07, 0.08 s | 0.12, 0.17, 0.23 s |
+| `cov_neutral_currents`: earth fault study, and all analyses | 0.16 s, 1.72 s | 0.23 s, 1.76 s |
+| `neutral_faults`: the same | 0.17 s, 1.25 s | 0.23 s, 1.31 s |
+
+Other private functions of pandapower: none in `gelectrical/` and `modern/`. One test uses one, `tests/engine/test_voltage_factors.py`
+(`_add_c_to_ppc`).
+
+A transformer without supply on the HV side makes SciPy warn of an ill-conditioned matrix. Any other earth fault run of such a network
+gives the same warning.
+
+Not run: `npm` checks and end to end tests (no frontend file is touched), sidecar build, `cargo check`, Sphinx build, checks on Windows and
+macOS, the app by hand.
