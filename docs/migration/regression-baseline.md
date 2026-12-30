@@ -125,7 +125,8 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-No update is pending.
+Pending, waits for the owner: C153 and C152 (parts without a supply). `edge/islanded` is calculated for the first time, `edge/unconnected` no longer shows a made-up nominal voltage of 0.415 kV,
+and V-04 is *Not checked* in parts without a supply (also `cov_multisheet`). No value and no verdict of an element with a supply moves, [validation log](validation.md).
 
 The last applied one, C150 (rules that need a fault current are *Not checked* without a supply), was approved by the owner and applied on 2026-12-30. No
 calculated value moves. The verdicts before and after are in the [validation log](validation.md):
