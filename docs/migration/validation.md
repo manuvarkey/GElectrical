@@ -6340,3 +6340,98 @@ starts at position 0. Two tap changers in series: 0 of 56. So the engine only re
 | Storybook build | Passes |
 
 The owner approved the new rule on 2026-12-30, and the baseline is updated. Not run then: Sphinx build, sidecar build, `cargo check`, checks on Windows, the app by hand.
+
+## 2026-12-30: parts without a supply: unknown nominal voltage, solar inverters only, device above (C153, C151, C152, branch `claude/c151-c153-parts-without-supply`)
+
+Based on `92355e99`. Three changes, each in a commit of its own. The owner approved the moves on 2026-12-30, and the baseline is updated.
+
+- **C153.** A part without any voltage gets no nominal voltage. Before, a node there without a busbar showed 0.415 kV, which was made up, and one with a busbar stopped the whole project. The bus in pandapower has 0 kV, which is in no result, report, label or voltage check (`PowerNetwork.unknown_voltages`). The diagnostics leave only these nodes out of the invalid values. pandapower still writes a line about the 0 kV to the log.
+  The overload part of L-04, and V-03, are still checked there: without a transformer between them, the breaker and the element have one voltage, so their currents compare without knowing it (`DeviceView.to_line`).
+- **C151.** `StudyResults.missing_fault_current` gives the reason why an element has no fault current: no supply, or only solar inverters. The rules of C150 are *Not checked* for both.
+- **C152.** A rule that finds no device above an element without a supply is *Not checked*, also V-04, E-10 and E-13. E-15 and E-22 stay checked where an HV earth fault with a supply belongs to the board (`HvFaultStudy.fault_with_supply`): it is at a transformer of the same LV zone, or it raises the voltage over the protective conductor. A calculated 0 V stays a result there.
+
+### 25 projects, power flow, with diversity and time series, balanced and unbalanced (150 runs), against `92355e99`
+
+All results, notes, verdicts, reasons, messages, labels, graphs and coordination studies compared at full precision. 132 runs are the same. **No value and no verdict of an element with a supply moves.** All moves, each in all six runs:
+
+| Project | Element | What | Before | After |
+| --- | --- | --- | --- | --- |
+| `edge/islanded` | Project | Calculation | Stops: invalid nominal voltage, and different nominal voltages at the ends | Runs. One message: no grid or generator supplies B2, W2, X2, X3 |
+| | G1, B1, W1, X1 | All results and verdicts | None, as the app stopped | Results, checked by hand below |
+| | B2, W2 and their nodes | Vn | None, as the app stopped (0 or 0.415 kV if the steps are run one by one) | Not shown |
+| | X2, X3 | V-04 | None (passed if run one by one) | Not checked |
+| `edge/unconnected` | Node of X2 | Vn | 0.415 kV | Not shown, also in the network graph |
+| | X2 | Basis of the disconnection time (the limit stays 5 s) | No earthing system, TN times, final circuit | Nominal voltage unknown: maximum disconnection time |
+| | X2 | V-04 | Passed | Not checked |
+| `cov_multisheet` | X13, X14 | V-04 | Passed | Not checked |
+
+### `edge/islanded` by hand (balanced)
+
+Grid 10 / 5 MVA at 0.415 kV, W1 20 m with 0.886 + j0.1 Ω/km, X1 5 kVA with PF 0.8.
+
+| Value | By hand | Program |
+| --- | --- | --- |
+| Loading of W1: 6.956 A of 73 A | 9.53 % | 9.5 % |
+| Voltage drop to X1 | 0.0446 % | 0.0447 % |
+| Losses of W1: 2.57 W of 4 kW | 0.064 % | 0.06 % |
+| Ik3 max / min at B1, Sk / (√3 Un) | 13.912 / 6.956 kA | 13.912 / 6.956 kA |
+| Ik2 min at B1 | 6.024 kA | 6.024 kA |
+| Ik3 max / min at X1 | 9.69 / 5.46 kA | 9.676 / 5.457 kA |
+| Ik1 max / min at X1 | 6.57 / 3.86 kA | 6.558 / 3.855 kA |
+
+The difference of 0.2 % at most is the temperature factor (0.004 per K by hand). L-04, L-05, L-06, P-01 and P-02 fail for W1 and X1, as there is no breaker in the project. L-01 to L-03, V-01, V-04, E-02, E-03 and E-20 pass, and E-21 warns (PEN conductor in TN-S).
+
+### Variants: each source taken out, each closed switch opened, each changeover moved (182, at most 24 switches for each project, balanced power flow)
+
+No element with a supply moves. In the parts without one: V-04 passed to not checked (119), E-10 warning to not checked (23), E-13 warning to not checked (2), E-15 passed to not checked (1: `cov_neutral_currents` B24 without G4), E-22 passed to not checked (2: B23 and B24 there). Boards behind an open LV switch with a supply on the HV side keep their verdicts, for example A1-B1 of the sample: Uf = 2990 V, failed.
+None of these projects has a part with inverters only, so C151 moves nothing there.
+
+### `cov_generator_supply`, in a trial merge with `03e906f` (six runs)
+
+This project came to the base branch after this work started, and has a part that only a solar inverter feeds (Q21, W21, X21). Only that part moves:
+
+| Element | What | Before | After |
+| --- | --- | --- | --- |
+| W21 | L-05, L-06 | Failed | Not checked, the fault current of a solar inverter is not calculated |
+| W21, X21, Q21 | L-04, L-09, P-01, P-02, P-03 | Not checked | Not checked, only the reason moves |
+| Q21, W21 and their nodes | Vn | 0.415 kV, made up | Not shown |
+| W21, X21 | Basis of the disconnection time | No earthing system, TN times, final circuit | Nominal voltage unknown: maximum disconnection time |
+
+Its test `test_busbar_in_a_part_with_solar_only` (C153) passes now. As a strict expected failure it is reported as failed until the mark is taken away in the merge. The variants of this project were not compared.
+
+### All rules in a part without a supply
+
+| Rule | Reads | Verdict now |
+| --- | --- | --- |
+| L-02, L-03, L-07, T-01, V-01 | Load flow | Not checked (C147) |
+| L-05, L-06, L-08, L-09, T-02, P-01, P-02, P-03, V-02, E-17 | Fault current | Not checked (C150), with a reason of its own where only inverters feed the part (C151). P-03 of an open breaker with a supply on its load side is checked |
+| L-04 | Device above, overload values, fault current | Not checked. With a known breaker above, the overload part can fail |
+| T-03, V-03, E-18 | Device above, starting or inrush current | Not checked. Checked if a breaker above is known |
+| V-04 | Poles of the device above | Not checked (C152). Checked if a breaker above is known |
+| E-10 | RCD above | Not checked (C152) |
+| E-13 | RCD and rated current of the breaker above | Not checked (C152). Not in the list if no breaker above is known |
+| E-15, E-22 | Voltages of an HV earth fault | Checked if an HV earth fault with a supply belongs to the board, else not checked (C152) |
+| E-14 | Rise of the earth potential at an HV node | Not in the list, as there is no fault current |
+| E-28 | Earth fault current of 0 | Not in the list, as the current is not known |
+| P-04, P-05 | Selectivity | Not in the list. An open breaker with a supply on one side is checked with the current there |
+| V-05 to V-08 | Phases of the circuits | Do not apply without a supply |
+| V-09, V-10 | Load of a generator | Do not apply, as there is no generator in service |
+| L-01 | Entered current rating | Checked |
+| E-01 to E-06, E-08, E-12, E-19, E-20, E-23 to E-25, E-27, E-29, E-30 | Entered data and drawn connections | Checked. E-27 is about open switches |
+| E-11 | Un, network capacitance, RA (IT) | Checked, no supply needed |
+| E-21 | Conductor and earthing system | Not checked where the system is not known for want of a supply (`edge/islanded` W2), else checked. Changed in the merge, with the approval of the owner |
+| E-26 | Incoming line of a TT board fed from TN | Not in the list, as the incoming line is not known |
+
+If no part of a project has a supply, the app stops with the message as before.
+
+### Tests
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 2931 pass, 24 expected failures, 17 skipped (symbol drawings, as `rsvg-convert` is not installed here). New: `test_parts_without_voltage.py`, `test_rules_above_without_supply.py`, and cases with inverters in `test_no_fault_current_without_supply.py` |
+| Services, earthing validation | 738 pass, 2 skipped. 4 fail, which compare with the baseline: `cov_multisheet` (also its report text), `edge/islanded`, `edge/unconnected` |
+| Baseline and baseline wording | 78 pass, 3 fail: the same three projects |
+| `npm run check` | Format, boundaries, licences, tools, types, app tests (100) and build pass. The step for the EngineeringUI tests fails, as the pinned browser is not installed. With the Chromium of the machine they pass (327) |
+| End to end tests | 48 pass, with the Chromium of the machine. The 2 tests of label widths (`labels.spec.ts`) fail, as recorded for C150 above; no drawing code changed |
+
+Not run: Storybook build, Sphinx build, sidecar build, `cargo check`, checks on Windows, the app by hand.

@@ -163,12 +163,14 @@ class Rule:
       The check is made for every combination of their elements.
     * ``check``: expression over the inputs (and ``sr``, ``ss``, ``g``, ``p``)
       that is true when the element passes.
-    * ``if_none_found``: what happens when an input finds no element:
+    * ``if_none_found``: what happens when an input finds no element. Where a device above is not
+      found for want of a supply, the rule is *Not checked* (or does not apply, with ``'skip'``). Else:
       :data:`FAIL` (the rule fails), ``'pass'`` (it passes) or ``'skip'`` (the rule
       does not apply, as another rule reports it).
     * ``none_found``: what is wrong then, in words for the user, where the rule fails.
     * ``fault_currents``: True if the check needs the fault current at the element. It is
-      then *Not checked* where no grid or generator supplies the element.
+      then *Not checked* where no grid or generator supplies the element, also where only
+      solar inverters do.
 
     Rules stay data: every expression is checked by the allow-list of
     ``gelectrical/core/expressions.py`` (ADR 0011).
@@ -230,7 +232,11 @@ MISSING_DATA = 'Missing data: '
 # supply that part, so the text says that only the present one was looked at
 _NO_SUPPLY = ', as there is no supply from a grid or generator in the present switch position'
 NO_FAULT_CURRENT = 'fault current' + _NO_SUPPLY
+NO_INVERTER_FAULT = ('fault current, as only solar inverters supply this part of the network in the present switch '
+                     'position, and the fault current of a solar inverter is not calculated')
 NO_DEVICE_ABOVE = 'protective device above' + _NO_SUPPLY
+NO_EARTHING_SYSTEM = 'earthing system' + _NO_SUPPLY
+NO_HV_FAULT = 'voltage from an earth fault on the high voltage side' + _NO_SUPPLY
 
 # Groups: (letter, project setting code on the *Rules Check* page, title)
 GROUPS = (('L', 'check_lines', 'Lines'),

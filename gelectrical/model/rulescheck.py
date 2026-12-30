@@ -32,7 +32,7 @@ from .circuitphases import CircuitView, circuit_view_attribute
 from .protection import ProtectionModel
 from .protectionduty import NodeFaults
 from .studyresults import (NOTE_GENERATOR, NOTE_NO_DATA, NOTE_NO_NEUTRAL, NOTE_NO_REFERENCE, NOTE_NO_SUPPLY, NOTE_NOT_CONVERGED,
-                           NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL, without_supply)
+                           NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL, missing_fault_current, without_supply)
 from . import earthingrules
 from . import conductorheating
 from . import disconnection
@@ -628,7 +628,8 @@ ELECTRICAL_RULES = (
                  'device': Each(OVERCURRENT_DEVICE, {'curve': 'd.line_curve', 'to_line': 'd.to_line'})},
          check="device.curve.contains(motor_curve, curve='lower', direction='left', scale=device.to_line)"),
     # V-04: a three phase load is fed through a three phase device. Without a
-    # device above, there is nothing to check and the rule passes.
+    # device above, there is nothing to check and the rule passes (but not without a supply,
+    # where the device above is not known).
     Rule('V-04', 'Three phase load connected to three phase line', None, ('element_load', 'element_async_motor_3ph'),
          inputs={'poles': Each(UPSTREAM, 'e.f.poles', constants.PROTECTION_ELEMENT_CODES)},
          check="poles not in ('SP', 'SPN', 'DP')", if_none_found='pass'),
@@ -821,9 +822,9 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
         # that it does not (for example L-07 without an unbalanced power flow).
         if element.code not in rule.codes or not eval_(rule.when, dict(base, e=Element(element))):
             return None
-        # Without a supply there is no fault current, so nothing to pass or fail
+        # Without a supply from a grid or generator no fault current is known, so nothing to pass or fail
         if rule.fault_currents and without_supply(element):
-            return NOT_CHECKED, ruleinfo.NO_FAULT_CURRENT
+            return NOT_CHECKED, missing_fault_current(element)
 
         # Step 2: the values of each input, for each element it runs over. An
         # input that finds no element decides the rule at once (fails, or
@@ -836,11 +837,11 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             if not found:
                 if rule.if_none_found == 'skip':
                     return None
-                if rule.if_none_found == 'pass':
-                    return PASSED, None
-                if each.over in (CLEARING_DEVICE, OVERCURRENT_DEVICE) and without_supply(element):
+                if each.over in (UPSTREAM, CLEARING_DEVICE, OVERCURRENT_DEVICE) and without_supply(element):
                     # Which device is above follows from the supply, and there is none
                     return NOT_CHECKED, ruleinfo.NO_DEVICE_ABOVE
+                if rule.if_none_found == 'pass':
+                    return PASSED, None
                 return FAILED, rule.none_found or None
             values = []
             for key, found_element in found.items():
@@ -856,7 +857,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
                 if (isinstance(value, Missing) and not value.fails and rule.fault_currents
                         and without_supply(found_element)):
                     # The load side of an open device whose other side has a supply
-                    value = Missing(ruleinfo.NO_FAULT_CURRENT)
+                    value = Missing(missing_fault_current(found_element))
                 values.append(value)
             names.append(name)
             value_lists.append(values)

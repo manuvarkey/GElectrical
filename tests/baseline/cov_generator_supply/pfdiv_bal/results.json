@@ -5516,22 +5516,6 @@
    "type": "str",
    "unit": "",
    "value": "Not calculated: no grid or generator holds the voltage here"
-  },
-  "vn_kv": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Vn",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kV",
-   "value": 0.415
   }
  },
  "2,2": {
@@ -5550,7 +5534,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "no earthing system, TN times, final circuit, fixed equipment, above the Table 41.1 rating, In 50 A: distribution time"
+   "value": "nominal voltage unknown: maximum disconnection time"
   },
   "disc_time_from": {
    "alter_structure": false,
@@ -5615,22 +5599,6 @@
    "type": "str",
    "unit": "",
    "value": "Not calculated: no grid or generator holds the voltage here"
-  },
-  "vn_kv": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Vn",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kV",
-   "value": 0.415
   }
  },
  "2,3": {
@@ -5649,7 +5617,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "no earthing system, TN times, final circuit, fixed equipment, above the Table 41.1 rating, In 50 A: distribution time"
+   "value": "nominal voltage unknown: maximum disconnection time"
   },
   "disc_time_from": {
    "alter_structure": false,

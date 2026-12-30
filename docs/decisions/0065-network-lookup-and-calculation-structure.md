@@ -374,8 +374,8 @@ Rule('P-01', DISC_LINE, 'IEC 60364-4-41 411.3.2, Table 41.1', LINE_ELEMENT_CODES
 | `inputs` | `{name: Each(kind, values, codes)}`. Kind: `SELF`, `UPSTREAM`, `DOWNSTREAM` (nearest element with one of `codes`), `CLEARING_DEVICE`, `UPSTREAM_NODE`, `DOWNSTREAM_NODE`. Values: one expression, read under the name of the input, or `{name: expression}`, read as `<input>.<name>` |
 | `check` | Expression over the inputs that holds when the element passes; it must hold for every combination of their elements |
 | `level` | `FAIL` or `WARNING` |
-| `if_none_found` | An input that finds no element fails the rule, or (V-04) passes it |
-| `fault_currents` | The check needs a fault current: *Not checked* where no grid or generator supplies the element (2026-12-30, backlog C150) |
+| `if_none_found` | An input that finds no element fails the rule, or (V-04) passes it. *Not checked* where a device above is not known without a supply (2026-12-30, C150, C152) |
+| `fault_currents` | The check needs a fault current: *Not checked* where no grid or generator supplies the element (2026-12-30, backlog C150), also where only solar inverters do, with a reason of its own (C151) |
 
 How a rule is run did not change. As with the tuples, an input whose values
 cannot all be read is None as a whole, so a check that uses any part of it
@@ -876,7 +876,7 @@ Elements: W13
 | Ik min not known because an earth fault could not be solved (ADR 0066 §3) | *Not checked* ("earth fault current, which could not be worked out here") |
 | A voltage for a ratio missing or 0 | *Not checked* ("analysis results of Q1": the analysis writes Vn) |
 | A breaker or fuse without a trip curve, or with a curve without points | *Failed*, as before (owner, 2026-12-23; D1) |
-| A rule input that finds no element (no device above, no node) | *Failed*, as before (owner, 2026-12-23); V-04 still passes (`if_none_found='pass'`). Since 2026-12-30 *Not checked* where the device above is not known because no grid or generator supplies the element (backlog C150) |
+| A rule input that finds no element (no device above, no node) | *Failed*, as before (owner, 2026-12-23); V-04 still passes (`if_none_found='pass'`). Since 2026-12-30 *Not checked* where the device above is not known because no grid or generator supplies the element (backlog C150), also for V-04 (C152) |
 | A line whose nodes are all on its source side, so it has no load end | *Failed*, as before. The direction of supply is not clear; that is a question of the network, not of data. Seen at `cov_earth_topology` W8 |
 | A field the element type does not have (a plain switch has no *Poles*) | As before: the value is None and the check runs on it. The user cannot enter it, so it is not missing data. Keeps E-27 at `cov_earth_topology` S1 a warning |
 | A check that passed only because a value was missing (V-04 with no poles given) | *Not checked* (owner, 2026-12-23) |

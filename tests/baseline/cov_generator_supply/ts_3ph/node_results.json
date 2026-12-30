@@ -5675,22 +5675,6 @@
    "type": "str",
    "unit": "",
    "value": "Not calculated: no grid or generator holds the voltage here"
-  },
-  "vn_kv": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Vn",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kV",
-   "value": 0.415
   }
  },
  "N[(2, 1):1|(2, 2):0]": {
@@ -5805,22 +5789,6 @@
    "type": "str",
    "unit": "",
    "value": "Not calculated: no grid or generator holds the voltage here"
-  },
-  "vn_kv": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Vn",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kV",
-   "value": 0.415
   }
  },
  "N[(2, 2):1|(2, 3):0]": {
@@ -5935,22 +5903,6 @@
    "type": "str",
    "unit": "",
    "value": "Not calculated: no grid or generator holds the voltage here"
-  },
-  "vn_kv": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Vn",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kV",
-   "value": 0.415
   }
  },
  "N[(3, 0):0|(3, 1):0]": {

@@ -10,10 +10,10 @@ import pytest
 from gelectrical.analysis import pipeline  # noqa: F401  (loaded first: importing an element alone is circular)
 from gelectrical.core.fields import new_project_settings
 from gelectrical.elementmodel import line, load, switch, transformer
-from gelectrical.elementmodel.generator import Generator
+from gelectrical.elementmodel.generator import Generator, SinglePhaseStaticGenerator, StaticGenerator
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.coordinationstudy import study
-from gelectrical.model.ruleinfo import NO_DEVICE_ABOVE, NO_FAULT_CURRENT
+from gelectrical.model.ruleinfo import NO_DEVICE_ABOVE, NO_FAULT_CURRENT, NO_INVERTER_FAULT
 from gelectrical.model.rulescheck import RULES, check_rules
 from gelectrical.model.studies import EarthFaultStudy, FaultSettings, LoadFlowStudy, PowerNetworks, SymmetricalFaultStudy
 from gelectrical.model.studyresults import StudyResults
@@ -29,6 +29,7 @@ FAULT_CURRENT_RULES = {'L-05', 'L-06', 'L-08', 'L-09', 'T-02', 'P-01', 'P-02', '
 DEVICE_RULES = {'L-04', 'T-03', 'V-03', 'E-18'}
 NO_FAULT = ('not_checked', NO_FAULT_CURRENT)
 NO_DEVICE = ('not_checked', NO_DEVICE_ABOVE)
+INVERTER = ('not_checked', NO_INVERTER_FAULT)
 
 
 def breaker(ref, **values):
@@ -185,6 +186,46 @@ def test_the_overload_part_of_l_04_is_still_checked(rated_a, status):
         found = study(context, [key(net, 'Q1'), key(net, 'W9')], settings['Simulation'], settings['Rules Check'])
         (check,) = [check for check in found['checks'] if check['element'] == key(net, 'W9')]
         assert check['status'] == 'not_checked' and NO_FAULT_CURRENT in check['reason']
+
+
+# Parts that only solar inverters feed (backlog C151)
+
+@pytest.mark.parametrize('inverter', [StaticGenerator, SinglePhaseStaticGenerator])
+@pytest.mark.parametrize('with_breaker', [True, False])
+def test_a_part_with_inverters_only(inverter, with_breaker):
+    """The run does not calculate their fault current, so the rules that need it say so"""
+    parts = [(breaker('Q9', closed=False), 3, 5), (make(inverter, ref='PV2'), 5)]
+    parts += [(breaker('Q2'), 5, 6)] if with_breaker else [(cable('W4'), 5, 6)]
+    parts += [(cable('W2'), 6, 7), (building('X2'), 7), (motor('M2'), 7), (trunking('W3'), 7, 8), (unit('T2'), 7, 9)]
+    _context, rules = analyse(network(*supplied(), *parts))
+    dead = {'W2', 'W3', 'X2', 'M2', 'T2'} | ({'Q2'} if with_breaker else {'W4'})
+    found = verdicts_at(rules, dead)
+    for (rule, ref), (status, reason) in found.items():
+        if with_breaker and rule in ('T-03', 'V-03'):
+            assert status != 'not_checked'  # The starting or inrush current and the breaker are known
+            continue
+        assert status == 'not_checked' and NO_FAULT_CURRENT not in reason, (rule, ref, reason)
+        if rule in FAULT_CURRENT_RULES:
+            assert reason == NO_INVERTER_FAULT, (rule, ref)
+    assert {('L-05', 'W2'), ('L-06', 'W2'), ('L-09', 'W2'), ('P-01', 'W2'), ('P-02', 'X2'), ('V-02', 'M2'), ('T-02', 'T2'),
+            ('L-08', 'W3')} <= set(found)
+    if with_breaker:
+        assert rules['P-03', 'Q2'] == INVERTER
+        assert rules['L-04', 'W2'][1].startswith(NO_INVERTER_FAULT + '. The overload protection is sufficient')
+    else:
+        assert rules['L-04', 'W2'] == rules['L-04', 'W4'] == NO_DEVICE
+    # The part with a supply has the same verdicts as alone
+    _context, alone = analyse(network(*supplied()))
+    assert {rule: verdict for rule, verdict in rules.items() if rule[1] in ('G1', 'Q1', 'W1', 'X1')} == alone
+
+
+@pytest.mark.parametrize('other', [grid, lambda ref: make(Generator, ref=ref)])
+def test_an_inverter_beside_a_grid_or_generator(other):
+    """They have a fault current, so the rules are checked"""
+    parts = [(other(ref='G2'), 5), (make(StaticGenerator, ref='PV2'), 5), (breaker('Q2'), 5, 6), (cable('W2'), 6, 7), (building('X2'), 7)]
+    _context, rules = analyse(network(*supplied(), *parts))
+    assert all(NO_INVERTER_FAULT not in reason for _status, reason in rules.values())
+    assert rules['L-05', 'W2'][0] in ('passed', 'failed') and rules['P-02', 'X2'][0] in ('passed', 'failed')
 
 
 # With a supply: a fault current that is too small, or 0, is a danger and still fails

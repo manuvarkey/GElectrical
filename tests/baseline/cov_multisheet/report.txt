@@ -207,11 +207,11 @@ Rules check
 | 2
 | 4
 | Not checked
-| 10
+| 11
 | 4
 | Passed
 | 24
-| 24
+| 22
 Rules check
 Overview
 | Result
@@ -224,11 +224,11 @@ Overview
 | 2
 | 4
 | Not checked
-| 10
+| 11
 | 4
 | Passed
 | 24
-| 24
+| 22
 Failed
 These checks are not met.
 | Rule
@@ -326,6 +326,11 @@ These checks could not be made because data is missing. They are neither met nor
 | IEC 60364-5-52 525
 | load flow result, as there is no supply from a grid or generator at the source end
 | X13, X14
+| V-04
+| Three phase load connected to three phase line
+|
+| protective device above, as there is no supply from a grid or generator in the present switch position
+| X13, X14
 | V-11
 | Voltage at the load is from 90 % to 110 % of the nominal voltage
 |
@@ -395,7 +400,7 @@ Passed
 | V-04
 | Three phase load connected to three phase line
 |
-| X1, X12, X13, X14, X23
+| X1, X12, X23
 | V-05
 | Phase of the load is set and is part of its circuit
 |
@@ -3360,7 +3365,7 @@ Loads
 | –
 |
 | 5.00
-| P-02, V-01, V-11
+| P-02, V-01, V-04 +1
 | X14
 | Load 3ph
 | 10
@@ -3374,7 +3379,7 @@ Loads
 | –
 |
 | 5.00
-| P-02, V-01, V-11
+| P-02, V-01, V-04 +1
 | X22
 | Load 1ph
 | 11

@@ -49,8 +49,8 @@ def _by_phase(name, unit, values):
 
 
 def _busbar(data, mode):
-    # The voltage follows from the sources. A busbar without any keeps 0
-    return 'bus', {'name': data.name, 'vn_kv': 0, 'type': 'b'}
+    # The voltage follows from the sources (PowerNetwork._set_voltages)
+    return 'bus', {'name': data.name, 'type': 'b'}
 
 
 def _switch(data, mode):

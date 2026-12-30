@@ -201,7 +201,7 @@
      "name": "<gnode>",
      "node_key": "N[(2, 0):0|(2, 1):0]",
      "type": "n",
-     "vn_kv": 0.415,
+     "vn_kv": 0.0,
      "zone": null
     },
     "25": {
@@ -211,7 +211,7 @@
      "name": "<gnode>",
      "node_key": "N[(2, 1):1|(2, 2):0]",
      "type": "n",
-     "vn_kv": 0.415,
+     "vn_kv": 0.0,
      "zone": null
     },
     "26": {
@@ -221,7 +221,7 @@
      "name": "<gnode>",
      "node_key": "N[(2, 2):1|(2, 3):0]",
      "type": "n",
-     "vn_kv": 0.415,
+     "vn_kv": 0.0,
      "zone": null
     },
     "27": {
@@ -1762,7 +1762,7 @@
      "name": "<gnode>",
      "node_key": "N[(2, 0):0|(2, 1):0]",
      "type": "n",
-     "vn_kv": 0.415,
+     "vn_kv": 0.0,
      "zone": null
     },
     "25": {
@@ -1772,7 +1772,7 @@
      "name": "<gnode>",
      "node_key": "N[(2, 1):1|(2, 2):0]",
      "type": "n",
-     "vn_kv": 0.415,
+     "vn_kv": 0.0,
      "zone": null
     },
     "26": {
@@ -1782,7 +1782,7 @@
      "name": "<gnode>",
      "node_key": "N[(2, 2):1|(2, 3):0]",
      "type": "n",
-     "vn_kv": 0.415,
+     "vn_kv": 0.0,
      "zone": null
     },
     "27": {
@@ -3323,7 +3323,7 @@
      "name": "<gnode>",
      "node_key": "N[(2, 0):0|(2, 1):0]",
      "type": "n",
-     "vn_kv": 0.415,
+     "vn_kv": 0.0,
      "zone": null
     },
     "25": {
@@ -3333,7 +3333,7 @@
      "name": "<gnode>",
      "node_key": "N[(2, 1):1|(2, 2):0]",
      "type": "n",
-     "vn_kv": 0.415,
+     "vn_kv": 0.0,
      "zone": null
     },
     "26": {
@@ -3343,7 +3343,7 @@
      "name": "<gnode>",
      "node_key": "N[(2, 2):1|(2, 3):0]",
      "type": "n",
-     "vn_kv": 0.415,
+     "vn_kv": 0.0,
      "zone": null
     },
     "27": {

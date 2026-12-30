@@ -345,6 +345,15 @@ class DeviceView:
         without it the element has no analysis results (it is not energised)."""
         return _voltage(self.device.res_fields.get('vn_kv'), 'analysis results of %s' % self.ref())
 
+    def to_line(self):
+        """Factor from a current at the device to the voltage on the source side of the circuit"""
+        fault = self.earth_fault()
+        if not fault.transformed:
+            # No transformer between them, so they have one voltage. It need not be known: a part
+            # without a supply may have none (backlog C153)
+            return 1.0
+        return voltage_ratio(self.device_kv(), self.side_kv(load_side=False))/fault.ratio
+
     def side_kv(self, load_side):
         """Voltage of the nodes on the source side (or the load side) of the
         element. The nodes of one side of a line have one voltage; if they
@@ -410,7 +419,7 @@ DEVICE_VALUES = {
     # the rated LV voltage, at which the damage curve is given. For a circuit behind a
     # single-phase transformer they have its real ratio (``ratio``). IT second fault:
     # device to the voltage of the fault.
-    'to_line': lambda v: voltage_ratio(v.device_kv(), v.side_kv(load_side=False))/v.earth_fault().ratio,
+    'to_line': lambda v: v.to_line(),
     'from_origin': lambda v: voltage_ratio(v.side_kv(load_side=False), v.device_kv())*v.earth_fault().ratio,
     'from_far_end': lambda v: voltage_ratio(v.side_kv(load_side=True), v.device_kv())*v.earth_fault().ratio,
     'to_lv': lambda v: voltage_ratio(v.device_kv(), v.rated_lv_kv()),

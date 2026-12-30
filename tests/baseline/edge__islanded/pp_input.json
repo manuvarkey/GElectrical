@@ -41,7 +41,7 @@
      "name": "<gnode>",
      "node_key": "N[(0, 5):1|(0, 6):0]",
      "type": "n",
-     "vn_kv": 0.415,
+     "vn_kv": 0.0,
      "zone": null
     }
    },
@@ -206,7 +206,7 @@
      "name": "<gnode>",
      "node_key": "N[(0, 5):1|(0, 6):0]",
      "type": "n",
-     "vn_kv": 0.415,
+     "vn_kv": 0.0,
      "zone": null
     }
    },
@@ -371,7 +371,7 @@
      "name": "<gnode>",
      "node_key": "N[(0, 5):1|(0, 6):0]",
      "type": "n",
-     "vn_kv": 0.415,
+     "vn_kv": 0.0,
      "zone": null
     }
    },

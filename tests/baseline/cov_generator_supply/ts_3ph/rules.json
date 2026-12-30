@@ -2,24 +2,7 @@
  "Electrical Rules Check - Failed": [
   [
    {
-    "message": "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W21",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       2,
-       2
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W43, W1, W21",
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W43, W1",
     "type": "warning"
    },
    [
@@ -32,10 +15,6 @@
       ],
       [
        0,
-       2
-      ],
-      [
-       2,
        2
       ]
      ]
@@ -312,23 +291,6 @@
   ],
   [
    {
-    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: Isc (sym, max) at the source end. The overload protection is sufficient, the short circuit protection is not known\nElements: W21",
-    "type": "info"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       2,
-       2
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: far end of the line, as the direction of supply is not clear. The overload protection is sufficient, the short circuit protection is not known\nElements: W1, W43",
     "type": "info"
    },
@@ -343,6 +305,23 @@
       [
        3,
        7
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated. The overload protection is sufficient, the short circuit protection is not known\nElements: W21",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       2,
+       2
       ]
      ]
     ]
@@ -383,6 +362,23 @@
   ],
   [
    {
+    "message": "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nMissing data: fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated\nElements: W21",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       2,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nMissing data: data for this check\nElements: W3, W4, W5, W13",
     "type": "info"
    },
@@ -405,6 +401,23 @@
       [
        1,
        6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nMissing data: fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated\nElements: W21",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       2,
+       2
       ]
      ]
     ]
@@ -450,7 +463,7 @@
   ],
   [
    {
-    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: short circuit results at the load end\nElements: W21",
+    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated\nElements: W21",
     "type": "info"
    },
    [
@@ -467,7 +480,7 @@
   ],
   [
    {
-    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: short circuit results at the load end of W21\nElements: W21",
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated\nElements: W21",
     "type": "info"
    },
    [
@@ -484,7 +497,7 @@
   ],
   [
    {
-    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: short circuit results at X21\nElements: X21",
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated\nElements: X21",
     "type": "info"
    },
    [
@@ -501,7 +514,7 @@
   ],
   [
    {
-    "message": "P-03 Device breaking capacity > Maximum fault current\nStandard: IEC 60364-4-43 434.5.1\nMissing data: Isc (sym, max) at the load end\nElements: Q21",
+    "message": "P-03 Device breaking capacity > Maximum fault current\nStandard: IEC 60364-4-43 434.5.1\nMissing data: fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated\nElements: Q21",
     "type": "info"
    },
    [

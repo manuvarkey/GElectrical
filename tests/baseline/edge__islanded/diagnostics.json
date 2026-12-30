@@ -1,17 +1,6 @@
 {
  "Electrical Model": [
   [
-   "The nominal voltage here is not known. Check how the elements here are connected to a grid, generator or transformer. \nNodes: 4",
-   [
-    [
-     "node",
-     [
-      4
-     ]
-    ]
-   ]
-  ],
-  [
    {
     "message": "No grid or generator in service supplies this part of the network, so it has no load flow results. \nElements: B2, W2, X2, X3",
     "type": "warning"
@@ -42,23 +31,6 @@
       [
        0,
        7
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "The nominal voltages at the two ends are different. Check the voltages of the grids and transformers on both sides. \nElements: W2",
-    "type": "error"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       5
       ]
      ]
     ]

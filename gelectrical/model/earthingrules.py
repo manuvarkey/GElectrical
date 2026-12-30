@@ -44,7 +44,8 @@ from ..core.expressions import ExpressionError
 from .earthnetworks import electrode_entries, neutral_isolated, neutral_without_network
 from .itfaults import NO_EARTH
 from .protectionduty import is_rcd
-from .ruleinfo import CLEARING_DEVICE, SELF, WARNING, Each, MissingData, Rule
+from .ruleinfo import CLEARING_DEVICE, NO_DEVICE_ABOVE, NO_EARTHING_SYSTEM, NO_HV_FAULT, SELF, WARNING, Each, MissingData, Rule
+from .studyresults import without_supply
 from .topology import switched_nodes
 
 log = logging.getLogger(__name__)
@@ -168,13 +169,13 @@ RULES = (
     Rule('E-15', E15, 'IEC 60364-4-44 442.2', ('element_busbar', *constants.TRAFO_ELEMENT_CODES),
          when='g.uf_check is not None',
          inputs={'uf': Each(SELF, {'value_v': 'g.uf_check[0]', 'limit_v': 'g.uf_check[1]'})},
-         check='uf.value_v <= uf.limit_v'),
+         check='g.hv_fault_known and uf.value_v <= uf.limit_v'),
     # Stress voltages on the LV busbars (ADR 0062): U1 inside the substation,
     # U2 elsewhere, against the permissible limit
     Rule('E-22', E22, 'IEC 60364-4-44 442.2, Table 44.A2', ('element_busbar', *constants.TRAFO_ELEMENT_CODES),
          when='g.stress_check is not None',
          inputs={'stress': Each(SELF, {'value_v': 'g.stress_check[0]', 'limit_v': 'g.stress_check[1]'})},
-         check='stress.value_v <= stress.limit_v'),
+         check='g.hv_fault_known and stress.value_v <= stress.limit_v'),
     # IT second fault. E-17: every upstream device trips at the fault current
     # within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
     # The trip current Ia is read at the device. It is converted to the current at
@@ -208,7 +209,7 @@ RULES = (
     Rule('E-20', E20, _IEC_1, SOURCE_CODES, when='g.neutral_matches_system is not None',
          inputs={'matches': Each(SELF, 'g.neutral_matches_system')},
          check='matches'),
-    Rule('E-21', E21, 'IEC 60364-5-54 543.4', constants.LINE_ELEMENT_CODES, when='g.pen_feeds_tn_c is not None',
+    Rule('E-21', E21, 'IEC 60364-5-54 543.4', constants.LINE_ELEMENT_CODES, when='g.has_pen',
          inputs={'feeds_tn_c': Each(SELF, 'g.pen_feeds_tn_c')},
          check='feeds_tn_c', level=WARNING),
     # E-23: the declared system against the system the earth connections give
@@ -391,10 +392,16 @@ def _element(data, ekey):
     return data.network.base_elements[ekey]
 
 
-def _upstream_rcds(data, ekey, view):
-    if 'rcds' not in view.cache:
-        view.cache['rcds'] = data.earthing.upstream_rcds(ekey)
-    return view.cache['rcds']
+def _rcd_above(data, ekey, max_idn_a=None):
+    """True if there is an RCD above the element (E-10), with a rated residual current up to
+    ``max_idn_a`` (E-13)"""
+    rcds = data.earthing.upstream_rcds(ekey).values()
+    if any(max_idn_a is None or (rcd.fields['I0']['value'] or 1e9) <= max_idn_a for rcd in rcds):
+        return True
+    if without_supply(_element(data, ekey)):
+        # Which devices are above follows from the supply, and there is none
+        raise MissingData(NO_DEVICE_ABOVE)
+    return False
 
 
 def _override_allowed(data, ekey, view):
@@ -444,6 +451,14 @@ def _second_fault_value(name):
         view.get('second_fault')
         return view.cache.get(name)
     return value
+
+
+def _hv_fault_known(data, ekey, view):
+    """True if the voltages of E-15 and E-22 are known. A part without a supply has them only if
+    an HV earth fault with a supply can bring one. Without such a fault, 0 V is not a result."""
+    if without_supply(_element(data, ekey)) and not data.hv_faults.fault_with_supply(ekey):
+        raise MissingData(NO_HV_FAULT)
+    return True
 
 
 def _voltage_limit(check):
@@ -564,12 +579,12 @@ def _tn_fed_tt_board(data, ekey, view):
 def _pen_feeds_tn_c(data, ekey, view):
     """E-21: for a line with a PEN conductor (IEC LT cable with CPE
     *Neutral*, OH line with CPE *Neutral (PEN)*), True if the system at
-    both of its ends is TN-C or TN-C-S; None for other lines"""
-    element = _element(data, ekey)
-    if not getattr(element, 'has_pen', lambda: False)():
-        return None
+    both of its ends is TN-C or TN-C-S"""
     nodes = data.network.element_nodes(ekey)
     systems = [data.earthing.node_system.get(node) for node in nodes]
+    if None in systems and without_supply(_element(data, ekey)):
+        # The system follows from the source, and there is none
+        raise MissingData(NO_EARTHING_SYSTEM)
     return all(system in ('TN-C', 'TN-C-S') for system in systems)
 
 
@@ -588,9 +603,8 @@ VIEW_VALUES = {
     'is_rcd': lambda d, k, v: is_rcd(_element(d, k)),
     'r_a': _r_a,
     'u_l': lambda d, k, v: d.earthing.settings['touch_voltage_limit'],
-    'has_rcd': lambda d, k, v: bool(_upstream_rcds(d, k, v)),
-    'has_30ma_rcd': lambda d, k, v: any((rcd.fields['I0']['value'] or 1e9) <= ADDITIONAL_PROTECTION_IDN_A
-                                        for rcd in _upstream_rcds(d, k, v).values()),
+    'has_rcd': lambda d, k, v: _rcd_above(d, k),
+    'has_30ma_rcd': lambda d, k, v: _rcd_above(d, k, ADDITIONAL_PROTECTION_IDN_A),
     'circuit_type': lambda d, k, v: d.earthing.circuit_class(k)[0],
     'i_n': lambda d, k, v: d.earthing.circuit_class(k)[1],
     'override_allowed': _override_allowed,
@@ -602,6 +616,7 @@ VIEW_VALUES = {
     'it_u_touch_v': _it_u_touch_v,
     # HV earth faults: (voltage, permissible limit), None if the element has no check
     'ue_check': lambda d, k, v: _voltage_limit(d.hv_faults.ue_by_element.get(k)),
+    'hv_fault_known': _hv_fault_known,
     'uf_check': lambda d, k, v: _voltage_limit(d.hv_faults.uf_by_element.get(k)),
     'stress_check': lambda d, k, v: _voltage_limit(d.hv_faults.stress_by_element.get(k)),
     'second_fault': _second_fault,
@@ -613,6 +628,7 @@ VIEW_VALUES = {
     'second_fault_r_a': _second_fault_r_a,
     'electrode_entries': _electrode_entries,
     'neutral_matches_system': _neutral_matches_system,
+    'has_pen': lambda d, k, v: _element(d, k).has_pen(),
     'pen_feeds_tn_c': _pen_feeds_tn_c,
     'pen_without_resistance': _pen_without_resistance,
     'worked_out_mismatch': _worked_out_mismatch,

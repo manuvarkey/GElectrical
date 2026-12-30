@@ -307,6 +307,27 @@
   ],
   [
    {
+    "message": "V-04 Three phase load connected to three phase line\nMissing data: protective device above, as there is no supply from a grid or generator in the present switch position\nElements: X13, X14",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       1,
+       8
+      ],
+      [
+       1,
+       11
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "V-11 Voltage at the load is from 90 % to 110 % of the nominal voltage\nMissing data: load flow result, as there is no supply from a grid or generator at the source end\nElements: X13, X14",
     "type": "info"
    },
@@ -807,23 +828,11 @@
    ]
   ],
   [
-   "V-04 Three phase load connected to three phase line\nElements: X12, X14, X13, X23, X1",
+   "V-04 Three phase load connected to three phase line\nElements: X23, X1, X12",
    [
     [
      "element",
      [
-      [
-       1,
-       5
-      ],
-      [
-       1,
-       11
-      ],
-      [
-       1,
-       8
-      ],
       [
        2,
        6
@@ -831,6 +840,10 @@
       [
        0,
        11
+      ],
+      [
+       1,
+       5
       ]
      ]
     ]

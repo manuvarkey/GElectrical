@@ -125,10 +125,19 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-The project `cov_generator_supply` (networks supplied only by generators) is new since 2026-12-30. No file of another project changes.
-Its values move again with C151 and C153 to C157 ([backlog](../backlog.md)). No update is pending.
+The project `cov_generator_supply` moves again with C154, C156 and C157 ([backlog](../backlog.md)). No update is pending.
 
-The last applied one, rule V-11 (C149, [ADR 0096](../decisions/0096-voltage-limits-at-loads-and-final-tap-position.md)), was approved by the owner and applied on 2026-12-30:
+The last applied one, C151 to C153 (parts without a supply) and E-21 there, was approved by the owner and applied on 2026-12-30. No value and no verdict of an
+element with a supply moves, [validation log](validation.md):
+
+| File | Change |
+| --- | --- |
+| All of `edge__islanded` | Calculated for the first time |
+| `edge__unconnected` | No made-up nominal voltage of 0.415 kV. V-04 of X2 is *Not checked* |
+| `cov_multisheet` | V-04 of X13 and X14 is *Not checked* |
+| `cov_generator_supply` | In the part with solar only: L-05 and L-06 of W21 are *Not checked*, no made-up nominal voltage |
+
+The one before, rule V-11 (C149, [ADR 0096](../decisions/0096-voltage-limits-at-loads-and-final-tap-position.md)), was approved by the owner and applied on 2026-12-30:
 
 | File | Change |
 | --- | --- |
@@ -138,7 +147,7 @@ The last applied one, rule V-11 (C149, [ADR 0096](../decisions/0096-voltage-limi
 
 No value or verdict that was there before moves.
 
-The one before, C150 (rules that need a fault current are *Not checked* without a supply), was approved by the owner and applied on 2026-12-30. No
+Before that, C150 (rules that need a fault current are *Not checked* without a supply), was approved by the owner and applied on 2026-12-30. No
 calculated value moves. The verdicts before and after are in the [validation log](validation.md):
 
 | File | Change |
@@ -510,7 +519,7 @@ errors):
 | `cov_trafo3w` | Line-to-ground SC fails: `AttributeError` (no vector group for `trafo3w`); 3-phase PF not implemented for `trafo3w` in pandapower |
 | `cov_generation` | 3-phase PF with a synchronous generator on the grid bus: pandapower 3.2.1 raised `KeyError: 'res_gen_3ph'`; since M1b (3.5.6) it completes with a singular matrix and `NaN` 3-phase results (recorded as is; handling not yet decided) |
 | `cov_advanced` | 3-phase PF does not converge (`cov_radial_lv` did not either before ADR 0086 stage 4) |
-| `edge/empty`, `edge/islanded` | Diagnostics return critical errors; analysis stops |
+| `edge/empty` | Diagnostics return critical errors; analysis stops. `edge/islanded` stopped too until C153 |
 | `cov_generation`, `cov_static_generation`, `cov_generator_supply`, `edge/missing_loadprofile` | Report export fails (`KeyError`) because a load profile value is not a key of the project load profiles (static generators default to `0`) |
 
 Every analysis mode completes in at least one project.

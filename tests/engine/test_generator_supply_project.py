@@ -3,7 +3,7 @@
 
 The main results are compared with hand calculations of the load flow. They use the data of the
 drawing and data sheets, written out again here, and nothing of the engine. The expected failures at
-the end are errors of the program that this project shows (docs/backlog.md, C153 to C157)."""
+the end are errors of the program that this project shows (docs/backlog.md, C154 to C157)."""
 
 import math
 import os
@@ -178,14 +178,13 @@ def test_final_circuit_with_a_large_breaker(project):
     assert at_board > 630 > 2*3*rated_a
 
 
-# Errors of the program that this project shows
-
-@pytest.mark.xfail(strict=True, reason='C153: a busbar without a supply stops the calculation of the whole project')
 def test_busbar_in_a_part_with_solar_only():
     net = network((source(), 1), (building('X1', 10), 1), (inverter('G2', 0.01), 2), (building('X2', 10), 2),
                   (make(busbar.BusBar, ref='B2'), 2))
     assert run_diagnostics(PowerNetworks(net, 50, 'load_flow').load_flow)[1] != constants.ERROR
 
+
+# Errors of the program that this project shows
 
 @pytest.mark.xfail(strict=True, reason='C154: an earth fault release that is switched off hides the line curve')
 def test_line_curve_clears_an_earth_fault_without_an_earth_fault_release(project):

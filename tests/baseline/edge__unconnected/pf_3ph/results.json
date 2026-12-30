@@ -1086,7 +1086,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "no earthing system, TN times, final circuit, socket outlets, no protective device: distribution time"
+   "value": "nominal voltage unknown: maximum disconnection time"
   },
   "disc_time_from": {
    "alter_structure": false,

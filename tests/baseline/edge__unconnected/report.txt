@@ -122,11 +122,11 @@ Rules check
 | 1
 | 2
 | Not checked
-| 3
+| 4
 | 1
 | Passed
 | 9
-| 5
+| 4
 Rules check
 Overview
 | Result
@@ -139,11 +139,11 @@ Overview
 | 1
 | 2
 | Not checked
-| 3
+| 4
 | 1
 | Passed
 | 9
-| 5
+| 4
 Failed
 These checks are not met.
 | Rule
@@ -203,6 +203,11 @@ These checks could not be made because data is missing. They are neither met nor
 | IEC 60364-5-52 525
 | load flow result, as there is no supply from a grid or generator at the source end
 | X2
+| V-04
+| Three phase load connected to three phase line
+|
+| protective device above, as there is no supply from a grid or generator in the present switch position
+| X2
 | V-11
 | Voltage at the load is from 90 % to 110 % of the nominal voltage
 |
@@ -232,7 +237,7 @@ Passed
 | V-04
 | Three phase load connected to three phase line
 |
-| X1, X2
+| X1
 | V-11
 | Voltage at the load is from 90 % to 110 % of the nominal voltage
 |
@@ -1047,7 +1052,7 @@ Nodes and busbars
 | 3.86
 | 3
 |
-| 0.415
+|
 |
 | –
 | –
@@ -1104,7 +1109,7 @@ Loads
 |
 | –
 | 5.00
-| P-02, V-01, V-11
+| P-02, V-01, V-04 +1
 | Σ
 |
 |
@@ -1196,27 +1201,24 @@ Detailed results
 | Description
 | Value
 | 1
-| Vn
-| 0.415 kV
-| 2
 | Load flow
 | Not calculated: no grid or generator in service supplies this part of the network
-| 3
+| 2
 | Isc (sym, max)
 | –
-| 4
+| 3
 | Isc (sym, min)
 | –
-| 5
+| 4
 | Isc (pk, max)
 | –
-| 6
+| 5
 | Isc (L-L, min)
 | –
-| 7
+| 6
 | Isc (L-G, max)
 | –
-| 8
+| 7
 | Isc (L-G, min)
 | –
 – : the calculation gave no result.
@@ -1439,7 +1441,7 @@ X2 - Load 3ph
 | 5 s
 | 4
 | Disconnection time limit basis
-| no earthing system, TN times, final circuit, socket outlets, no protective device: distribution time
+| nominal voltage unknown: maximum disconnection time
 | 5
 | Disconnection time from
 | No protective device upstream

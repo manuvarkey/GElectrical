@@ -135,11 +135,16 @@ def _line_kind(element):
     return 'overhead' if element.fields['type']['value'] == 'Over Head' else 'cable'
 
 
+def _voltage_key(kv):
+    """Colour key of a voltage, empty where it is not known (None or 0)"""
+    return '%g' % kv if kv else ''
+
+
 def _bus_lines(kv, results):
     voltage = _result(results, 'delv_perc_max')
     three_phase, earth = _result(results, 'ikss_ka_3ph_max'), _result(results, 'ikss_ka_1ph_max')
     poles = _result(results, 'ikss_ka_ln_max') if 'vn_curves_kv' in results else None  # a two-wire circuit
-    return _joined([number(kv, 'kV'), voltage and 'ΔV %s' % voltage],
+    return _joined([kv and number(kv, 'kV'), voltage and 'ΔV %s' % voltage],
                    [three_phase and 'Ik3 %s' % three_phase, earth and 'Ik1 %s' % earth, poles and 'Ik pole to pole %s' % poles])
 
 
@@ -205,7 +210,7 @@ def power_graph(project):
         busbars = _busbars(network, gnode)
         graph.add(Item(('n', gnode), 'bus', 'Node %s%s' % (gnode, ' · %s' % busbars if busbars else ''),
                        _bus_lines(kv, results), [('', [('pandapower', 'bus %d' % buses[gnode] if gnode in buses else NOT_IN_PANDAPOWER)]), ('Results', _rows(results))],
-                       '%g' % kv))
+                       _voltage_key(kv)))
 
     # Step 2: elements, each joined to its nodes. An open way is dotted.
     in_service = network.in_service_keys()
@@ -225,7 +230,7 @@ def power_graph(project):
                    ('Results', _rows(element.res_fields or {})), ('Data', _rows(element.fields, skip))]
         name = _value(element.fields, 'name')
         graph.add(Item(ekey, kind, _reference(element) + (' · %s' % name if name else ''), _element_lines(element),
-                       details, '%g' % levels.pop() if len(levels) == 1 else '', out))
+                       details, _voltage_key(levels.pop()) if len(levels) == 1 else '', out))
         open_nodes = set()
         if links and any(closed for _u, _w, closed in links):
             closed_nodes = {node for u, w, closed in links if closed for node in (u, w)}
@@ -406,7 +411,7 @@ def earth_graph(project):
             'Node %s%s' % (node, ' · %s' % busbars if busbars else ''),
             _joined([earthing.node_system.get(node), number(kv, 'kV') if kv else None],
                     [rise and 'UE %s' % rise, current and 'IE %s' % current]),
-            [('Earth fault at this node', _rows(shown))], '%g' % kv if kv else '')
+            [('Earth fault at this node', _rows(shown))], _voltage_key(kv))
 
     # Step 3: lines and switching devices between them
     for index, (ekey, u, w, closed) in enumerate(links):

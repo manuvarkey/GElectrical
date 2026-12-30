@@ -48,6 +48,7 @@ from ..core import constants
 from ..core.fields import get_field_dict
 from .circuitphases import letters
 from .earthvoltages import BASIS_NO_NEUTRAL_FAULT
+from .ruleinfo import NO_FAULT_CURRENT, NO_INVERTER_FAULT
 
 
 # Why load flow results are missing, as shown with the results of a node or element
@@ -61,10 +62,17 @@ NOTE_GENERATOR = 'Not calculated: an unbalanced load flow is not possible with a
 NOTE_NO_NEUTRAL = 'IN not calculated: the impedance of a neutral is not known'
 
 
+def missing_fault_current(element):
+    """Why there is no fault current at ``element`` (an element or a node), in the words of the
+    rules. None where a grid or generator in service supplies it. The load flow found this out."""
+    note = element.res_fields.get('load_flow_note', {}).get('value')
+    return {NOTE_NO_SUPPLY: NO_FAULT_CURRENT, NOTE_NO_REFERENCE: NO_INVERTER_FAULT}.get(note)
+
+
 def without_supply(element):
-    """True if the load flow found that no grid or generator in service supplies ``element``
-    (an element or a node). There is no fault current in such a part either."""
-    return element.res_fields.get('load_flow_note', {}).get('value') == NOTE_NO_SUPPLY
+    """True if no grid or generator in service supplies ``element`` (an element or a node).
+    Solar inverters alone are no supply here: they cannot hold the voltage."""
+    return missing_fault_current(element) is not None
 
 
 # Plain values of the runs
@@ -660,8 +668,8 @@ class StudyResults:
         return self.node_results.setdefault(gnode, {})
 
     def add_network(self, node_voltages, ekeys, circuits=None, two_wire=None):
-        """The nominal voltages ``{gnode: kV}`` of the calculated network, and the
-        elements ``ekeys`` that take part in it. ``circuits`` are the
+        """The nominal voltages ``{gnode: kV}`` of the calculated network (0: not known, so
+        none is shown), and the elements ``ekeys`` that take part in it. ``circuits`` are the
         :class:`CircuitPhases` of the network; without them all is three phase.
         ``two_wire`` are the :class:`TwoWireCircuits`, which are not in the network of
         pandapower."""
@@ -670,7 +678,9 @@ class StudyResults:
             node_voltages = {**node_voltages, **{gnode: circuit.vn_kv for gnode, circuit in two_wire.nodes.items()}}
             ekeys = [*ekeys, *sorted(two_wire.ekeys)]
         for gnode, vn_kv in node_voltages.items():
-            self._node(gnode)['vn_kv'] = get_field_dict('float', 'Vn', 'kV', vn_kv, decimal=3)
+            node = self._node(gnode)
+            if vn_kv:
+                node['vn_kv'] = get_field_dict('float', 'Vn', 'kV', vn_kv, decimal=3)
         for gnode, circuit in (two_wire.nodes if two_wire is not None else {}).items():
             # Not shown: the coordination view compares currents on both sides with it
             self._node(gnode)['vn_curves_kv'] = get_field_dict('float', 'Vn for curves', 'kV', circuit.vn_curves_kv,
