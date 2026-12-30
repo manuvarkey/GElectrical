@@ -123,7 +123,7 @@ A part of the network without a grid in service is supplied by its generators, f
 * The largest generator in service holds the voltage, at its set value `Vm`.
 * All generators there share active and reactive power by their rated power `Sn`, as sets that run in parallel do. Their set power `P` has no effect.
 * Solar inverters (*Static Generator*) give their set power, but cannot hold the voltage. A part with only these has no load flow results, and a message says so.
-* A part that no grid or generator feeds, for example behind an open switch, has no load flow results either. Its elements and nodes show why, and the rules that need these results (L-02, L-03, L-07, T-01 and V-01) are *Not checked*. The same goes for a line out of service that leads to such a part.
+* A part that no grid or generator feeds, for example behind an open switch, has no load flow results either. Its elements and nodes show why, and the rules that need these results (L-02, L-03, L-07, T-01, V-01 and V-11) are *Not checked*. The same goes for a line out of service that leads to such a part.
 
 Beside a grid a generator gives its set power `P` and holds its set voltage. Rules V-09 and V-10 check the load of each generator.
 
@@ -372,6 +372,9 @@ L-04, L-05, L-06 and L-09 need the short-time current rating (1 s) of the conduc
 * - V-01
   - Voltage drop % < limit
   - Checks whether the maximum voltage drop at the load is within the limit specified in `Project Settings` -> `Rules Check`. The voltage drop is measured from the origin of the voltage level (the LV terminals of the feeding transformer, or the grid or generator bus), as a percentage of the nominal system voltage (IS 732 Annex Y, IEC 60364-5-52 §525). For installations fed from a private transformer, IS 732 Annex Y allows 6 % (lighting) and 8 % (other uses); from the public LV network, 3 % and 5 %.
+* - V-11
+  - Voltage at the load is from 90 % to 110 % of the nominal voltage
+  - Warns when the voltage at the load is below or above the limits in `Project Settings` -> `Rules Check` (*Lowest voltage at loads*, *Highest voltage at loads*). This finds a wrong tap of the transformer or a low voltage of the grid, which the voltage drop does not show. In a time series the lowest and the highest hour count. In an unbalanced power flow the phases that the load uses count: phase to neutral, or phase to phase for a load between phases. The default of ±10 % is the range that IEC 60038 gives at the supply terminals. The supply rules of your country can be stricter, so check the limits.
 ```
 
 ### Rules for checking connectivity issues

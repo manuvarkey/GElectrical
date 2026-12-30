@@ -38,11 +38,12 @@ from . import conductorheating
 from . import disconnection
 from . import generatorload
 from . import letthrough
+from . import loadvoltage
 from .topology import CLEARING, OVERCURRENT
 from . import ruleinfo
 from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, OVERCURRENT_DEVICE, SELF, UPSTREAM, UPSTREAM_NODE,
                        WARNING, Each, FailsRule, GeneratorNotAsRated, LineNotProtected, MissingData, Rule, RuleResult, TooSmallToTrip,
-                       group_enabled, rule_message)
+                       VoltageOutsideLimits, group_enabled, rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
 
@@ -183,7 +184,7 @@ class NodeFaultView:
 
 
 class LoadFlowView:
-    """The load flow of a line or generator as the rules read it (``l``).
+    """The load flow of a line, generator or load as the rules read it (``l``).
 
     * ``unbalanced``: True if it had an unbalanced load flow, or would have a result of one
       if its part of the network could be calculated,
@@ -191,11 +192,16 @@ class LoadFlowView:
       as the rms sum of IN and 3*h*I. In a time series both are those of the same hour,
       and the largest value of the day counts.
     * ``generator_within_rating`` and ``generator_gives_power``: the two checks of
-      :mod:`generatorload`."""
+      :mod:`generatorload`,
+    * ``load_voltage_within_limits``: the check of :mod:`loadvoltage`."""
 
-    def __init__(self, element, three_phase):
+    def __init__(self, context, ekey, rules_settings):
+        element = context.network.base_elements[ekey]
         self.results, self.fields = element.res_fields, element.fields
-        self.three_phase = three_phase  # the kind of the last run
+        self.network, self.ekey, self.rules_settings = context.network, ekey, rules_settings
+        self.load_flow = context.results.load_flow if context.results is not None else None
+        # The kind of the last run
+        self.three_phase = self.load_flow is not None and self.load_flow.three_phase
 
     def unbalanced(self):
         return 'i_n_ka_max' in self.results or (self.three_phase and 'load_flow_note' in self.results)
@@ -212,6 +218,10 @@ class LoadFlowView:
 
     def generator_gives_power(self):
         return generatorload.gives_power(self._generator_powers())
+
+    def load_voltage_within_limits(self):
+        return loadvoltage.within_limits(loadvoltage.voltages(self.load_flow, self.network, self.ekey),
+                                         self.rules_settings['min_load_voltage'], self.rules_settings['max_load_voltage'])
 
     def _generator_powers(self):
         """The power (MW + j MVAr) of each hour, or the one of a single load flow"""
@@ -233,7 +243,8 @@ class LoadFlowView:
 
 LOAD_FLOW_VALUES = {'unbalanced': LoadFlowView.unbalanced, 'neutral_ka': LoadFlowView.neutral_ka,
                     'generator_within_rating': LoadFlowView.generator_within_rating,
-                    'generator_gives_power': LoadFlowView.generator_gives_power}
+                    'generator_gives_power': LoadFlowView.generator_gives_power,
+                    'load_voltage_within_limits': LoadFlowView.load_voltage_within_limits}
 
 
 def load_flow_view_attribute(obj, name):
@@ -432,7 +443,7 @@ ELECTRICAL_RULES = (
          check='loading_perc <= 100'),
     Rule('L-03', 'Line loss % < X %', None, constants.LINE_ELEMENT_CODES,
          inputs={'loss_perc': Each(SELF, 'e.r.pl_perc_max')},
-         check='loss_perc <= sr.line_max_loss', limit=('line_max_loss', '%')),
+         check='loss_perc <= sr.line_max_loss', limits=(('line_max_loss', '%'),)),
     # L-04: the device above protects the phase conductors of the line. Two checks in one rule
     # (model/lineprotection.py, ADR 0093); the message says which part failed:
     # - Overload (433.1): rated current up to Iz, sure to trip at 1.45 Iz. Two numbers.
@@ -587,7 +598,7 @@ ELECTRICAL_RULES = (
     # VOLTAGE AND LOADS
     Rule('V-01', 'Voltage drop % < X %', 'IEC 60364-5-52 525', constants.LOAD_ELEMENT_CODES,
          inputs={'drop_perc': Each(UPSTREAM_NODE, 'e.r.delv_perc_max')},
-         check='drop_perc <= sr.max_voltage_drop', limit=('max_voltage_drop', '%')),
+         check='drop_perc <= sr.max_voltage_drop', limits=(('max_voltage_drop', '%'),)),
     # V-02: the device that clears a fault protects the motor, up to the largest
     # fault at its terminals; checked again with the share of a fault of one
     # phase that the device sees through a transformer, as in L-04
@@ -634,6 +645,13 @@ ELECTRICAL_RULES = (
     Rule('V-10', 'Generator feeds both active and reactive power into the network', None, ['element_generator'],
          when='e.f.in_service', inputs={'gives_power': Each(SELF, 'l.generator_gives_power')}, check='gives_power',
          level=WARNING),
+    # V-11: the voltage itself, which V-01 does not see: behind a transformer with a wrong tap it can be too low with a
+    # small drop. The drop is read first only because it is missing wherever the voltage is, and says why. No clause:
+    # IEC 60038 gives a range for the supply terminals and not for the loads.
+    Rule('V-11', 'Voltage at the load is from X % to Y % of the nominal voltage', None, constants.LOAD_ELEMENT_CODES,
+         inputs={'voltage': Each(UPSTREAM_NODE, {'drop_perc': 'e.r.delv_perc_max',
+                                                 'within_limits': 'l.load_voltage_within_limits'})},
+         check='voltage.within_limits', level=WARNING, limits=(('min_load_voltage', '%'), ('max_load_voltage', '%'))),
 )
 
 electrical_rules = {rule.caption: rule for rule in ELECTRICAL_RULES}
@@ -729,7 +747,8 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
         try:
             value = evaluate(expression, variables, RULES_POLICY)
         except FailsRule as error:
-            return Missing(str(error), fails=True, shown=isinstance(error, (GeneratorNotAsRated, LineNotProtected, TooSmallToTrip)))
+            return Missing(str(error), fails=True, shown=isinstance(
+                error, (GeneratorNotAsRated, LineNotProtected, TooSmallToTrip, VoltageOutsideLimits)))
         except MissingData as error:
             return Missing(error.reason)
         except ExpressionError:
@@ -759,8 +778,6 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
         return InputValues(result)
 
     network = context.network
-    load_flow = context.results.load_flow if context.results is not None else None
-    three_phase = load_flow is not None and load_flow.three_phase
     results = []
     ss = FieldDict(sim_settings)
     sr = FieldDict(rules_settings)
@@ -789,7 +806,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
     def check_rule(rule, eid, element, g, p, c):
         """Result of one rule for one element: ``(PASSED, None)``, ``(FAILED, what is wrong
         or None)``, ``(NOT_CHECKED, reason)`` or None where the rule does not apply"""
-        base = {'sr': sr, 'ss': ss, 'g': g, 'p': p, 'c': c, 'l': LoadFlowView(element, three_phase)}
+        base = {'sr': sr, 'ss': ss, 'g': g, 'p': p, 'c': c, 'l': LoadFlowView(context, eid, sr)}
 
         # Step 1: does the rule apply to the element? Missing data here means
         # that it does not (for example L-07 without an unbalanced power flow).

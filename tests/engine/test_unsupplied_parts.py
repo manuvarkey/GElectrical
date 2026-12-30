@@ -26,7 +26,7 @@ from .test_circuit_phases import ROOT, breaker, key, load_1ph, make, network, so
 
 REASON = 'load flow result, as there is no supply from a grid or generator'
 # The rules that read a load flow result. V-09 and V-10 are for a generator in service, so for a part with a supply
-LOAD_FLOW_RULES = ('L-02', 'L-03', 'L-07', 'T-01', 'V-01')
+LOAD_FLOW_RULES = ('L-02', 'L-03', 'L-07', 'T-01', 'V-01', 'V-11')
 METHODS = ('Power flow', 'Power flow with diversity', 'Time series')
 RUNS = pytest.mark.parametrize('method, three_phase', [(method, three_phase) for method in METHODS for three_phase in (False, True)])
 
@@ -57,14 +57,15 @@ def live(*parts):
     return network((source(), 1), (cable('W1'), 1, 2), (building('X1'), 2), *parts)
 
 
-def analyse(net, method='Power flow', three_phase=False):
-    """``(StudyResults, {(rule, ref): (status, reason)})`` of the load flow and the rules that read it"""
+def analyse(net, method='Power flow', three_phase=False, profiles=None, limits=None):
+    """``(StudyResults, {(rule, ref): (status, reason)})`` of the load flow and the rules that read it.
+    ``profiles``: the load profiles of a time series. ``limits``: ``{code: value}`` of the rules settings"""
     power, return_path = PowerNetworks(net, 50, 'load_flow').load_flow, ReturnPathModel(net, 50, 100)
     net.two_wire.set_node_voltages(power.node_voltages)
     results = StudyResults()
     results.add_network(power.node_voltages, power.elements, net.circuit_phases, net.two_wire)
     if method == 'Time series':
-        results.add_time_series(TimeSeriesStudy(power, return_path, constants.default_load_profile(), three_phase).run())
+        results.add_time_series(TimeSeriesStudy(power, return_path, profiles or constants.default_load_profile(), three_phase).run())
     else:
         results.add_load_flow(LoadFlowStudy(power, return_path, three_phase, method == 'Power flow with diversity').run())
     results.copy_to_elements(net)
@@ -73,6 +74,8 @@ def analyse(net, method='Power flow', three_phase=False):
     net.node_elements = {(0, gnode): SimpleNamespace(code='element_node', fields={}, res_fields=fields)
                          for gnode, fields in results.node_results.items()}
     settings = new_project_settings()
+    for code, value in (limits or {}).items():
+        settings['Rules Check'][code]['value'] = value
     rules = {caption: rule for caption, rule in electrical_rules.items() if rule.id in LOAD_FLOW_RULES}
     found = check_rules(context, settings['Simulation'], settings['Rules Check'], rules)
     return results, {(result.rule.id, net.base_elements[result.ekey].fields['ref']['value']): (result.status, result.reason)
@@ -122,7 +125,7 @@ def test_behind_an_open_switch(method, three_phase):
     net = live(*behind)
     results, rules = analyse(net, method, three_phase)
     assert_no_supply(net, results, rules, {'W3', 'X4', 'B3'}, {3, 4}, three_phase)
-    assert rules['V-01', 'X4'] == ('not_checked', REASON + ' at the source end')
+    assert rules['V-01', 'X4'] == rules['V-11', 'X4'] == ('not_checked', REASON + ' at the source end')
     # The part with a supply is the same as alone
     alone, rules_alone = analyse(live(), method, three_phase)
     assert {gnode: results.load_flow.nodes[gnode] for gnode in (1, 2)} == alone.load_flow.nodes
@@ -241,7 +244,7 @@ def project_verdicts(name, method, three_phase):
 def test_project_with_parts_without_supply(method, three_phase):
     model, result, rules = project_verdicts('cov_multisheet', method, three_phase)
     no_supply = {rule for rule, (_status, reason) in rules.items() if reason.startswith(REASON)}
-    assert {('L-02', 'W14'), ('L-03', 'W14'), ('V-01', 'X13'), ('V-01', 'X14')} <= no_supply
+    assert {('L-02', 'W14'), ('L-03', 'W14'), ('V-01', 'X13'), ('V-01', 'X14'), ('V-11', 'X13'), ('V-11', 'X14')} <= no_supply
     assert {ref for _rule, ref in no_supply} <= {'W13', 'W14', 'X13', 'X14'}
     # The rules for protection are checked there as before
     assert rules['L-04', 'W14'][0] != 'not_checked'

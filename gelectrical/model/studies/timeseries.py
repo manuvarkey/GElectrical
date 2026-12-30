@@ -27,7 +27,7 @@ from ..graph import GraphModel
 from ..powerengine.timeseries import HourlyPowers, run_time_series
 from ..studyresults import ElementFlow, TimeSeriesResult, series_quantities
 from .balanced import BalancedLoadFlow
-from .loadflow import DROPS, circuit_pairs, pair_voltage, voltage_drop
+from .loadflow import DROPS, PAIRS, pair_voltage, voltage_drop
 from .twowireflow import TwoWireLoadFlow
 from .unbalanced import UnbalancedLoadFlow
 
@@ -66,17 +66,17 @@ class TimeSeriesStudy:
                     self.power_network, self.load_factors(), HOURS, tuple(drops.values()), series_quantities()))
                 unsolved = run.unsolved()
 
-        # Step 2: the voltage between two phases, for the pairs that have a circuit
-        for pair in circuit_pairs(self.power_network) if self.three_phase else ():
+        # Step 2: the voltages between two phases
+        for pair in PAIRS if self.three_phase else ():
             for values in voltages.values():
                 phasors = [values[name % phase] for phase in pair for name in ('vm_%s_pu', 'va_%s_degree')]
                 values['vm_%s_pu' % pair] = [pair_voltage(*hour)[0] for hour in zip(*phasors)]
             drops['drop_' + pair] = 'vm_%s_pu' % pair
 
-        # Step 3: the series of each node: the voltages of N and PE, and the voltage drops
+        # Step 3: the series of each node: the voltages, also of N and PE, and the voltage drops
         nodes = {}
         for gnode, values in voltages.items():
-            nodes[gnode] = {name: values[name] for name in ('u_n_pe_v', 'u_pe_v') if name in values}
+            nodes[gnode] = {name: values[name] for name in ('u_n_pe_v', 'u_pe_v', *drops.values()) if name in values}
             origins = [voltages[origin] for origin in self.power_network.voltage_origins[gnode]]
             for drop, voltage in drops.items():
                 nodes[gnode][drop] = [voltage_drop(vm_pu, [origin[voltage][hour] for origin in origins])
