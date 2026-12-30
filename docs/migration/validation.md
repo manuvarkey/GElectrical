@@ -6744,7 +6744,7 @@ The highest voltage left is 33 kV; there were no items between 33 and 110 kV. Th
 
 * `tests/engine`, in four parallel parts: 3224 passed, 24 expected failures, 2 failed. Both named library items of 110 kV; they were corrected and pass.
 * `tests/services`, in two parts: 541 passed, 2 skipped, 13 failed: `test_analysis_baseline.py` (10) and `test_analysis_reports.py` (3), all compared with the stored baseline.
-* `tests/test_*.py` (baseline): 67 passed, 17 failed. Each failure was read. They are the moves above, and in the report of 12 projects the general notes that the messages replace (wording only).
+* `tests/test_*.py` (baseline): 67 passed, 17 failed. Each failure was read. They are the moves above, and in the report of at least 9 projects the general notes that the messages replace (wording only).
 * `npm run check`: its parts pass (format, boundaries, licences, tools, types, 99 application tests, build). The 327 browser tests of EngineeringUI pass with the Chromium of the container, as the pinned version is not installed.
 * `npm run build-storybook` passes. `npm run e2e`: 50 passed.
 * Not run: the sidecar bundle, the packaged application and a build of the user manual.
