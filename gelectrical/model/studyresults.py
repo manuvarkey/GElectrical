@@ -56,6 +56,7 @@ NOTE_NO_DATA = 'Not calculated: the data of a neutral or protective conductor is
 NOTE_OPEN_NEUTRAL = 'Not calculated: no neutral conductor reaches some of the loads'
 NOTE_NOT_POSSIBLE = 'Not calculated: '  # followed by the problem of a two-wire circuit (twowire.py)
 NOTE_NO_REFERENCE = 'Not calculated: no grid or generator holds the voltage here'
+NOTE_NO_SUPPLY = 'Not calculated: no grid or generator in service supplies this part of the network'
 NOTE_GENERATOR = 'Not calculated: an unbalanced load flow is not possible with a generator in service'
 NOTE_NO_NEUTRAL = 'IN not calculated: the impedance of a neutral is not known'
 
@@ -73,7 +74,7 @@ class UnsolvedZones(NamedTuple):
     """Zones without a load flow result, and with them all that is supplied together
     with them. ``reason`` is one of the NOTE_ texts. ``busbars`` are those of the
     zones, ``causes`` the lines with missing data, the loads without a neutral, or the
-    generators and inverters, ``nodes`` and ``ekeys`` what has no result, ``hours``
+    generators and inverters (none without any supply), ``nodes`` and ``ekeys`` what has no result, ``hours``
     those of a time series."""
     reason: str
     busbars: tuple

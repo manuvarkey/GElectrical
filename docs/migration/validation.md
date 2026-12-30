@@ -6138,3 +6138,54 @@ The table `trafo` of every project with a two-winding transformer has the new co
 | End to end tests | 48 pass, 2 fail: labels wider than their boxes in `labels.spec.ts`. The same 2 fail on `f3c1faeb` |
 
 The baseline is not updated: the owner approves the moved results first. Not run: Storybook, sidecar build, `cargo check`, checks on Windows, the app by hand.
+
+## 2026-12-30: parts of the network without a supply, C147 (branch `claude/c147-parts-without-supply`)
+
+A part that no grid or generator in service feeds has no load flow result. L-02, L-03, L-07, T-01 and V-01 are *Not checked* there with the reason, and its nodes and elements show a note instead of nan and 0. The class
+`UnsuppliedParts` of ADR 0094 finds these parts too. The nodes behind an open switch after a single-phase transformer are treated in the same way (`twowireflow.py`).
+
+### 25 projects, power flow, with diversity and time series, balanced and unbalanced (150 runs), against `c39926da`
+
+All results, texts, rule verdicts, overlays, captions of the network graph and messages compared at full precision. Each step of the analysis is run
+also after an error in another one. The app stops for `edge/islanded` before the load flow, as its diagnostics report an error, so its verdicts are not seen there and not in the baseline. 129 runs are identical. In the other 21 no number changes: nan and 0 in the parts without a supply are gone, and a note is there.
+These verdicts move:
+
+| Project | Element | Rule | Before | After | Runs |
+| --- | --- | --- | --- | --- | --- |
+| `cov_multisheet` | W13, W14 | L-02 | Failed | Not checked | All |
+| | W13, W14 | L-03 | Passed | Not checked | All |
+| | W13, W14 | L-07 | Not in the list | Not checked | Unbalanced |
+| | X13, X14 | V-01 | Failed | Not checked | All |
+| `cov_advanced` | X10 | V-01 | Failed | Not checked | Balanced. The unbalanced load flow has no solution, before and after |
+| `edge/islanded` | W2 | L-02 | Failed | Not checked | All |
+| | W2 | L-03 | Passed | Not checked | All |
+| | W2 | L-07 | Not in the list | Not checked | Unbalanced |
+| | X2, X3 | V-01 | Failed | Not checked | All |
+| `edge/unconnected` | X2 | V-01 | Failed | Not checked | All |
+
+L-07 now applies to a part without a result only in an unbalanced run. Before, it was also listed for a part with inverters only in a balanced run. No test project has such a line.
+
+### Lines out of service or connected at one end
+
+| Case | Result |
+| --- | --- |
+| Line connected at one end to a part with a supply | It has a voltage and no load. Its values are results, and the rules are checked |
+| Line out of service, both ends with a supply | 0 is a result, and the rules pass |
+| Line out of service that leads to a part without a supply | No result, *Not checked*. pandapower gives nan |
+
+### Short circuit rules in such a part (not changed)
+
+The fault currents are nan. The verdicts are not uniform: L-06 fails, L-05 fails or passes (W13 of `cov_multisheet` passes), L-04, L-09 and P-01 are *Not checked* below a breaker or fuse, and L-04, P-01 and P-02 fail without one.
+
+
+### Tests
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 2769 pass, 24 expected failures. One test expected the old 0 above an open switch; it is changed, and passes in a second run of its file. `test_unsupplied_parts.py` is new, 68 tests |
+| Services, earthing validation | 738 pass, 2 skipped. 4 fail, which compare with the baseline: `cov_advanced`, `cov_multisheet`, `edge/unconnected` and the report text of `cov_multisheet` |
+| Baseline and baseline wording | 78 pass, 3 fail: the same three projects |
+| End to end tests | 48 pass, with the Chromium of the machine in place of the pinned one. The 2 tests of label widths (`labels.spec.ts`) fail, and fail in the same way without this change |
+| `npm run check` | Format, boundaries, licences, types, tests and build pass. The browser tests of EngineeringUI did not start, as their browser is not installed |
+
+The baseline and the fixtures are not updated: the owner approves the moves first. Not run: Storybook build, Sphinx build, sidecar build, `cargo check`, checks on Windows, the app by hand.

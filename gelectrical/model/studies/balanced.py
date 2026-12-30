@@ -45,8 +45,8 @@ class BalancedLoadFlow:
         self.unsupplied = UnsuppliedParts(power_network, three_phase=False)
 
     def run(self):
-        """``(nodes, elements)`` as :func:`loadflow.results`. Parts of the network where nothing
-        holds the voltage are not in them."""
+        """``(nodes, elements)`` as :func:`loadflow.results`. Parts of the network without a supply,
+        or where nothing holds the voltage, are not in them."""
         try:
             self._run_with_shares()
         except loadflow.NotConverged:

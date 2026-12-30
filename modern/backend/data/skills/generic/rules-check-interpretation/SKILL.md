@@ -25,7 +25,7 @@ and make them only when asked. State the limits and assumptions you used.
 
 | Message | Meaning | Typical remedy |
 | --- | --- | --- |
-| No grid or generator in service supplies this part of the network | One message for each such part, with its elements. An inverter (static generator) cannot hold the voltage alone. An error only if no part has a source | Add or connect a source, close switches |
+| No grid or generator in service supplies this part of the network | One message for each such part, with its elements. An inverter (static generator) cannot hold the voltage alone. An error only if no part has a source. The part has no load flow results (`load_flow_note` says why), and L-02, L-03, L-07, T-01 and V-01 are *Not checked* there. The rules that use fault currents are still checked and can fail, as there is no fault current: do not report these as design faults before the part has a supply | Add or connect a source, close switches |
 | An unbalanced load flow is not possible with a generator in service (category `Load Flow`) | The part of the network with the generator has no load flow results, and its rules are *Not checked* | Use the balanced load flow for it |
 | The nominal voltages at the two ends are different | A line or switch joins networks of different nominal voltage | Insert a transformer or correct `vn_kv` |
 | A rated voltage of the transformer does not fit to the network connected to it | Transformer `vn_hv_kv`/`vn_lv_kv` differ from the connected networks | Correct the transformer or source voltages |

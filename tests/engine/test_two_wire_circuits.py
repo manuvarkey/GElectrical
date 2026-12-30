@@ -18,7 +18,7 @@ from gelectrical.model import twowire
 from gelectrical.model.powerengine import loadflow
 from gelectrical.model.powerengine.shortcircuit import FaultSettings
 from gelectrical.model.studies import EarthFaultStudy, LoadFlowStudy, PowerNetworks, TimeSeriesStudy
-from gelectrical.model.studyresults import NOTE_NOT_POSSIBLE
+from gelectrical.model.studyresults import NOTE_NO_SUPPLY, NOTE_NOT_POSSIBLE
 from gelectrical.model.zonesolver import ReturnPathModel
 
 from .test_circuit_phases import breaker, key, load_1ph, make, network, source, wire
@@ -383,16 +383,18 @@ def test_open_devices_leave_a_circuit_without_supply():
     def net(above, behind):
         return network((source(), 1), (breaker('Q1', 'A', closed=above), 1, 2), (unit('As circuit'), 2, 3),
                        (breaker('Q2', closed=behind), 3, 4), (load_1ph('X1', sn_kva=3), 4))
-    # Open above: no voltage and no power anywhere behind
+    # Open above: no result anywhere behind
     result = run(net(False, True))
-    assert all(math.isnan(result.nodes[node]['vm_pu']) for node in (3, 4))
-    assert result.elements[0, 2].values['p_hv_mw'] == result.elements[0, 4].values['p_mw'] == 0
+    assert set(result.nodes) == {1} and set(result.elements) == {(0, 0)}
+    (part,) = result.unsolved
+    assert part.reason == NOTE_NO_SUPPLY and part.nodes == (2, 3, 4)
     # Open behind: the transformer has its no-load power only
     result = run(net(True, False))
-    assert result.nodes[3]['vm_pu'] == pytest.approx(E/230) and math.isnan(result.nodes[4]['vm_pu'])
+    assert result.nodes[3]['vm_pu'] == pytest.approx(E/230) and 4 not in result.nodes
     assert complex(result.elements[0, 2].values['p_hv_mw'], result.elements[0, 2].values['q_hv_mvar'])*1e6 == pytest.approx(
         S_NO_LOAD*(E/230)**2, rel=1e-6)
-    assert result.elements[0, 4].values['p_mw'] == 0
+    (part,) = result.unsolved
+    assert part.reason == NOTE_NO_SUPPLY and part.nodes == (4,) and part.ekeys == ((0, 4),)
 
 
 def test_a_load_that_is_too_large_is_an_error():

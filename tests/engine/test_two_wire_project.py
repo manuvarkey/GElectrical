@@ -262,7 +262,10 @@ def test_no_rule_passes_on_a_value_that_is_not_calculated():
 
 def test_open_device_above_the_transformer():
     project = analyse(change=('Q2', 'closed', False))
-    assert project.result('TM', 'loading_percent_max') == 0 and project.result('W4', 'i_ka_max') == 0
+    for ref, codes in {'TM': ['T-01'], 'W4': ['L-02', 'L-03'], 'X4': ['V-01']}.items():
+        for code in codes:
+            status, reason = project.checks(ref)[code]
+            assert status == 'not_checked' and reason.startswith('load flow result, as there is no supply'), (ref, code)
     assert 'ikss_ka_ln_max' not in project.node('B2') or math.isnan(project.node('B2')['ikss_ka_ln_max']['value'])
     assert project.checks('Q3')['P-03'][0] == 'not_checked'
 

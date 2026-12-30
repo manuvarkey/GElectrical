@@ -31,8 +31,8 @@ from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .circuitphases import CircuitView, circuit_view_attribute
 from .protection import ProtectionModel
 from .protectionduty import NodeFaults
-from .studyresults import (NOTE_GENERATOR, NOTE_NO_DATA, NOTE_NO_NEUTRAL, NOTE_NO_REFERENCE, NOTE_NOT_CONVERGED, NOTE_NOT_POSSIBLE,
-                           NOTE_OPEN_NEUTRAL)
+from .studyresults import (NOTE_GENERATOR, NOTE_NO_DATA, NOTE_NO_NEUTRAL, NOTE_NO_REFERENCE, NOTE_NO_SUPPLY, NOTE_NOT_CONVERGED,
+                           NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL)
 from . import earthingrules
 from . import conductorheating
 from . import disconnection
@@ -185,18 +185,20 @@ class NodeFaultView:
 class LoadFlowView:
     """The load flow of a line or generator as the rules read it (``l``).
 
-    * ``unbalanced``: True if it had an unbalanced load flow,
+    * ``unbalanced``: True if it had an unbalanced load flow, or would have a result of one
+      if its part of the network could be calculated,
     * ``neutral_ka``: current of the neutral with the third harmonic of the phases,
       as the rms sum of IN and 3*h*I. In a time series both are those of the same hour,
       and the largest value of the day counts.
     * ``generator_within_rating`` and ``generator_gives_power``: the two checks of
       :mod:`generatorload`."""
 
-    def __init__(self, element):
+    def __init__(self, element, three_phase):
         self.results, self.fields = element.res_fields, element.fields
+        self.three_phase = three_phase  # the kind of the last run
 
     def unbalanced(self):
-        return 'i_n_ka_max' in self.results or 'load_flow_note' in self.results
+        return 'i_n_ka_max' in self.results or (self.three_phase and 'load_flow_note' in self.results)
 
     def neutral_ka(self):
         if 'i_n_ka_max' not in self.results or 'i_ka_max' not in self.results:
@@ -332,6 +334,7 @@ NOT_CALCULATED = {NOTE_NOT_CONVERGED: 'load flow result, as no solution was foun
                   NOTE_NO_DATA: 'load flow result, as data of a neutral or protective conductor is not known',
                   NOTE_OPEN_NEUTRAL: 'load flow result, as no neutral conductor reaches some of the loads',
                   NOTE_NO_REFERENCE: 'load flow result, as no grid or generator holds the voltage here',
+                  NOTE_NO_SUPPLY: 'load flow result, as there is no supply from a grid or generator',
                   NOTE_GENERATOR: 'load flow result, as an unbalanced load flow is not possible with a generator in service',
                   NOTE_NO_NEUTRAL: 'IN, as the impedance of a neutral is not known'}
 
@@ -756,6 +759,8 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
         return InputValues(result)
 
     network = context.network
+    load_flow = context.results.load_flow if context.results is not None else None
+    three_phase = load_flow is not None and load_flow.three_phase
     results = []
     ss = FieldDict(sim_settings)
     sr = FieldDict(rules_settings)
@@ -784,7 +789,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
     def check_rule(rule, eid, element, g, p, c):
         """Result of one rule for one element: ``(PASSED, None)``, ``(FAILED, what is wrong
         or None)``, ``(NOT_CHECKED, reason)`` or None where the rule does not apply"""
-        base = {'sr': sr, 'ss': ss, 'g': g, 'p': p, 'c': c, 'l': LoadFlowView(element)}
+        base = {'sr': sr, 'ss': ss, 'g': g, 'p': p, 'c': c, 'l': LoadFlowView(element, three_phase)}
 
         # Step 1: does the rule apply to the element? Missing data here means
         # that it does not (for example L-07 without an unbalanced power flow).

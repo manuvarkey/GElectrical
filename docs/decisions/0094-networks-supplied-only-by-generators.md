@@ -332,7 +332,7 @@ No stage needs a later one:
 | --- | --- |
 | `powerengine/supplies.py` | `network_parts`: the parts and what feeds each. `set_references`: the largest set is `slack` of pandapower. `LoadSharing`: the others as fixed powers |
 | `studies/balanced.py` | `BalancedLoadFlow`: repeats the run until no share changes by more than 1e-8 MVA |
-| `studies/unsupplied.py` | Parts without a result: only inverters, or a set in an unbalanced run. The rules say *Not checked* with the reason |
+| `studies/unsupplied.py` | Parts without a result: only inverters, a set in an unbalanced run, or nothing at all that feeds them (C147). The rules say *Not checked* with the reason |
 | `generatorload.py` | Rules V-09 (overload, fails) and V-10 (power into the set, warning). Two rules, as a rule has one level |
 | `powerengine/diagnostics.py` | One message for each part without a source |
 
@@ -340,7 +340,7 @@ No stage needs a later one:
 - **Runs needed.** One on one busbar, 4 with 50 m of cable, 12 with 500 m (voltage 0.79 pu), about 0.06 s each. 72 for a day with two sets 50 m apart: 2.1 s instead of 1.0 s for one set.
 - **Reactive limits.** pandapower works out Q from the limits of the set. With its own of 1e9 MVAr, Q is rounded to 1e-7 MVAr and the shares do not settle. The reference gets limits of 1 MVAr, which do not limit anything.
 - **Known limits.** Below about 0.7 pu no solution is found, although there may be one; a message names the sets. Transformer taps had no effect in any load flow at that time ([ADR 0095](0095-transformer-taps-in-the-load-flow.md) corrects it).
-  A part that nothing feeds fails L-02 and V-01 as before (C147).
+
 
 Each stage is merged on its own, with the owner's approval of the baseline. Published worked examples of a set with sustained current were not found. IEC TR 60909-4 may have one for large machines (not checked).
 

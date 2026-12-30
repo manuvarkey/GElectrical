@@ -31,7 +31,7 @@ from typing import NamedTuple
 
 from ...core import constants
 from ..powerengine.loadflow import unbalanced_obstacles
-from ..studyresults import NOTE_GENERATOR, NOTE_NO_DATA, NOTE_NO_REFERENCE, NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL
+from ..studyresults import NOTE_GENERATOR, NOTE_NO_DATA, NOTE_NO_REFERENCE, NOTE_NO_SUPPLY, NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL
 from ..twowire import OTHER_SUPPLY
 
 TITLE = 'Load Flow'
@@ -118,6 +118,8 @@ def unsolved_messages(network, unsolved):
     for item in unsolved:
         if item.reason in problems:
             continue  # said already when the load flow was chosen
+        if item.reason == NOTE_NO_SUPPLY:
+            continue  # the diagnostics have a message for each such part (powerengine/diagnostics.py)
         if item.reason == NOTE_GENERATOR:
             messages.append(Message(
                 'An unbalanced load flow is not possible with a generator in service: %s. The part of the network with it '

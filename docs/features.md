@@ -123,6 +123,7 @@ A part of the network without a grid in service is supplied by its generators, f
 * The largest generator in service holds the voltage, at its set value `Vm`.
 * All generators there share active and reactive power by their rated power `Sn`, as sets that run in parallel do. Their set power `P` has no effect.
 * Solar inverters (*Static Generator*) give their set power, but cannot hold the voltage. A part with only these has no load flow results, and a message says so.
+* A part that no grid or generator feeds, for example behind an open switch, has no load flow results either. Its elements and nodes show why, and the rules that need these results (L-02, L-03, L-07, T-01 and V-01) are *Not checked*. The same goes for a line out of service that leads to such a part.
 
 Beside a grid a generator gives its set power `P` and holds its set voltage. Rules V-09 and V-10 check the load of each generator.
 
