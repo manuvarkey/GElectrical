@@ -1654,167 +1654,21 @@
    "unit": "",
    "value": "None (no source)"
   },
-  "p_mw,q_mvar": {
+  "load_flow_note": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "P, Q",
+   "caption": "Load flow",
    "click_to_edit_message": null,
-   "decimal": 4,
-   "graph_options": [
-    [
-     0,
-     23,
-     1
-    ],
-    [
-     0.0,
-     0.0,
-     0.1
-    ],
-    "Time (Hr)",
-    "P, Q (MW, MVAr)",
-    {}
-   ],
+   "decimal": 6,
    "max_chars": null,
    "selection_image_list": null,
    "selection_list": null,
    "status_enable": true,
    "status_floating": false,
    "status_inactivate": true,
-   "type": "graph",
-   "unit": "MW, MVAr",
-   "value": [
-    "P: [0.0 | μ: 0.0 | 0.0]\nQ: [0.0 | μ: 0.0 | 0.0]",
-    [
-     {
-      "mode": 1,
-      "title": "P",
-      "xval": "range(0, 24)",
-      "yval": [
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0
-      ]
-     },
-     {
-      "mode": 1,
-      "title": "Q",
-      "xval": "range(0, 24)",
-      "yval": [
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0,
-       0.0
-      ]
-     }
-    ]
-   ]
-  },
-  "pf": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "PF",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "graph_options": [
-    [
-     0,
-     23,
-     1
-    ],
-    [
-     1.0,
-     1.0
-    ],
-    "Time (Hr)",
-    "PF ()",
-    {}
-   ],
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "graph",
+   "type": "str",
    "unit": "",
-   "value": [
-    "[1.0 | μ: 1.0 | 1.0]",
-    [
-     {
-      "mode": 1,
-      "title": "PF",
-      "xval": "range(0, 24)",
-      "yval": [
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0,
-       1.0
-      ]
-     }
-    ]
-   ]
+   "value": "Not calculated: no grid or generator in service supplies this part of the network"
   }
  }
 }

@@ -848,10 +848,10 @@
    "unit": "",
    "value": "None (no source)"
   },
-  "p_mw": {
+  "load_flow_note": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "P",
+   "caption": "Load flow",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -860,41 +860,9 @@
    "status_enable": true,
    "status_floating": false,
    "status_inactivate": true,
-   "type": "float",
-   "unit": "MW",
-   "value": 0.0
-  },
-  "pf": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "PF",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
+   "type": "str",
    "unit": "",
-   "value": 0
-  },
-  "q_mvar": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Q",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "MVAr",
-   "value": 0.0
+   "value": "Not calculated: no grid or generator in service supplies this part of the network"
   }
  }
 }

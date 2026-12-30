@@ -20,7 +20,7 @@
     "si0_hv_partial": 0.5,
     "sn_mva": 0.4,
     "std_type": null,
-    "tap_changer_type": "NaN",
+    "tap_changer_type": "Ratio",
     "tap_dependency_table": false,
     "tap_max": 4.0,
     "tap_min": -2.0,

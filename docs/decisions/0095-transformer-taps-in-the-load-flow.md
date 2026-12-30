@@ -1,6 +1,6 @@
 # 0095. Transformer taps and on-load tap changers in the load flow
 
-- Status: Proposed. The owner approved the correction. The moved results and the choices under *On-load tap changer* wait for approval
+- Status: Accepted (owner, 2026-12-30)
 - Date: 2026-12-30
 - Related: backlog C146, C37, C106, C148, C149; [ADR 0036](0036-transformer-system-voltage-and-voltage-drop.md), [ADR 0087](0087-analysis-layers.md),
   [ADR 0094](0094-networks-supplied-only-by-generators.md)

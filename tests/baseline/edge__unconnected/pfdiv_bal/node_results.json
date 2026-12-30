@@ -550,22 +550,6 @@
   }
  },
  "N[(0, 5):0]": {
-  "delv_perc_max": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "ΔV",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "%",
-   "value": "NaN"
-  },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -662,10 +646,10 @@
    "unit": "kA",
    "value": "NaN"
   },
-  "vm_pu": {
+  "load_flow_note": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "V",
+   "caption": "Load flow",
    "click_to_edit_message": null,
    "decimal": 6,
    "max_chars": null,
@@ -675,8 +659,8 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
-   "value": "nan < nan"
+   "unit": "",
+   "value": "Not calculated: no grid or generator in service supplies this part of the network"
   },
   "vn_kv": {
    "alter_structure": false,

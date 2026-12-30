@@ -201,14 +201,14 @@ Rules check
 | Rules
 | Elements
 | Failed
-| 11
+| 9
 | 12
 | Warnings
 | 2
 | 4
 | Not checked
-| 3
-| 1
+| 6
+| 4
 | Passed
 | 23
 | 24
@@ -218,14 +218,14 @@ Overview
 | Rules
 | Elements
 | Failed
-| 11
+| 9
 | 12
 | Warnings
 | 2
 | 4
 | Not checked
-| 3
-| 1
+| 6
+| 4
 | Passed
 | 23
 | 24
@@ -236,11 +236,6 @@ These checks are not met.
 | Standard
 | Found
 | Elements
-| L-02
-| Line loading % < 100%
-| IEC 60364-4-43 433.1
-|
-| W13, W14
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
@@ -286,11 +281,6 @@ These checks are not met.
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
 |
 | Q11, Q12, Q13, Q22, Q23
-| V-01
-| Voltage drop % < 5 %
-| IEC 60364-5-52 525
-|
-| X13, X14
 Warnings
 These checks are not met. Please review them.
 | Rule
@@ -312,6 +302,16 @@ These checks could not be made because data is missing. They are neither met nor
 | Standard
 | Missing data
 | Elements
+| L-02
+| Line loading % < 100%
+| IEC 60364-4-43 433.1
+| load flow result, as there is no supply from a grid or generator
+| W13, W14
+| L-03
+| Line loss % < 3 %
+|
+| load flow result, as there is no supply from a grid or generator
+| W13, W14
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
@@ -327,6 +327,11 @@ These checks could not be made because data is missing. They are neither met nor
 | IEC 60364-4-41 411.3.2, Table 41.1
 | short circuit results at the load end of W13
 | W13
+| V-01
+| Voltage drop % < 5 %
+| IEC 60364-5-52 525
+| load flow result, as there is no supply from a grid or generator at the source end
+| X13, X14
 Passed
 | Rule
 | Check
@@ -343,7 +348,7 @@ Passed
 | L-03
 | Line loss % < 3 %
 |
-| W1, W2, W12, W13, W14, W21
+| W1, W2, W12, W21
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
@@ -2776,26 +2781,26 @@ Lines
 | 7 → 8
 | 1
 | 30.0
-| –
-| –
-| 0.00
+|
+|
+|
 | 3.41
 | –
 |
 | 0.40
-| L-02, L-06
+| L-06
 | W14
 | 9 - 10
 | 1
 | 20.0
-| –
 |
-| 0.00
+|
+|
 |
 |
 |
 | 5.00
-| L-02, L-04, L-05 +2
+| L-04, L-05, L-06 +1
 | W21
 | 15 → 17
 | 1
@@ -2922,7 +2927,7 @@ Nodes and busbars
 | 8
 |
 | 0.415
-| –
+|
 | –
 | –
 | –
@@ -2931,7 +2936,7 @@ Nodes and busbars
 | 9
 |
 | 0.415
-| –
+|
 | –
 | –
 | –
@@ -2940,7 +2945,7 @@ Nodes and busbars
 | 10
 |
 | 0.415
-| –
+|
 | –
 | –
 | –
@@ -3342,11 +3347,11 @@ Loads
 |
 |
 | Flat
-| –
+|
 | –
 |
 | 5.00
-| P-02, V-01
+| P-02
 | X14
 | Load 3ph
 | 10
@@ -3356,11 +3361,11 @@ Loads
 |
 |
 | Day shift
-| –
+|
 | –
 |
 | 5.00
-| P-02, V-01
+| P-02
 | X22
 | Load 1ph
 | 11
@@ -3916,27 +3921,24 @@ Detailed results
 | Vn
 | 0.415 kV
 | 2
-| ΔV
-| [– | μ: – | –]
+| Load flow
+| Not calculated: no grid or generator in service supplies this part of the network
 | 3
-| ΔV (max)
-| –
-| 4
 | Isc (sym, max)
 | –
-| 5
+| 4
 | Isc (sym, min)
 | –
-| 6
+| 5
 | Isc (pk, max)
 | –
-| 7
+| 6
 | Isc (L-L, min)
 | –
-| 8
+| 7
 | Isc (L-G, max)
 | –
-| 9
+| 8
 | Isc (L-G, min)
 | –
 – : the calculation gave no result.
@@ -3948,27 +3950,24 @@ Detailed results
 | Vn
 | 0.415 kV
 | 2
-| ΔV
-| [– | μ: – | –]
+| Load flow
+| Not calculated: no grid or generator in service supplies this part of the network
 | 3
-| ΔV (max)
-| –
-| 4
 | Isc (sym, max)
 | –
-| 5
+| 4
 | Isc (sym, min)
 | –
-| 6
+| 5
 | Isc (pk, max)
 | –
-| 7
+| 6
 | Isc (L-L, min)
 | –
-| 8
+| 7
 | Isc (L-G, max)
 | –
-| 9
+| 8
 | Isc (L-G, min)
 | –
 – : the calculation gave no result.
@@ -3980,27 +3979,24 @@ Detailed results
 | Vn
 | 0.415 kV
 | 2
-| ΔV
-| [– | μ: – | –]
+| Load flow
+| Not calculated: no grid or generator in service supplies this part of the network
 | 3
-| ΔV (max)
-| –
-| 4
 | Isc (sym, max)
 | –
-| 5
+| 4
 | Isc (sym, min)
 | –
-| 6
+| 5
 | Isc (pk, max)
 | –
-| 7
+| 6
 | Isc (L-L, min)
 | –
-| 8
+| 7
 | Isc (L-G, max)
 | –
-| 9
+| 8
 | Isc (L-G, min)
 | –
 – : the calculation gave no result.
@@ -4994,89 +4990,45 @@ W13 - LV Cable (IEC)
 | Description
 | Value
 | 1
-| P
-| [0.0 | μ: 0.0 | 0.0]
+| Load flow
+| Not calculated: no grid or generator in service supplies this part of the network
 | 2
-| PF
-| [1.0 | μ: 1.0 | 1.0]
-| 3
-| % Loading
-| [– | μ: – | –]
-| 4
-| % Loading (max) (max)
-| –
-| 5
-| P Loss
-| [0.0 | μ: 0.0 | 0.0]
-| 6
-| P Loss (max)
-| 0.0 MW
-| 7
-| % P Loss
-| [0.0 | μ: 0.0 | 0.0]
-| 8
-| % P Loss (max)
-| 0.0 %
-| 9
 | Vn
 | 0.415 kV
-| 10
+| 3
 | Earthing system
 | TN-S (from T1)
-| 11
+| 4
 | Disconnection time limit
 | 0.4 s
-| 12
+| 5
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 32 A
-| 13
+| 6
 | Disconnection time from
 | No fault current found for the check
-– : the calculation gave no result.
 W14 - LV Cable (IEC)
 | Sl.No.
 | Description
 | Value
 | 1
-| P
-| [0.0 | μ: 0.0 | 0.0]
+| Load flow
+| Not calculated: no grid or generator in service supplies this part of the network
 | 2
-| PF
-| [1.0 | μ: 1.0 | 1.0]
-| 3
-| % Loading
-| [– | μ: – | –]
-| 4
-| % Loading (max) (max)
-| –
-| 5
-| P Loss
-| [0.0 | μ: 0.0 | 0.0]
-| 6
-| P Loss (max)
-| 0.0 MW
-| 7
-| % P Loss
-| [0.0 | μ: 0.0 | 0.0]
-| 8
-| % P Loss (max)
-| 0.0 %
-| 9
 | Vn
 | 0.415 kV
-| 10
+| 3
 | Earthing system
 | TN-S (from T1)
-| 11
+| 4
 | Disconnection time limit
 | 5 s
-| 12
+| 5
 | Disconnection time limit basis
 | TN, distribution circuit: distribution time
-| 13
+| 6
 | Disconnection time from
 | No protective device upstream
-– : the calculation gave no result.
 W21 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -5180,22 +5132,18 @@ X13 - Load 3ph
 | Description
 | Value
 | 1
-| P, Q
-| P: [0.0 | μ: 0.0 | 0.0]
-Q: [0.0 | μ: 0.0 | 0.0]
+| Load flow
+| Not calculated: no grid or generator in service supplies this part of the network
 | 2
-| PF
-| [1.0 | μ: 1.0 | 1.0]
-| 3
 | Earthing system
 | TN-S (from T1)
-| 4
+| 3
 | Disconnection time limit
 | 5 s
-| 5
+| 4
 | Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
-| 6
+| 5
 | Disconnection time from
 | No protective device upstream
 X14 - Load 3ph
@@ -5203,22 +5151,18 @@ X14 - Load 3ph
 | Description
 | Value
 | 1
-| P, Q
-| P: [0.0 | μ: 0.0 | 0.0]
-Q: [0.0 | μ: 0.0 | 0.0]
+| Load flow
+| Not calculated: no grid or generator in service supplies this part of the network
 | 2
-| PF
-| [1.0 | μ: 1.0 | 1.0]
-| 3
 | Earthing system
 | TN-S (from T1)
-| 4
+| 3
 | Disconnection time limit
 | 5 s
-| 5
+| 4
 | Disconnection time limit basis
 | TN, final circuit, socket outlets, no protective device: distribution time
-| 6
+| 5
 | Disconnection time from
 | No protective device upstream
 X22 - Load 1ph

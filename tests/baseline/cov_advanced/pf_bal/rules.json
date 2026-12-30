@@ -77,23 +77,6 @@
   ],
   [
    {
-    "message": "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X10",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       24
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "V-02 Motor protection by upstream breaker\nStandard: IEC 60947-4-1\nElements: M9",
     "type": "warning"
    },
@@ -114,6 +97,23 @@
   [
    {
     "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: short circuit results at X10\nElements: X10",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       24
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nMissing data: load flow result, as there is no supply from a grid or generator at the source end\nElements: X10",
     "type": "info"
    },
    [

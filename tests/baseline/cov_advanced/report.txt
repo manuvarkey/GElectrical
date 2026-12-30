@@ -168,13 +168,13 @@ Rules check
 | Rules
 | Elements
 | Failed
-| 5
-| 11
+| 4
+| 10
 | Warnings
 | 1
 | 3
 | Not checked
-| 1
+| 2
 | 1
 | Passed
 | 17
@@ -185,13 +185,13 @@ Overview
 | Rules
 | Elements
 | Failed
-| 5
-| 11
+| 4
+| 10
 | Warnings
 | 1
 | 3
 | Not checked
-| 1
+| 2
 | 1
 | Passed
 | 17
@@ -214,10 +214,6 @@ These checks are not met.
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
 | K9, Q1, Q3, Q4, Q5, Q7, Q8
-| V-01
-| Voltage drop % < 5 %
-| IEC 60364-5-52 525
-| X10
 | V-02
 | Motor protection by upstream breaker
 | IEC 60947-4-1
@@ -243,6 +239,11 @@ These checks could not be made because data is missing. They are neither met nor
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
 | short circuit results at X10
+| X10
+| V-01
+| Voltage drop % < 5 %
+| IEC 60364-5-52 525
+| load flow result, as there is no supply from a grid or generator at the source end
 | X10
 Passed
 | Rule
@@ -2172,7 +2173,7 @@ Nodes and busbars
 | 15
 |
 | 0.415
-| –
+|
 | –
 | –
 | –
@@ -2368,11 +2369,11 @@ Loads
 |
 |
 | Flat
-| –
+|
 | –
 |
 | 0.40
-| V-01
+| P-02, V-01
 | Σ
 |
 |
@@ -2951,27 +2952,24 @@ Detailed results
 | Vn
 | 0.415 kV
 | 2
-| V
-| –
+| Load flow
+| Not calculated: no grid or generator in service supplies this part of the network
 | 3
-| ΔV
-| –
-| 4
 | Isc (sym, max)
 | –
-| 5
+| 4
 | Isc (sym, min)
 | –
-| 6
+| 5
 | Isc (pk, max)
 | –
-| 7
+| 6
 | Isc (L-L, min)
 | –
-| 8
+| 7
 | Isc (L-G, max)
 | –
-| 9
+| 8
 | Isc (L-G, min)
 | –
 – : the calculation gave no result.
@@ -3464,24 +3462,18 @@ X10 - Load 3ph
 | Description
 | Value
 | 1
-| P
-| 0.0 MW
+| Load flow
+| Not calculated: no grid or generator in service supplies this part of the network
 | 2
-| Q
-| 0.0 MVAr
-| 3
-| PF
-| 0
-| 4
 | Earthing system
 | TN-S (from G1)
-| 5
+| 3
 | Disconnection time limit
 | 0.4 s
-| 6
+| 4
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 40 A
-| 7
+| 5
 | Disconnection time from
 | No fault current found for the check
 Z3 - Shunt

@@ -13,6 +13,7 @@ Rules check
 Overview
 Failed
 Warnings
+Not checked
 Passed
 Basis of calculation
 Methods
@@ -115,14 +116,14 @@ Rules check
 | Rules
 | Elements
 | Failed
-| 6
+| 5
 | 4
 | Warnings
 | 1
 | 2
 | Not checked
-| 0
-| 0
+| 1
+| 1
 | Passed
 | 8
 | 5
@@ -132,14 +133,14 @@ Overview
 | Rules
 | Elements
 | Failed
-| 6
+| 5
 | 4
 | Warnings
 | 1
 | 2
 | Not checked
-| 0
-| 0
+| 1
+| 1
 | Passed
 | 8
 | 5
@@ -175,11 +176,6 @@ These checks are not met.
 | IEC 60364-4-41 411.3.2, Table 41.1
 |
 | X1, X2
-| V-01
-| Voltage drop % < 5 %
-| IEC 60364-5-52 525
-|
-| X2
 Warnings
 These checks are not met. Please review them.
 | Rule
@@ -190,6 +186,18 @@ These checks are not met. Please review them.
 | Line with a PEN conductor feeds a TN-C or TN-C-S system
 | IEC 60364-5-54 543.4
 | W1, W2
+Not checked
+These checks could not be made because data is missing. They are neither met nor failed.
+| Rule
+| Check
+| Standard
+| Missing data
+| Elements
+| V-01
+| Voltage drop % < 5 %
+| IEC 60364-5-52 525
+| load flow result, as there is no supply from a grid or generator at the source end
+| X2
 Passed
 | Rule
 | Check
@@ -1020,7 +1028,7 @@ Nodes and busbars
 | 3
 |
 | 0.415
-| –
+|
 | –
 | –
 | –
@@ -1073,10 +1081,10 @@ Loads
 | 3.00
 | 0.80 lag
 | Flat
-| –
+|
 | –
 | 5.00
-| P-02, V-01
+| P-02
 | Σ
 |
 |
@@ -1171,27 +1179,24 @@ Detailed results
 | Vn
 | 0.415 kV
 | 2
-| V
-| –
+| Load flow
+| Not calculated: no grid or generator in service supplies this part of the network
 | 3
-| ΔV
-| –
-| 4
 | Isc (sym, max)
 | –
-| 5
+| 4
 | Isc (sym, min)
 | –
-| 6
+| 5
 | Isc (pk, max)
 | –
-| 7
+| 6
 | Isc (L-L, min)
 | –
-| 8
+| 7
 | Isc (L-G, max)
 | –
-| 9
+| 8
 | Isc (L-G, min)
 | –
 – : the calculation gave no result.
@@ -1404,23 +1409,17 @@ X2 - Load 3ph
 | Description
 | Value
 | 1
-| P
-| 0.0 MW
+| Load flow
+| Not calculated: no grid or generator in service supplies this part of the network
 | 2
-| Q
-| 0.0 MVAr
-| 3
-| PF
-| 0
-| 4
 | Earthing system
 | None (no source)
-| 5
+| 3
 | Disconnection time limit
 | 5 s
-| 6
+| 4
 | Disconnection time limit basis
 | no earthing system, TN times, final circuit, socket outlets, no protective device: distribution time
-| 7
+| 5
 | Disconnection time from
 | No protective device upstream
