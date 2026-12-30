@@ -243,8 +243,6 @@ def test_project_with_parts_without_supply(method, three_phase):
     no_supply = {rule for rule, (_status, reason) in rules.items() if reason.startswith(REASON)}
     assert {('L-02', 'W14'), ('L-03', 'W14'), ('V-01', 'X13'), ('V-01', 'X14')} <= no_supply
     assert {ref for _rule, ref in no_supply} <= {'W13', 'W14', 'X13', 'X14'}
-    # The rules for protection are checked there as before
-    assert rules['L-04', 'W14'][0] != 'not_checked'
     # One message for each part, and no second one from the load flow
     messages = [entry[0]['message'] for entries in result.diagnostics.values() for entry in entries]
     assert len([text for text in messages if text.startswith('No grid or generator in service supplies')]) == 2

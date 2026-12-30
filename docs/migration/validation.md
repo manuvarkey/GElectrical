@@ -6189,3 +6189,66 @@ The fault currents are nan. The verdicts are not uniform: L-06 fails, L-05 fails
 | `npm run check` | Format, boundaries, licences, types, tests and build pass. The browser tests of EngineeringUI did not start, as their browser is not installed |
 
 The baseline and the fixtures are not updated: the owner approves the moves first. Not run: Storybook build, Sphinx build, sidecar build, `cargo check`, checks on Windows, the app by hand.
+
+## 2026-12-30: short circuit rules in parts of the network without a supply, C150 (branch `claude/c150-short-circuit-rules-without-supply`)
+
+There is no fault current in a part that no grid or generator in service feeds. The rules that need one are *Not checked* there, with the reason "fault current, as there is no supply from a grid or generator in the present switch position". `check_rules` decides this in one place:
+the rule table marks these rules (`Rule.fault_currents`), and the note of C147 (`load_flow_note`) marks the elements. A rule that finds no breaker above such an element is *Not checked* too, as the program finds the device above from the direction of supply. `LineProtection` leaves out only the short circuit part of L-04.
+
+### What the rules did in such a part
+
+25 projects, with each source taken out and each switch opened in turn (up to 16 for each project, 120 variants, balanced power flow), and small networks for the other cases. The run gives nan, or None after it is read.
+
+| Rule | Reads | Before | Now |
+| --- | --- | --- | --- |
+| L-04 | Trip curve and fault currents, and the overload values | Failed without a breaker above, else *Not checked* | *Not checked*. With a breaker above the overload part is checked and can fail |
+| L-05 | Largest earth fault current at the origin | Failed. Passed for a line out of service with a supply at its origin | *Not checked* |
+| L-06, L-08 | Smallest earth fault current, peak current | Failed | *Not checked* |
+| L-09 | Clearing time of the smallest fault | Not in the list without a breaker above, else *Not checked* | *Not checked* |
+| P-01, P-02 | Smallest earth fault current | Failed without a breaker above, else *Not checked* | *Not checked* |
+| P-03 | Largest fault current on the load side | *Not checked*, failed where the load side was not known | *Not checked* |
+| T-02, V-02 | Largest fault current | Failed without a breaker above, else *Not checked* | *Not checked* |
+| E-17 | Second earth fault current (IT) | Failed | *Not checked* |
+| T-03, V-03, E-18 | Only the device above, no fault current | Failed without a breaker above | *Not checked* without a breaker above, else as before |
+| P-04, P-05 | Selectivity result | Not in the list. An open breaker with a supply on one side is checked with the current there | As before |
+| E-11 | First earth fault current of an IT system, from Un and the capacitance of the network | Checked | As before |
+| E-14, E-15, E-22 | Voltages of an HV earth fault | Checked. The voltage comes over the protective conductor, also behind an open switch | As before |
+| Coordination study | The verdicts of L-04, L-08, L-09, T-02, T-03, V-02 and V-03 | As the rules. Selectivity: "No fault current here" | As the rules |
+
+In the variants no verdict and no reason of an element with a supply moves. A fault current of 0 with a supply (neutral isolated) still fails P-01 and P-02, one that is too small still fails L-09, P-01 and P-02, and a breaker above that is missing still fails (tests).
+
+### 25 projects, power flow, with diversity and time series, balanced and unbalanced (150 runs), against `e2f5241`
+
+All results, verdicts, reasons, messages and coordination studies compared at full precision. No calculated value moves. All moves:
+
+| Project | Element | Rule | Before | After | Runs |
+| --- | --- | --- | --- | --- | --- |
+| `cov_multisheet` | W14 | L-04, L-05, L-06, P-01 | Failed | Not checked | All |
+| | W14 | L-09 | Not in the list | Not checked | All |
+| | W13 | L-05 | Passed | Not checked | All |
+| | W13 | L-06 | Failed | Not checked | All |
+| | W13 | L-04, L-09, P-01, coordination study | Not checked | Not checked, only the reason moves | All |
+| | X13, X14 | P-02 | Failed | Not checked | All |
+| `cov_advanced` | X10 | P-02 | Not checked | Not checked, only the reason moves | Balanced |
+| `edge/unconnected` | X2 | P-02 | Failed | Not checked | All |
+| `edge/islanded` | W2 | L-04, L-05, L-06, P-01 | Failed | Not checked | All |
+| | W2 | L-09 | Not in the list | Not checked | All |
+| | X2, X3 | P-02 | Failed | Not checked | All |
+
+The app stops for `edge/islanded` before the load flow, so its verdicts are not seen there. W13 is a line out of service. Its origin has a supply, so the fault current there was a real one, but the line itself has none.
+
+### Parts that only solar inverters feed (not changed)
+
+The short circuit run gives nan there too, as it does not count the current of inverters. L-05 and L-06 fail. L-04, P-01, P-02, T-02 and V-02 fail if no breaker lies between the inverter and the element, else most are *Not checked*. These failures are not right (backlog C151). No test project has such a part.
+
+### Tests
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 2913 pass, 24 expected failures. `test_no_fault_current_without_supply.py` is new, 23 tests |
+| Services, earthing validation | 738 pass, 2 skipped. 4 fail, which compare with the baseline: `cov_advanced`, `cov_multisheet`, `edge/unconnected` and the report text of `cov_multisheet` |
+| Baseline and baseline wording | 76 pass, 5 fail: the same three projects, and the wording of `cov_advanced` and `edge/unconnected` |
+| End to end tests | 48 pass, with the Chromium of the machine in place of the pinned one. The 2 tests of label widths (`labels.spec.ts`) fail, and fail in the same way without this change |
+| `npm run check` | Format, boundaries, licences, types, tests of the app and build pass. The browser tests of EngineeringUI did not start, as their browser is not installed |
+
+The baseline and the fixtures are not updated: the owner approves the moves first. Not run: Storybook build, Sphinx build, sidecar build, `cargo check`, checks on Windows, the app by hand.

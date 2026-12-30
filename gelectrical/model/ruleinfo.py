@@ -162,6 +162,8 @@ class Rule:
       :data:`FAIL` (the rule fails), ``'pass'`` (it passes) or ``'skip'`` (the rule
       does not apply, as another rule reports it).
     * ``none_found``: what is wrong then, in words for the user, where the rule fails.
+    * ``fault_currents``: True if the check needs the fault current at the element. It is
+      then *Not checked* where no grid or generator supplies the element.
 
     Rules stay data: every expression is checked by the allow-list of
     ``gelectrical/core/expressions.py`` (ADR 0011).
@@ -177,6 +179,7 @@ class Rule:
     if_none_found: str = FAIL
     none_found: str = ''
     limit: Optional[tuple] = None
+    fault_currents: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, 'codes', tuple(self.codes))
@@ -218,6 +221,11 @@ class RuleResult:
 
 # Line of a Not checked message that names the missing data
 MISSING_DATA = 'Missing data: '
+# The missing data in a part of the network without supply. Another switch position can
+# supply that part, so the text says that only the present one was looked at
+_NO_SUPPLY = ', as there is no supply from a grid or generator in the present switch position'
+NO_FAULT_CURRENT = 'fault current' + _NO_SUPPLY
+NO_DEVICE_ABOVE = 'protective device above' + _NO_SUPPLY
 
 # Groups: (letter, project setting code on the *Rules Check* page, title)
 GROUPS = (('L', 'check_lines', 'Lines'),

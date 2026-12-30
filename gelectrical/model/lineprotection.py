@@ -64,7 +64,8 @@ from dataclasses import dataclass, replace
 from ..core import constants
 from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, fault_of, largest,
                              node_faults, overload_setting, sure_trip_current)
-from .ruleinfo import LineNotProtected, MissingData
+from .ruleinfo import NO_FAULT_CURRENT, LineNotProtected, MissingData
+from .studyresults import without_supply
 from .topology import CLEARING
 
 THREE_PHASE = '3ph'
@@ -237,6 +238,8 @@ class LineProtection:
     def _short_circuit(self, ekey, device_key, missing):
         """What is wrong with the short circuit protection, or None (434.5.2). Adds to
         ``missing`` the data without which not all faults could be checked."""
+        if without_supply(self.network.base_elements[ekey]):
+            raise MissingData(NO_FAULT_CURRENT)
         ref = self.network.base_elements[device_key].fields['ref']['value']
         rating = self.let_through.missing_rating(ekey)
         if rating is not None:

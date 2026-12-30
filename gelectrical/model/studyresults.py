@@ -61,6 +61,12 @@ NOTE_GENERATOR = 'Not calculated: an unbalanced load flow is not possible with a
 NOTE_NO_NEUTRAL = 'IN not calculated: the impedance of a neutral is not known'
 
 
+def without_supply(element):
+    """True if the load flow found that no grid or generator in service supplies ``element``
+    (an element or a node). There is no fault current in such a part either."""
+    return element.res_fields.get('load_flow_note', {}).get('value') == NOTE_NO_SUPPLY
+
+
 # Plain values of the runs
 
 class ElementFlow(NamedTuple):

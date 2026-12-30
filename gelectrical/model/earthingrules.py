@@ -185,7 +185,8 @@ RULES = (
          inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.second_fault_model', 'to_fault': 'd.to_second_fault',
                                                   'share': 'd.second_fault_share'}),
                  'circuit': Each(SELF, {'fault_a': 'g.second_fault_i_a', 'limit_s': 'e.r.disc_time_limit'})},
-         check='max(device.curve.get_current(circuit.limit_s))*device.to_fault/device.share < circuit.fault_a'),
+         check='max(device.curve.get_current(circuit.limit_s))*device.to_fault/device.share < circuit.fault_a',
+         fault_currents=True),
     # E-18 is checked for each device above: RA x Ia within UL for the largest
     # Ia is the same as for every Ia.
     Rule('E-18', E18, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,

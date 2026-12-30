@@ -32,7 +32,7 @@ from .circuitphases import CircuitView, circuit_view_attribute
 from .protection import ProtectionModel
 from .protectionduty import NodeFaults
 from .studyresults import (NOTE_GENERATOR, NOTE_NO_DATA, NOTE_NO_NEUTRAL, NOTE_NO_REFERENCE, NOTE_NO_SUPPLY, NOTE_NOT_CONVERGED,
-                           NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL)
+                           NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL, without_supply)
 from . import earthingrules
 from . import conductorheating
 from . import disconnection
@@ -465,14 +465,16 @@ ELECTRICAL_RULES = (
                  'cpe_rating_a': Each(SELF, 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')},
          check="device.curve is not None and p.pe_rating_known and "
                "cpe_rating_a / max(device.curve.get_time(fault.ik1_max_a*device.from_origin*device.lg_share))**0.5 > fault.ik1_max_a "
-               "if p.lt_i2t_pe is None else p.pe_rating_known and p.lt_i2t_pe <= cpe_rating_a**2"),
+               "if p.lt_i2t_pe is None else p.pe_rating_known and p.lt_i2t_pe <= cpe_rating_a**2",
+         fault_currents=True),
     Rule('L-06', CPE_MIN, 'IEC 60364-5-54 543.1.2', constants.LINE_ELEMENT_CODES,
          inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.lg_model', 'from_far_end': 'd.from_far_end',
                                                   'lg_share': 'd.lg_share'}),
                  'fault': Each(DOWNSTREAM_NODE, {'ik1_min_a': 'e.r.ikss_ka_1ph_min*1000'}),
                  'cpe_rating_a': Each(SELF, 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')},
          check="device.curve is not None and p.pe_rating_known and "
-               "cpe_rating_a / max(device.curve.get_time(fault.ik1_min_a*device.from_far_end*device.lg_share))**0.5 > fault.ik1_min_a"),
+               "cpe_rating_a / max(device.curve.get_time(fault.ik1_min_a*device.from_far_end*device.lg_share))**0.5 > fault.ik1_min_a",
+         fault_currents=True),
     # L-07: neutral current IN = power-flow neutral current and 3rd-harmonic
     # current 3*h*I (rms sum, different frequencies) against the neutral rating
     # (IEC 60364-4-43 431.2.3, ADR 0040), in a time series hour by hour
@@ -488,7 +490,8 @@ ELECTRICAL_RULES = (
     Rule('L-08', 'Bus trunking peak withstand current > Peak fault current', 'IEC 61439-6', ['element_line_bus'],
          inputs={'withstand_a': Each(SELF, 'e.f.i_pk * e.f.parallel * 1000'),
                  'peak_a': Each(UPSTREAM_NODE, 'e.r.ipss_ka_3ph_max*1000')},
-         check='withstand_a >= (peak_a if p.ip_cut is None else min(peak_a, p.ip_cut))'),
+         check='withstand_a >= (peak_a if p.ip_cut is None else min(peak_a, p.ip_cut))',
+         fault_currents=True),
     # L-09: the smallest fault between live conductors (L-L, and L-N with a neutral),
     # at the far end of the line, is cleared before the conductors reach the highest
     # temperature they withstand (ADR 0091, model/conductorheating.py). It fails too if this fault
@@ -499,7 +502,8 @@ ELECTRICAL_RULES = (
     # already, so this rule does not apply.
     Rule('L-09', HEATING, _IEC_43 + '434.5.2, 431.2', constants.LINE_ELEMENT_CODES,
          inputs={'device': Each(OVERCURRENT_DEVICE, {'clearing_s': 'd.clearing_s', 'withstand_s': 'd.withstand_s'})},
-         check='device.clearing_s <= device.withstand_s', if_none_found='skip'),
+         check='device.clearing_s <= device.withstand_s', if_none_found='skip',
+         fault_currents=True),
     # TRANSFORMERS
     Rule('T-01', 'Transformer loading % < 100%', 'IEC 60076-7', ['element_transformer', constants.TRAFO_1PH_CODE],
          inputs={'loading_perc': Each(SELF, 'e.r.loading_percent_max')},
@@ -527,7 +531,8 @@ ELECTRICAL_RULES = (
                "scale=device.to_lv, below_start=fault.ik3_max_a <= transformer.rated_a) and "
                "(not fault.single_max_a > 0 or device.curve.contains(transformer.damage_curve, curve='upper', direction='right', "
                "i_max=fault.single_max_a, scale=device.to_lv/device.lg_share, "
-               "below_start=fault.single_max_a <= transformer.rated_a)) and neutral_known"),
+               "below_start=fault.single_max_a <= transformer.rated_a)) and neutral_known",
+         fault_currents=True),
     # T-03: the inrush current of the transformer does not trip the HV device
     Rule('T-03', 'Transformer inrush current coordination with upstream breaker', None, ['element_transformer'],
          inputs={'transformer': Each(SELF, {'inrush_curve': 'e.damage_model.linestring_lower_log'}),
@@ -558,11 +563,13 @@ ELECTRICAL_RULES = (
     Rule('P-01', DISC_LINE, _DISCONNECTION_CLAUSE, constants.LINE_ELEMENT_CODES,
          when='not g.second_fault and not g.no_fault_to_disconnect',
          inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
-         check='device.trip_a < device.fault_a'),
+         check='device.trip_a < device.fault_a',
+         fault_currents=True),
     Rule('P-02', DISC_LOAD, _DISCONNECTION_CLAUSE, constants.LOAD_ELEMENT_CODES,
          when='not g.second_fault and not g.no_fault_to_disconnect',
          inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
-         check='device.trip_a < device.fault_a'),
+         check='device.trip_a < device.fault_a',
+         fault_currents=True),
     # P-03: breaking capacity against the largest fault on the load side that can
     # occur on the circuit: between phases, to earth or to the neutral
     # (NodeFaults.ik_max). The earth fault is read too, so that the rule is not
@@ -571,7 +578,8 @@ ELECTRICAL_RULES = (
          constants.PROTECTION_ELEMENT_CODES,
          inputs={'breaking_a': Each(SELF, 'e.f.Isc*1000'),
                  'fault_a': Each(DOWNSTREAM_NODE, 'max(e.r.ikss_ka_1ph_max, n.ik_max)*1000')},
-         check='breaking_a > fault_a'),
+         check='breaking_a > fault_a',
+         fault_currents=True),
     # P-04, P-05: selectivity with the nearest upstream device (ADR 0059), worked
     # out by model/selectivity.py with the analysis results: fails when the
     # curves overlap at 0.1 s or more; a selectivity limit Is below the largest
@@ -600,7 +608,8 @@ ELECTRICAL_RULES = (
          check="device.curve.contains(motor_curve, curve='upper', direction='right', i_max=fault.ik_max_a, "
                "scale=device.to_line) "
                "and (device.lg_share >= 1 or not fault.single_max_a > 0 or device.curve.contains(motor_curve, curve='upper', "
-               "direction='right', i_max=fault.single_max_a, scale=device.to_line/device.lg_share, below_start=True))"),
+               "direction='right', i_max=fault.single_max_a, scale=device.to_line/device.lg_share, below_start=True))",
+         fault_currents=True),
     # V-03: the starting current of the motor does not trip the device
     Rule('V-03', 'Motor inrush current coordination with upstream breaker', 'IEC 60947-4-1',
          constants.MOTOR_ELEMENT_CODES,
@@ -795,6 +804,9 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
         # that it does not (for example L-07 without an unbalanced power flow).
         if element.code not in rule.codes or not eval_(rule.when, dict(base, e=Element(element))):
             return None
+        # Without a supply there is no fault current, so nothing to pass or fail
+        if rule.fault_currents and without_supply(element):
+            return NOT_CHECKED, ruleinfo.NO_FAULT_CURRENT
 
         # Step 2: the values of each input, for each element it runs over. An
         # input that finds no element decides the rule at once (fails, or
@@ -807,7 +819,12 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             if not found:
                 if rule.if_none_found == 'skip':
                     return None
-                return (FAILED, rule.none_found or None) if rule.if_none_found == FAIL else (PASSED, None)
+                if rule.if_none_found == 'pass':
+                    return PASSED, None
+                if each.over in (CLEARING_DEVICE, OVERCURRENT_DEVICE) and without_supply(element):
+                    # Which device is above follows from the supply, and there is none
+                    return NOT_CHECKED, ruleinfo.NO_DEVICE_ABOVE
+                return FAILED, rule.none_found or None
             values = []
             for key, found_element in found.items():
                 variables = dict(base, e=Element(found_element))
@@ -818,7 +835,12 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
                                                                       eid, key, context.line_protection)
                 elif each.over in (UPSTREAM_NODE, DOWNSTREAM_NODE):
                     variables['n'] = NodeFaultView(found_element, each.over)
-                values.append(read_values(each.values, variables, each, found_element))
+                value = read_values(each.values, variables, each, found_element)
+                if (isinstance(value, Missing) and not value.fails and rule.fault_currents
+                        and without_supply(found_element)):
+                    # The load side of an open device whose other side has a supply
+                    value = Missing(ruleinfo.NO_FAULT_CURRENT)
+                values.append(value)
             names.append(name)
             value_lists.append(values)
 
