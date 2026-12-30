@@ -25,28 +25,39 @@
 
 Two transformers on one busbar have the grid behind them in common, so they are
 not two sources with an impedance each. :func:`source_network` takes the zone out
-of pandapower's network and reduces all that is left to the source nodes of the
+of pandapower's network and measures all that is left from the source nodes of the
 zone. That is exact, for any number of sources and any network between them.
 
-pandapower keeps the matrices of a short circuit run to itself, so its own steps
-are used here to build them (``calc_sc._calc_sc_1ph`` of the pinned version). They
-hold the correction factors of IEC 60909 that a run uses. The tests compare the
-result with the impedances of a normal run."""
+``calc_sc`` gives the impedance to earth at a node, but not the one between two
+nodes: the voltage at node k for a current of 1 A into node i. A test line with a
+known impedance from i to k shows it, as the fault at its midpoint m is also
+calculated. With half the line, z, on each side:
+
+* 1 A into m sends 1/2 A to each end and any current that goes round through the
+  line, which does not change the mean. So the voltage at m is the mean of the
+  voltages at i and k, plus z/2.
+* 1 A into m acts on the rest of the network as 1/2 A into i and 1/2 A into k,
+  so the voltage at i is (Zii + Zik)/2 and the one at k is (Zik + Zkk)/2.
+* Together Zmm = z/2 + (Zii + 2*Zik + Zkk)/4, which gives Zik from three
+  impedances that ``calc_sc`` has worked out.
+
+The impedances hold the test lines too. Their admittances are known and are taken
+off at the end. One run gives both sequences, with the correction factors of
+IEC 60909 that any other run uses."""
 
 import copy
+from itertools import combinations
 
 import numpy as np
 import pandapower as pp
-from pandapower.auxiliary import _add_auxiliary_elements, _add_ppc_options, _add_sc_options, _clean_up, \
-    _select_is_elements_numba
-from pandapower.pd2ppc_zero import _pd2ppc_zero
-from pandapower.pypower.idx_brch_sc import K_ST
-from pandapower.results import init_results
-from pandapower.shortcircuit.impedance import _calc_ybus
-from pandapower.shortcircuit.ppc_conversion import _create_k_updated_ppci, _get_is_ppci_bus, _init_ppc
+import pandapower.shortcircuit as sc
 
 from ...core.equipment import SourceNetwork
 from .shortcircuit import with_equivalent_grids
+
+# Size (MVA) of the test grid and of each half of a test line. The result does not
+# depend on it. About the size of a source keeps the rounding errors small
+TEST_MVA = 10
 
 
 def source_network(power_network, nodes, cut, case, settings, generators=()):
@@ -70,65 +81,59 @@ def source_network(power_network, nodes, cut, case, settings, generators=()):
             for column in ('xn_ohm', 'rn_ohm'):
                 if column in net.trafo.columns:
                     net.trafo[column] = 0.0
-        # Step 2: pandapower leaves out a bus without a line or transformer, also if a
-        # generator is on it. A line with nothing at its far end keeps the source
-        # nodes in and carries no current
-        buses = np.array([power_network.buses[node] for node in nodes])
-        for bus in buses:
-            end = pp.create_bus(net, vn_kv=net.bus.at[bus, 'vn_kv'])
-            pp.create_line_from_parameters(net, bus, end, length_km=1, r_ohm_per_km=1, x_ohm_per_km=1, c_nf_per_km=0,
-                                           max_i_ka=1, r0_ohm_per_km=1, x0_ohm_per_km=1, c0_nf_per_km=0,
-                                           endtemp_degree=20)
-        # Step 3: its admittance matrices, reduced to the source nodes
-        matrices.append(_reduced_admittances(net, buses, case, settings))
+        # Step 2: its admittance matrices between the source nodes
+        matrices.append(_measured_admittances(net, [power_network.buses[node] for node in nodes], case, settings))
     (y1, y0), (_y1, y0_star) = matrices
     return SourceNetwork(nodes=tuple(nodes), y1=y1, y0=y0, y0_star=y0_star)
 
 
-def _reduced_admittances(net, buses, case, settings):
-    """``(Y1, Y0)`` in 1/Ohm between ``buses``, with all the other buses worked out"""
-    # Step 1: the settings of pandapower's calc_sc for a line to earth fault. A part
-    # without supply stays in, as a transformer that is dead on the HV side
-    # still carries zero sequence current
-    net['_options'] = {}
-    _add_ppc_options(net, calculate_voltage_angles=False, trafo_model='pi', check_connectivity=False, mode='sc',
-                     switch_rx_ratio=2, init_vm_pu='flat', init_va_degree='flat', enforce_q_lims=False,
-                     enforce_p_lims=False, recycle=None)
-    _add_sc_options(net, fault='1ph', case=case, lv_tol_percent=settings.lv_tol_percent, tk_s=1., topology='auto',
-                    r_fault_ohm=0., x_fault_ohm=0., kappa=False, ip=False, ith=False, branch_results=False,
-                    kappa_method='C', return_all_currents=False, inverse_y=True, use_pre_fault_voltage=False)
-    init_results(net, 'sc')
-    # The copy can still have these from a run of the whole network
-    none = np.array([], dtype=np.int64)
-    net['_isolated_buses'], net['_isolated_buses_dc'] = none, none
-    net['_is_elements_final'] = _select_is_elements_numba(net, none, none, 1)
+def _measured_admittances(net, buses, case, settings):
+    """``(Y1, Y0)`` in 1/Ohm between ``buses`` of ``net``, which gets the test grid and
+    the test lines"""
+    # Step 1: a test grid on a bus of its own, so that there is a supply and a way
+    # to earth also where nothing else feeds. All source nodes of a zone have the
+    # same nominal voltage
+    vn_kv = net.bus.at[buses[0], 'vn_kv']
+    grid_bus = pp.create_bus(net, vn_kv=vn_kv)
+    pp.create_ext_grid(net, grid_bus, s_sc_max_mva=TEST_MVA, s_sc_min_mva=TEST_MVA, rx_max=1, rx_min=1,
+                       x0x_max=1, x0x_min=1, r0x0_max=1, r0x0_min=1)
 
-    # Step 2: both sequence networks, as in calc_sc
-    _add_auxiliary_elements(net)
-    ppc, ppci = _init_ppc(net)
-    _others, ppci, _units = _create_k_updated_ppci(net, ppci, ppci_bus=_get_is_ppci_bus(net, buses))
-    vn_kv = net.bus.loc[buses, 'vn_kv'].to_numpy()
-    results = [_reduced(net, ppci, buses, vn_kv)]
-    _ppc_0, ppci_0 = _pd2ppc_zero(net, ppc['branch'][:, K_ST])
-    results.append(_reduced(net, ppci_0, buses, vn_kv))
-    _clean_up(net)
-    return results
+    # Step 2: a test line between any two of these buses, in two halves of z_half. At
+    # 20 degrees pandapower does not change its resistance in the minimum case
+    ends = [*buses, grid_bus]
+    r = x = vn_kv**2/TEST_MVA
+    z_half = complex(r, x)
+    middles = {}
+    for i, k in combinations(range(len(ends)), 2):
+        middles[i, k] = pp.create_bus(net, vn_kv=vn_kv)
+        for end in (ends[i], ends[k]):
+            pp.create_line_from_parameters(net, end, middles[i, k], length_km=1, r_ohm_per_km=r, x_ohm_per_km=x,
+                                           c_nf_per_km=0, r0_ohm_per_km=r, x0_ohm_per_km=x, c0_nf_per_km=0,
+                                           max_i_ka=1, endtemp_degree=20)
+
+    # Step 3: the impedances to earth at the ends and the midpoints
+    sc.calc_sc(net, bus=[*ends, *middles.values()], fault='1ph', case=case, lv_tol_percent=settings.lv_tol_percent)
+    res = net.res_bus_sc
+    return [_admittances(res[r_column] + 1j*res[x_column], ends, middles, z_half)
+            for r_column, x_column in (('rk_ohm', 'xk_ohm'), ('rk0_ohm', 'xk0_ohm'))]
 
 
-def _reduced(net, ppci, buses, vn_kv):
-    """The admittance matrix (1/Ohm) of one sequence network between ``buses`` (Kron
-    reduction): Y = Yss - Ysr * Yrr^-1 * Yrs, s the source nodes and r the rest"""
-    _calc_ybus(ppci)
-    y = ppci['internal']['Ybus'].toarray()
-    index = net._pd2ppc_lookups['bus'][buses]
-    # Only what is joined to the source nodes counts. The cut leaves other parts
-    # with no connection to earth, whose equations have no solution
-    reached, new = set(index.tolist()), set(index.tolist())
-    while new:
-        new = {int(k) for i in new for k in np.flatnonzero(y[i])} - reached
-        reached |= new
-    rest = sorted(reached - set(index.tolist()))
-    reduced = y[np.ix_(index, index)]
-    if rest:
-        reduced = reduced - y[np.ix_(index, rest)] @ np.linalg.solve(y[np.ix_(rest, rest)], y[np.ix_(rest, index)])
-    return reduced*net.sn_mva/np.outer(vn_kv, vn_kv)
+def _admittances(z_bus, ends, middles, z_half):
+    """The admittance matrix (1/Ohm) of one sequence between the source nodes, from the
+    impedances ``z_bus`` (Ohm) to earth. ``ends`` are the buses of the source nodes and,
+    last, of the test grid. ``middles`` is ``{(i, k): bus}``, the midpoints of the lines
+    between them."""
+    # Step 1: the impedances between the nodes, Zik = 2*Zmm - z - (Zii + Zkk)/2
+    z = np.diag(z_bus[ends].to_numpy())
+    for (i, k), middle in middles.items():
+        z[i, k] = z[k, i] = 2*z_bus[middle] - z_half - (z[i, i] + z[k, k])/2
+    # Step 2: the inverse is the admittance matrix, test lines included. Take them off
+    y = np.linalg.inv(z)
+    for i, k in middles:
+        y_line = 1/(2*z_half)
+        y[i, i] -= y_line
+        y[k, k] -= y_line
+        y[i, k] += y_line
+        y[k, i] += y_line
+    # Step 3: without the row and column of the test grid nothing of it is left
+    return y[:-1, :-1]

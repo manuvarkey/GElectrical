@@ -459,7 +459,7 @@ The owner approved the values below on 2026-12-27, and `tests/baseline/` holds t
 | Part | How |
 | --- | --- |
 | Neutral in the L-PE fault | `ZoneModel` solves with N where it joins two N-PE bonds. With one bond the neutral carries nothing, and the smaller system is solved as before |
-| Impedances of the sources | `powerengine/sourcenetwork.py` reduces pandapower's own matrices to the source nodes of each zone (point 1 below). The solver uses them in the real loop and in the loop it compares with |
+| Impedances of the sources | `powerengine/sourcenetwork.py` gives the admittance matrices between the source nodes of each zone (point 1 below). Since 2026-12-30 with public functions of pandapower only (C144, addendum at the end). The solver uses them in the real loop and in the loop it compares with |
 | L-N fault | Same pandapower run and same solver as L-PE. Shown up to 1 kV as *Isc (L-N, max)* and *Isc (L-N, min)*, at nodes with a neutral. In IT only with *Neutral distributed*. Not shown on a circuit between two phases |
 | P-01, P-02 of a circuit of phase and neutral | L-N and L-PE are both checked, each with its own current. L-N uses the line curve of a device, not the ground curve. An RCCB does not see it, so the overcurrent device above must clear it. The result names the slower fault |
 | P-01, P-02 of a two phase circuit | L-L and L-PE, as since stage 1 |
@@ -1023,3 +1023,23 @@ to trip at once.
    never shipped. The rule in `AGENTS.md` is changed when the package is added (stage 2).
 4. **Backward compatibility** is handled in the loader only.
 5. **Names of the phases:** *A*, *B*, *C* stay for phase to neutral. *As circuit* is added for loads (D5).
+
+## Addendum: source impedances with public functions (C144, 2026-12-30)
+
+*Current.* The matrices of point 1 of stage 3 came from private functions of pandapower, which an update can change. They now
+come from `calc_sc` alone. No result changes.
+
+`calc_sc` gives the impedance to earth at a node, but not the one between two nodes. So the network without the zone gets:
+
+1. **A test grid** on a bus of its own, for a supply and a way to earth where nothing else feeds.
+2. **A test line** of known impedance between any two of the source nodes and the test grid, in two halves of z with a bus m in
+   the middle.
+
+One line to earth fault run gives Zii, Zkk and Zmm for both sequences. The voltage in the middle of a line is the mean of the
+voltages at its ends, plus z/2 for a current of 1 A that enters there. From this Zmm = z/2 + (Zii + 2 Zik + Zkk)/4, which gives
+Zik. The inverse of this matrix is the admittance matrix with the test lines. Their admittances are known and are taken off, and
+the row and column of the test grid are left out.
+
+The study before used three runs for two sources, with a second grid and a line in turn. The midpoint needs one run for any
+number of sources, and only one linear equation. Accuracy and time are in the
+[validation log](../migration/validation.md).
