@@ -62,19 +62,14 @@ RCD = 'rcd'                  # every RCD up to the first transformer
 # Graph helpers
 
 def switched_nodes(network, gnode):
-    """The nodes connected to ``gnode`` by switching devices only, without a line
-    or transformer between. For a transformer this is the LV board in the
+    """The nodes connected to ``gnode`` by closed switching devices and the
+    selected way of changeover switches only, without a line, impedance or
+    transformer between. For a transformer this is the LV board in the
     substation."""
     import networkx as nx  # lazy: keeps networkx off the backend start path
-    graph = network.graph_with_status
-    if graph is None or gnode not in graph:
-        return {gnode}
-    # Keep only the connections made by switching devices, which are the elements
-    # with two nodes that are not lines or transformers
-    switched = nx.Graph((u, w) for u, w, data in graph.edges(data=True)
-                        if data.get('code') not in constants.LINE_ELEMENT_CODES
-                        and data.get('code') not in constants.TRAFO_ELEMENT_CODES
-                        and len(network.element_nodes(data.get('key'))) == 2)
+    switched = nx.Graph((u, w) for ekey, element in network.base_elements.items()
+                        if element.code in (*constants.SWITCH_ELEMENT_CODES, 'element_co_switch')
+                        for u, w, closed in network.element_links(ekey) if closed)
     switched.add_node(gnode)
     return set(nx.node_connected_component(switched, gnode))
 
