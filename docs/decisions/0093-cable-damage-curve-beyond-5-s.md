@@ -279,6 +279,7 @@ In of 433.1 is the selected overload setting, not the rated current of the frame
 
 The smallest fault of a generator is calculated with its first current. The sustained current is smaller and not calculated yet (backlog C100). Where a generator can be the only source of a line, L-04 therefore
 compares the curves from 1.45 Iz up to the largest fault, as before option H, until C100 is solved.
+*Since [ADR 0094](0094-networks-supplied-only-by-generators.md) stage 2:* not where one generator is the only possible source and its lowest current is entered. The smallest fault is calculated with it there.
 
 Which lines this concerns is decided from the network (`NetworkTopology.generators_feeding`), on the strict side:
 

@@ -6546,3 +6546,69 @@ The curve of an MCB ends at its breaking capacity. Above it, the longest time to
 | `cov_advanced`, disconnection time of one element | 0.001 s | 0.01 s | Right, the end of the upper curve |
 
 Nothing else moves, in 26 projects.
+
+## 2026-12-30: Smallest fault current of generators, and X2 (ADR 0094 stage 2)
+
+Branch `claude/generator-stage-2`, on `5eea6ce`. The baseline is **not** updated: the moves below wait for the owner.
+
+### Moves
+
+All results, verdicts, reasons and messages of 26 projects in six runs each (156), before and after, at full precision.
+
+- **20 projects are identical**, among them all without a generator in service, and `cov_earth_topology`.
+- **No verdict goes to passed, and none to failed.** 57 go from passed to *Not checked*. The six runs agree.
+
+| Project | From passed to *Not checked* | Judgement |
+| --- | --- | --- |
+| `cov_generator_supply` | L-06, L-09, P-01: W3 to W9, W13, W44, W45, W52, W54. P-02: X3, X4, X6 to X9, X13, X44, X45, X52, X54 (47) | Right. Only sets feed them, and no lowest current is entered. With 1.4 x In, 9 of them fail (below) |
+| `cov_earth_faults` | L-06, L-09: W8, W10. P-01: W8. P-02: X8 (6) | The same, G21 to G23 |
+| `cov_earthing` | L-06, L-09, P-01: W7. P-02: X6 (4) | The same, G4 and G5 |
+
+The disconnection time of these lines and loads is *Not known* with the reason, and their nodes have the note *Isc (min) too high, missing data*.
+
+| Project | Smallest fault at the board (kA) | Before | After | Judgement |
+| --- | --- | --- | --- | --- |
+| `cov_generation` | B1: three phase, L-G, L-L | 14.61, 14.93, 12.66 | 13.91, 13.91, 12.05 | A set beside a grid without its lowest current does not count. Circuits: up to 1.7 % less. No verdict moves |
+| `neutral_faults` | B6: three phase, L-G, L-L | 31.36, 36.01, 27.16 | 20.24, 21.43, 17.53 | The same. *Ik min* of Q11 from 0.328 to 0.327 kA |
+
+No largest fault moves. X2 is 0 in all these files, as they are older than the field.
+
+### What each rule does with the smallest fault
+
+| Rule | With the lowest current | Without it, only sets feed the fault | With a grid in service |
+| --- | --- | --- | --- |
+| L-06, L-09, P-01, P-02 | Calculated with it | Passed becomes *Not checked*, failed stays | Calculated. A set without the value counts as 0 |
+| E-14, E-15, E-17, E-22 | The time comes from it | The same | As before |
+| L-04 | One set as the only possible source: from the calculated smallest fault. Else from 1.45 Iz | From 1.45 Iz | From 1.45 Iz if a set can feed the line alone, as before |
+| E-18 | Does not read a fault current (RA x Ia) | No change | No change |
+
+`cov_generator_supply` with values entered in memory for all sets (the file is not changed):
+
+| Lowest current | X2 | From *Not checked* to passed | From *Not checked* to failed |
+| --- | --- | --- | --- |
+| 1.4 x In | 0.17 | 38 | 9: L-06 W5, L-09 W52, P-01 W5, W44, W45, W52, P-02 X44, X45, X52 |
+| 2.45 x In | 0.1645 | 45 | 2: P-01 W52, P-02 X52 |
+| 3 x In | 0.17 | 45 | 2: P-01 W52, P-02 X52 |
+
+These values are for the test only, not data of these sets.
+
+### Hand calculations
+
+`tests/engine/test_generator_faults.py`, `tests/services/test_generator_smallest_faults.py`: three phase, L-L, L-N and L-G at the terminals and at the end of a cable, a small and a large set of the library, two sets, an isolated neutral, the second fault of an IT system,
+a set beside a grid with and without its lowest current, and the maker's factors as an upper limit. They agree within the tolerance written in each test.
+
+### Library
+
+All 79 sheets were read again. X2 and the sustained current are added; the values that were there are the same. `tests/engine/test_generator_library.py` compares them with `source/`.
+
+### Tests
+
+| Check | Result |
+| --- | --- |
+| Engine | 3132 pass, 25 expected failures, 3 fail. Two of the three compared the smallest fault beside a grid with a set at its first current, and one read a disconnection time that is no longer known. The tests now take the current of the study, and enter a lowest current. Both files pass (49 pass, 1 expected failure) |
+| Services | 550 pass, 2 skipped, 4 fail: `cov_earth_faults`, `cov_earthing`, `cov_generation`, `cov_generator_supply` against the baseline, with the moves above |
+| Baseline | 79 pass, 5 fail: these four and `cov_earth_topology`, there only by the three new fields (report, stored fields, counts). Wording passes |
+| `npm run check`, Storybook build | Pass: EngineeringUI 327 tests, app 100, with the Chromium of the container and Node 22 in place of 24. No frontend code is changed |
+| End to end tests, same Chromium | 48 pass, 2 fail: the same labels in `labels.spec.ts` as in the entry above |
+
+- Not run: Sphinx build, sidecar build, `cargo check`, Windows, the app by hand. The engine suite was not repeated as a whole after the last change of two test files.

@@ -149,7 +149,7 @@ Only sets with both sheets found are in. The other Kirloskar sets sold in India 
 - An LV IT network that feeds another network through a YNyn transformer: the L-G current behind
   the transformer is too high, as the generator is not open there (D6).
 - Fault currents are the initial ones (X''d). The current of a set decays, so slow trips may
-  be judged too well: open, C100.
+  be judged too well: open, C100. *Since [ADR 0094](0094-networks-supplied-only-by-generators.md) stage 2* the smallest fault takes the lowest current of the data sheet, and X2 has a field of its own.
 - Not changed: a network fed only by generators still has no reference source for the load
   flow, and the network diagnostics stop the run (C98); no unbalanced load flow (C99, C36).
   Until then, the faults of a DG only network need *Run diagnostics* and *Run power flow* off.

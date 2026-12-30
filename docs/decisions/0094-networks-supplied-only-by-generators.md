@@ -1,6 +1,6 @@
 # 0094. Networks supplied only by generators, and the fault current of a generator over time
 
-- Status: Accepted in direction (owner, 2026-12-29). Stage 1 is built 2026-12-29 (*Stage 1 as built*). Stages 2 to 5 are proposed
+- Status: Accepted in direction (owner, 2026-12-29). Stage 1 is built 2026-12-29 (*Stage 1 as built*), stage 2 2026-12-30 without option B (*Stage 2 as built*; its new results wait for the owner). Stages 3 to 5 are proposed
 - Date: 2026-12-28
 - Related: issue #19; backlog C36, C98, C99, C100, C101, C125, C140 to C143; [ADR 0084](0084-generator-earth-faults-and-neutral-impedance.md),
   [ADR 0086](0086-multiphase-zone-solver.md), [ADR 0087](0087-analysis-layers.md), [ADR 0091](0091-each-fault-with-the-curve-that-detects-it.md),
@@ -222,7 +222,7 @@ for a forced excitation, and without forcing the program uses 0.
 
 A trap found with the prototype: with a current of 0, L-06 *passes*, as nothing is heated. A fault that nothing clears must not pass there, so 0 has to give *Not checked* or *Failed*.
 
-What the library has: `source/generator_alternators.csv` holds X'd, Xd, X2, T''d and T'd for all 78 alternators used. The sustained current is printed in 69 of the 73 sheets at 415 V, but not yet in that file. The time from which it flows has
+What the library has: `source/generator_alternators.csv` holds X'd, Xd, X2, T''d and T'd for all 78 alternators used. The sustained current is printed in 69 of the 73 sheets at 415 V, and is in that file since stage 2. The time from which it flows has
 to be read from the curves by hand. The same alternator is sold with and without support, so the library cannot know the excitation of a set.
 For the small types with winding 311 it can: *Does not keep up a current*.
 
@@ -353,6 +353,59 @@ No stage needs a later one:
 - **Reactive limits.** pandapower works out Q from the limits of the set. With its own of 1e9 MVAr, Q is rounded to 1e-7 MVAr and the shares do not settle. The reference gets limits of 1 MVAr, which do not limit anything.
 - **Known limits.** Below about 0.7 pu no solution is found, although there may be one; a message names the sets. Transformer taps had no effect in any load flow at that time ([ADR 0095](0095-transformer-taps-in-the-load-flow.md) corrects it).
 
+
+### Stage 2 as built
+
+*Current.*
+
+**Fields of the generator.** 0 is *not known*, in old files too. There is no preset.
+
+| Field | Code | Where to find it | Without it |
+| --- | --- | --- | --- |
+| X2 (pu) | `x2_pu` | Data sheet of the alternator, saturated value | X''d |
+| Ik sustained (x In) | `ik_sustained` | Printed below the short circuit curve in the sheet, in A. Only with excitation support | No effect |
+| Ik lowest (x In) | `ik_lowest` | The lowest point of the short circuit curve in the sheet. Only with excitation support | Rules *Not checked* where only such sets feed the fault |
+
+| Place | Content |
+| --- | --- |
+| `studies/generatorfaults.py` | The one place that decides which current and which X2 each set has in the two cases, and where the smallest fault is not known |
+| `powerengine/shortcircuit.py` | `generator_impedances`: Z1 from X''d or from the current, Z2, Z0. As in ADR 0084, pandapower gets a grid with these values |
+| `studyresults.py`, `faultzones.py` | The nodes where the smallest fault is not known, with the reason |
+| `rulescheck.py` | A rule marked `smallest_fault` that passes there becomes *Not checked*. One place for L-06, L-09, P-01, P-02, E-14, E-15, E-17 and E-22. A failed rule stays failed, as a smaller current trips the device later |
+| `lineprotection.py` | L-04 |
+
+**Calculation of the smallest fault**
+
+- Z1 = R + jUr/(√3·k·Ir), with k the lowest current, or the sustained one if the user entered a smaller value there. This is the steady-state formula for similar sets (IS 13234 12.4.3, the text that was read).
+  Z2 from X2 and Z0 from X0 for L-L and earth faults are **an extension of this ADR**, and leaving out K_G is an assumption.
+- The lowest current stands for the whole duration. So the trip time is that of option E, and no rule needs a time that changes.
+- A set without its lowest current gives nothing where a grid or another set with this value feeds the fault: a lower limit.
+- Where only such sets feed the fault, the results stay (first current, or the sustained one of the sheet), with the note *Isc (min) too high, missing data* at the node.
+- The duration of an earth fault that only sets feed (E-14, E-15, E-22) comes from the lasting current, the voltage from the first one.
+
+**Different from the plan**
+
+| Plan | Built | Reason |
+| --- | --- | --- |
+| Options B and E | E only | B needs a second set of smallest faults in every check. It gives a current 1.26 (large) to 1.65 times (small set) higher near the set. E is on the safe side |
+| Field for the time from which the sustained current flows | Left out | Only option B reads it |
+| Field for the excitation support | Left out | An empty *Ik lowest* says the same. Stage 3 needs it |
+| `BusFault` with its own Z2 | (Z1 + Z2)/2 as Z1 and Z2 of the set | L-L and earth faults need only the sum, so this is exact for one set as the only source. Else the current is too low: see *Limits of stage 2* |
+| X2 in the largest fault | Only where one set is the only source | With a grid or a second set the mean would give up to 6 % too little (L-L), so X''d stays. X2 is not below X''d for any set of the library, so this is on the safe side |
+| L-04 without the stopgap where the data is there | Only where one set is present and it is the only possible source | With a grid or several sets, a set can be left alone. Its smaller fault is not calculated before stage 4 |
+
+**Library.** X2 of all sets, and the sustained current from the sheets of the alternators (all 79 were read again). The sheets give the lowest current only as a curve, so it is not in the library. No sustained current:
+
+- S0L1: none printed. S0L2 and S1L2: only with winding 711, the library has winding 311. LSA 49.1 M75: 300 %, without a clear rating that it refers to.
+- The value holds only with PMG or EBS excitation. A set may be sold without it. By itself the value makes no rule pass.
+
+**Limits of stage 2**
+
+- Beside a grid (5 % transformer, set of 0.5 to 4 times its rating) the smallest L-L and L-G faults are up to 14 and 12 % too low for k = 1.5, 7.5 and 6.3 % for k = 3. Two different sets with the same k: up to 3.4 %; with k = 1.5 and 3: up to 11 %. On the safe side. A separate run for Z2 would be exact (backlog C172).
+- The higher current of the first 0.1 to 0.3 s is left out in the heating of cables: up to 0.4 % of k²S² for cables that suit the set.
+- *Ik min* of a device is shown too high where the data is missing. The note is only at the node.
+- The time of an earth fault on the high voltage side with a grid in service comes from the largest current, as before.
+- The verdict holds for the switches as drawn: a set beside a grid is not checked for the time when the grid is lost, except in L-04.
 
 Each stage is merged on its own, with the owner's approval of the baseline. Published worked examples of a set with sustained current were not found. IEC TR 60909-4 may have one for large machines (not checked).
 

@@ -136,6 +136,11 @@ right).
   voltage `vm_pu`. Where no grid is connected, the largest holds the voltage,
   all share the load by `sn_mva`, and `p_mw` has no effect. A static generator
   (inverter) cannot supply a network alone.
+  The smallest faults need `ik_lowest`, the lowest point of the short circuit
+  curve in the alternator's data sheet (x rated current), and only for a set
+  with excitation support. It is not in the library: ask the user, never guess
+  it. At 0 the rules that need it are *Not checked* where only generators feed
+  the fault.
 - Load profiles (`load_profile` field of loads and static generators) are
   used by time series analysis; manage them with `edit_load_profiles`.
 - Project settings (`project` `set_settings`, pages `Information`,
