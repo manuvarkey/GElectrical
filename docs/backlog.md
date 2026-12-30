@@ -13,35 +13,19 @@ for it. Engineering result changes follow
 Update this page when an item starts, finishes or changes scope; record the
 evidence in the [validation log](migration/validation.md).
 
-## Suggested order
+## Current order: stabilise and simplify (owner, 2026-12-30)
 
-Done and merged to `master`: S01–S06, B01, E01–E07 (E07 except its *Also open* items), Q01, Q02,
-C01, C02, C05, C10, C14, C15, C18, C20, C22–C24, C25 (option A), C26, C28–C30, C34.
+*Current.* No new features until step 4 is done. A new finding goes into the list below, and is built now only if a result is wrong.
 
-The earthing module is wrapped up (2026-12-17): ADR 0047 phases 1–3 done,
-phase 4 dropped; every earthing rule E-01 to E-27 is in the baseline
-(regression baseline §7.3). Earthing items still open, none started:
-
-| Item | What | Priority |
+| Step | Work | Items |
 | --- | --- | --- |
-| E07 *Also open* | Separate body earth RE of a generator; RE of a three-winding transformer at its HV node (with C07) | Normal |
-| E08 | Earthing calculation module: two-layer soil, upstreaming | Built; follow-up open |
-| C07 | Three-winding transformer zero sequence | Normal |
-| C17 | Neutral impedance of three-winding transformers (generators: ADR 0084) | Normal |
-| C19 | Earth faults in isolated and impedance-earthed systems (C0 in pandapower) | Normal, ADR needed |
-| C21 | HV share of an LV earth fault through two transformer stages: chart marker only | Low |
-| C71 | Selectivity for an L-L fault across a Dyn transformer | Low |
-| C73 | Earth fault curve used for an L-L Ik min in the same circuit | Low |
-| C25 option B | Separate neutral as a layer of the return path model ([ADR 0086](decisions/0086-multiphase-zone-solver.md) stage 3) | **Built 2026-12-27**, values approved by the owner |
-| C31 | Own loop impedance per source in multi-source zones ([ADR 0086](decisions/0086-multiphase-zone-solver.md) D3, stage 3) | **Built 2026-12-27**, values approved by the owner |
-| C33 | Overhead earth wire earthed at every tower | Low |
+| 1 | Devices and lines with a supply on both sides, with one list of the parts of the network and their sources ([ADR 0098](decisions/0098-supply-configurations.md) parts 1 and 2) | C155, C83, C165 |
+| 2 | Other results that can be wrong | C169, C40, C101, C96. A message in place of an unreliable result: C36, C37, C38, C99. Library items of 110 kV and above are taken out: C86, C108, C162 |
+| 3 | Simplify the code. No result moves | C166, C159 and other tools without a use, functions that are hard to read (first the rule check and the line calculation), this page reduced to what is open |
+| 4 | Release close-out | R01 to R03. Signing and stores (R04) wait until the owner calls the application stable |
 
-1. C07 three-winding transformer zero sequence (also E07 *Also open*).
-2. C19 isolated and impedance-earthed systems.
-3. E08 follow-up: two-layer soil.
-4. C03 Selectivity.
-5. R01–R04 Manual, release notes and distribution, once the application has
-   stabilised (owner, 2026-12-01).
+**Deferred:** saved supply configurations and their report (ADR 0098 part 3), the fault current field of inverters, stages 3 and 5 of [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md),
+new rules and studies (C13, C110, C128, C133, Q03), more library data (C102 to C104, C109), and refinements that are on the safe side already (C171 to C173).
 
 ## S. Earthing code structure (owner, 2026-12-10)
 

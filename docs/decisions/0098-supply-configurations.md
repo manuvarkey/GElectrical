@@ -1,6 +1,6 @@
 # 0098. Supply configurations: several sources, switched or in parallel
 
-- Status: Proposed (plan, 2026-12-30). Nothing is built. The owner asked for one general way for changeover, backup sets, sets in parallel and solar
+- Status: Parts 1 and 2 accepted (owner, 2026-12-30), not built yet. Part 3 (saved configurations, report, L-04 without the guess) and the field for the fault current of an inverter are **deferred** until the application is stable. The owner asked for one general way for changeover, backup sets, sets in parallel and solar
 - Date: 2026-12-30
 - Related: replaces *Stage 4* of [ADR 0094](0094-networks-supplied-only-by-generators.md); backlog C83, C151, C155, C165; [ADR 0065](0065-network-lookup-and-calculation-structure.md), [ADR 0093](0093-cable-damage-curve-beyond-5-s.md)
 
@@ -15,7 +15,7 @@ There are two questions, and they need different answers.
 
 IEC 60364-5-55, 551.2.2 and 551.4.1, asks for the fault currents and the fault protection of each source, and of each combination of sources, that can operate independently.
 
-## Decision (proposed)
+## Decision
 
 1. **A solar inverter does not decide what is above or below.** Only sources whose fault current a device has to clear do: grids and generator sets.
 2. **A device with a supply on both sides gets the fault current of each side**, from a calculation with this device open.
@@ -41,6 +41,7 @@ Its fault current is small, and it does not decide which device clears a fault. 
 
 **Limit.** The current that the inverter adds to the largest fault is not in P-03 (C151). It is about the rated current of the inverter, a little more for some. It needs the maker's value: a field of its own, *not known* if it is empty.
 An estimate as a default is not allowed (rule 1), so P-03 should name the inverters that are left out.
+The field is deferred (owner, 2026-12-30). Until then P-03 says that the current of the inverters is not included.
 
 ## Part 2: a supply on both sides
 
@@ -61,7 +62,7 @@ Measured by opening the device and running the present calculation. The two part
 
 One place gives the answer: `fault_from_side(element, side)`, next to the present `fault_nodes`. Elements with one supply side keep their present values, which are the same by definition.
 
-## Part 3: supply configurations
+## Part 3: supply configurations (deferred)
 
 **What it holds.** A name, and for every element with *In service*, *Closed* or *Position* the value it has. Nothing else, and no results. So generators, grids, breakers, changeover switches and loads that are shed are all handled in the same way.
 
@@ -110,6 +111,8 @@ Each stage is useful alone and is merged alone, with the approval of the owner.
 - **A special rule for solar, and another for sets in parallel.** Two answers to the same question, against rule 11.
 
 ## Questions to the owner
+
+Answered 2026-12-30: stages 1 and 2 are built together, with C165. The rest is deferred, and the proposals stay as they are.
 
 | No. | Question | Proposal |
 | --- | --- | --- |
