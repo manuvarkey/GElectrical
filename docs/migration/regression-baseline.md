@@ -125,7 +125,8 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-No update is pending.
+The project `cov_generator_supply` (networks supplied only by generators) is new since 2026-12-30. No file of another project changes.
+Its values move again with C151 and C153 to C157 ([backlog](../backlog.md)) and with C149. No update is pending.
 
 The last applied one, C150 (rules that need a fault current are *Not checked* without a supply), was approved by the owner and applied on 2026-12-30. No
 calculated value moves. The verdicts before and after are in the [validation log](validation.md):
@@ -471,7 +472,7 @@ directories, `GTK_THEME=Adwaita:light` and `LC_ALL=C.UTF-8`:
 All 32 registered element codes appear in at least one project
 (`element_display_node` through analysis). `element_async_motor`
 (`generator.Motor`) is defined but not registered, so it cannot be loaded and
-is not covered. Projects: 3 samples, 12 coverage projects (`cov_*`), 6 edge
+is not covered. Projects: 3 samples, 15 coverage projects (`cov_*`), 6 edge
 projects (`edge/*`). `cov_earthing` (ADR 0037), `cov_earth_topology`
 (backlog Q06, ADR 0047), `cov_earth_cases` (Q06, E03) and
 `cov_earth_faults` (Q06) are built through the services by
@@ -484,6 +485,11 @@ generator out of service with its own earthing inputs, a normally open
 switch to a board with an electrode, and a changeover in position 2 with a
 board with an electrode beyond it.
 
+`cov_generator_supply` ([ADR 0094](../decisions/0094-networks-supplied-only-by-generators.md)), built by
+`tools/baseline/build_generator_supply_project.py`, covers networks without a grid: two sets of 1 and 0.5 MVA that share the load, a set with
+an on-load tap changer, solar only (no results), a changeover switch on the set with solar at the load, a set with too much load (V-09)
+and one that gets power back (V-10).
+
 Analysis outcomes recorded in the baseline (legacy behaviour, not harness
 errors):
 
@@ -495,7 +501,7 @@ errors):
 | `cov_generation` | 3-phase PF with a synchronous generator on the grid bus: pandapower 3.2.1 raised `KeyError: 'res_gen_3ph'`; since M1b (3.5.6) it completes with a singular matrix and `NaN` 3-phase results (recorded as is; handling not yet decided) |
 | `cov_advanced` | 3-phase PF does not converge (`cov_radial_lv` did not either before ADR 0086 stage 4) |
 | `edge/empty`, `edge/islanded` | Diagnostics return critical errors; analysis stops |
-| `cov_generation`, `cov_static_generation`, `edge/missing_loadprofile` | Report export fails (`KeyError`) because a load profile value is not a key of the project load profiles (static generators default to `0`) |
+| `cov_generation`, `cov_static_generation`, `cov_generator_supply`, `edge/missing_loadprofile` | Report export fails (`KeyError`) because a load profile value is not a key of the project load profiles (static generators default to `0`) |
 
 Every analysis mode completes in at least one project.
 

@@ -2645,7 +2645,6 @@ stored drawings, `status.json` and `environment.json` kept, and
 | `npm run check` | passed: Prettier, boundaries, licences, tool tests, `vue-tsc`, Vitest (EngineeringUI 35 files / 272 tests including the Storybook story tests; app 6 files / 44 tests), library and app builds |
 | Not run | `npm run e2e`, `npm run build-storybook`; drawing rasters not re-captured on the baseline font environment |
 
-
 ## 2026-12-11 — Earth networks, phase 1 (ADR 0047)
 
 Internal model only: earth networks built from the existing inputs, the
@@ -2786,7 +2785,6 @@ return conductor list order.
 | `npm run format:check`, `typecheck`, `build`; modern unit tests | Passed (44 tests) |
 | `e2e/earthing.spec.ts` (local config using the installed Chromium) | 2 passed, including the new earth network editor test |
 | Not run | EngineeringUI browser tests (their Chromium build is not installed here; EngineeringUI unchanged); the full `pytest tests` after these changes; baseline update (owner approval pending) |
-
 
 ## 2026-12-14 — Earth networks, phase 2c: overlay (ADR 0047)
 
@@ -6177,7 +6175,6 @@ L-07 now applies to a part without a result only in an unbalanced run. Before, i
 
 The fault currents are nan. The verdicts are not uniform: L-06 fails, L-05 fails or passes (W13 of `cov_multisheet` passes), L-04, L-09 and P-01 are *Not checked* below a breaker or fuse, and L-04, P-01 and P-02 fail without one.
 
-
 ### Tests
 
 | Check | Result |
@@ -6252,3 +6249,59 @@ The short circuit run gives nan there too, as it does not count the current of i
 | `npm run check` | Format, boundaries, licences, types, tests of the app and build pass. The browser tests of EngineeringUI did not start, as their browser is not installed |
 
 The owner approved the moves on 2026-12-30, and the baseline is updated. Not run then: Storybook build, Sphinx build, sidecar build, `cargo check`, checks on Windows, the app by hand.
+
+## 2026-12-30: regression project for networks supplied only by generators (branch `claude/regression-project-generators`)
+
+New project `cov_generator_supply`, built by `tools/baseline/build_generator_supply_project.py`. No engine code and no file of another project changes.
+
+### Hand calculation
+
+`tests/engine/test_generator_supply_project.py` calculates the balanced load flow again, circuit by circuit (S = P + jQ, drop = Z·I), with the data of the drawing and
+the data sheets and nothing of the engine. The results are rounded to 0.1 kW and 0.0001 pu, and agree to that.
+
+| Value | By hand | Project |
+| --- | --- | --- |
+| G1, 1 MVA | 547.1 kW, 341.5 kvar | 547.1 kW, 341.4 kvar |
+| G2, 0.5 MVA (half of G1) | 273.6 kW, 170.7 kvar | 273.6 kW, 170.7 kvar |
+| Voltage at B1, at B2 | 0.9944, 0.9782 pu | 0.9944, 0.9782 pu |
+| Loading of W1 | 55.0 % | 55.0 % |
+| Voltage at B11 with the tap at 0, at +1 | 1.0166, 1.0034 pu | 1.0034 pu |
+| G11 | 861.6 kW, 604.2 kvar | 861.6 kW, 604.2 kvar |
+| Loading of T11, of W13 | 65.8 %, 85.7 % | 65.8 %, 85.7 % |
+| G42, voltage at B41 | 28.5 kW, 22.7 kvar, 0.9970 pu | 28.5 kW, 22.7 kvar, 0.9970 pu |
+| G51, 35 kVA | 40.2 kVA, V-09 fails | 40.2 kVA, V-09 fails |
+| G53 | −32.9 kW, 13.1 kvar, V-10 warns | −32.9 kW, 13.1 kvar, V-10 warns |
+
+V-09 fails and V-10 warns for no other set. The part with solar only has no load flow result, and a note says why. The fault currents are not calculated by hand.
+
+### Verdicts of the balanced run
+
+185 passed, 34 failed, 25 not checked, 13 warnings.
+
+| Rule | Elements | Judgement |
+| --- | --- | --- |
+| P-01, P-02 fail, L-05 and L-06 not checked | W3, W4, W5, W13, X3, X4, X13 | Wrong, C154. In a trial with the line curve P-01 and P-02 pass, and only L-05 of W5 fails |
+| P-01, L-06 fail | W1, W43 | Wrong, C155 (C83) |
+| P-03 fails | Q1, Q2, Q41, Q42, Q46, Q53, Q55 | Wrong, C155 |
+| P-04 fails | Q1, Q2, Q41, Q42, Q44, Q45, Q53, Q54, Q55 | Compared with the breaker of a parallel source, of the inverter (C155) or of the grid that is switched off (C156). Not known what is left without these |
+| P-04 fails | Q3, Q4 | On the safe side. Q2 can trip at once from 10.2 kA, and the rule takes the whole fault current of 25.2 kA for it. Q2 carries only the part of G2: by hand about 8 kA for a three-phase fault and 11 kA for an earth fault (C155) |
+| P-04 fails | Q52 | Right: Q52 and Q51 both have 63 A |
+| L-05, L-06 fail | W21 | Wrong, C151: only an inverter feeds this part, and its fault current is not calculated |
+| T-02 fails | T11 | Right: an earth fault at 415 V shows as 58 % at 11 kV, so the relay does not see the smallest ones |
+| V-09 fails, V-10 warns | G51, G53 | Right, on purpose |
+
+### Tests
+
+| Check | Result |
+| --- | --- |
+| Baseline | 76 pass. The new project is stable, and the 23 others do not move |
+| Engine tests | 2899 pass, 29 expected failures. 5 of these are new and show C153 to C157. `test_generator_supply_project.py` is new, 11 tests, 7 s |
+| Services | 527 pass, 2 skipped |
+| Time of the baseline tests | 230 s with 23 projects, 256 s with the new one, each with other work on the 4 cores. The capture of the new project alone takes 31 s |
+
+- The report of the project cannot be exported (C157), so its baseline has no `report.txt`. In a trial with a profile chosen for the inverters it is written.
+- The drawings were looked at. They are captured with the fonts of this container, which are not those of the baseline, so the comparison of drawings was skipped for all projects. With the fonts of the baseline
+  `drawing_*.png` of the new project may differ, as may those of `cov_two_wire` and `cov_neutral_currents`.
+- pixi was not in the container and was installed from its official release, with the locked environment.
+- Not run: frontend checks, end to end tests, Storybook and Sphinx build, sidecar build, `cargo check`, Windows, the app by hand.
+- C153 is older than ADR 0094: `edge/islanded` stops for the same reason. In a trial without its busbars, its diagnostics report no critical error.
