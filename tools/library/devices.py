@@ -133,7 +133,7 @@ def cable_rows():
                              'designation': '%dx1Cx%d %s' % (cores, size, code), 'conductor_material': material, 'insulation_material': 'XLPE/EPR',
                              'conductor_cross_section': str(size), 'neutral_xsec': str(neutral), 'type_of_cable': '3ph',
                              'x_ohm_per_km': '%g' % x, 'c_nf_per_km': str(c), 'armour_material': 'Steel',
-                             'armour_cross_section': '',
+                             'armour_cross_section': '', 'laying_methods': 'F, G',
                              'source': 'Havells industrial cable catalogue 2018, Table 13: single core XLPE unarmoured, IS 7098 (Part 1). '
                                        'For installation method F or G'})
     return rows

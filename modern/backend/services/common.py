@@ -112,12 +112,13 @@ def key_to_uid(project):
 
 # -- field values -------------------------------------------------------------
 
-def set_values_after_change(ctx, elements, codes):
+def set_values_after_change(ctx, elements, codes, library_item=None):
     """Set what a new choice of the fields ``codes`` calls for in other fields
-    of each element (``values_after_change``), as part of the same command"""
+    of each element (``values_after_change``), as part of the same command.
+    ``library_item`` is the row of the library when the values come from there"""
     for element in elements:
         setter = get_undoable_set_field(ctx.session.stack, None, element)
-        for code, value in element.values_after_change(set(codes)).items():
+        for code, value in element.values_after_change(set(codes), library_item).items():
             setter(code, value)
 
 

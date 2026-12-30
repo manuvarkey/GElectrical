@@ -52,7 +52,9 @@ right).
   `W3`); the `renumber` op assigns them.
 - Equipment databases: `search_library` (by `uid` or element `code`) then
   `apply_library_item` copies cable, breaker, fuse, transformer and motor data.
-  Prefer this over typing impedances.
+  Prefer this over typing impedances. A library cable also changes `laying_type` if
+  the present method does not suit it (`laying_methods` of the item, the first one is
+  taken), so set the method that you want after that, and read back `max_i_ka`.
 - Single-phase circuits: set `circuit_phases` (`A`, `B`, `C`, `A-B`, `B-C`,
   `C-A`) on the first device or line of the circuit, usually its SP, SPN or DP
   breaker. Everything below inherits it, and single-phase loads with `phase`

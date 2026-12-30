@@ -78,5 +78,5 @@ def apply(ctx, uid, category, item, uids=None):
     with group(ctx.session, 'Update data from database'):
         for code, value in validated.items():
             setter(code, value)
-        set_values_after_change(ctx, elements, validated)
+        set_values_after_change(ctx, elements, validated, values)
     return {'uid': uid, 'fields': sorted(validated)}

@@ -303,6 +303,77 @@ def test_a_chosen_protective_conductor_is_kept(runtime):
     assert [runtime.call('drawing.element', {'uid': uid})['fields'] for uid in uids] == before
 
 
+def apply_cable(runtime, uids, category, start):
+    """Apply the library cable of ``category`` whose name starts with ``start``"""
+    items = {c['category']: c['items'] for c in runtime.call('library.catalogue', {'uid': uids[0]})['categories']}
+    item = next(name for name in items[category] if name.startswith(start))
+    runtime.call('library.apply', {'uid': uids[0], 'uids': uids, 'category': category, 'item': item})
+
+
+def laying_of(runtime, uid):
+    """Method, arrangement and table rating (A) of a cable"""
+    fields = runtime.call('drawing.element', {'uid': uid})['fields']
+    return fields['laying_type'].split()[2], fields['laying_type_sub'], fields['max_i_ka']*1000
+
+
+# IEC 60364-5-52, 30 degC in air, three loaded conductors: Table B.52.4 (PVC, B1) and, for the single-core
+# cables, IS 732:2019 Tables 30 and 32 (XLPE, F in trefoil)
+@pytest.mark.parametrize('category, start, method, arrangement, rating', [
+    ('Cu PVC - In conduit', '2.5sq.mm, 4x1C', 'B1', 'Bunched', 21),
+    ('Cu PVC - In conduit', '2.5sq.mm, 2x1C', 'B1', 'Bunched', 24),
+    ('Cu XLPE - Single core', '400sq.mm, 4x1C', 'F', 'Perforated cable tray\n(Trefoil)', 823),
+    ('Al XLPE - Single core', '630sq.mm, 3x1C', 'F', 'Perforated cable tray\n(Trefoil)', 899),
+    ('Cu XLPE - Wire armoured', '25sq.mm, 4C', 'D2', 'Cables touching', None)])
+def test_library_cable_names_its_laying_method(runtime, category, start, method, arrangement, rating):
+    """C161: a new cable is laid in the ground (D2), which does not suit wires in conduit or single-core cables"""
+    uid = new_cable(runtime)
+    before = runtime.call('drawing.element', {'uid': uid})['fields']
+    apply_cable(runtime, [uid], category, start)
+    laid = laying_of(runtime, uid)
+    assert laid[:2] == (method, arrangement)
+    if rating:
+        assert laid[2] == pytest.approx(rating)
+    # One undo step takes the whole choice back
+    runtime.call('history.undo')
+    assert runtime.call('drawing.element', {'uid': uid})['fields'] == before
+
+
+def test_a_chosen_laying_method_is_kept_when_it_suits_the_cable(runtime):
+    """C161: only a method that does not suit the library cable is replaced, also for several cables at once"""
+    schema = runtime.call('drawing.element', {'uid': new_cable(runtime)})['field_schema']
+    choices = next(f for f in schema if f['code'] == 'laying_type')['selection_list']
+    methods = {text.split()[2]: text for text in choices}
+    in_wall, on_wall, in_ground = (new_cable(runtime, y=400*(i + 2)) for i in range(3))
+    runtime.call('drawing.set_fields', {'uids': [in_wall], 'values': {'laying_type': methods['A1']}})
+    runtime.call('drawing.set_fields', {'uids': [on_wall], 'values': {'laying_type': methods['C']}})
+    uids = [in_wall, on_wall, in_ground]
+    apply_cable(runtime, uids, 'Cu PVC - In conduit', '2.5sq.mm, 4x1C')
+    assert [laying_of(runtime, uid)[0] for uid in uids] == ['A1', 'B1', 'B1']
+    # Back to a multi-core cable: conduit for single wires does not suit it
+    apply_cable(runtime, uids, 'Cu XLPE - Unarmoured', '25sq.mm, 4C')
+    assert [laying_of(runtime, uid)[0] for uid in uids] == ['D2', 'D2', 'D2']
+
+
+def test_every_library_cable_has_a_rating_in_its_first_method():
+    """C161: the first method has a table value for every size, but for the small aluminium cables in the ground"""
+    from gelectrical.core.database import load_library
+    from gelectrical.core import standards
+    from gelectrical.core.fields import new_project_settings
+    from gelectrical.elementmodel.line import LTCableIEC
+    path = LTCableIEC(project_settings=new_project_settings()).database_path
+    missing = set()
+    for category, items in load_library(path).items():
+        for name, item in items.items():
+            method = item['laying_methods'].split(',')[0]
+            loaded = 2 if item['type_of_cable'] == '1ph' else 3
+            if not standards.tabulated_capacity(item['conductor_material'], item['insulation_material'], loaded, method,
+                                                float(item['conductor_cross_section']), 'trefoil' if method == 'F' else None):
+                missing.add((category, float(item['conductor_cross_section'])))
+    # IEC 60364-5-52 gives no rating of these for a cable laid directly in the ground (C167)
+    assert missing == {('Al XLPE - Unarmoured', 4), ('Al XLPE - Unarmoured', 6), ('Al XLPE - Unarmoured', 10),
+                       ('Al XLPE - Wire armoured', 6), ('Al XLPE - Wire armoured', 10)}
+
+
 def test_armour_taken_away_by_hand(runtime):
     """C158: the same default when the armour area is set to 0, unless the user names the conductor as well"""
     uid = new_cable(runtime)

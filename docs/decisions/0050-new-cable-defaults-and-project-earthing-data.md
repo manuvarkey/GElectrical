@@ -32,6 +32,12 @@ side never ran on them (ADR 0043 item 10 left this to backlog R06).
    *Added 2026-12-30 (C158, current):* a cable whose armour is taken away
    later, by a library item without armour or by hand, gets an additional
    core of the size of IEC 60364-5-54 Table 54.2 instead.
+   *Added 2026-12-30 (C161, current):* a library cable names the laying
+   methods that suit it, the usual one first (owner: B1 for wires in conduit,
+   F for single-core cables). A method of this list is kept, as the user may
+   have chosen it. Any other is replaced by the first, because its rating is
+   that of another kind of cable, or 0. F gets the trefoil arrangement, whose
+   rating is lower than flat (400 mm² copper: 823 A and 868 A).
 2. **Sample and test projects** (owner-approved values, applied through
    the services):
    - `sample.gepro` and the Kerala sample: substation earth RE of T1

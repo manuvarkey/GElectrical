@@ -1162,7 +1162,29 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                 self.calculate_parameters()
             return modified
 
-    def values_after_change(self, codes):
+    def values_after_change(self, codes, library_item=None):
+        """The protective conductor of a cable that has just lost its armour,
+        and the laying method of a cable from the library"""
+        return {**self._cpe_without_armour(codes), **self._laying_of_library_item(library_item or {})}
+
+    def _laying_of_library_item(self, item):
+        """A library cable names the laying methods that suit it, the usual one
+        first ('B1, A1'). A method of this list is kept, as the user may have
+        chosen it. Any other method would give the rating of another kind of
+        cable, or none, so the first of the list takes its place."""
+        named = [method.strip() for method in (item.get('laying_methods') or '').split(',')]
+        # A user library may name none, or one that is not in the tables
+        methods = [method for method in named if method in standards.METHODS]
+        laid = standards.METHODS[self.laying_types.index(self.fields['laying_type']['value'])]
+        if not methods or laid in methods:
+            return {}
+        values = {'laying_type': self.laying_types[standards.METHODS.index(methods[0])]}
+        if methods[0] == 'F':
+            # Trefoil has a lower rating than flat, so it is the safe side
+            values['laying_type_sub'] = self.f_arrangements[3]
+        return values
+
+    def _cpe_without_armour(self, codes):
         """A cable that has just lost its armour cannot use it as protective
         conductor: it gets an additional core instead, of the material and
         insulation of the phase conductors and the size of IEC 60364-5-54

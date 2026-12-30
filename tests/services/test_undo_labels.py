@@ -241,7 +241,9 @@ def _cable(lg):
     index = index_of(lg.project, ('element_line_cable',))
     element = lg.dm()[index]
     data = load_database(element.database_path)
-    category = list(data)[-1]
+    # The cables of the project are laid in conduit (A1), and these items suit it. For others the
+    # service sets the laying method too, which the legacy action did not
+    category = 'Cu PVC - In conduit'
     item = list(data[category])[-1]
     return index, element, data, category, item
 

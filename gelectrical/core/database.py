@@ -129,9 +129,12 @@ def load_library(data_path):
 # values of the row come from (standard and table, or maker, catalogue and
 # edition), and data of transformers that no calculation uses: the K-factor
 # rating (UL 1561, 1 = none), what 1.0 of a load profile stands for, and of isolating transformers the largest inrush
-# current (times the rated current) and the leakage current (mA).
-# Shown with the item, never applied to the element.
-METADATA_COLUMNS = ('source', 'basis', 'k_factor_rated', 'inrush_ratio', 'leakage_ma')
+# current (times the rated current) and the leakage current (mA), and the
+# laying methods that suit a cable, the usual one first.
+# Shown with the item, never applied to the element. Only the laying methods
+# have an effect: a cable laid in another way gets the first of them
+# (LTCableIEC.values_after_change).
+METADATA_COLUMNS = ('source', 'basis', 'k_factor_rated', 'inrush_ratio', 'leakage_ma', 'laying_methods')
 
 # Column 'basis' of a load profile: what its value 1.0 stands for, and how to
 # enter the load. The power of a load in each hour of a time series is
