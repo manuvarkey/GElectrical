@@ -375,7 +375,7 @@ Rule('P-01', DISC_LINE, 'IEC 60364-4-41 411.3.2, Table 41.1', LINE_ELEMENT_CODES
 | `check` | Expression over the inputs that holds when the element passes; it must hold for every combination of their elements |
 | `level` | `FAIL` or `WARNING` |
 | `if_none_found` | An input that finds no element fails the rule, or (V-04) passes it |
-| `fault_currents` | The check needs a fault current: *Not checked* where no grid or generator supplies the element (2026-12-30, backlog C150) |
+| `fault_currents` | The check needs a fault current: *Not checked* where no grid or generator supplies the element (2026-12-30, backlog C150), also where only solar inverters do, with a reason of its own (C151) |
 
 How a rule is run did not change. As with the tuples, an input whose values
 cannot all be read is None as a whole, so a check that uses any part of it

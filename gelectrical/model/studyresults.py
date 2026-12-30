@@ -48,6 +48,7 @@ from ..core import constants
 from ..core.fields import get_field_dict
 from .circuitphases import letters
 from .earthvoltages import BASIS_NO_NEUTRAL_FAULT
+from .ruleinfo import NO_FAULT_CURRENT, NO_INVERTER_FAULT
 
 
 # Why load flow results are missing, as shown with the results of a node or element
@@ -61,10 +62,17 @@ NOTE_GENERATOR = 'Not calculated: an unbalanced load flow is not possible with a
 NOTE_NO_NEUTRAL = 'IN not calculated: the impedance of a neutral is not known'
 
 
+def missing_fault_current(element):
+    """Why there is no fault current at ``element`` (an element or a node), in the words of the
+    rules. None where a grid or generator in service supplies it. The load flow found this out."""
+    note = element.res_fields.get('load_flow_note', {}).get('value')
+    return {NOTE_NO_SUPPLY: NO_FAULT_CURRENT, NOTE_NO_REFERENCE: NO_INVERTER_FAULT}.get(note)
+
+
 def without_supply(element):
-    """True if the load flow found that no grid or generator in service supplies ``element``
-    (an element or a node). There is no fault current in such a part either."""
-    return element.res_fields.get('load_flow_note', {}).get('value') == NOTE_NO_SUPPLY
+    """True if no grid or generator in service supplies ``element`` (an element or a node).
+    Solar inverters alone are no supply here: they cannot hold the voltage."""
+    return missing_fault_current(element) is not None
 
 
 # Plain values of the runs

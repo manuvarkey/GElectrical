@@ -122,7 +122,7 @@ A part of the network without a grid in service is supplied by its generators, f
 
 * The largest generator in service holds the voltage, at its set value `Vm`.
 * All generators there share active and reactive power by their rated power `Sn`, as sets that run in parallel do. Their set power `P` has no effect.
-* Solar inverters (*Static Generator*) give their set power, but cannot hold the voltage. A part with only these has no load flow results, and a message says so.
+* Solar inverters (*Static Generator*) give their set power, but cannot hold the voltage. A part with only these has no load flow results, and a message says so. Their fault current is not calculated, so the rules that need one are *Not checked* there.
 * A part that no grid or generator feeds, for example behind an open switch, has no load flow results either. Its elements and nodes show why, and the rules that need these results (L-02, L-03, L-07, T-01 and V-01) are *Not checked*. The same goes for a line out of service that leads to such a part. There is no fault current there either, so the rules that need one or the breaker above (L-04, L-05, L-06, L-08, L-09, T-02, T-03, P-01, P-02, P-03, V-02, V-03, E-17 and E-18) are *Not checked* too, never passed or failed. This is for the present switch position: close the switch, or select the other source, to check that part. Two parts of the check are still made: for a line out of service the overload part of L-04 where the breaker above is known, and P-03 for an open breaker whose load side has a supply. Where there is a supply and the fault current is 0 or too small, the rules still fail.
 
 Beside a grid a generator gives its set power `P` and holds its set voltage. Rules V-09 and V-10 check the load of each generator.
