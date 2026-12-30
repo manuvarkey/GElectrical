@@ -126,7 +126,16 @@ changing display-node handling) requires:
 ### 6.1 Pending baseline update (current)
 
 The project `cov_generator_supply` (networks supplied only by generators) is new since 2026-12-30. No file of another project changes.
-Its values move again with C151 and C153 to C157 ([backlog](../backlog.md)) and with C149. No update is pending.
+Its values move again with C151, C153 and C155 ([backlog](../backlog.md)) and with C149.
+
+**Pending**, waits for the owner: C154, C156 and C157, built on 2026-12-30. The values and verdicts before and after are in the [validation log](validation.md).
+C158 moves nothing:
+
+| File | Change |
+| --- | --- |
+| `report.txt`, `status.json` of `cov_generation`, `cov_static_generation`, `cov_generator_supply`, `edge__missing_loadprofile` | The report is written now (C157). No value moves |
+| `results.json`, `rules.json`, `curves.json` of `cov_generator_supply` | An earth fault release that is off is not there (C154). 16 verdicts go to passed |
+| `topology.json`, `results.json`, `rules.json`, `node_results.json`, `pf.json`, `report.txt` of `cov_advanced`, `cov_earth_topology`; `topology.json` of `cov_generator_supply` | The way of a changeover switch that is not selected does not count (C156). Verdicts of W8, W9, Q8 and Q41 move |
 
 The last applied one, C150 (rules that need a fault current are *Not checked* without a supply), was approved by the owner and applied on 2026-12-30. No
 calculated value moves. The verdicts before and after are in the [validation log](validation.md):
