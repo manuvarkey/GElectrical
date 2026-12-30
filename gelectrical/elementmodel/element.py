@@ -94,6 +94,13 @@ class ElementModel:
             if code in EARTHING_INPUT_CODES:
                 update_earthing_visibility(self.fields)
 
+    def values_after_change(self, codes):
+        """Values that a new choice of the fields ``codes`` calls for in other
+        fields, ``{field_code: value}``. For changes that leave another field
+        with a value that cannot be. The services set them in the same command;
+        loading a file does not ask for them. None by default."""
+        return {}
+
     def update_earthing_fields(self):
         """Show the IT first-fault fields of a source only when a side is set
         to IT (ADR 0037); hidden fields keep their values"""

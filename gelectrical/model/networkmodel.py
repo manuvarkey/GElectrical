@@ -226,8 +226,9 @@ class NetworkModel:
         self.graph_sink_nodes = set()
 
         disabled_sources = []
-        # Edges (u, v, element key) of lines and sources out of service and
-        # of open switching devices: only that element's edge is removed
+        # Edges (u, v, element key) of lines and sources out of service, of open
+        # switching devices and of the way of a changeover switch that is not
+        # selected: only that edge is removed
         disabled_edges = []
         if self.global_nodes:
             term_node_count = max(self.global_nodes) + 1
@@ -241,10 +242,11 @@ class NetworkModel:
                 else:
                     ref = ''
                 gnodes = self.gnode_element_mapping_inverted[ekey]
-                if code in constants.LINE_ELEMENT_CODES and element.fields['in_service']['value'] == False:
-                    disabled_edges.append((gnodes[0], gnodes[1], ekey))
-                if code in constants.SWITCH_ELEMENT_CODES and element.fields['closed']['value'] == False:
-                    disabled_edges.append((gnodes[0], gnodes[1], ekey))
+                # What an element joins is answered in one place, element_links. A transformer
+                # has no links, as it ends a zone, but it is always closed
+                if len(gnodes) > 1 and code not in constants.TRAFO_ELEMENT_CODES:
+                    closed = {node for _first, node, is_closed in self.element_links(ekey) if is_closed}
+                    disabled_edges += [(gnodes[0], node, ekey) for node in gnodes[1:] if node not in closed]
                 # Single port elements
                 if len(gnodes) == 1:
                     if code in constants.SUPPLY_ELEMENT_CODES:

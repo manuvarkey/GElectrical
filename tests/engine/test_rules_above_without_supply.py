@@ -46,13 +46,20 @@ def verdicts(name, **changes):
 OPEN, OUT = ('closed', False), ('in_service', False)
 
 
-@pytest.mark.parametrize('name, change, rule, ref', [
-    ('tests/projects/cov_earthing', {'Q7': OPEN}, 'E-10', 'X5'),
-    ('tests/projects/cov_earth_topology', {'G4': OUT}, 'E-13', 'X4'),
-    ('tests/circuit_phases/circuit_phases', {'Q5': OPEN}, 'E-13', 'X5')])
-def test_a_missing_rcd_is_a_warning_only_with_a_supply(name, change, rule, ref):
-    assert verdicts(name)[rule, ref][0] == 'warning'
-    assert verdicts(name, **change)[rule, ref] == NO_DEVICE
+def test_a_missing_rcd_is_a_warning_only_with_a_supply():
+    name = 'tests/projects/cov_earthing'
+    assert verdicts(name)['E-10', 'X5'][0] == 'warning'
+    assert verdicts(name, Q7=OPEN)['E-10', 'X5'] == NO_DEVICE
+
+
+@pytest.mark.parametrize('name, change, ref', [
+    ('tests/projects/cov_earth_topology', {'G4': OUT}, 'X4'),
+    ('tests/circuit_phases/circuit_phases', {'Q5': OPEN}, 'X5')])
+def test_socket_circuits_without_a_known_breaker(name, change, ref):
+    """E-13 is for circuits up to a rated current, which is that of the breaker above. Without a supply
+    it is not known, also where a breaker is on the way of a changeover switch that is not selected (C156)"""
+    assert verdicts(name)['E-13', ref][0] == 'warning'
+    assert ('E-13', ref) not in verdicts(name, **change)
 
 
 def test_three_phase_load_and_the_poles_of_the_device_above():

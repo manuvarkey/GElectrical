@@ -12,7 +12,7 @@ from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_f
 
 from ..protocol import ServiceError, FILE_ERROR, not_found, validation
 from ..registry import query, command
-from .common import find_element, find_elements, require_str
+from .common import find_element, find_elements, require_str, set_values_after_change
 
 
 def _database(ctx, uid):
@@ -73,8 +73,10 @@ def apply(ctx, uid, category, item, uids=None):
             raise validation('Elements must be of one type and include uid', field='uids')
         setter = get_undoable_set_field_multiple(ctx.session.stack, None, elements, copy.deepcopy(element.fields))
     else:
+        elements = [element]
         setter = get_undoable_set_field(ctx.session.stack, None, element)
     with group(ctx.session, 'Update data from database'):
         for code, value in validated.items():
             setter(code, value)
+        set_values_after_change(ctx, elements, validated)
     return {'uid': uid, 'fields': sorted(validated)}

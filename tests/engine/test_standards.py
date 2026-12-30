@@ -274,6 +274,15 @@ def test_k_factor(name, t_initial, t_final, k_cu, k_al, k_fe):
             assert abs(line.conductor_k_value(material, t_initial, t_final) - published) < 1
 
 
+@pytest.mark.parametrize('s_phase, expected', [
+    (1.5, 1.5), (16, 16), (25, 16), (35, 16), (50, 25), (70, 35), (95, 50), (120, 70), (185, 95), (240, 120),
+    (300, 150), (630, 400)])
+def test_protective_conductor_size_of_table_54_2(s_phase, expected):
+    """IEC 60364-5-54 Table 54.2: S up to 16, 16 up to 35, S/2 above, to the next size of the list"""
+    sizes = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300, 400, 500, 630]
+    assert standards.protective_conductor_size(s_phase, sizes) == expected
+
+
 def test_bare_earthing_conductor_k_is3043():
     # IS 3043:2018 Table 11A: 1 s rating of bare conductors, initial 40 degC
     line = registry.ELEMENT_MODELS['element_line'](project_settings=fields.new_project_settings())

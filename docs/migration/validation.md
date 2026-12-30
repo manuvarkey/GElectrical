@@ -6435,3 +6435,39 @@ If no part of a project has a supply, the app stops with the message as before.
 | End to end tests | 48 pass, with the Chromium of the machine. The 2 tests of label widths (`labels.spec.ts`) fail, as recorded for C150 above; no drawing code changed |
 
 Not run: Storybook build, Sphinx build, sidecar build, `cargo check`, checks on Windows, the app by hand.
+
+## 2026-12-30: corrections found with the generator project, C154 and C156 to C158 (branch `claude/c154-c158-generic-corrections`)
+
+One general rule for each, in place of special cases. All values, verdicts, reasons and messages at full precision, 26 projects, six runs each, against `03e906f9`.
+The owner approved the new values on 2026-12-30, and the baseline is updated.
+
+### Moves
+
+| Item | Project | Move | Judgement |
+| --- | --- | --- | --- |
+| C157, load profile | `cov_generation`, `cov_static_generation`, `cov_generator_supply`, `edge__missing_loadprofile` | The report is written. No value or verdict moves | Right. The report names the profile that the time series used |
+| C154, release switched off | `cov_generator_supply` | L-05 of W1, W3, W4, W5, W13 and L-06 of W3, W4, W5, W13: *Not checked* to passed | Right. The short-time release of Q3 trips from 2.4 kA, and the fault is 5.1 kA. For W5 in L-05 the let-through energy of 2.03e6 A²s is below the 33.9e6 A²s of the protective conductor |
+| C154 | `cov_generator_supply` | P-01 of W3, W4, W5, W13 and P-02 of X3, X4, X13: failed to passed. Disconnection time: none to 0.14 s, and 0.2 s for W5 | Right, as above |
+| C154 | `cov_generator_supply` | No earth fault selectivity of Q1 to Q8, Q12, Q13, and no empty earth fault curve of Q1 to Q5, Q12, Q13 | Right. There is no earth fault release that is on |
+| C156, changeover switch | `cov_advanced`, balanced | X10, on the way that is not selected: *no protective device* in place of Q4, time limit 0.4 to 5 s | Right. It has no supply |
+| C156 | `cov_advanced`, balanced with diversity | G1 0.0283 + j0.0037 to 0.0293 + j0.0044 MVA | Right. Diversity took 20 % off a load of 6 kVA without a supply: 1.0 kW and 0.6 kvar by hand |
+| C156 | `cov_earth_topology` | At T5 and T6 the limit of UE 478 to 76.1 V, as no device clears the fault there: 0.001 to 5 s. Ik min of Q7 0.498 to 1.301 kA | Right. Q7 does not feed T5 and T6 with the switch in position 2 |
+| C156 | `cov_earth_topology` | W8: P-01 and L-06 failed to passed, L-09 *Not checked* to passed, disconnection time none to 0.01 s. W9: L-04 *Not checked* to failed, L-05, L-06 and P-01 passed to failed, L-09 passed to no result. Q8: P-04 failed to no result | Right. W9 is fed by T6 without a breaker, and W8 ends behind Q7 |
+| C156 | `cov_generator_supply` | Q41: P-03 failed to passed, P-04 failed to no result | Right. Q41 has a supply on one side only |
+| C156 | `circuit_phases` | W5 and X5 *cleared by Q6* to *cleared by Q5*. The reason of L-04 of W5 names Q5 only | Right. Q6 is on the way that is not selected |
+| C158, cable without armour | None | Stored cables stay as they are | A new library cable of 4 x 2.5 mm² copper has R0 = 4 R1, by hand R1 + 3 RPE with an equal core |
+
+### Tests
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 2950 pass, 26 expected failures. The marks of C154, C156 and C157 are gone |
+| Services | 530 pass, 2 skipped, 3 fail: the comparison of `cov_advanced`, `cov_earth_topology`, `cov_generator_supply` with the baseline |
+| Baseline | 69 pass, 7 fail: the values of the six projects above that are in the baseline, and the wording of `cov_earth_topology` |
+| `pixi run headless sample_files/sample.gepro` | Runs to the end |
+| Frontend checks | Format, boundaries, licences, types and build pass. App 100 tests, EngineeringUI 327 tests, the latter with the Chromium of the container (1243, the project asks for 1254) and Node 22 in place of 24 |
+| End to end tests, same Chromium | 48 pass, 2 fail (`labels.spec.ts`, labels wider than their boxes). The same two fail with the same labels on `03e906f9`, probably from the fonts of the container |
+
+- Not run: Storybook and Sphinx build, sidecar build, `cargo check`, Windows, the app by hand. The comparison of drawings with the baseline was skipped, as the fonts of this container differ. Against `03e906f9` in the same container, no drawing moves.
+- In the merge with C152: E-13 was *Not checked* in two variants (`cov_earth_topology` X4 without G4, `circuit_phases` X5 with Q5 open), as a breaker on the way that is not selected gave the rated current. With C156 no breaker is known there, and E-13 is not in the list, as in all parts without a supply. The tests are changed.
+- Trials without a change of the code: an earth fault cleared by the earliest release that is on (C163), and *In service* for all elements (C160).

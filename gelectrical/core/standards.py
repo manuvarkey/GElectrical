@@ -147,6 +147,15 @@ def conductors():
     return load('conductors')
 
 
+def protective_conductor_size(s_phase, sizes):
+    """Smallest protective conductor (sq.mm) of the material of the phase
+    conductors, IEC 60364-5-54 Table 54.2: as the phase conductor up to
+    16 sq.mm, 16 up to 35 sq.mm, half of it above. Rounded up to the next one
+    of ``sizes`` (rising); the phase size itself is one of them."""
+    least = min(s_phase, 16) if s_phase <= 35 else s_phase/2
+    return next((size for size in sizes if size >= least), least)
+
+
 @functools.lru_cache(maxsize=None)
 def touch_voltage_points():
     """``[(t_s, U_Tp_V)]`` of the permissible touch voltage, ascending in t"""

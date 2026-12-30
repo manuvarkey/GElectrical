@@ -141,24 +141,6 @@
    },
    "5": {
     "__element": null,
-    "bus": "N[(0, 26):1|(0, 27):0|(0, 28):0|(0, 31):0]",
-    "controllable": false,
-    "current_source": true,
-    "curve_style": "NaN",
-    "id_q_capability_characteristic": "NaN",
-    "in_service": true,
-    "max_q_mvar": "NaN",
-    "min_q_mvar": "NaN",
-    "name": null,
-    "p_mw": 0.0,
-    "q_mvar": 0.0,
-    "reactive_capability_curve": false,
-    "scaling": 1.0,
-    "sn_mva": "NaN",
-    "type": "wye"
-   },
-   "6": {
-    "__element": null,
     "bus": "N[(0, 37):1|(0, 38):0|(0, 39):0]",
     "controllable": false,
     "current_source": true,
@@ -702,10 +684,6 @@
     "q_mvar": 0.0
    },
    "5": {
-    "p_mw": 0.0,
-    "q_mvar": 0.0
-   },
-   "6": {
     "p_mw": 0.0,
     "q_mvar": 0.0
    }

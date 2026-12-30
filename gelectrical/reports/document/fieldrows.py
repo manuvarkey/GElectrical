@@ -26,6 +26,7 @@
 import base64
 
 from ...core import paths
+from ...core.constants import profile_key
 from ...core.fields import get_fields_from_params
 from .content import Cell, Figure, KeyValues, Row
 from .formatting import format_cell, format_ranges
@@ -88,9 +89,9 @@ def _curve_cell(field, graph_font):
 
 
 def _graph_cell(field, graph_font):
-    """A graph field: the name of a chosen graph, or its own graph"""
+    """A graph field: the name of the chosen load profile, or its own graph"""
     if field['selection_list']:
-        return Cell(field['selection_list'][field['value']][0], field['unit'])
+        return Cell(field['selection_list'][profile_key(field['value'], field['selection_list'])][0], field['unit'])
     title, models = field['value'][:2]
     if graph_font:
         return Cell(figure=_graph(field['graph_options'], title, models, graph_font))

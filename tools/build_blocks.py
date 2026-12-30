@@ -34,6 +34,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from gelectrical.core.paths import abs_path  # noqa: E402
+from gelectrical.core.standards import protective_conductor_size  # noqa: E402
 from gelectrical.persistence import blocks  # noqa: E402
 
 M = 8       # drawing points per symbol unit
@@ -121,7 +122,7 @@ class Drawing:
         (sizes of IEC 60364-5-54 Table 54.2)"""
         uid = self.add('element_line_cable', at)
         for size in CABLE_SIZES:
-            pe = size if size <= 16 else 16 if size <= 35 else next(s for s in CABLE_SIZES if s >= size/2)
+            pe = protective_conductor_size(size, CABLE_SIZES)
             self.rt.call('drawing.set_fields', {'uids': [uid], 'values': {'cpe': CPE_CORE}})
             self.rt.call('drawing.set_fields', {'uids': [uid], 'values': {
                 'conductor_cross_section': size, 'cpe_cross_section': pe, 'neutral_xsec': 1 if neutral else 0}})

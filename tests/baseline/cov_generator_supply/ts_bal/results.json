@@ -378,38 +378,6 @@
    "unit": "kA",
    "value": 1.512
   },
-  "sel_lg_open": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Both may trip L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "22.5 to 25.7 kA"
-  },
-  "sel_lg_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Not selective"
-  },
   "sel_method": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -461,6 +429,22 @@
  },
  "0,10": {
   "code": "element_load",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.14
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -491,7 +475,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 5.141 kA: below the curve of Q3, not disconnected"
+   "value": "Ik min 5.141 kA, cleared by Q3"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -754,38 +738,6 @@
    "unit": "kA",
    "value": 10.199973563396489
   },
-  "sel_lg_open": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Both may trip L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "10.2 to 25.2 kA"
-  },
-  "sel_lg_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Partial"
-  },
   "sel_method": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -837,6 +789,22 @@
  },
  "0,12": {
   "code": "element_line_cable",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.14
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -867,7 +835,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 5.141 kA: below the curve of Q4, not disconnected"
+   "value": "Ik min 5.141 kA, cleared by Q4"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -932,6 +900,22 @@
    "type": "float",
    "unit": "A²s",
    "value": 2358528.8135594823
+  },
+  "k2s2_pe": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "k²S² CPE",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "A²s",
+   "value": 135443044.0
   },
   "k2s2_ph": {
    "alter_structure": false,
@@ -1344,6 +1328,22 @@
  },
  "0,13": {
   "code": "element_load",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.14
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1374,7 +1374,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 5.141 kA: below the curve of Q4, not disconnected"
+   "value": "Ik min 5.141 kA, cleared by Q4"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1637,38 +1637,6 @@
    "unit": "kA",
    "value": 10.436883438165955
   },
-  "sel_lg_open": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Both may trip L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "10.4 to 25.2 kA"
-  },
-  "sel_lg_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Partial"
-  },
   "sel_method": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1720,6 +1688,22 @@
  },
  "0,15": {
   "code": "element_line_cable",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.20000000000000004
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1750,7 +1734,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 1.939 kA: below the curve of Q5, not disconnected"
+   "value": "Ik min 1.939 kA, cleared by Q5"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1815,6 +1799,22 @@
    "type": "float",
    "unit": "A²s",
    "value": 1814802.4653741969
+  },
+  "k2s2_pe": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "k²S² CPE",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "A²s",
+   "value": 33860761.0
   },
   "k2s2_ph": {
    "alter_structure": false,
@@ -2551,22 +2551,6 @@
    "type": "float",
    "unit": "kA",
    "value": 3.739994037028086
-  },
-  "sel_lg_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Total"
   },
   "sel_method": {
    "alter_structure": false,
@@ -3894,22 +3878,6 @@
    "unit": "kA",
    "value": 3.739994037028086
   },
-  "sel_lg_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Total"
-  },
   "sel_method": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -4776,22 +4744,6 @@
    "type": "float",
    "unit": "kA",
    "value": 3.739980469261814
-  },
-  "sel_lg_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Total"
   },
   "sel_method": {
    "alter_structure": false,
@@ -6433,38 +6385,6 @@
    "unit": "kA",
    "value": 3.8879785272728724
   },
-  "sel_lg_open": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Both may trip L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "22.5 to 25.2 kA"
-  },
-  "sel_lg_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Not proven"
-  },
   "sel_method": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -6841,38 +6761,6 @@
    "unit": "kA",
    "value": 10.199973563396489
   },
-  "sel_lg_open": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Both may trip L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "10.2 to 25.2 kA"
-  },
-  "sel_lg_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Partial"
-  },
   "sel_method": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -6924,6 +6812,22 @@
  },
  "0,9": {
   "code": "element_line_cable",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.14
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -6954,7 +6858,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 5.141 kA: below the curve of Q3, not disconnected"
+   "value": "Ik min 5.141 kA, cleared by Q3"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -7019,6 +6923,22 @@
    "type": "float",
    "unit": "A²s",
    "value": 2358528.8135594823
+  },
+  "k2s2_pe": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "k²S² CPE",
+   "click_to_edit_message": null,
+   "decimal": 0,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "A²s",
+   "value": 135443044.0
   },
   "k2s2_ph": {
    "alter_structure": false,
@@ -8171,22 +8091,6 @@
    "unit": "kA",
    "value": 21.384926213655945
   },
-  "sel_lg_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Total"
-  },
   "sel_method": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8547,22 +8451,6 @@
    "unit": "kA",
    "value": 31.874871076392488
   },
-  "sel_lg_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity L-G",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Total"
-  },
   "sel_method": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8614,6 +8502,22 @@
  },
  "1,6": {
   "code": "element_line_cable",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.14
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8644,7 +8548,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "L-G fault 10.288 kA: below the curve of Q13, not disconnected"
+   "value": "L-G fault 10.288 kA, cleared by Q13"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -9073,6 +8977,22 @@
  },
  "1,7": {
   "code": "element_load",
+  "disc_time": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Disconnection time",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "s",
+   "value": 0.14
+  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -9103,7 +9023,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "L-G fault 10.288 kA: below the curve of Q13, not disconnected"
+   "value": "L-G fault 10.288 kA, cleared by Q13"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -9766,54 +9686,6 @@
    "type": "float",
    "unit": "kA",
    "value": 0.7984424457399112
-  },
-  "sel_is_ka": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Is",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kA",
-   "value": 0.105
-  },
-  "sel_method": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Is from",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Curves"
-  },
-  "sel_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Not selective"
   },
   "vn_kv": {
    "alter_structure": false,

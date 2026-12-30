@@ -19,7 +19,7 @@
   ],
   [
    {
-    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: There is no breaker or fuse with overcurrent protection above the line\nElements: W1, W2",
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: There is no breaker or fuse with overcurrent protection above the line\nElements: W1, W2, W9",
     "type": "warning"
    },
    [
@@ -33,6 +33,10 @@
       [
        0,
        8
+      ],
+      [
+       0,
+       37
       ]
      ]
     ]
@@ -40,28 +44,32 @@
   ],
   [
    {
-    "message": "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W3, W1, W2, W4",
+    "message": "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W1, W4, W3, W2, W9",
     "type": "warning"
    },
    [
     [
      "element",
      [
+      [
+       0,
+       7
+      ],
+      [
+       0,
+       20
+      ],
       [
        0,
        13
       ],
       [
        0,
-       7
-      ],
-      [
-       0,
        8
       ],
       [
        0,
-       20
+       37
       ]
      ]
     ]
@@ -69,7 +77,7 @@
   ],
   [
    {
-    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W1, W2, W8",
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W1, W2, W9",
     "type": "warning"
    },
    [
@@ -86,7 +94,7 @@
       ],
       [
        0,
-       32
+       37
       ]
      ]
     ]
@@ -94,7 +102,7 @@
   ],
   [
    {
-    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W1, W2, W8",
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W1, W2, W9",
     "type": "warning"
    },
    [
@@ -111,7 +119,7 @@
       ],
       [
        0,
-       32
+       37
       ]
      ]
     ]
@@ -144,17 +152,13 @@
   ],
   [
    {
-    "message": "P-04 Selectivity with upstream device\nStandard: IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A\nElements: Q8, Q5",
+    "message": "P-04 Selectivity with upstream device\nStandard: IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A\nElements: Q5",
     "type": "warning"
    },
    [
     [
      "element",
      [
-      [
-       0,
-       39
-      ],
       [
        0,
        22
@@ -233,23 +237,6 @@
  "Electrical Rules Check - Not checked": [
   [
    {
-    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: far end of the line, as the direction of supply is not clear; let-through energy (I²t) of Q7 for the largest fault. The overload protection is sufficient, the short circuit protection is not known\nElements: W8",
-    "type": "info"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       32
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q3 for the largest fault. The overload protection is sufficient, the short circuit protection is not known\nElements: W3",
     "type": "info"
    },
@@ -267,7 +254,7 @@
   ],
   [
    {
-    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q7 for the largest fault. The overload protection is sufficient, the short circuit protection is not known\nElements: W9",
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q7 for the largest fault. The overload protection is sufficient, the short circuit protection is not known\nElements: W8",
     "type": "info"
    },
    [
@@ -276,7 +263,7 @@
      [
       [
        0,
-       37
+       32
       ]
      ]
     ]
@@ -294,23 +281,6 @@
       [
        0,
        40
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: far end of the line, as the direction of supply is not clear\nElements: W8",
-    "type": "info"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       32
       ]
      ]
     ]
@@ -741,7 +711,7 @@
    ]
   ],
   [
-   "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W5, W6, W8, W10, W9",
+   "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W5, W6, W10, W8",
    [
     [
      "element",
@@ -756,22 +726,18 @@
       ],
       [
        0,
-       32
-      ],
-      [
-       0,
        40
       ],
       [
        0,
-       37
+       32
       ]
      ]
     ]
    ]
   ],
   [
-   "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W5, W4, W6, W3, W10, W9",
+   "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W5, W4, W6, W3, W8, W10",
    [
     [
      "element",
@@ -794,11 +760,11 @@
       ],
       [
        0,
-       40
+       32
       ],
       [
        0,
-       37
+       40
       ]
      ]
     ]
@@ -851,7 +817,7 @@
    ]
   ],
   [
-   "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nElements: W5, W4, W6, W3, W10, W9",
+   "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nElements: W5, W4, W6, W3, W8, W10",
    [
     [
      "element",
@@ -874,18 +840,18 @@
       ],
       [
        0,
-       40
+       32
       ],
       [
        0,
-       37
+       40
       ]
      ]
     ]
    ]
   ],
   [
-   "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W5, W4, W6, W3, W10, W9",
+   "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W5, W4, W6, W3, W8, W10",
    [
     [
      "element",
@@ -908,11 +874,11 @@
       ],
       [
        0,
-       40
+       32
       ],
       [
        0,
-       37
+       40
       ]
      ]
     ]

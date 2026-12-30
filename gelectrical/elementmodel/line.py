@@ -1162,6 +1162,23 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                 self.calculate_parameters()
             return modified
 
+    def values_after_change(self, codes):
+        """A cable that has just lost its armour cannot use it as protective
+        conductor: it gets an additional core instead, of the material and
+        insulation of the phase conductors and the size of IEC 60364-5-54
+        Table 54.2. Other choices of the protective conductor are kept."""
+        fields = self.fields
+        if ('armour_cross_section' not in codes or 'cpe' in codes
+                or fields['armour_cross_section']['value'] or fields['cpe']['value'] != self.cpe_list[3]):
+            return {}
+        material = fields['conductor_material']['value']
+        size = standards.protective_conductor_size(fields['conductor_cross_section']['value'],
+                                                   self.cross_section_dict[material])
+        return {'cpe': self.cpe_list[2],
+                'cpe_material': material,
+                'cpe_insulation': fields['insulation_material']['value'],
+                'cpe_cross_section': size}
+
     def sc_resistances(self):
         """Resistances at 20 degC computed by calculate_parameters"""
         return {key: round(value, 3) for key, value in self.sc_resistance_values.items()}

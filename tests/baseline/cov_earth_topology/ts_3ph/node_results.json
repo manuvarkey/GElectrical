@@ -6516,7 +6516,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Earth fault at T5, 26.24 kA, cleared by Q7"
+   "value": "Earth fault at T5, 26.24 kA: no protective device upstream, maximum disconnection time"
   },
   "ue_limit_t_s": {
    "alter_structure": false,
@@ -6532,7 +6532,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "s",
-   "value": 0.001
+   "value": 5
   },
   "ue_limit_v": {
    "alter_structure": false,
@@ -6548,7 +6548,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 478.0
+   "value": 76.14500065611094
   },
   "vn_kv": {
    "alter_structure": false,
@@ -10353,7 +10353,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Earth fault at T6, 26.24 kA, cleared by Q7"
+   "value": "Earth fault at T6, 26.24 kA: no protective device upstream, maximum disconnection time"
   },
   "ue_limit_t_s": {
    "alter_structure": false,
@@ -10369,7 +10369,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "s",
-   "value": 0.001
+   "value": 5
   },
   "ue_limit_v": {
    "alter_structure": false,
@@ -10385,7 +10385,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "V",
-   "value": 478.0
+   "value": 76.14500065611094
   },
   "vn_kv": {
    "alter_structure": false,

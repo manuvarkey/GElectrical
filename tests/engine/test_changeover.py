@@ -7,7 +7,12 @@ both, so the power model and the network links are the same."""
 import pytest
 
 from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
+from gelectrical.core import constants
+from gelectrical.elementmodel import busbar
 from gelectrical.elementmodel.switch import ChangeOver
+
+from .test_circuit_phases import breaker, key, make, network, source
+from .test_generator_supply import building, run
 
 
 def _changeover(model, position):
@@ -38,3 +43,32 @@ def test_arrangement_is_chosen_at_insert_and_explained():
     assert field['status_floating']
     assert field['selection_list'] == ['Model 1', 'Model 2']   # stored values are permanent
     assert 'Model 2' in field['tooltip'] and 'two supplies' in field['tooltip']
+
+
+# In the network (C156)
+
+def _fed_by_two(position):
+    """Two breakers that feed a load through a changeover switch, and a load on each breaker"""
+    return network((source(), 1), (make(busbar.BusBar, ref='B1', DF=0.5), 1),
+                   (breaker('Q1'), 1, 2), (building('X1', 10), 2), (breaker('Q2'), 1, 3), (building('X2', 20), 3),
+                   (make(ChangeOver, ref='K1', position=position), 4, 2, 3), (building('X3', 40), 4))
+
+
+@pytest.mark.parametrize('position', [1, 2])
+def test_only_the_selected_way_is_closed_in_the_network(position):
+    net = _fed_by_two(position)
+    k1 = key(net, 'K1')
+    assert {tuple(sorted(edge[:2])) for edge in net.graph.edges(keys=True) if edge[2] == k1} == {(2, 4), (3, 4)}
+    assert [tuple(sorted(edge[:2])) for edge in net.graph_with_status.edges(keys=True) if edge[2] == k1] == [(position + 1, 4)]
+    above = net.topology.all_above(key(net, 'X3'), constants.PROTECTION_ELEMENT_CODES)
+    assert set(above) == {key(net, 'Q%d' % position)}
+    assert set(net.topology.all_above(key(net, 'X3'), constants.PROTECTION_ELEMENT_CODES, in_service=False)) == {
+        key(net, 'Q1'), key(net, 'Q2')}
+
+
+def test_diversity_leaves_out_a_load_on_the_way_that_is_not_selected():
+    """X3 is not supplied, so the busbar takes off half of X1 only: 5 of 10 kVA"""
+    net = network((source(), 1), (make(busbar.BusBar, ref='B1', DF=0.5), 1), (building('X1', 10), 1),
+                  (make(ChangeOver, ref='K1', position=1), 1, 2, 3), (building('X3', 40), 3))
+    values = run(net, diversity=True).elements[key(net, 'G1')].values
+    assert complex(values['p_mw'], values['q_mvar']) == pytest.approx(0.005*complex(0.8, 0.6), abs=1e-7)

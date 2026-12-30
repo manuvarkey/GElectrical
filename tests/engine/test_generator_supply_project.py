@@ -3,7 +3,7 @@
 
 The main results are compared with hand calculations of the load flow. They use the data of the
 drawing and data sheets, written out again here, and nothing of the engine. The expected failures at
-the end are errors of the program that this project shows (docs/backlog.md, C154 to C157)."""
+the end are errors of the program that this project shows (docs/backlog.md, C155)."""
 
 import math
 import os
@@ -178,6 +178,26 @@ def test_final_circuit_with_a_large_breaker(project):
     assert at_board > 630 > 2*3*rated_a
 
 
+def test_report_of_a_solar_inverter_without_a_profile(project):
+    """The inverter was placed with the profile 0, before C157. The report names the one that is used"""
+    assert project.element('G46').fields['load_profile']['value'] == 0
+    row = next(row for row in field_table(project.element('G46').report_fields()).rows if row.caption == 'Generation Profile')
+    assert row.cell.value == 'Flat'
+
+
+def test_line_curve_clears_an_earth_fault_without_an_earth_fault_release(project):
+    """The earth fault release of Q3 is off (C154)"""
+    # Q3 trips from 4 x 0.95 x 630 A = 2.4 kA, less than half of the fault current
+    assert project.result('W3', 'disc_time') < 5
+    assert project.status('P-01', 'W3') == 'passed'
+
+
+def test_grid_is_not_above_the_circuits_on_the_set(project):
+    above = {project.refs[key] for key in project.network.topology.all_above(project.keys['Q44'], constants.PROTECTION_ELEMENT_CODES)}
+    assert 'Q42' in above
+    assert 'Q41' not in above
+
+
 def test_busbar_in_a_part_with_solar_only():
     net = network((source(), 1), (building('X1', 10), 1), (inverter('G2', 0.01), 2), (building('X2', 10), 2),
                   (make(busbar.BusBar, ref='B2'), 2))
@@ -186,25 +206,7 @@ def test_busbar_in_a_part_with_solar_only():
 
 # Errors of the program that this project shows
 
-@pytest.mark.xfail(strict=True, reason='C154: an earth fault release that is switched off hides the line curve')
-def test_line_curve_clears_an_earth_fault_without_an_earth_fault_release(project):
-    # Q3 trips from 4 x 0.95 x 630 A = 2.4 kA, less than half of the fault current
-    assert project.result('W3', 'disc_time') < 5
-
-
 @pytest.mark.xfail(strict=True, reason='C155: a breaker with a supply on both sides has no fault current for its breaking capacity')
 def test_breaking_capacity_with_a_supply_on_both_sides(project):
     # 42 kA, and the largest fault current at the board is 25.2 kA
     assert project.status('P-03', 'Q1') == 'passed'
-
-
-@pytest.mark.xfail(strict=True, reason='C156: the way of a changeover switch that is not selected counts as a supply')
-def test_grid_is_not_above_the_circuits_on_the_set(project):
-    above = {project.refs[key] for key in project.network.topology.all_above(project.keys['Q44'], constants.PROTECTION_ELEMENT_CODES)}
-    assert 'Q42' in above
-    assert 'Q41' not in above
-
-
-@pytest.mark.xfail(strict=True, raises=KeyError, reason='C157: a new solar inverter has no generation profile, and the report stops')
-def test_report_of_a_new_solar_inverter(project):
-    field_table(project.element('G46').report_fields())

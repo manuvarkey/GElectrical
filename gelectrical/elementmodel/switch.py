@@ -137,6 +137,31 @@ Two elements that are connected through a closed switche are fused in the power 
         return (SwitchData(name=self.fields['ref']['value'], closed=self.fields['closed']['value'],
                            poles=self.fields['poles']['value'] if 'poles' in self.fields else None),)
 
+    def release(self, code, title, parameters, curves, init=False):
+        """The :class:`ProtectionModel` of the release with the curve field ``code``, or None if the
+        device does not have it. It is worked out again with the settings of the field, and the
+        field is updated. ``parameters`` and ``curves`` are those of a generic release. ``init``
+        takes their values in place of the settings.
+
+        A release that is switched off, or has no curve yet, counts as not there. It is decided
+        only here, so that all checks, plots and reports agree. Its settings stay in the field."""
+        field = self.fields[code]
+        stored = field['value']
+        if self.fields['custom']['value'] is False and curves:
+            model = ProtectionModel(title, parameters, curves)
+            if stored is not None and init is False:
+                model.update_parameters(stored['parameters'])
+        elif self.fields['custom']['value'] and stored:
+            # The let-through block of a library curve file and the name of the
+            # file stay with the curves (ADR 0059, 0079)
+            model = ProtectionModel(title, stored['parameters'], stored['data'],
+                                    let_through=stored.get('let_through'), library=stored.get('library'))
+        else:
+            field['value'] = None
+            return None
+        field['value'] = model.get_evaluated_model(self.fields)
+        return model if model.has_curve else None
+
 
 class ProtectionDevice(Switch):
     """Generic Fuse element"""
@@ -341,43 +366,8 @@ class ProtectionDevice(Switch):
         #             self.fields['subtype']['value'])
         title = self.fields['ref']['value']
 
-        # Set line protection model
-        parameters, curves = self.get_line_protection_model()
-        subtitle = title + ' - ' + 'L'
-        if self.fields['custom']['value'] is False and curves:
-            self.line_protection_model = ProtectionModel(subtitle, parameters, curves)
-            # Update parameters if already set
-            if self.fields['pcurve_l']['value'] is not None and init is False:
-                self.line_protection_model.update_parameters(self.fields['pcurve_l']['value']['parameters'])
-            self.fields['pcurve_l']['value'] = self.line_protection_model.get_evaluated_model(self.fields)
-        elif self.fields['custom']['value'] and self.fields['pcurve_l']['value']:
-            # The let-through block of a library curve file and the name of the
-            # file stay with the curves (ADR 0059, 0079)
-            self.line_protection_model = ProtectionModel(subtitle, self.fields['pcurve_l']['value']['parameters'], 
-                                    self.fields['pcurve_l']['value']['data'],
-                                    let_through=self.fields['pcurve_l']['value'].get('let_through'),
-                                    library=self.fields['pcurve_l']['value'].get('library'))
-            self.fields['pcurve_l']['value'] = self.line_protection_model.get_evaluated_model(self.fields)
-        else:
-            self.fields['pcurve_l']['value'] = None
-            self.line_protection_model = None
-            
-        # Set ground protection model
-        parameters, curves = self.get_ground_protection_model()
-        subtitle = title + ' - ' + 'G'
-        if self.fields['custom']['value'] is False and curves:
-            self.ground_protection_model = ProtectionModel(subtitle, parameters, curves)
-            # Update parameters if already set
-            if self.fields['pcurve_g']['value'] is not None and init is False:
-                self.ground_protection_model.update_parameters(self.fields['pcurve_g']['value']['parameters'])
-            self.fields['pcurve_g']['value'] = self.ground_protection_model.get_evaluated_model(self.fields)
-        elif self.fields['custom']['value'] and self.fields['pcurve_g']['value'] is not None:
-            self.ground_protection_model = ProtectionModel(subtitle, self.fields['pcurve_g']['value']['parameters'], 
-                                    self.fields['pcurve_g']['value']['data'])
-            self.fields['pcurve_g']['value'] = self.ground_protection_model.get_evaluated_model(self.fields)
-        else:
-            self.fields['pcurve_g']['value'] = None
-            self.ground_protection_model = None
+        self.line_protection_model = self.release('pcurve_l', title + ' - L', *self.get_line_protection_model(), init)
+        self.ground_protection_model = self.release('pcurve_g', title + ' - G', *self.get_ground_protection_model(), init)
 
 
 class Fuse(ProtectionDevice):
@@ -958,29 +948,13 @@ Adds a contactor element used for on-load switching of loads.
     def calculate_parameters(self):
         f = FieldDict(self.fields)
         title = self.fields['ref']['value']
-        # Set line protection model
         if f.trip_unit is True and f.custom is False:
             parameters, curves = get_thermal_protection_models(f.prot_curve_type, magnetic=False)
         else:
             parameters, curves = {}, {}
-
-        subtitle = title + ' - ' + 'L'
-        if self.fields['custom']['value'] is False and curves:
-            self.line_protection_model = ProtectionModel(subtitle, parameters, curves)
-            # Use parameters from saved model if available
-            if self.fields['pcurve_l']['value'] is not None:
-                self.line_protection_model.update_parameters(self.fields['pcurve_l']['value']['parameters'])
-            self.fields['pcurve_l']['value'] = self.line_protection_model.get_evaluated_model(self.fields)
-        elif self.fields['custom']['value'] and self.fields['pcurve_l']['value']:
-            self.line_protection_model = ProtectionModel(subtitle, self.fields['pcurve_l']['value']['parameters'], 
-                                    self.fields['pcurve_l']['value']['data'],
-                                    let_through=self.fields['pcurve_l']['value'].get('let_through'),
-                                    library=self.fields['pcurve_l']['value'].get('library'))
-            self.fields['pcurve_l']['value'] = self.line_protection_model.get_evaluated_model(self.fields)
-        else:
-            self.fields['pcurve_l']['value'] = None
-            self.line_protection_model = None
-        # Set ground protection model
+        release = self.release('pcurve_l', title + ' - L', parameters, curves)
+        # A custom curve keeps its settings while the trip unit is off
+        self.line_protection_model = release if f.trip_unit else None
         self.ground_protection_model = None
 
 

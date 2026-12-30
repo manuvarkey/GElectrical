@@ -99,25 +99,6 @@
    },
    "5": {
     "__element": null,
-    "bus": "N[(0, 26):1|(0, 27):0|(0, 28):0|(0, 31):0]",
-    "current_source": "NaN",
-    "in_service": true,
-    "name": null,
-    "p_a_mw": 0.0,
-    "p_b_mw": 0.0,
-    "p_c_mw": 0.0,
-    "q_a_mvar": 0.0,
-    "q_b_mvar": 0.0,
-    "q_c_mvar": 0.0,
-    "scaling": 1.0,
-    "sn_a_mva": "NaN",
-    "sn_b_mva": "NaN",
-    "sn_c_mva": "NaN",
-    "sn_mva": "NaN",
-    "type": "wye"
-   },
-   "6": {
-    "__element": null,
     "bus": "N[(0, 37):1|(0, 38):0|(0, 39):0]",
     "current_source": "NaN",
     "in_service": true,
@@ -414,14 +395,6 @@
     "q_c_mvar": 0.0
    },
    "5": {
-    "p_a_mw": 0.0,
-    "p_b_mw": 0.0,
-    "p_c_mw": 0.0,
-    "q_a_mvar": 0.0,
-    "q_b_mvar": 0.0,
-    "q_c_mvar": 0.0
-   },
-   "6": {
     "p_a_mw": 0.0,
     "p_b_mw": 0.0,
     "p_c_mw": 0.0,

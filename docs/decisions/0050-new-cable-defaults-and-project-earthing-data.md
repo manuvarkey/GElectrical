@@ -29,6 +29,9 @@ side never ran on them (ADR 0043 item 10 left this to backlog R06).
    defaults are set through the same field logic as a user's choice, so
    the dependent lists and enabled fields follow. Stored files keep their
    own values.
+   *Added 2026-12-30 (C158, current):* a cable whose armour is taken away
+   later, by a library item without armour or by hand, gets an additional
+   core of the size of IEC 60364-5-54 Table 54.2 instead.
 2. **Sample and test projects** (owner-approved values, applied through
    the services):
    - `sample.gepro` and the Kerala sample: substation earth RE of T1

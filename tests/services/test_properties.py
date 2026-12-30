@@ -232,6 +232,89 @@ def test_library_apply_to_several_elements(runtime):
                                                      'item': category['items'][-1]}).code == 'VALIDATION_ERROR'
 
 
+CPE_VALUES = ('cpe', 'cpe_material', 'cpe_insulation', 'cpe_cross_section')
+CPE_CORE = 'As an additional core\nin cable/ conduit'
+
+
+def new_cable(runtime, y=400, **fields):
+    return runtime.call('drawing.insert', {'sheet': first_sheet(runtime), 'code': 'element_line_cable', 'x': 400,
+                                           'y': y, 'fields': fields or None})['value']['uids'][0]
+
+
+def cpe_of(runtime, uid):
+    fields = runtime.call('drawing.element', {'uid': uid})['fields']
+    return tuple(fields[code] for code in CPE_VALUES)
+
+
+def test_library_cable_without_armour_gets_a_protective_core(runtime):
+    """C158: such a cable cannot use its armour. By hand for 4 x 2.5 sq.mm copper with a core of 2.5 sq.mm:
+    R0 = R1 + 3 RPE = 4 R1"""
+    uid = new_cable(runtime)
+    before = runtime.call('drawing.element', {'uid': uid})['fields']
+    assert before['cpe'] == 'Cable armour'
+    categories = {c['category']: c['items'] for c in runtime.call('library.catalogue', {'uid': uid})['categories']}
+    item = next(name for name in categories['Cu PVC - In conduit'] if name.startswith('2.5sq.mm, 4x1C'))
+    runtime.call('library.apply', {'uid': uid, 'category': 'Cu PVC - In conduit', 'item': item})
+    after = runtime.call('drawing.element', {'uid': uid})['fields']
+    assert cpe_of(runtime, uid) == (CPE_CORE, 'Copper', 'PVC', 2.5)
+    assert after['r0g_ohm_per_km'] == pytest.approx(4*after['r_ohm_per_km'], rel=1e-3)
+    # One undo step takes the whole choice back, one redo gives it again
+    runtime.call('history.undo')
+    assert runtime.call('drawing.element', {'uid': uid})['fields'] == before
+    runtime.call('history.redo')
+    assert runtime.call('drawing.element', {'uid': uid})['fields'] == after
+
+
+def test_every_library_cable_has_a_protective_conductor(runtime):
+    """C158: with armour the default stays the armour; without, a core of the phase material"""
+    uid = new_cable(runtime)
+    fresh = runtime.call('drawing.element', {'uid': uid})['fields']
+    for category in runtime.call('library.catalogue', {'uid': uid})['categories']:
+        for item in category['items'][::5]:
+            runtime.call('library.apply', {'uid': uid, 'category': category['category'], 'item': item})
+            fields = runtime.call('drawing.element', {'uid': uid})['fields']
+            if fields['armour_cross_section']:
+                assert fields['cpe'] == 'Cable armour', item
+            else:
+                size = fields['conductor_cross_section']
+                least = min(size, 16) if size <= 35 else size/2
+                assert fields['cpe'] == CPE_CORE and fields['cpe_material'] == fields['conductor_material'], item
+                assert least <= fields['cpe_cross_section'] <= size, item
+            assert fields['cpe_sc_current_rating'] > 0, item
+            runtime.call('history.undo')
+            assert runtime.call('drawing.element', {'uid': uid})['fields'] == fresh
+
+
+def test_a_chosen_protective_conductor_is_kept(runtime):
+    """C158: only armour that is not there is replaced, also for several cables at once"""
+    item = {'category': 'Cu XLPE - Unarmoured'}
+    uids = [new_cable(runtime), new_cable(runtime, y=800, cpe='Neutral')]
+    third = new_cable(runtime, y=1200, cpe='External CPE conductor')
+    runtime.call('drawing.set_fields', {'uids': [third], 'values': {'cpe_cross_section': 6}})
+    uids.append(third)
+    before = [runtime.call('drawing.element', {'uid': uid})['fields'] for uid in uids]
+    items = {c['category']: c['items'] for c in runtime.call('library.catalogue', {'uid': uids[0]})['categories']}
+    item['item'] = next(name for name in items[item['category']] if name.startswith('70sq.mm, 4C'))
+    runtime.call('library.apply', {'uid': uids[0], 'uids': uids, **item})
+    assert cpe_of(runtime, uids[0]) == (CPE_CORE, 'Copper', 'XLPE/EPR', 35)
+    assert cpe_of(runtime, uids[1])[0] == 'Neutral'
+    assert cpe_of(runtime, uids[2]) == ('External CPE conductor', 'Copper', 'PVC', 6)
+    runtime.call('history.undo')
+    assert [runtime.call('drawing.element', {'uid': uid})['fields'] for uid in uids] == before
+
+
+def test_armour_taken_away_by_hand(runtime):
+    """C158: the same default when the armour area is set to 0, unless the user names the conductor as well"""
+    uid = new_cable(runtime)
+    runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'armour_cross_section': 0}})
+    assert cpe_of(runtime, uid) == (CPE_CORE, 'Copper', 'XLPE/EPR', 16)
+    runtime.call('history.undo')
+    assert cpe_of(runtime, uid)[0] == 'Cable armour'
+    assert cpe_of(runtime, new_cable(runtime, y=800, armour_cross_section=0))[0] == CPE_CORE
+    runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'cpe': 'Cable armour', 'armour_cross_section': 0}})
+    assert cpe_of(runtime, uid)[0] == 'Cable armour'
+
+
 def test_user_library_adds_to_the_bundled_one(runtime, tmp_path, monkeypatch):
     """C08: items of the user library add to the bundled ones; the same category and
     name takes the place of the bundled item"""
@@ -341,6 +424,18 @@ def test_coordination_equals_engine_dataset(runtime, path):
 def _first_x(data, uid, curve):
     return next(item['model']['xval'][0] for item in data['graphs']['line']['items']
                 if item['uid'] == uid and item['curve'] == curve and item['role'] in ('device', 'damage'))
+
+
+def test_a_release_that_is_off_can_be_switched_on(runtime):
+    """It has no curve in the graphs, but its settings are still shown (C154)"""
+    runtime.call('project.open', {'path': os.path.join(os.path.dirname(RADIAL), 'cov_generator_supply.gepro')})
+    uid = next(e['uid'] for e in runtime.call('drawing.sheet', {'sheet': first_sheet(runtime)})['elements'] if e['fields'].get('ref') == 'Q3')
+    data = runtime.call('protection.coordination', {'uids': [uid]})
+    assert 'ground' not in data['graphs']
+    tab = next(tab for tab in data['tabs'] if tab['curve'] == 'pcurve_g')
+    assert tab['title'] == 'Q3 - G' and tab['parameters']['values']['trip_on'] is False
+    runtime.call('protection.set_parameters', {'uid': uid, 'curve': 'pcurve_g', 'parameters': {'trip_on': True}})
+    assert 'ground' in runtime.call('protection.coordination', {'uids': [uid]})['graphs']
 
 
 def test_coordination_of_result_nodes(runtime):

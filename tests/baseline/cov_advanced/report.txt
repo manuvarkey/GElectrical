@@ -174,11 +174,11 @@ Rules check
 | 1
 | 3
 | Not checked
-| 3
+| 4
 | 1
 | Passed
 | 18
-| 11
+| 10
 Rules check
 Overview
 | Result
@@ -191,11 +191,11 @@ Overview
 | 1
 | 3
 | Not checked
-| 3
+| 4
 | 1
 | Passed
 | 18
-| 11
+| 10
 Failed
 These checks are not met.
 | Rule
@@ -244,6 +244,11 @@ These checks could not be made because data is missing. They are neither met nor
 | Voltage drop % < 5 %
 | IEC 60364-5-52 525
 | load flow result, as there is no supply from a grid or generator at the source end
+| X10
+| V-04
+| Three phase load connected to three phase line
+|
+| protective device above, as there is no supply from a grid or generator in the present switch position
 | X10
 | V-11
 | Voltage at the load is from 90 % to 110 % of the nominal voltage
@@ -306,7 +311,7 @@ Passed
 | V-04
 | Three phase load connected to three phase line
 |
-| M9, X1, X6, X10
+| M9, X1, X6
 | V-05
 | Phase of the load is set and is part of its circuit
 |
@@ -2387,8 +2392,8 @@ Loads
 |
 | –
 |
-| 0.40
-| P-02, V-01, V-11
+| 5.00
+| P-02, V-01, V-04 +1
 | Σ
 |
 |
@@ -3053,10 +3058,10 @@ G1 - External Grid
 | Value
 | 1
 | P
-| 0.0283 MW
+| 0.0293 MW
 | 2
 | Q
-| 0.0037 MVAr
+| 0.0044 MVAr
 | 3
 | PF
 | 0.99
@@ -3484,13 +3489,13 @@ X10 - Load 3ph
 | TN-S (from G1)
 | 3
 | Disconnection time limit
-| 0.4 s
+| 5 s
 | 4
 | Disconnection time limit basis
-| Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 40 A
+| TN, final circuit, socket outlets, no protective device: distribution time
 | 5
 | Disconnection time from
-| No fault current found for the check
+| No protective device upstream
 Z3 - Shunt
 | Sl.No.
 | Description
