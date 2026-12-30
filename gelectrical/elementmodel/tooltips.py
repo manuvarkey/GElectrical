@@ -215,12 +215,16 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'i0_percent': 'Open loop losses in percent of rated current',
 'sym_hv': '',
 'sym_lv': '',
-'tap_side': '',
-'tap_min': '',
-'tap_max': '',
-'tap_pos': '',
-'tap_step_percent': '',
-'oltc': '',
+'tap_side': """Winding that has the taps.
+<i>hv</i>: a positive tap position lowers the voltage of the LV side
+<i>lv</i>: a positive tap position raises the voltage of the LV side""",
+'tap_min': 'Lowest position that the on-load tap changer can move to',
+'tap_max': 'Highest position that the on-load tap changer can move to',
+'tap_pos': """Tap position in the power flow. An on-load tap changer starts from it.
+0: rated voltage ratio""",
+'tap_step_percent': 'Change of the voltage of the winding with the taps for one position, in % of its rated voltage',
+'oltc': """On-load tap changer: holds the voltage of the side that the transformer supplies near its nominal value.
+Balanced power flow only. In an unbalanced power flow and in a time series the tap stays at the set position""",
 'rn_ohm': 'Resistance of the neutral earthing impedance.',
 'xn_ohm': 'Reactance of the neutral earthing impedance.',
 **source_neutral_tooltips(impedance=True),

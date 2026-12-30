@@ -27,6 +27,7 @@ The values are those of pandapower's result tables: powers in MW and MVAr,
 currents in kA, voltages in pu. They stay numpy floats, as the results are
 rounded with their ``round``, which differs from that of Python floats."""
 
+import math
 from contextlib import contextmanager
 
 import networkx as nx
@@ -168,13 +169,41 @@ def solvable(net):
         net.bus.drop(end, inplace=True)
 
 
+# An on-load tap changer moves when the voltage is further than this from the nominal one, as part of a step.
+# It has to be more than half a step. A step can change the voltage by more than its own percentage, and with
+# a narrow band the tap would then go to and fro without end
+TAP_BAND = 0.75
+
+
+def _transformers_to_source(net):
+    """``{bus: number of transformers on the way to the nearest source that holds the voltage}``. A bus
+    without such a source is not in it."""
+    sources = {*net.ext_grid.bus[net.ext_grid.in_service.astype(bool)],
+               *net.gen.bus[net.gen.in_service.astype(bool) & net.gen.slack.astype(bool)]}
+    if not sources:
+        return {}
+
+    def weight(_bus, _other, edges):
+        # ``edges``: {(table, row): ...} of all connections between the two buses. Only a transformer counts
+        return int(all(table in ('trafo', 'trafo3w') for table, _row in edges))
+    return nx.multi_source_dijkstra_path_length(topology.create_nxgraph(net), sources, weight=weight)
+
+
 def add_tap_controllers(power_network):
     """Transformers with an on-load tap changer get a controller for the balanced load
-    flow. Do this once, also if the load flow is repeated."""
+    flow. It holds the nominal voltage within ``TAP_BAND``. Do this once, also if the load flow is repeated.
+
+    It controls the side that the transformer supplies. That is the secondary, unless the source is on
+    that side, as with a step-up transformer. On the side of the source a tap hardly changes the voltage,
+    so the tap would run to its limit there."""
     net = power_network.net
-    for row in net.trafo.index:
-        if net.trafo.at[row, 'oltc']:
-            control.DiscreteTapControl.from_tap_step_percent(net, row, 1, order=1)
+    # The table has the column of the tap changers only with a transformer in it
+    rows = [row for row in net.trafo.index if net.trafo.at[row, 'oltc'] and net.trafo.at[row, 'tap_step_percent']]
+    distance = _transformers_to_source(net) if rows else {}
+    for row in rows:
+        hv, lv = (distance.get(net.trafo.at[row, side], math.inf) for side in ('hv_bus', 'lv_bus'))
+        band = TAP_BAND*abs(net.trafo.at[row, 'tap_step_percent'])/100
+        control.DiscreteTapControl(net, row, 1 - band, 1 + band, side='hv' if lv < hv else 'lv', order=1)
 
 
 def run_balanced(power_network):

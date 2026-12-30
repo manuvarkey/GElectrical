@@ -267,13 +267,11 @@ def test_an_on_load_tap_changer_behind_a_set(ratings, diversity):
         sets = [(gen_set('G%d' % index, sn_mva, vn_kv=11), 1) for index, sn_mva in enumerate(ratings)]
         net = network(*sets, (unit(oltc), 1, 2), (building('X1', 1000), 2))
         power = PowerNetworks(net, 50, 'load_flow').load_flow
-        # The translation does not set this yet, so that no tap has an effect in pandapower, behind a grid or a set (backlog C146)
-        power.net.trafo['tap_changer_type'] = 'Ratio'
         result = LoadFlowStudy(power, ReturnPathModel(net, 50, 100), False, diversity).run()
         voltages.append(result.nodes[2]['vm_pu'])
         powers = [power_of(net, result, 'G%d' % index) for index in range(len(ratings))]
         assert powers == [near(sum(powers)*sn_mva/sum(ratings)) for sn_mva in ratings]
-    assert voltages[0] < 0.96 and abs(voltages[1] - 1) < 0.0125
+    assert voltages[0] < 0.96 and abs(voltages[1] - 1) < 0.0125*loadflow.TAP_BAND
 
 
 # Messages of the diagnostics
