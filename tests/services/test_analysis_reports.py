@@ -74,7 +74,7 @@ def test_analysis_settings_dialog_values_and_storage(runtime):
                               'pf_method': sim['pf_method'], 'three_phase': sim['power_flow_3ph'],
                               'sc_sym': sim['run_sc_sym'], 'sc_gf': sim['run_sc_gf']}
     assert data['pf_methods'] == ['Power flow', 'Power flow with diversity', 'Time series']
-    assert set(data['notes']) == {'three_phase', 'Power flow with diversity', 'Time series'}
+    assert 'notes' not in data  # the messages of a run name the elements in place of general notes
 
     # Run stores every dialog value in one entry with the legacy label
     wanted = dict(data['values'], sc_gf=not data['values']['sc_gf'])

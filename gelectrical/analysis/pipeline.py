@@ -39,6 +39,7 @@ from typing import Callable, List, Optional
 
 from ..core import constants
 from ..design import registry as designs
+from ..model.noresult import NoResult
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -47,7 +48,7 @@ POWERFLOW_METHODS = ('Power flow', 'Power flow with diversity', 'Time series')
 
 
 class AnalysisError(RuntimeError):
-    """Analysis stopped (critical diagnostics)"""
+    """Analysis stopped, with the reason in the diagnostics"""
 
 
 @dataclass
@@ -107,11 +108,18 @@ def _diagnostics_listener(store):
     return listener
 
 
+def _stopped(text, result):
+    error = AnalysisError(text)
+    error.result = result
+    return error
+
+
 def run_analysis(project, settings=None, progress: Optional[Callable] = None, result=None):
     """Run the analysis chain on ``project``; return an AnalysisResult.
 
-    Raises AnalysisError when the diagnostics report critical errors (after
-    recording them in the result, attribute ``result``). Pass ``result`` (a
+    Raises AnalysisError when the diagnostics report critical errors, or when a
+    calculation has no result for a reason that the user can act on (:class:`NoResult`),
+    after recording them in the result, attribute ``result``. Pass ``result`` (a
     new AnalysisResult) to read the steps completed before an exception."""
     if settings is None:
         settings = AnalysisSettings.from_project(project)
@@ -159,37 +167,41 @@ def run_analysis(project, settings=None, progress: Optional[Callable] = None, re
         result.diagnostics = {**(result.diagnostics or {}), **design_messages}
 
     if ret_code == constants.ERROR:
-        error = AnalysisError('Diagnostics run returned critical errors')
-        error.result = result
-        raise error
+        raise _stopped('Diagnostics run returned critical errors', result)
 
-    if settings.powerflow:
-        if settings.pf_method in ('Power flow with diversity', 'Power flow'):
-            report(0.3, 'Running Power Flow...')
-            project.run_powerflow(settings.pf_method)
-            step('run_powerflow')
-        elif settings.pf_method == 'Time series':
-            report(0.3, 'Running Time Series Power Flow...')
-            project.run_powerflow_timeseries()
-            step('run_powerflow_timeseries')
-        result.run_powerflow = True
-        # How the load flow was run. This says what the results mean, so it
-        # is given with the diagnostics switched off too
-        messages = project.results.load_flow_choice.diagnostics()
-        if messages:
-            result.diagnostics = {**(result.diagnostics or {}), **messages}
+    try:
+        if settings.powerflow:
+            if settings.pf_method in ('Power flow with diversity', 'Power flow'):
+                report(0.3, 'Running Power Flow...')
+                project.run_powerflow(settings.pf_method)
+                step('run_powerflow')
+            elif settings.pf_method == 'Time series':
+                report(0.3, 'Running Time Series Power Flow...')
+                project.run_powerflow_timeseries()
+                step('run_powerflow_timeseries')
+            result.run_powerflow = True
+            # How the load flow was run. This says what the results mean, so it
+            # is given with the diagnostics switched off too
+            messages = project.results.load_flow_choice.diagnostics()
+            if messages:
+                result.diagnostics = {**(result.diagnostics or {}), **messages}
 
-    if settings.sc_sym:
-        report(0.4, 'Running Symmetric Short Circuit Calculation...')
-        project.run_sym_sccalc()
-        step('run_sym_sccalc')
-        result.run_sc_sym = True
+        if settings.sc_sym:
+            report(0.4, 'Running Symmetric Short Circuit Calculation...')
+            project.run_sym_sccalc()
+            step('run_sym_sccalc')
+            result.run_sc_sym = True
 
-    if settings.sc_gf:
-        report(0.5, 'Running Line to Ground Short Circuit Calculation...')
-        project.run_linetoground_sccalc()
-        step('run_linetoground_sccalc')
-        result.run_sc_lg = True
+        if settings.sc_gf:
+            report(0.5, 'Running Line to Ground Short Circuit Calculation...')
+            project.run_linetoground_sccalc()
+            step('run_linetoground_sccalc')
+            result.run_sc_lg = True
+    except NoResult as exc:
+        # The reason is one that the user can act on, so it is shown like an error of the diagnostics
+        message = [{'message': str(exc), 'type': 'error'}, [['element', list(exc.ekeys)]]]
+        result.diagnostics = {**(result.diagnostics or {}), 'Analysis stopped': [message]}
+        raise _stopped(str(exc), result) from exc
 
     report(0.6, 'Updating Results...')
     project.update_results()

@@ -17,7 +17,7 @@ import time
 from gelectrical.analysis import (AnalysisSettings, AnalysisResult, AnalysisError, run_analysis,
                                   run_rules_check)
 from gelectrical.analysis.pipeline import POWERFLOW_METHODS
-from gelectrical.core import constants, fields
+from gelectrical.core import constants
 from gelectrical.model import resultoverlay
 from gelectrical.symbols import overlay as overlay_places
 
@@ -185,18 +185,6 @@ def _save_settings(project, analysis_settings, three_phase):
     sim['power_flow_3ph']['value'] = three_phase
 
 
-# Notes of the analysis settings dialog: what each method leaves out, which
-# the user must check by hand. Checked against pandapower 3.5.6 and the
-# engine on 2026-12-18; the checks that could be automated are backlog
-# items C36 to C38. The Simulation page fields carry the same text
-# (gelectrical/core/fields.py).
-NOTES = {
-    'three_phase': fields.NOTE_UNBALANCED,
-    'Power flow with diversity': fields.NOTE_DIVERSITY,
-    'Time series': fields.NOTE_TIME_SERIES,
-}
-
-
 def report_options(analysis_settings, three_phase, folder):
     """The analysis dialog options the report reads (legacy settings dict)"""
     return {'diagnostics': analysis_settings.diagnostics, '3ph': three_phase,
@@ -208,11 +196,11 @@ def report_options(analysis_settings, three_phase, folder):
 @query('analysis.settings')
 def settings_query(ctx):
     """Values of the analysis settings dialog (E01): the project's Simulation
-    settings, the power flow methods and the dialog notes"""
+    settings and the power flow methods"""
     base, three_phase = _settings(ctx.project, None)
     return {'values': {'diagnostics': base.diagnostics, 'powerflow': base.powerflow, 'pf_method': base.pf_method,
                        'three_phase': three_phase, 'sc_sym': base.sc_sym, 'sc_gf': base.sc_gf},
-            'pf_methods': list(POWERFLOW_METHODS), 'notes': NOTES}
+            'pf_methods': list(POWERFLOW_METHODS)}
 
 
 @session_method('analysis.start')
@@ -250,7 +238,7 @@ def start(ctx, settings=None, rules_check=False):
         try:
             run_analysis(project, analysis_settings, progress=progress, result=state.result)
         except AnalysisError as exc:
-            state.error = 'Diagnostics run returned critical errors'
+            state.error = str(exc)
             log.info('analysis.start - %s', exc)
         _collect(state, project, key_to_uid)
         if rules_check and state.result.rules_check_ready:

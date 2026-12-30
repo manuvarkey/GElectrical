@@ -15,7 +15,7 @@ from pandapower.pf import runpp_3ph as pandapower_3ph
 from gelectrical import persistence, undo
 from gelectrical.model.project import ProjectModel
 from gelectrical.core import constants
-from gelectrical.elementmodel import busbar, generator, load, shunt, ward
+from gelectrical.elementmodel import busbar, generator, load, shunt
 from gelectrical.elementmodel.registry import ELEMENT_MODELS
 from gelectrical.model.powerengine import loadflow, powerbalance, zoneexchange
 from gelectrical.model.powerengine.powerbalance import C_GRID, PowerLeftOut, check_power
@@ -345,14 +345,6 @@ def test_a_load_between_the_phases_in_a_time_series(monkeypatch, name, in_turns)
 
 # What is left out is said
 
-@pytest.mark.parametrize('values', [{'ps_mw': 0.01}, {'pz_mw': 0.01, 'qz_mvar': 0.005}])
-@pytest.mark.parametrize('gnode', [1, 2])
-def test_a_ward_stops_the_unbalanced_run_with_its_name(gnode, values):
-    net = network((source(), 1), (line(), 1, 2), (make(ward.Ward, ref='X7', **values), gnode))
-    with pytest.raises(PowerLeftOut, match='cannot calculate these elements: X7'):
-        run(net)
-
-
 def test_an_element_that_pandapower_leaves_out_stops_the_run(monkeypatch):
     # The state before the correction of C124: the motor keeps its own type
     monkeypatch.setattr(zoneexchange, 'set_connections', lambda *_args: None)
@@ -588,7 +580,7 @@ def test_a_capacitor_out_of_service_changes_nothing(node):
 
 def test_no_advice_without_a_shunt_at_the_grid():
     net = network((real_grid(), 1), (line(), 1, 2), (element('capacitor'), 2))
-    assert powerbalance._advice_on_shunts(PowerNetworks(net, 50, 'load_flow').load_flow.net) == ''
+    assert loadflow.advice_on_shunts(PowerNetworks(net, 50, 'load_flow').load_flow.net) == ''
 
 
 @pytest.mark.parametrize('name', ELEMENTS)

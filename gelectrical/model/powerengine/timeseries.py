@@ -29,7 +29,7 @@ from pandapower import control, timeseries
 from pandapower.timeseries.data_sources.frame_data import DFData
 
 from ...core.equipment import SinglePhaseTransformerData
-from .loadflow import POWER_COLUMNS
+from .loadflow import POWER_COLUMNS, no_solution_in_words
 
 
 class HourlyPowers:
@@ -80,7 +80,8 @@ def run_time_series(power_network, factors, hours, node_quantities, quantities):
     variables += [('res_' + kind, quantity) for kind in dict.fromkeys(kind for kind, _row in wanted.values())
                   for quantity in quantities[kind]]
     writer = timeseries.OutputWriter(net, hours, output_path=None, log_variables=variables)
-    timeseries.run_timeseries(net, time_steps=hours)
+    with no_solution_in_words(net):
+        timeseries.run_timeseries(net, time_steps=hours)
 
     # Step 3: the values by node and element
     def values(kind, row, names):

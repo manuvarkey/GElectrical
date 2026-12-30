@@ -240,6 +240,15 @@ class NetworkTopology:
                     seen.add(other)
                     pending.append(other)
 
+    @remembered
+    def supplied_without(self, gnode):
+        """The nodes that keep a supply while the node ``gnode`` is taken out of the network"""
+        import networkx as nx  # lazy: keeps networkx off the backend start path
+        graph, sources = self._graph(True)
+        graph = nx.restricted_view(graph, [gnode], [])
+        return frozenset(itertools.chain.from_iterable(
+            nx.node_connected_component(graph, source) for source in sources if source in graph))
+
     def is_fed_from_both_sides(self, ekey):
         """True for an element with two nodes that both keep a supply while it is open: between
         two sources, or in a ring"""

@@ -42,6 +42,7 @@ import networkx as nx
 import numpy as np
 
 from ...core import constants
+from ..noresult import NoResult
 from ..powerengine import loadflow
 from ..powerengine.translation import phase_parts
 
@@ -53,7 +54,7 @@ TO_PHASES = np.array([[1, 1, 1], [1, TURN**2, TURN], [1, TURN, TURN**2]])  # fro
 ZERO_SEQUENCE_GROUPS = ('YNyn',)
 
 
-class DifferentTransformers(RuntimeError):
+class DifferentTransformers(NoResult):
     """A load is fed through transformers that do not turn its currents the same way"""
 
 
@@ -105,6 +106,23 @@ class Part(NamedTuple):
     transfer: Transfer
 
 
+def busbars_passed_by(network):
+    """``{busbar: {load, ...}}``: the busbars with a diversity factor, and loads that they feed only in
+    part, as there is also a way from a source to the load that does not pass the busbar: in a ring, or with
+    sources in parallel. The part that flows at the busbar is not known, so its factor cannot be used (C38)."""
+    topology, found = network.topology, {}
+    loads = [ekey for ekey, element in network.base_elements.items() if element.code in constants.LOAD_ELEMENT_CODES]
+    for ekey, element in network.base_elements.items():
+        node = network.element_nodes(ekey)[0] if element.code == 'element_busbar' else None
+        if node is None or network.gnode_df_mapping[node] == 1:
+            continue
+        around = topology.supplied_without(node)
+        partly = {load for load in loads if network.element_nodes(load)[0] in around and node in topology.nodes_above(load)}
+        if partly:
+            found[ekey] = partly
+    return found
+
+
 class Diversity:
     """What the diversity factors of all busbars take off in the network ``power_network``
     (:class:`PowerNetwork`), for a balanced run or an unbalanced one (``three_phase``)."""
@@ -113,6 +131,8 @@ class Diversity:
         self.power_network = power_network
         self.network = power_network.network
         self.three_phase = three_phase
+        self.factors = {**self.network.gnode_df_mapping, **{
+            self.network.element_nodes(ekey)[0]: 1 for ekey in busbars_passed_by(self.network)}}
         self.behind = {}  # {ekey of a single-phase transformer: [(gnode, P, Q)]}, at the busbars of its circuit
         self._turned = []  # [(Part, power, row)] whose power follows from the voltage of the busbar
         for part, power in self._parts().items():
@@ -124,7 +144,7 @@ class Diversity:
         """``{Part: power}`` of all busbars. The power (MVA) is that of the three phases in an
         unbalanced run, and otherwise the total."""
         parts = {}
-        factors = self.network.gnode_df_mapping
+        factors = self.factors
         topology = self.network.topology
         for ekey, element in self.network.base_elements.items():
             if element.code != 'element_busbar':
@@ -209,7 +229,7 @@ class Diversity:
         """``(connection, transfer)`` of a load, seen from a busbar"""
         connection = 'delta' if self._between_phases(load) else 'wye'
         node = self.network.element_nodes(busbar)[0]
-        if self.network.gnode_df_mapping[node] == 1:
+        if self.factors[node] == 1:
             return connection, SAME_PHASES  # nothing is taken off, so the transformers do not matter
         if self.network.two_wire.of_node(node) is not None:
             return connection, SAME_PHASES  # both are behind the same single-phase transformer

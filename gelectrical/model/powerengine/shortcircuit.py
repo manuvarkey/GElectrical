@@ -42,6 +42,13 @@ OPEN_NEUTRAL_GROUPS = {'Dyn': 'Dy', 'Yyn': 'Yy', 'Yzn': 'Yy', 'YNyn': 'YNy'}
 OPEN_X0X = 1e6
 
 
+def earth_fault_obstacles(power_network):
+    """Keys of the elements for which pandapower has no zero sequence. It stops at them in the line
+    to earth fault, also when they are out of service"""
+    return {ekey for (table, row), ekey in power_network.ekeys.items() if table in ('impedance', 'xward', 'trafo3w')
+            or table == 'trafo' and not power_network.equipment[table, row].vector_group}
+
+
 class FaultSettings(NamedTuple):
     """Settings of a short circuit run: voltage tolerance of the LV network
     (6 or 10 %) and the impedance of the fault itself"""

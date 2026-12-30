@@ -38,7 +38,8 @@ import math
 
 import numpy as np
 
-from .loadflow import POWER_COLUMNS, joined_buses
+from ..noresult import NoResult
+from .loadflow import POWER_COLUMNS, advice_on_shunts, joined_buses
 from .zoneexchange import complex_power, network_loads, phase_currents, phase_voltages
 
 # Tables of pandapower with a constant power -> its sign as a load
@@ -53,7 +54,7 @@ TURN = np.exp(2j*np.pi/3)
 TOLERANCE = 1e-6
 
 
-class PowerLeftOut(RuntimeError):
+class PowerLeftOut(NoResult):
     """The load flow does not have the power of all elements"""
 
 
@@ -85,8 +86,6 @@ def check_power(power_network):
     frame = in_use('shunt')
     ratio = (net.bus.vn_kv.loc[frame.bus].to_numpy()/frame.vn_kv.to_numpy())**2*squares.loc[frame.bus].to_numpy()
     powers.extend((frame.p_mw + 1j*frame.q_mvar).to_numpy()*frame.step.to_numpy()*ratio)
-    # pandapower has only a part of a ward and no result for it, also where it is not supplied
-    left_out.extend(('ward', row) for row in net.ward.index[net.ward.in_service.astype(bool)])
     if left_out:
         names = [str(net[table].at[row, 'name']) for table, row in left_out]
         raise PowerLeftOut('The unbalanced load flow cannot calculate these elements: %s. Without their power the '
@@ -102,7 +101,7 @@ def check_power(power_network):
     tolerance = TOLERANCE_MVA*len(net.bus) + TOLERANCE*size
     if difference > tolerance:
         raise PowerLeftOut('The unbalanced load flow is not consistent: the power from the grids differs by %.3g kVA from '
-                           'the power of the elements and the losses. No results are shown.%s' % (difference*1e3, _advice_on_shunts(net)))
+                           'the power of the elements and the losses. No results are shown.%s' % (difference*1e3, advice_on_shunts(net)))
 
     # Step 3: compare the voltages of the grids with their currents
     shunts = _powers_at_grids(power_network, ('shunt',))
@@ -111,20 +110,7 @@ def check_power(power_network):
         if difference > tolerance + one_pass:
             raise PowerLeftOut('The unbalanced load flow is not consistent: the voltages at the grid %s do not fit to its '
                                'currents, by %.3g kVA. No results are shown.%s' % (
-                                   net.ext_grid.at[rows[0], 'name'], difference*1e3, _advice_on_shunts(net)))
-
-
-def _advice_on_shunts(net):
-    """What to do about shunts and capacitors at the node of a grid, or '' without any in service. pandapower
-    puts them in the place of the zero sequence impedance of the grid (backlog C142)."""
-    joined = joined_buses(net)
-    grids = {joined[bus] for bus in net.ext_grid.bus}
-    shunts = net.shunt[net.shunt.in_service.astype(bool)]
-    names = [str(name) for name, bus in zip(shunts.name, shunts.bus) if joined[bus] in grids]
-    if not names:
-        return ''
-    return (' The cause can be a shunt or capacitor directly at a grid: %s. Put a line, for example a short cable, '
-            'between the grid and it.' % ', '.join(names))
+                                   net.ext_grid.at[rows[0], 'name'], difference*1e3, advice_on_shunts(net)))
 
 
 def _impedance_difference(net, rows, power):

@@ -25,7 +25,7 @@
 
 import re
 
-from ....core import constants, fields
+from ....core import constants
 from ....model import ruleinfo
 from ....model.rulescheck import RULES
 from ..content import Cell, Heading, KeyValues, Row, Table, TableColumn, Text
@@ -58,13 +58,9 @@ def _methods(context):
             Row('Calculation package', Cell('pandapower ' + context.run.solver_version))]
     if context.elements_of(('element_line_cable',)):
         rows.append(Row('Current ratings of LV cables', Cell('IS 732:2019 Tables 21 to 32')))
-    notes = [fields.NOTE_UNBALANCED] if unbalanced else []
-    notes += {'Time series': [fields.NOTE_TIME_SERIES],
-              'Power flow with diversity': [fields.NOTE_DIVERSITY]}.get(method, [])
-    # How the load flow was chosen, where it is not simply as set
+    # How the load flow was chosen, where it is not simply as set, and what it leaves out
     reasons = [message.text for message in choice.messages] if choice is not None else []
-    return ([KeyValues(tuple(rows))] + ([Text(tuple(reasons), 'note')] if reasons else [])
-            + ([Text(tuple(notes), 'note')] if notes else []))
+    return [KeyValues(tuple(rows))] + ([Text(tuple(reasons), 'note')] if reasons else [])
 
 
 def _standards_table(context):

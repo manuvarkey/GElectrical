@@ -30,7 +30,7 @@ async function clickItem(page: Page, id: string) {
   await item.dispatchEvent("pointerup", { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
 }
 
-test("analysis settings dialog shows the project settings and the legacy notes", async ({ page }) => {
+test("analysis settings dialog shows the project settings", async ({ page }) => {
   await startApp(page);
   await openProject(page, SAMPLES[2]!.file);
   const session = await activeSession(page.request);
@@ -42,16 +42,9 @@ test("analysis settings dialog shows the project settings and the legacy notes",
   await expect(page.getByTestId("analysis-sc-sym")).toHaveAttribute("aria-checked", String(settings.values.sc_sym));
   await expect(page.getByTestId("analysis-pf-method")).toContainText(String(settings.values.pf_method));
 
-  // Notes follow the method and the asymmetric switch (legacy dialog)
   await page.getByTestId("analysis-pf-method").click();
   await page.getByRole("option", { name: "Time series", exact: true }).click();
-  const notes = page.getByTestId("analysis-notes");
-  await expect(notes).toContainText("Time series power flow");
   await setToggle(page, "analysis-three-phase", true);
-  await expect(notes.locator("strong")).toHaveText(["Unbalanced power flow", "Time series power flow"]);
-  await expect(notes.getByRole("listitem").first()).toContainText(
-    "A part of the network with a generator in service is not calculated",
-  );
 
   // The run writes no files: the outputs are on the Report tab (ADR 0083)
   await expect(dialog).not.toContainText("Export");

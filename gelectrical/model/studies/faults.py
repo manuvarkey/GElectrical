@@ -38,7 +38,8 @@ import math
 
 from ...core import constants
 from ..earthnetworks import neutral_isolated
-from ..powerengine.shortcircuit import run_short_circuit, voltage_factors, with_equivalent_grids
+from ..noresult import NoResult
+from ..powerengine.shortcircuit import earth_fault_obstacles, run_short_circuit, voltage_factors, with_equivalent_grids
 from ..powerengine.sourcenetwork import source_network
 from ..studyresults import EarthFault, EarthFaultResult, NeutralFault, SymmetricalFault, SymmetricalFaultResult
 
@@ -136,6 +137,14 @@ class EarthFaultStudy:
 
     def run(self):
         """The :class:`EarthFaultResult`"""
+        network, obstacles = self.power_network.network, earth_fault_obstacles(self.power_network)
+        if obstacles:
+            no_group = any(network.base_elements[ekey].code == 'element_transformer' for ekey in obstacles)
+            raise NoResult('The line to ground short circuit cannot be calculated with these elements in the drawing: %s. This '
+                           'program has no zero sequence impedance for them. To get the other results, switch off the line to '
+                           'ground short circuit.%s' % (network.names(obstacles), ' Transformers with two windings need a vector '
+                                                        'group.' if no_group else ''), obstacles)
+
         # Step 1: pandapower's L-G results, maximum and minimum case. Generators
         # are given their own zero-sequence impedance first (ADR 0084), and in the
         # minimum case a smaller current (ADR 0094)

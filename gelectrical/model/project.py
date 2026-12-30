@@ -576,13 +576,13 @@ class ProjectModel:
         else:
             raise RuntimeError('ProjectModel - run_diagnostics - Power model not built')
         
-    def _choose_load_flow(self):
+    def _choose_load_flow(self, **run):
         """True to run the load flow unbalanced. The reason, if it is not the
         project setting that decides, is kept in ``results.load_flow_choice``
         (``studies.choice``)."""
         from .studies import choose_load_flow
         setting = self.get_project_fields(page='Simulation')['power_flow_3ph']['value']
-        self.results.load_flow_choice = choose_load_flow(self.power_networks.load_flow, setting)
+        self.results.load_flow_choice = choose_load_flow(self.power_networks.load_flow, setting, **run)
         return self.results.load_flow_choice.three_phase
 
     def _add_load_flow_messages(self, result):
@@ -601,9 +601,9 @@ class ProjectModel:
         """Run power flow"""
         if self.status['power_model']:
             from .studies import LoadFlowStudy
-            three_phase = self._choose_load_flow()
-            study = LoadFlowStudy(self.power_networks.load_flow, self._return_path(), three_phase,
-                                  pf_type == 'Power flow with diversity')
+            diversity = pf_type == 'Power flow with diversity'
+            three_phase = self._choose_load_flow(diversity=diversity)
+            study = LoadFlowStudy(self.power_networks.load_flow, self._return_path(), three_phase, diversity)
             result = study.run()
             self.results.add_load_flow(result)
             self._add_load_flow_messages(result)
@@ -616,7 +616,7 @@ class ProjectModel:
         """Run power flow"""
         if self.status['power_model']:
             from .studies import TimeSeriesStudy
-            three_phase = self._choose_load_flow()
+            three_phase = self._choose_load_flow(time_series=True)
             study = TimeSeriesStudy(self.power_networks.load_flow, self._return_path(), self.loadprofiles, three_phase)
             result = study.run()
             self.results.add_time_series(result)

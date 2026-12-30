@@ -46,7 +46,7 @@ def run_diagnostics(power_network):
     Returns ``(messages, code)``. A message is ``[text or {'message', 'type'},
     model]``, where the model lists the nodes and elements to select in the
     drawing. ``code`` is ``constants.ERROR`` if one of the ``CRITICAL`` checks found
-    something, otherwise ``WARNING``."""
+    something or an impedance is 0, otherwise ``WARNING``."""
     log.info('run_diagnostics - running diagnostic...')
     results = pp.diagnostic(power_network.net, report_style='None', warnings_only=True, return_result_dict=True)
     # A check that ran and found nothing can have a result too, such as False
@@ -59,8 +59,10 @@ def run_diagnostics(power_network):
         else:
             messages.append([_warning(check + ': ' + str(result)), []])
     messages += _tap_positions(power_network)
+    without_impedance = _without_impedance(power_network)
+    messages += without_impedance
     log.info('run_diagnostics - diagnostic run')
-    return messages, constants.ERROR if CRITICAL & set(found) else constants.WARNING
+    return messages, constants.ERROR if CRITICAL & set(found) or without_impedance else constants.WARNING
 
 
 def _leave_out_unknown_voltages(power_network, found):
@@ -117,6 +119,17 @@ def _tap_positions(power_network):
         text, model = _about_elements(power_network, title + ' Check these values.', [power_network.ekeys[row]])
         messages.append([_warning(text), model])
     return messages
+
+
+def _without_impedance(power_network):
+    """XWard equivalents in service whose series impedance is 0. pandapower divides by it"""
+    ekeys = [power_network.ekeys[table, row] for (table, row), data in power_network.equipment.items()
+             if table == 'xward' and data.in_service and not data.r_ohm and not data.x_ohm]
+    if not ekeys:
+        return []
+    text, model = _about_elements(power_network, 'The impedance of the voltage source is 0. Enter its resistance or reactance.',
+                                  ekeys)
+    return [[_error(text), model]]
 
 
 def _parts_without_source(power_network, _result):

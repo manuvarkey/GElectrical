@@ -33,6 +33,8 @@ from .twowire import TwoWireCircuits
 # Get logger object
 log = logging.getLogger(__name__)
 
+NAMES_SHOWN = 20  # names of elements in one message. The message selects all of them in the drawing
+
 
 def add_element_edge(graph, u, v, ekey, code, ref):
     """Add the edge of element ``ekey`` between ``u`` and ``v`` to a network
@@ -377,6 +379,12 @@ class NetworkModel:
     def element_nodes(self, ekey):
         """Global nodes of an element in port order ([] if it has none)"""
         return self.gnode_element_mapping_inverted.get(ekey, [])
+
+    def names(self, ekeys):
+        """The names of elements for a message, at most ``NAMES_SHOWN`` of them"""
+        refs = [str(self.base_elements[ekey].fields['ref']['value']) for ekey in sorted(ekeys)]
+        more = len(refs) - NAMES_SHOWN
+        return ', '.join(refs[:NAMES_SHOWN]) + (' and %d more' % more if more > 0 else '')
 
     def element_in_service(self, ekey):
         """False for an element with *In service* or *Closed* set to off, whatever kind of

@@ -38,12 +38,15 @@ from networkx.utils import UnionFind
 from pandapower import control, topology
 from pandapower.auxiliary import ControllerNotConverged
 
+from ..noresult import NoResult
 from .translation import phase_parts
 
-NotConverged = pp.LoadflowNotConverged
+
+class NotConverged(NoResult):
+    """The load flow found no solution"""
 
 
-class NoTapPosition(RuntimeError):
+class NoTapPosition(NoResult):
     """The on-load tap changers did not come to rest"""
 
 
@@ -108,29 +111,21 @@ def set_injection(power_network, row, power):
 UNBALANCED_VECTOR_GROUPS = ('dyn', 'ynyn', 'yzn')
 
 
-def unbalanced_obstacles(power_network):
+def unbalanced_obstacles(power_network, generators=True):
     """``[(reason, {ekey, ...})]``: what pandapower cannot calculate in an
     unbalanced load flow. The reasons complete the sentence "because ...".
 
-    A generator in service gives no valid voltages, and a ward is left out without
-    a message. The others stop the calculation, some also when they are out of
-    service (backlog C36)."""
+    pandapower stops at these elements, also when they are out of service, and it has only a part of a
+    ward. A generator in service gives no valid voltages in its part of the network. ``generators``: name them too."""
     net = power_network.net
-
-    def ekeys(table, rows):
-        return {power_network.ekeys[table, row] for row in rows}
-
-    def in_service(table):
-        return net[table].index[net[table].in_service.astype(bool)]
-
-    unsupported = (ekeys('gen', in_service('gen')) | ekeys('impedance', net.impedance.index)
-                   | ekeys('ward', in_service('ward')) | ekeys('xward', net.xward.index)
-                   | ekeys('trafo3w', net.trafo3w.index))
-    groups = {row for row in net.trafo.index
-              if str(net.trafo.at[row, 'vector_group']).lower() not in UNBALANCED_VECTOR_GROUPS}
+    unsupported = {power_network.ekeys[table, row] for table in ('impedance', 'ward', 'xward', 'trafo3w')
+                   for row in net[table].index}
+    if generators:
+        unsupported |= {power_network.ekeys['gen', row] for row in net.gen.index[net.gen.in_service.astype(bool)]}
+    groups = {power_network.ekeys['trafo', row] for row in net.trafo.index
+              if str(power_network.equipment['trafo', row].vector_group).lower() not in UNBALANCED_VECTOR_GROUPS}
     return [('an unbalanced load flow is not possible with these elements', unsupported),
-            ('an unbalanced load flow is not possible with the vector group of these transformers',
-             ekeys('trafo', groups))]
+            ('an unbalanced load flow is not possible with the vector group of these transformers', groups)]
 
 
 def joined_buses(net):
@@ -140,6 +135,29 @@ def joined_buses(net):
         if row.closed and row.et == 'b':
             joined.union(row.bus, row.element)
     return joined
+
+
+def advice_on_shunts(net):
+    """What to do about shunts and capacitors at the node of a grid, or '' without any in service. pandapower
+    puts them in the place of the zero sequence impedance of the grid (backlog C142)."""
+    joined = joined_buses(net)
+    grids = {joined[bus] for bus in net.ext_grid.bus}
+    shunts = net.shunt[net.shunt.in_service.astype(bool)]
+    names = [str(name) for name, bus in zip(shunts.name, shunts.bus) if joined[bus] in grids]
+    if not names:
+        return ''
+    return (' The cause can be a shunt or capacitor directly at a grid: %s. Put a line, for example a short cable, '
+            'between the grid and it.' % ', '.join(names))
+
+
+@contextmanager
+def no_solution_in_words(net, unbalanced=False):
+    """The error of pandapower without a solution, as a :class:`NotConverged` that says what to check"""
+    try:
+        yield
+    except pp.LoadflowNotConverged:
+        raise NotConverged('The load flow found no solution. The loads may be too large for the lines and transformers, or a '
+                           'length or impedance may be wrong.%s' % (advice_on_shunts(net) if unbalanced else '')) from None
 
 
 def _only_source_nodes(net):
@@ -254,7 +272,8 @@ def run_balanced(power_network):
     """One run of the balanced load flow of pandapower"""
     net = power_network.net
     try:
-        pp.runpp(net, run_control=True, calculate_voltage_angles=True)
+        with no_solution_in_words(net):
+            pp.runpp(net, run_control=True, calculate_voltage_angles=True)
     except ControllerNotConverged:
         # Mostly a set position beyond the limits, from which the tap cannot move back. pandapower also stops after 30 steps
         elements = power_network.network.base_elements
@@ -275,7 +294,7 @@ def run_unbalanced(power_network):
     shunts = net.shunt
     net.shunt = shunts[shunts.in_service.astype(bool)]
     try:
-        with solvable(net):
+        with solvable(net), no_solution_in_words(net, unbalanced=True):
             pp.runpp_3ph(net, run_control=True)
         # The results have a row for every shunt, as for other elements out of service
         net.res_shunt_3ph = net.res_shunt_3ph.reindex(shunts.index)

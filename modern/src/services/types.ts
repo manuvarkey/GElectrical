@@ -57,8 +57,6 @@ export interface AnalysisDialogValues {
 export interface AnalysisDialogSettings {
   values: AnalysisDialogValues;
   pf_methods: string[];
-  /** Dialog notes keyed by `three_phase` or a power flow method. */
-  notes: Record<string, string>;
 }
 
 export interface SheetSummary {
