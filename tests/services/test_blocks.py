@@ -102,6 +102,14 @@ def test_a_missing_load_profile_becomes_the_default(runtime):
     assert runtime.call('loadprofiles.get') == profiles
 
 
+def test_a_new_element_has_a_profile_of_the_project(runtime):
+    runtime.call('project.new')
+    default, = runtime.call('loadprofiles.get').values()
+    runtime.call('loadprofiles.set', {'profiles': {'mine': default}})
+    uids = [_insert(runtime, code, x, 400) for code, x in (('element_load', 400), ('element_staticgenerator', 800))]
+    assert [runtime.call('drawing.element', {'uid': uid})['fields']['load_profile'] for uid in uids] == ['mine', 'mine']
+
+
 # The user's library ------------------------------------------------------
 
 def test_save_place_and_delete(runtime, user_library):

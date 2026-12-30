@@ -245,8 +245,8 @@ def default_load_profile():
     return copy.deepcopy(DEFAULT_LOAD_PROFILE)
 
 
-def default_profile_key(loadprofiles):
-    """Key of the profile used where an element names one that is not in
-    ``loadprofiles``: the default profile, else the first of the list."""
-    key = next(iter(DEFAULT_LOAD_PROFILE))
-    return key if key in loadprofiles else next(iter(loadprofiles), key)
+def profile_key(key, loadprofiles):
+    """Key of the profile that an element uses, if it names ``key``: that profile, or the first
+    one of the project where the project does not have it. This is the case after a profile was
+    deleted, and for the value 0 of generators and motors in older files."""
+    return key if key in loadprofiles else next(iter(loadprofiles))

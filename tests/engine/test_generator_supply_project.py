@@ -3,7 +3,7 @@
 
 The main results are compared with hand calculations of the load flow. They use the data of the
 drawing and data sheets, written out again here, and nothing of the engine. The expected failures at
-the end are errors of the program that this project shows (docs/backlog.md, C153 to C157)."""
+the end are errors of the program that this project shows (docs/backlog.md, C153 to C156)."""
 
 import math
 import os
@@ -178,6 +178,13 @@ def test_final_circuit_with_a_large_breaker(project):
     assert at_board > 630 > 2*3*rated_a
 
 
+def test_report_of_a_solar_inverter_without_a_profile(project):
+    """The inverter was placed with the profile 0, before C157. The report names the one that is used"""
+    assert project.element('G46').fields['load_profile']['value'] == 0
+    row = next(row for row in field_table(project.element('G46').report_fields()).rows if row.caption == 'Generation Profile')
+    assert row.cell.value == 'Flat'
+
+
 # Errors of the program that this project shows
 
 @pytest.mark.xfail(strict=True, reason='C153: a busbar without a supply stops the calculation of the whole project')
@@ -204,8 +211,3 @@ def test_grid_is_not_above_the_circuits_on_the_set(project):
     above = {project.refs[key] for key in project.network.topology.all_above(project.keys['Q44'], constants.PROTECTION_ELEMENT_CODES)}
     assert 'Q42' in above
     assert 'Q41' not in above
-
-
-@pytest.mark.xfail(strict=True, raises=KeyError, reason='C157: a new solar inverter has no generation profile, and the report stops')
-def test_report_of_a_new_solar_inverter(project):
-    field_table(project.element('G46').report_fields())

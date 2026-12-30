@@ -131,7 +131,7 @@ If you want to model a voltage controlled generator, use the generator element i
                        'q_mvar':    self.get_field_dict('float', 'Q', 'MVAr', 0),
                        'k':    self.get_field_dict('float', 'Isc/In', '', 1.2),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
-                       'load_profile':  self.get_field_dict('graph', 'Generation Profile', '', 0, status_inactivate=True ) }
+                       'load_profile':  self.get_field_dict('graph', 'Generation Profile', '', 'load_prof_1', status_inactivate=True ) }
         self.fields['load_profile']['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
         self.text_model = [[(5,0), "${name}, ${ref}", True],
                            [(5,None), "${p_mw}+j${q_mvar}MVA", True]]
@@ -187,7 +187,7 @@ Static generators are modelled as positive and constant PQ power. This element i
                        'k':    self.get_field_dict('float', 'Isc/In', '', 1.2),
                        'phase':          phase_field(),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
-                       'load_profile':  self.get_field_dict('graph', 'Generation Profile', '', 0, status_inactivate=True ) }
+                       'load_profile':  self.get_field_dict('graph', 'Generation Profile', '', 'load_prof_1', status_inactivate=True ) }
         self.fields['load_profile']['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
         self.text_model = [[(5,0), "${name}, ${ref}", True],
                            [(5,None), "${p_kw}+j${q_kvar}kVA", True],
@@ -240,7 +240,7 @@ class Motor(StaticGenerator):
                        'k':    self.get_field_dict('float', 'Isc/In', '', 7),
                        'rx':      self.get_field_dict('float', 'R/X', '', 0.42),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
-                       'load_profile':  self.get_field_dict('graph', 'Load Profile', '', 0, status_inactivate=True ) }
+                       'load_profile':  self.get_field_dict('graph', 'Load Profile', '', 'load_prof_1', status_inactivate=True ) }
         self.fields['load_profile']['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
         self.text_model = [[(5,2), "${name}, ${ref}", True],
                            [(5,None), "${p_kw}kW, ${cos_phi}pf", True],]

@@ -501,7 +501,7 @@ errors):
 | `cov_generation` | 3-phase PF with a synchronous generator on the grid bus: pandapower 3.2.1 raised `KeyError: 'res_gen_3ph'`; since M1b (3.5.6) it completes with a singular matrix and `NaN` 3-phase results (recorded as is; handling not yet decided) |
 | `cov_advanced` | 3-phase PF does not converge (`cov_radial_lv` did not either before ADR 0086 stage 4) |
 | `edge/empty`, `edge/islanded` | Diagnostics return critical errors; analysis stops |
-| `cov_generation`, `cov_static_generation`, `cov_generator_supply`, `edge/missing_loadprofile` | Report export fails (`KeyError`) because a load profile value is not a key of the project load profiles (static generators default to `0`) |
+| `cov_generation`, `cov_static_generation`, `cov_generator_supply`, `edge/missing_loadprofile` | Until 2026-12-30 the report export failed (`KeyError`) because a load profile value is not a key of the project load profiles (static generators had `0`). Corrected with C157: the report names the first profile of the project, which the time series uses |
 
 Every analysis mode completes in at least one project.
 
