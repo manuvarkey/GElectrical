@@ -28,7 +28,7 @@ from ..protocol import json_safe, validation, invalid, not_found
 from ..registry import query, command
 from .common import (sheet_index, find_element, find_elements, require_number, require_int, require_str,
                      require_bool, require_choice, require_point, require_uid, require_uid_list,
-                     require_values, validate_field_value)
+                     require_values, set_values_after_change, validate_field_value)
 
 ORIENTATIONS = ('vertical', 'horizontal')
 RENUMBER_MODES = ('All', 'New elements only', 'Selected elements only')
@@ -301,6 +301,8 @@ def _apply_insert_fields(element, fields):
         element.set_text_field_value(field_code, validate_field_value(element.fields, field_code, value, 'fields'))
         if element.fields[field_code].get('alter_structure'):
             apply_alter_values(element.fields, field_code)
+    for field_code, value in element.values_after_change(set(fields)).items():
+        element.set_text_field_value(field_code, value)
     element.update_symbol()
 
 
@@ -493,6 +495,7 @@ def set_fields(ctx, uids, values):
         for suffix, system in _earthing_systems(element).items():
             if system != before[suffix]:
                 ctx.project.apply_earthing_preset(element, suffix, keep=set(values))
+    set_values_after_change(ctx, elements, values)
     return {'uids': list(uids)}
 
 

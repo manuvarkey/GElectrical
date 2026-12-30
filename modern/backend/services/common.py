@@ -10,6 +10,7 @@ import numbers
 from gelectrical.core.expressions import ExpressionError, evaluate_numeric
 from gelectrical.core.ids import is_uid
 from gelectrical.core.logo import logo_data
+from gelectrical.core.undoable import get_undoable_set_field
 
 from ..document import stored_elements
 from ..protocol import invalid, not_found, validation
@@ -110,6 +111,15 @@ def key_to_uid(project):
 
 
 # -- field values -------------------------------------------------------------
+
+def set_values_after_change(ctx, elements, codes):
+    """Set what a new choice of the fields ``codes`` calls for in other fields
+    of each element (``values_after_change``), as part of the same command"""
+    for element in elements:
+        setter = get_undoable_set_field(ctx.session.stack, None, element)
+        for code, value in element.values_after_change(set(codes)).items():
+            setter(code, value)
+
 
 def validate_field_value(fields, code, value, field_name='values'):
     """Value for field ``code`` converted like the legacy field view: numbers
