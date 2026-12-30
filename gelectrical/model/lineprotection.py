@@ -360,7 +360,7 @@ class LineProtection:
             missing.append(error.reason)
         # Step 3: the curves that clear each type. A generator that can feed the line alone gives
         # smaller currents than calculated, so all of them from the start of the damage curve count
-        found = []
+        found, line_curve = [], self._line_curve(device)
         start = 1.45*line.rated_current() if topology.generators_feeding(ekey) else math.inf
         for kind, i_hi in highest.items():
             if not i_hi:
@@ -369,9 +369,7 @@ class LineProtection:
             fault = self._seen(ends, device_key, LINE_LINE if kind == THREE_PHASE else kind, vn_kv)
             share = 1 if kind == THREE_PHASE else fault.share
             factor = fault.seen_by(device)/1000*(share/fault.share)
-            ways = [[Curve(self._line_curve(device), factor)]]
-            if kind == LINE_EARTH:
-                ways += self._earth_fault_ways(ekey, device_key, ends, vn_kv, factor)
+            ways = self._earth_fault_ways(ekey, device_key, ends, vn_kv) if kind == LINE_EARTH else [[Curve(line_curve, factor)]]
             i_min, i_max = min(i_lo, i_hi)*1000, i_hi*1000
             found.append(FaultRange(kind, min(i_min, start), i_max, share, Trip(ways), i_min))
         # Step 4: the second earth fault of an IT system
@@ -383,7 +381,7 @@ class LineProtection:
             else:
                 # Not above a fault between two phases, or between the two poles
                 i_hi = max(highest[LINE_NEUTRAL] if two_wire else math.sqrt(3)/2*ik3, fault.i_ka)
-                curve = Curve(self._line_curve(device), fault.seen_by(device)/fault.i_ka/1000)
+                curve = Curve(line_curve, fault.seen_by(device)/fault.i_ka/1000)
                 i_min = fault.i_ka*1000
                 found.append(FaultRange(SECOND_EARTH_FAULT, min(i_min, start), i_hi*1000, fault.share, Trip([[curve]]), i_min))
         return found, missing
@@ -430,26 +428,19 @@ class LineProtection:
         """A fault of 1 kA at the end of the line, as a device sees it"""
         return carried_to(self.network.topology, fault_of(kind, 1, vn_kv), gnodes, device_key)
 
-    def _earth_fault_ways(self, ekey, device_key, gnodes, vn_kv, factor):
-        """The other ways in which an earth fault is cleared, beside the line curve: the earth
-        fault release of the device, and an RCCB between the device and the line"""
-        ways = []
-        device = self.network.base_elements[device_key]
-        model = self._seen(gnodes, device_key, LINE_EARTH, vn_kv).curve_of(device)
-        if model is not None and model is not getattr(device, 'line_protection_model', None):
-            ways.append([Curve(model, factor)])
-        # All devices in parallel must trip
+    def _earth_fault_ways(self, ekey, device_key, gnodes, vn_kv):
+        """The ways in which an earth fault is cleared: the releases of the device (the line
+        curve is the first), and an RCCB between the device and the line"""
+        def curves(key):
+            element, fault = self.network.base_elements[key], self._seen(gnodes, key, LINE_EARTH, vn_kv)
+            acting = fault.curve_of(element)
+            return [Curve(model, fault.seen_by(element)/1000) for model in acting.models] if acting else []
+
+        ways = [[curve] for curve in curves(device_key)]
+        # Devices in parallel must all trip, each with one of its releases
         clearing = self.network.topology.devices_above(ekey, CLEARING)
         if clearing and device_key not in clearing:
-            curves = []
-            for key, element in clearing.items():
-                fault = self._seen(gnodes, key, LINE_EARTH, vn_kv)
-                model = fault.curve_of(element)
-                if model is None:
-                    break
-                curves.append(Curve(model, fault.seen_by(element)/1000))
-            else:
-                ways.append(curves)
+            ways += map(list, itertools.product(*map(curves, clearing)))
         return ways
 
 

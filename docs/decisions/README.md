@@ -108,6 +108,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0094](0094-networks-supplied-only-by-generators.md) | Networks supplied only by generators: reference and load sharing, sustained fault current, trip time, supply cases | Accepted in direction (owner, 2026-12-29), stage 1 built |
 | [0095](0095-transformer-taps-in-the-load-flow.md) | Transformer taps have an effect in the load flow again; an on-load tap changer controls the supplied side | Accepted |
 | [0096](0096-voltage-limits-at-loads-and-final-tap-position.md) | Rule V-11 with voltage limits at loads (project settings); the results show the tap position that an on-load tap changer ends at | Accepted |
+| [0097](0097-first-release-clears-an-earth-fault.md) | An earth fault is cleared by the first release of a device to trip, in all checks | Accepted in direction (owner, 2026-12-30), built; the new values wait for approval |
 
 ## Template
 

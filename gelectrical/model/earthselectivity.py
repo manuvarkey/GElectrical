@@ -23,7 +23,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Optional
 
-from .protectionduty import (curve_clearing_time, earth_fault_at, largest, node_faults, only_switches, refer,
+from .protectionduty import (Releases, curve_clearing_time, earth_fault_at, largest, node_faults, only_switches, refer,
                              result_value)
 from .selectivity import (CURVE_TIME_LIMIT, METHOD_CURVES, NOT_PROVEN, NOT_SELECTIVE, RESULT_NONE, RESULT_PARTIAL,
                           RESULT_TOTAL, SELECTIVE, Device, Pair, break_currents, curve_currents, earliest_trip,
@@ -72,7 +72,7 @@ class EarthPair:
 
     def clears(self, current):
         """Longest time in which the lower device clears the fault, or None"""
-        return _first(curve_clearing_time(model, current) for model in (self.down.ground, self.down.model) if model)
+        return curve_clearing_time(Releases(model for model in (self.down.ground, self.down.model) if model), current)
 
     def ground_trip(self, current):
         """Shortest time in which the ground release of the upper device trips, or None"""

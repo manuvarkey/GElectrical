@@ -53,12 +53,14 @@ the larger faults here too.
 Rule expressions read these values as ``d`` (:class:`OvercurrentView`).
 """
 
+import itertools
 import math
 
 from ..core.expressions import ExpressionError
 from .disconnection import DEVICE_VALUES, DeviceView
+from .lineprotection import Curve, Trip
 from .protectionduty import (LINE_LINE, LINE_NEUTRAL, carried_to, curve_clearing_time, fault_of, largest,
-                             node_faults, sure_trip_current)
+                             node_faults)
 from .ruleinfo import MissingData, NoCurve, TooSmallToTrip
 from .selectivity import curve_currents
 from .shortcircuitdata import CURVE_TIME_LIMIT, prospective_i2t
@@ -149,14 +151,14 @@ class ConductorHeating:
         return worst
 
     def _seen(self, ekey, device_key, phases, vn_kv):
-        """``(model, factor)``: the trip curve with which the device clears a fault at the far
-        end of the line, and the current at the device as a part of that at the fault"""
+        """``(releases, factor)``: the :class:`protectionduty.Releases` with which the device
+        clears a fault at the far end of the line, and the current at the device as a part of that at the fault"""
         topology, device = self.network.topology, self.network.base_elements[device_key]
         fault = carried_to(topology, fault_of(phases, 1, vn_kv), topology.sides(ekey).load, device_key)
-        model = fault.curve_of(device)
-        if model is None:
+        releases = fault.curve_of(device)
+        if releases is None:
             raise NoCurve('%s has no trip curve' % device.fields['ref']['value'])
-        return model, fault.seen_by(device)/1000
+        return releases, fault.seen_by(device)/1000
 
     def _check_tripping(self, ekey, device_key, lowest, vn_kv):
         """Raise :class:`ruleinfo.TooSmallToTrip` if one of the smallest faults ``lowest``
@@ -164,8 +166,8 @@ class ConductorHeating:
         ref = self.network.base_elements[device_key].fields['ref']['value']
         small = []
         for phases, i_ka in lowest.items():
-            model, factor = self._seen(ekey, device_key, phases, vn_kv)
-            i2_a, i_a = sure_trip_current(model), i_ka*1000
+            releases, factor = self._seen(ekey, device_key, phases, vn_kv)
+            i2_a, i_a = releases.sure_trip_current(), i_ka*1000
             if i2_a is None or not i_a*factor >= i2_a*(1 - ROUNDING):
                 # Both currents as they flow in the line, also with a transformer between
                 needed = i2_a/factor if i2_a is not None else None
@@ -183,9 +185,13 @@ class ConductorHeating:
         are straight between their points on a logarithmic chart, so the worst current is
         at such a point or at the end of the range. Just below a point the device takes
         the longer time, for example below its instantaneous trip."""
-        model, factor = self._seen(ekey, device_key, LINE_NEUTRAL, vn_kv)
-        currents = [i_a/factor for i_a in curve_currents(model.linestring_upper)]
+        releases, factor = self._seen(ekey, device_key, LINE_NEUTRAL, vn_kv)
+        currents = [i_a/factor for model in releases.models for i_a in curve_currents(model.linestring_upper)]
         currents += [i_a*size for i_a in curve_currents(line.damage_model.linestring_upper)]
+        # The first of two releases is also slowest where their curves cross
+        trip = Trip([[Curve(model, factor)] for model in releases.models])
+        points = sorted(math.log10(i_a) for i_a in currents)
+        currents += [10**x for pair in itertools.pairwise(points) for x in trip.crossings(*pair)]
         found = [i_a/1000*(1 - 1e-6) for i_a in currents]
         return [highest, *(i_ka for i_ka in found if lowest < i_ka < highest)]
 
@@ -196,8 +202,8 @@ class ConductorHeating:
         # time is read just above
         i_a = fault.i_ka*1000
         ref = self.network.base_elements[device_key].fields['ref']['value']
-        model, factor = self._seen(ekey, device_key, LINE_NEUTRAL if fault.to_neutral else fault.phases, fault.vn_kv)
-        clearing_s = curve_clearing_time(model, max(i_a*factor, sure_trip_current(model)*(1 + ROUNDING)))
+        releases, factor = self._seen(ekey, device_key, LINE_NEUTRAL if fault.to_neutral else fault.phases, fault.vn_kv)
+        clearing_s = curve_clearing_time(releases, max(i_a*factor, releases.sure_trip_current()*(1 + ROUNDING)))
         if clearing_s is None:
             clearing_s = math.inf
         # Step 2: how long the conductor withstands the fault. Many lines of the library

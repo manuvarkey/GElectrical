@@ -51,7 +51,7 @@ The rules check reads the values as ``p`` in its rule expressions
 from ..core import constants
 from ..core.equipment import OPEN_ZERO_SEQUENCE
 from ..core.expressions import ExpressionError
-from .protectionduty import (curve_clearing_time, device_model, earth_fault_at, largest, largest_fault, node_faults,
+from .protectionduty import (curve_clearing_time, earth_fault_at, largest, largest_fault, node_faults,
                              result_value)
 from .shortcircuitdata import CURVE_TIME_LIMIT, device_sc_data, prospective_i2t
 from .ruleinfo import MissingData
@@ -143,11 +143,12 @@ class LetThrough:
             out['k2s2_phase'] = rating**2
             out['curve_i_max'] = max(currents)
 
-        # Step 4: the protective conductor, in the same way for the largest L-G
-        # fault. The device clears it with its earth fault curve if it has one. Below an
-        # RCCB this value is left out: the RCCB clears the fault, and L-05 takes its time.
-        fault_model = device_model(device) if device_key in topology.devices_above(ekey, CLEARING) else None
-        t = curve_clearing_time(fault_model, ik1*1000) if ik1 > 0 and fault_model is not None else None
+        # Step 4: the protective conductor, in the same way for the largest L-G fault. The
+        # maker's data is for a trip of the line curve. If only the earth fault release is that
+        # fast, L-05 takes its time instead. Below an RCCB this value is left out as well: the
+        # RCCB clears the fault, and L-05 takes its time.
+        clears = ik1 > 0 and device_key in topology.devices_above(ekey, CLEARING)
+        t = curve_clearing_time(model, ik1*1000) if clears else None
         if sc.has_i2t and t is not None and t < CURVE_TIME_LIMIT and sc.i2t_limited(ik1) is not None:
             out['i2t_pe'] = sc.i2t_limited(ik1)
             out['i2t_1ph'] = out['i2t_pe']

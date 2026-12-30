@@ -30,6 +30,8 @@ the selectivity ask about the devices that clear a fault:
   side of the transformers between (:class:`FaultCurrent`,
   :func:`carried_to`, :func:`refer`),
 * the fault currents worked out at a node (:class:`NodeFaults`),
+* which releases of a device act on it, and that the first of them to trip
+  clears it (:meth:`FaultCurrent.curve_of`, :class:`Releases`, ADR 0097),
 * how long the devices take to clear it (:func:`clearing_time`),
 * the current that makes a device trip in a given time
   (:func:`operating_current`).
@@ -74,17 +76,52 @@ def only_earth_faults(device):
     return device.code == 'element_circuitbreaker' and device.fields['subtype']['value'] == 'RCCB'
 
 
-def device_model(device):
-    """Protection curve of a device used for earth faults: its earth-fault
-    model if it has one, else its line model. A release that is switched off is not
-    there (``Switch.release``)."""
-    return getattr(device, 'ground_protection_model', None) or getattr(device, 'line_protection_model', None)
+class Releases:
+    """The releases of a device that act on a fault. The first one to trip clears it (ADR 0097).
+
+    ``models`` are their trip curves. The object answers like one trip curve
+    (:class:`protection.ProtectionModel`). The trip time of a release lies between its lower
+    and upper curve. The device is sure to have tripped when the first release is, so the
+    longest time is the smallest of the longest times. The other limits follow in the same way."""
+
+    def __init__(self, models):
+        self.models = tuple(models)
+
+    def get_time(self, i_a):
+        """``(shortest, longest)``: the time (s) in which the device trips at ``i_a`` (A)"""
+        return _first_of(model.get_time(i_a) for model in self.models)
+
+    def get_current(self, t_s):
+        """``(lowest, highest)``: the current (A) from which the device can trip, and from which it
+        is sure to trip, within ``t_s`` (s)"""
+        return _first_of(model.get_current(t_s) for model in self.models)
+
+    def clearing_time(self, i_a):
+        """The longest time (s) to clear ``i_a`` (A), 1e6 if the device does not trip"""
+        return max(self.get_time(i_a), default=None)
+
+    def sure_trip_current(self):
+        """The lowest current (A) at which one of the releases is sure to trip, or None"""
+        return min((i_a for i_a in map(sure_trip_current, self.models) if i_a is not None), default=None)
+
+
+def _first_of(limits):
+    """The smaller of the lower and of the upper limits of several releases. Empty if none has any"""
+    limits = [values for values in limits if values]
+    return (min(map(min, limits)), min(map(max, limits))) if limits else ()
+
+
+def releases(device):
+    """The trip curves of a device: the line curve and the earth fault release. A release that
+    is switched off is not there (``Switch.release``)."""
+    models = (getattr(device, code, None) for code in ('line_protection_model', 'ground_protection_model'))
+    return [model for model in models if model is not None]
 
 
 def only_switches(device):
     """True for a contactor without a trip curve (no overload relay). It only
     switches the circuit. The device above it must clear the faults."""
-    return device.code == 'element_contactor' and device_model(device) is None
+    return device.code == 'element_contactor' and not releases(device)
 
 
 # Currents at different voltages
@@ -158,15 +195,23 @@ class FaultCurrent:
         fault release detect the fault."""
         return not self.returns_by_neutral and abs(sum(self.phases)) > 1e-9
 
+    @property
+    def trips_earth_release(self):
+        """True if an earth fault release or RCD detects the fault. The current of a fault
+        between live conductors (L-L or L-N) comes back through the device, so it detects
+        nothing. Behind a transformer the current that flows to earth on the HV side decides."""
+        return self.has_residual if self.transformed else self.earth_fault
+
     def curve_of(self, device):
-        """The trip curve with which the device clears this fault. For a fault to
-        earth this is its earth fault curve if it has one. The current of a fault
-        between live conductors (L-L or L-N) comes back through the device, so the
-        earth fault release detects nothing, and the line curve is used. Behind a
-        transformer the current that flows to earth on the HV side decides."""
-        if not (self.has_residual if self.transformed else self.earth_fault):
-            return getattr(device, 'line_protection_model', None)
-        return device_model(device)
+        """The :class:`Releases` with which the device clears this fault, or None if it has none:
+        the line curve, and for a fault that it detects also the earth fault release.
+
+        Both see the same current. An earth fault release sees the sum of the phase currents,
+        and where that is not 0 the fault current flows in one phase."""
+        acting = releases(device)
+        if not self.trips_earth_release:
+            acting = [model for model in acting if model is not getattr(device, 'ground_protection_model', None)]
+        return Releases(acting) if acting else None
 
     def seen_by(self, device):
         """The current (A) in the most loaded phase at the device, converted to
@@ -397,11 +442,12 @@ def operating_current(device, fault, limit):
     """Ia (A): the fault current that makes the device trip within ``limit``
     seconds. None if no current does.
 
-    For an RCD this is IΔn, else it is read from the upper trip curve. The
-    result is the current at the place of the fault, not at the device.
+    For an RCD this is IΔn, which is below the current of its line curve. Else it is
+    read from the upper trip curves (:class:`Releases`). The result is the current at
+    the place of the fault, not at the device.
     ``fault`` gives its voltage and how it divides between the phases; the size
     of its current is not used."""
-    if is_rcd(device) and (fault.has_residual or not fault.transformed):
+    if is_rcd(device) and fault.trips_earth_release:
         return device.fields['I0']['value'] or None
     model = fault.curve_of(device)
     if model is None or limit is None:

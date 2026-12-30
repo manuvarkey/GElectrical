@@ -176,7 +176,7 @@ The unbalanced power flow cannot be used with generators, impedances, inductance
 
 **Disconnection.** The time limits protect against electric shock, so they are for faults to earth (L-G) only: rules P-01 and P-02, and the *Disconnection time*. L-N and L-L must be cleared before the conductors overheat, which rule L-09 checks. With a neutral smaller than the phase conductor, L-N is often the smaller current, and the neutral withstands less. An RCCB does not see these faults, so the breaker or fuse above must clear them. *Ik min* is the smallest of all faults that can occur.
 
-A fault between two phases is treated in the same way, on circuits with two and with three phases. The earth fault release or the residual current part of a device clears L-G only. The fault between phases must be cleared by the overcurrent release, that of the breaker or fuse above in the case of an RCCB.
+A fault between two phases is treated in the same way, on circuits with two and with three phases. The earth fault release or the residual current part of a device clears L-G only. The overcurrent release also trips on L-G, and the release that trips first counts, for example the instantaneous trip of an RCBO for a large earth fault. The fault between phases must be cleared by the overcurrent release, that of the breaker or fuse above in the case of an RCCB.
 
 **Fault between phase and neutral.** *Isc (L-N, max)* and *Isc (L-N, min)* are shown up to 1 kV wherever there is a neutral. In an IT system set *Neutral distributed* at the source. The fault is not a fault to earth, so touch voltages and the earthing checks do not use it. The program shows no value, and the checks are listed as *Not checked*, where the data is not enough:
 

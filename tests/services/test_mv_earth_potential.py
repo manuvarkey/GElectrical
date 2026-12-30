@@ -300,7 +300,7 @@ def test_grid_clearing_time_sets_the_hv_fault_duration(tmp_path, clear_time):
 def test_disconnection_time_of_lines_and_loads(tmp_path):
     """ADR 0064: the disconnection time is the upstream device's clearing
     time at Ik min, as rules P-01 and P-02 take it, shown with the limit"""
-    from gelectrical.model.protectionduty import device_model
+    from gelectrical.model.protectionduty import Releases, releases
     model = _project(tmp_path)
     network, refs, node, messages = _run(model)
     disconnection = network.project.analysis.disconnection
@@ -310,7 +310,7 @@ def test_disconnection_time_of_lines_and_loads(tmp_path):
         (fault,) = disconnection.faults(refs[line]).values()
         assert fault.kind == 'L-G'
         i_ka = fault.i_ka
-        expected = max(device_model(network.base_elements[refs[device]]).get_time(i_ka*1000))
+        expected = max(Releases(releases(network.base_elements[refs[device]])).get_time(i_ka*1000))
         assert res['disc_time']['value'] == pytest.approx(expected)
         assert res['disc_time_from']['value'] == 'Ik min %.3f kA, cleared by %s' % (i_ka, device)
         rule = earthingrules_disc(line)

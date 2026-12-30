@@ -49,8 +49,8 @@ above it continues past it.
 import functools
 
 from ..core import constants
-from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NodeFaults, device_model, largest, largest_fault,
-                             node_faults)
+from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NodeFaults, largest, largest_fault,
+                             node_faults, releases)
 
 # Neutral earthing of an MV source that keeps the earth fault current small.
 # L-G faults of such a system are not counted for Ik min (ADR 0059 addendum A2)
@@ -106,7 +106,7 @@ class FaultZones:
     def _earth_zone_ends(self):
         """The devices where the zones of :attr:`_earth_zone_of` end"""
         return frozenset(ekey for ekey, element in self.network.base_elements.items()
-                         if element.code in constants.PROTECTION_ELEMENT_CODES and device_model(element) is not None)
+                         if element.code in constants.PROTECTION_ELEMENT_CODES and releases(element))
 
     def nodes_fed_by(self, ekey, earth_fault=False):
         """The nodes whose faults flow through a line and are cleared above it: from its

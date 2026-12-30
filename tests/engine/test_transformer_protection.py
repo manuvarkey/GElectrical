@@ -139,6 +139,6 @@ def test_a_three_phase_fault_keeps_its_size():
 def test_an_earth_fault_curve_does_not_act_beyond_a_dyn_transformer():
     device = type('Device', (), {'line_protection_model': 'line', 'ground_protection_model': 'ground'})()
     fault = fault_of(LINE_EARTH, 1, 0.415)
-    assert fault.curve_of(device) == 'ground'
-    assert fault.through(new('element_transformer', vector_group='YNyn')).curve_of(device) == 'ground'
-    assert fault.through(new('element_transformer', vector_group='Dyn')).curve_of(device) == 'line'
+    assert fault.curve_of(device).models == ('line', 'ground')
+    assert fault.through(new('element_transformer', vector_group='YNyn')).curve_of(device).models == ('line', 'ground')
+    assert fault.through(new('element_transformer', vector_group='Dyn')).curve_of(device).models == ('line',)

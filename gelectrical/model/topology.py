@@ -43,7 +43,7 @@ from collections import namedtuple
 from types import MappingProxyType
 
 from ..core import constants
-from .protectionduty import device_model, is_rcd, only_earth_faults, only_switches
+from .protectionduty import is_rcd, only_earth_faults, only_switches, releases
 
 # The nodes of an element, split into those towards the source and those towards
 # the loads. If an element is fed from both ends, both nodes are on the source
@@ -388,7 +388,7 @@ class NetworkTopology:
                 return only_switches(element) or only_earth_faults(element)
         elif role == EARTH_CURVE:
             def passed_over(element):
-                return device_model(element) is None
+                return not releases(element)
         else:
             def passed_over(element):
                 return getattr(element, 'line_protection_model', None) is None

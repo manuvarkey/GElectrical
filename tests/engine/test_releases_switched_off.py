@@ -10,7 +10,7 @@ from gelectrical.core.paths import abs_path
 from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.elementmodel.switch import CircuitBreaker, Contactor
 from gelectrical.model.coordination import coordination_dataset
-from gelectrical.model.protectionduty import LINE_EARTH, device_model, fault_of, only_switches
+from gelectrical.model.protectionduty import LINE_EARTH, fault_of, only_switches, releases
 
 
 def curve_file(name):
@@ -39,9 +39,10 @@ def test_the_line_curve_clears_an_earth_fault_while_the_earth_fault_release_is_o
     device = library_breaker()
     assert device.ground_protection_model is None
     fault = fault_of(LINE_EARTH, 5, 0.415)
-    assert fault.curve_of(device) is device.line_protection_model
+    assert fault.curve_of(device).models == (device.line_protection_model,)
     switch(device, 'pcurve_g', True)
-    assert fault.curve_of(device) is device.ground_protection_model is not None
+    assert device.ground_protection_model is not None
+    assert fault.curve_of(device).models == (device.line_protection_model, device.ground_protection_model)
     switch(device, 'pcurve_g', False)
     assert device.ground_protection_model is None
     assert device.fields['pcurve_g']['value']['parameters']['i_m'][2] == 0.3
@@ -58,7 +59,7 @@ def test_the_coordination_graph_has_no_curve_for_it():
 def test_a_custom_device_without_a_curve_yet():
     device = CircuitBreaker()
     device.set_text_field_value('custom', True)
-    assert device.line_protection_model is None and device_model(device) is None
+    assert device.line_protection_model is None and not releases(device)
     assert device.fields['pcurve_l']['value']['data'] == {'curve_u': [], 'curve_l': []}
 
 

@@ -30,7 +30,7 @@ from ..core.expressions import ExpressionError, ExpressionNotAllowed, UndefinedN
 from ..core.fields import Element, FieldDict, FIELD_POLICY, element_attribute
 from .circuitphases import CircuitView, circuit_view_attribute
 from .protection import ProtectionModel
-from .protectionduty import NodeFaults
+from .protectionduty import NodeFaults, Releases
 from .studyresults import (NOTE_GENERATOR, NOTE_NO_DATA, NOTE_NO_NEUTRAL, NOTE_NO_REFERENCE, NOTE_NO_SUPPLY, NOTE_NOT_CONVERGED,
                            NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL, missing_fault_current, without_supply)
 from . import earthingrules
@@ -285,7 +285,7 @@ RULES_POLICY = FIELD_POLICY.extend(
                 conductorheating.OvercurrentView: conductorheating.overcurrent_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
                 letthrough.LetThroughView: letthrough.let_through_view_attribute},
-    methods={ProtectionModel: ('contains', 'get_current', 'get_time')})
+    methods={ProtectionModel: ('contains', 'get_current', 'get_time'), Releases: ('get_current', 'get_time')})
 
 # Rule captions used in more than one place. The rule ID and the standard
 # clause are not part of the caption: see the Rule objects (ADR 0061).

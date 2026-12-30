@@ -324,7 +324,7 @@ class DeviceView:
         device trip within the time limit, at the place of the fault"""
         fault = self.second_fault()
         limit = result_value(self.disconnection.network.base_elements[self.ekey].res_fields, 'disc_time_limit')
-        if is_rcd(self.device) and (fault.has_residual or not fault.transformed):
+        if is_rcd(self.device) and fault.trips_earth_release:
             if not self.device.fields['I0']['value']:
                 raise MissingData('%s of %s' % (self.device.fields['I0']['caption'], self.ref()))
         else:
@@ -397,7 +397,7 @@ def voltage_ratio(from_kv, to_kv):
 
 
 DEVICE_VALUES = {
-    # L-G fault: the curve of the device that clears it, and the part of the
+    # L-G fault: the releases of the device that clear it, and the part of the
     # fault current that flows in the most loaded phase at the device. The part
     # is 1 without a transformer between, and 0.577 (1/sqrt 3) behind a Dyn one.
     'lg_model': lambda v: v.curve(v.earth_fault().curve_of(v.device)),
