@@ -278,7 +278,7 @@ def test_screened_cable_impedances(laying):
     cable = _custom(laying)
     f = {key: cable.fields[key]['value'] for key in ('r_ohm_per_km', 'x_ohm_per_km', 'r0g_ohm_per_km', 'x0g_ohm_per_km')}
     b = cable.conductor_B_dict['Copper']
-    r_screen = cable.conductor_delta20_dict['Copper']*(b + 70)/(b + 20)*1e6/25
+    r_screen = cable.conductor_delta20_dict['Copper']*(b + 90)/(b + 20)*1e6/25  # XLPE: 90 degC (C40)
     assert f['r0g_ohm_per_km'] == pytest.approx(f['r_ohm_per_km'] + r_screen, abs=2e-3)
     s = 0.045 if laying == 7 else 0.045*2**(1/3)
     r = 0.0092
