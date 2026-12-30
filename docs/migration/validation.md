@@ -6258,6 +6258,7 @@ The owner approved the moves on 2026-12-30, and the baseline is updated. Not run
 Based on `92355e99`. Three changes, each in a commit of its own. The baseline is **not** updated, the owner approves first.
 
 - **C153.** A part without any voltage gets no nominal voltage. Before, a node there without a busbar showed 0.415 kV, which was made up, and one with a busbar stopped the whole project. The bus in pandapower has 0 kV, which is in no result, report, label or voltage check (`PowerNetwork.unknown_voltages`). The diagnostics leave only these nodes out of the invalid values. pandapower still writes a line about the 0 kV to the log.
+  The overload part of L-04, and V-03, are still checked there: without a transformer between them, the breaker and the element have one voltage, so their currents compare without knowing it (`DeviceView.to_line`).
 - **C151.** `StudyResults.missing_fault_current` gives the reason why an element has no fault current: no supply, or only solar inverters. The rules of C150 are *Not checked* for both.
 - **C152.** A rule that finds no device above an element without a supply is *Not checked*, also V-04, E-10 and E-13. E-15 and E-22 stay checked where an HV earth fault with a supply belongs to the board (`HvFaultStudy.fault_with_supply`): it is at a transformer of the same LV zone, or it raises the voltage over the protective conductor. A calculated 0 V stays a result there.
 
@@ -6295,7 +6296,20 @@ The difference of 0.2 % at most is the temperature factor (0.004 per K by hand).
 ### Variants: each source taken out, each closed switch opened, each changeover moved (182, at most 24 switches for each project, balanced power flow)
 
 No element with a supply moves. In the parts without one: V-04 passed to not checked (119), E-10 warning to not checked (23), E-13 warning to not checked (2), E-15 passed to not checked (1: `cov_neutral_currents` B24 without G4), E-22 passed to not checked (2: B23 and B24 there). Boards behind an open LV switch with a supply on the HV side keep their verdicts, for example A1-B1 of the sample: Uf = 2990 V, failed.
-No project has a part with inverters only, so C151 moves nothing there; small networks in the tests cover it.
+None of these projects has a part with inverters only, so C151 moves nothing there.
+
+### `cov_generator_supply`, in a trial merge with `03e906f` (six runs)
+
+This project came to the base branch after this work started, and has a part that only a solar inverter feeds (Q21, W21, X21). Only that part moves:
+
+| Element | What | Before | After |
+| --- | --- | --- | --- |
+| W21 | L-05, L-06 | Failed | Not checked, the fault current of a solar inverter is not calculated |
+| W21, X21, Q21 | L-04, L-09, P-01, P-02, P-03 | Not checked | Not checked, only the reason moves |
+| Q21, W21 and their nodes | Vn | 0.415 kV, made up | Not shown |
+| W21, X21 | Basis of the disconnection time | No earthing system, TN times, final circuit | Nominal voltage unknown: maximum disconnection time |
+
+Its test `test_busbar_in_a_part_with_solar_only` (C153) passes now. As a strict expected failure it is reported as failed until the mark is taken away in the merge. The variants of this project were not compared.
 
 ### All rules in a part without a supply
 

@@ -11,6 +11,7 @@ from gelectrical.analysis import pipeline  # noqa: F401  (loaded first: importin
 from gelectrical.core import constants
 from gelectrical.elementmodel import busbar, generator, load
 from gelectrical.model.project import ProjectModel
+from gelectrical.model.ruleinfo import NO_INVERTER_FAULT
 from gelectrical.model.studies import PowerNetworks, run_diagnostics
 from gelectrical.model.studyresults import NOTE_NO_REFERENCE, NOTE_NO_SUPPLY
 from gelectrical.persistence import gepro
@@ -18,6 +19,7 @@ from gelectrical.reports import networkgraphs
 
 from .test_circuit_phases import ROOT, breaker, key, make, network
 from .test_no_fault_current_without_supply import analyse, grid, supplied, trunking
+from .test_no_fault_current_without_supply import breaker as rated_breaker
 from .test_unsupplied_parts import METHODS, building, cable
 
 NO_SUPPLY = 'No grid or generator in service supplies'
@@ -134,3 +136,14 @@ def test_project_with_a_part_without_voltage(method, three_phase):
     assert len(unknown) == 2 and list(graph.colours.values()) == ['0.415 kV']
     for gnode in unknown:
         assert graph.items['n', gnode].colour == '' and not [text for text in graph.items['n', gnode].lines if 'kV' in text]
+
+
+@pytest.mark.parametrize('rated_a, status', [(32, 'not_checked'), (400, 'failed')])
+def test_overload_protection_is_checked_without_a_voltage(rated_a, status):
+    """The breaker and the line have the same voltage, so their currents can be compared"""
+    parts = [(inverter('PV2'), 5), (rated_breaker('Q2', In=rated_a), 5, 6), (cable('W2'), 6, 7), (building('X2'), 7)]
+    context, rules = analyse(network(*supplied(), *parts))
+    assert 'vn_kv' not in context.results.node_results[5]
+    assert rules['L-04', 'W2'][0] == status
+    expected = NO_INVERTER_FAULT + '. The overload protection is sufficient' if status == 'not_checked' else 'Overload:'
+    assert rules['L-04', 'W2'][1].startswith(expected)
