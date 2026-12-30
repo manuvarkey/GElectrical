@@ -24,13 +24,12 @@ from ...core import constants
 from ...core.equipment import L1, PE, LineData, Load, N, SourceData
 from ..powerengine import loadflow
 from ..twowire import OTHER_SUPPLY
-from ..studyresults import NOTE_NO_DATA, NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL, UnsolvedZones
+from ..studyresults import NOTE_NO_DATA, NOTE_NO_SUPPLY, NOTE_NOT_POSSIBLE, NOTE_OPEN_NEUTRAL, UnsolvedZones
 
 log = logging.getLogger(__name__)
 
 TOLERANCE_VA = 0.01  # that of pandapower for the power at a node (1e-8 MVA)
 MAX_PASSES = 50
-NAN = float('nan')
 KINDS = {'element_staticgenerator': 'sgen', 'element_single_phase_staticgenerator': 'sgen',
          'element_shunt': 'shunt', 'element_shunt_cap': 'shunt'}
 
@@ -85,14 +84,10 @@ class TwoWireLoadFlow:
     # One circuit
 
     def _primary_voltage(self, circuit, nodes):
-        """Voltage (complex, V) between the two terminals of the primary, NaN without supply.
+        """Voltage (complex, V) between the two terminals of the primary.
         None where the network above has no result or the phases are open."""
         values, phase = nodes.get(circuit.primary), circuit.data.phase
-        if values is None:
-            return None
-        if math.isnan(values['vm_a_pu' if 'vm_a_pu' in values else 'vm_pu']):
-            return complex(NAN, NAN)  # no supply. The phase of the circuit is then not known either
-        if phase not in constants.PHASES_REDUCED:
+        if values is None or phase not in constants.PHASES_REDUCED:
             return None
         base = self.power_network.node_voltages[circuit.primary]*1e3/math.sqrt(3)
 
@@ -140,8 +135,6 @@ class TwoWireLoadFlow:
     def _power(self, circuit, voltage):
         """Power (complex, VA) that the transformer takes from the network above. A circuit
         without a result takes that of its loads, without losses."""
-        if voltage is not None and cmath.isnan(voltage):
-            return 0j
         solved = None
         if circuit.problem is None and voltage:
             solved = self._solve(circuit, voltage)
@@ -156,7 +149,6 @@ class TwoWireLoadFlow:
         """Put the values of a circuit into the results"""
         elements.pop(circuit.ekey, None)
         voltage = self._primary_voltage(circuit, nodes)
-        dead = voltage is not None and cmath.isnan(voltage)
         if circuit.problem is None and voltage is None:
             # The network above has no result, for a reason that is told there
             return self._leave_out(circuit, None)
@@ -164,10 +156,6 @@ class TwoWireLoadFlow:
             return self._leave_out(circuit, NOTE_NOT_POSSIBLE + circuit.problem)
         loads = self._loads(circuit)
         loads.pop(None)
-        if dead:
-            self._add_dead(circuit, circuit.nodes | circuit.dead_nodes, elements, circuit_nodes)
-            elements[circuit.ekey] = ('trafo_1ph', dict.fromkeys(('p_hv_mw', 'q_hv_mvar', 'loading_percent', 'pl_mw'), 0.0))
-            return None
         group = self._solve(circuit, voltage)
         if isinstance(group, str):
             return self._leave_out(circuit, group)
@@ -203,7 +191,7 @@ class TwoWireLoadFlow:
                     value = currents[ekey][conductor]
                     values[name] = None if value is None else np.float64(value/1e3)
             elements[ekey] = ('line', values)
-        self._add_dead(circuit, circuit.dead_nodes, elements, circuit_nodes)
+        self._leave_out_dead(circuit)
         return None
 
     def _load_values(self, ekey, power):
@@ -224,25 +212,26 @@ class TwoWireLoadFlow:
                 'pl_a_mw': np.float64(losses/1e6), 'i_a_ka': np.float64(size/1e3),
                 'loading_a_percent': np.float64(size/1e3/(data.max_i_ka*data.df*data.parallel)*100)}
 
-    def _add_dead(self, circuit, dead, elements, circuit_nodes):
-        """Nodes without supply have no voltage, and their loads and lines no power"""
-        circuit_nodes.update({node: dict.fromkeys(('vm_pu', 'va_degree', 'drop'), np.float64(NAN)) for node in dead})
+    def _busbars(self, ekeys):
+        return tuple(ekey for ekey in ekeys if self.network.base_elements[ekey].code == 'element_busbar')
+
+    def _leave_out_dead(self, circuit):
+        """No result for what lies behind the open devices of a circuit and its lines out of service,
+        as in :class:`UnsuppliedParts`. That includes these lines"""
+        dead, ekeys = circuit.dead_nodes, []
         for ekey in circuit.ekeys:
-            element = self.network.base_elements[ekey]
-            if ekey in elements or not dead & set(self.network.element_nodes(ekey)):
-                continue
-            if element.code in constants.LINE_ELEMENT_CODES:
-                elements[ekey] = ('line', dict.fromkeys(('p_a_from_mw', 'q_a_from_mvar', 'pl_a_mw', 'i_a_ka',
-                                                         'loading_a_percent'), np.float64(0)))
-            elif element.code in constants.CIRCUIT_LOAD_CODES and ekey not in self.two_wire.circuits:
-                elements[ekey] = self._load_values(ekey, 0j)
+            gnodes = set(self.network.element_nodes(ekey))
+            if gnodes <= dead or gnodes & dead and self.network.base_elements[ekey].code in constants.LINE_ELEMENT_CODES:
+                ekeys.append(ekey)
+        if dead:
+            self.unsolved.append(UnsolvedZones(NOTE_NO_SUPPLY, self._busbars(ekeys), (), tuple(sorted(dead)), tuple(ekeys)))
 
     def _leave_out(self, circuit, reason):
         """No result for a circuit. ``reason`` None: it belongs to the part of the network
         above that has none, and gets the reason from there."""
         # The nodes of a circuit with another supply are in the network of pandapower
         nodes = () if circuit.problem == OTHER_SUPPLY else tuple(sorted(circuit.nodes | circuit.dead_nodes))
-        busbars = tuple(ekey for ekey in circuit.ekeys if self.network.base_elements[ekey].code == 'element_busbar')
+        busbars = self._busbars(circuit.ekeys)
         causes = tuple(sorted(self._groups[circuit.ekey].lines_without_data)) if reason == NOTE_NO_DATA else (
             tuple(sorted(self.two_wire.loads(circuit))) if reason == NOTE_OPEN_NEUTRAL else (circuit.ekey,))
         self.unsolved.append(UnsolvedZones(reason, busbars, causes, nodes, (circuit.ekey, *circuit.ekeys)))
