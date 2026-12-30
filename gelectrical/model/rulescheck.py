@@ -39,9 +39,9 @@ from . import disconnection
 from . import generatorload
 from . import letthrough
 from . import loadvoltage
-from .topology import CLEARING, OVERCURRENT
+from .topology import CLEARING, OVERCURRENT, SECOND_EARTH_FAULT
 from . import ruleinfo
-from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, OVERCURRENT_DEVICE, SELF, UPSTREAM, UPSTREAM_NODE,
+from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, OVERCURRENT_DEVICE, SECOND_FAULT_DEVICE, SELF, UPSTREAM, UPSTREAM_NODE,
                        WARNING, Each, FailsRule, GeneratorNotAsRated, LineNotProtected, MissingData, Rule, RuleResult, TooSmallToTrip,
                        VoltageOutsideLimits, group_enabled, rule_message)
 # Get logger object
@@ -807,6 +807,8 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             return network.topology.devices_above(eid, CLEARING)
         if each.over == OVERCURRENT_DEVICE:
             return network.topology.devices_above(eid, OVERCURRENT)
+        if each.over == SECOND_FAULT_DEVICE:
+            return network.topology.devices_above(eid, SECOND_EARTH_FAULT)
         if each.over == UPSTREAM_NODE:
             return network.get_upstream_node_of_element(eid)
         if each.over == DOWNSTREAM_NODE:
@@ -837,7 +839,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             if not found:
                 if rule.if_none_found == 'skip':
                     return None
-                if each.over in (UPSTREAM, CLEARING_DEVICE, OVERCURRENT_DEVICE) and without_supply(element):
+                if each.over in (UPSTREAM, *ruleinfo.DEVICE_KINDS) and without_supply(element):
                     # Which device is above follows from the supply, and there is none
                     return NOT_CHECKED, ruleinfo.NO_DEVICE_ABOVE
                 if rule.if_none_found == 'pass':
@@ -846,7 +848,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             values = []
             for key, found_element in found.items():
                 variables = dict(base, e=Element(found_element))
-                if each.over == CLEARING_DEVICE:
+                if each.over in (CLEARING_DEVICE, SECOND_FAULT_DEVICE):
                     variables['d'] = disconnection.DeviceView(context.disconnection, eid, key)
                 elif each.over == OVERCURRENT_DEVICE:
                     variables['d'] = conductorheating.OvercurrentView(context.conductor_heating, context.disconnection,

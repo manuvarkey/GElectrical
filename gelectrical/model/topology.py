@@ -72,6 +72,7 @@ CLEARING = 'clearing'        # the next device that is there to clear a fault
 OVERCURRENT = 'overcurrent'  # the next device that is there to clear a fault without earth current
 LINE_CURVE = 'line curve'    # the next device that has a line protection curve
 EARTH_CURVE = 'earth curve'  # the next device that has a line or a ground protection curve
+SECOND_EARTH_FAULT = 'second earth fault'  # the next device that is there to clear one in an IT system
 RCD = 'rcd'                  # every RCD up to the first transformer
 
 
@@ -416,6 +417,8 @@ class NetworkTopology:
           must report the missing curve instead of using another device.
         * :data:`OVERCURRENT`: the same for a fault that no earth current flows in. An
           RCCB does not detect it, so the search goes on above it.
+        * :data:`SECOND_EARTH_FAULT`: the same for the second earth fault of an IT system. An RCCB
+          that can have both faults below it does not detect them (:meth:`feeds_one_circuit`).
         * :data:`LINE_CURVE`: the first device that has a line protection curve.
           All devices without one are passed.
         * :data:`EARTH_CURVE`: the first device that has a line or a ground
@@ -432,15 +435,19 @@ class NetworkTopology:
             return nearest
         # The other roles pass some devices and look further up from there
         if role == CLEARING:
-            passed_over = only_switches
+            def passed_over(key, element):
+                return only_switches(element)
         elif role == OVERCURRENT:
-            def passed_over(element):
+            def passed_over(key, element):
                 return only_switches(element) or only_earth_faults(element)
+        elif role == SECOND_EARTH_FAULT:
+            def passed_over(key, element):
+                return only_switches(element) or only_earth_faults(element) and not self.feeds_one_circuit(key)
         elif role == EARTH_CURVE:
-            def passed_over(element):
+            def passed_over(key, element):
                 return not releases(element)
         else:
-            def passed_over(element):
+            def passed_over(key, element):
                 return getattr(element, 'line_protection_model', None) is None
         found, seen = dict(), {ekey}
         pending = list(nearest.items())
@@ -449,7 +456,7 @@ class NetworkTopology:
             if key in seen:
                 continue
             seen.add(key)
-            if passed_over(element):
+            if passed_over(key, element):
                 pending.extend(self.nearest_above(key, constants.PROTECTION_ELEMENT_CODES).items())
             else:
                 found[key] = element
@@ -555,6 +562,30 @@ class NetworkTopology:
                     found.add(other)
                     pending.append(other)
         return frozenset(found)
+
+    @remembered
+    def feeds_one_circuit(self, ekey):
+        """True if all that the device ``ekey`` feeds up to the next transformer is one circuit: one
+        load or transformer, or one line with nothing connected to its end.
+
+        The two earth faults of an IT system are in two circuits. If a device feeds both, the
+        currents of the two faults add up to 0 in it, and an earth fault release or RCD does not
+        trip. A device that is fed from both sides may feed both faults as well."""
+        below = self.nodes_beyond(ekey)
+        elements, element_nodes = self.network.base_elements, self.network.element_nodes
+        # Step 1: the loads and transformers below. A load out of service counts, it can be switched on
+        ends = {key for key, element in elements.items() if below.intersection(element_nodes(key))
+                and element.code in (*constants.CIRCUIT_LOAD_CODES, *constants.TRAFO_ELEMENT_CODES)}
+        # Step 2: the lines that end below without any of these. A line that feeds other lines is
+        # not an end itself
+        lines = {key: set(element_nodes(key)) for key, element in elements.items()
+                 if element.code in constants.LINE_ELEMENT_CODES and below.issuperset(element_nodes(key))}
+        fed = {key: nodes for key, nodes in lines.items()
+               if not any(self.nodes_beyond(key).intersection(element_nodes(end)) for end in ends)}
+        for key in fed:
+            if not any(nodes <= self.nodes_beyond(key) for other, nodes in lines.items() if other != key):
+                ends.add(key)
+        return len(ends) == 1
 
     @remembered
     def generators_feeding(self, ekey):

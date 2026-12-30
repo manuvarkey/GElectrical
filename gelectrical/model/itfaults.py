@@ -240,7 +240,9 @@ class ItFaults:
             raise MissingData(NO_EARTH)
         i_ka = min(min(f['i_ka'], f['i_sym_min_ka'] or f['i_ka']) for f in faults)
         phases = LINE_EARTH if any(f['by_neutral'] for f in faults) else LINE_LINE
-        # Both faults are to earth, mostly in two circuits. Each circuit then carries the
-        # current of one phase, which an earth fault release detects
-        fault = replace(fault_of(phases, i_ka, faults[0]['vn_kv']), earth_fault=True)
-        return carried_to(self.network.topology, fault, nodes, device_key)
+        # Both faults are to earth, mostly in two circuits. If the device feeds only one of
+        # them, it carries the current of one phase, which an earth fault release detects. If it
+        # feeds both, their currents add up to 0 there
+        topology = self.network.topology
+        fault = replace(fault_of(phases, i_ka, faults[0]['vn_kv']), earth_fault=topology.feeds_one_circuit(device_key))
+        return carried_to(topology, fault, nodes, device_key)

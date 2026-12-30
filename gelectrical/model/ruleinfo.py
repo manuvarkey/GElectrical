@@ -100,9 +100,11 @@ UPSTREAM = 'upstream'                # the nearest elements above with one of ``
 DOWNSTREAM = 'downstream'            # the nearest elements below with one of ``codes``
 CLEARING_DEVICE = 'clearing_device'  # the devices above that clear a fault here
 OVERCURRENT_DEVICE = 'overcurrent_device'  # the same for a fault between live conductors
+SECOND_FAULT_DEVICE = 'second_fault_device'  # the same for the second earth fault of an IT system
 UPSTREAM_NODE = 'upstream_node'      # the node on the source side
 DOWNSTREAM_NODE = 'downstream_node'  # the node on the load side
-INPUT_KINDS = (SELF, UPSTREAM, DOWNSTREAM, CLEARING_DEVICE, OVERCURRENT_DEVICE, UPSTREAM_NODE, DOWNSTREAM_NODE)
+DEVICE_KINDS = (CLEARING_DEVICE, OVERCURRENT_DEVICE, SECOND_FAULT_DEVICE)
+INPUT_KINDS = (SELF, UPSTREAM, DOWNSTREAM, *DEVICE_KINDS, UPSTREAM_NODE, DOWNSTREAM_NODE)
 
 
 @dataclass(frozen=True)
@@ -204,7 +206,7 @@ class Rule:
     @property
     def reads_devices(self):
         """True if the answer depends on the devices that clear a fault at the element"""
-        return any(each.over in (CLEARING_DEVICE, OVERCURRENT_DEVICE) for each in self.inputs.values())
+        return any(each.over in DEVICE_KINDS for each in self.inputs.values())
 
     @property
     def per_side(self):

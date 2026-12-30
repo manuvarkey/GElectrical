@@ -44,7 +44,7 @@ from ..core.expressions import ExpressionError
 from .earthnetworks import electrode_entries, neutral_isolated, neutral_without_network
 from .itfaults import NO_EARTH
 from .protectionduty import is_rcd
-from .ruleinfo import CLEARING_DEVICE, NO_DEVICE_ABOVE, NO_EARTHING_SYSTEM, NO_HV_FAULT, SELF, WARNING, Each, MissingData, Rule
+from .ruleinfo import SECOND_FAULT_DEVICE, NO_DEVICE_ABOVE, NO_EARTHING_SYSTEM, NO_HV_FAULT, SELF, WARNING, Each, MissingData, Rule
 from .studyresults import without_supply
 from .topology import switched_nodes
 
@@ -181,10 +181,12 @@ RULES = (
     # The trip current Ia is read at the device. It is converted to the current at
     # the fault: by the voltage ratio (to_second_fault), and by the part of the
     # fault current that the device sees through a transformer.
+    # An earth fault release or RCD counts only where the device cannot have both faults
+    # below it (C169).
     Rule('E-17', E17, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
          when="g.second_fault == 'interconnected'",
-         inputs={'device': Each(CLEARING_DEVICE, {'curve': 'd.second_fault_model', 'to_fault': 'd.to_second_fault',
-                                                  'share': 'd.second_fault_share'}),
+         inputs={'device': Each(SECOND_FAULT_DEVICE, {'curve': 'd.second_fault_model', 'to_fault': 'd.to_second_fault',
+                                                      'share': 'd.second_fault_share'}),
                  'circuit': Each(SELF, {'fault_a': 'g.second_fault_i_a', 'limit_s': 'e.r.disc_time_limit'})},
          check='max(device.curve.get_current(circuit.limit_s))*device.to_fault/device.share < circuit.fault_a',
          fault_currents=True, smallest_fault=True),
@@ -193,7 +195,7 @@ RULES = (
     Rule('E-18', E18, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
          when="g.second_fault == 'no earth' or g.second_fault == 'groups' and g.second_fault_r_a is not None",
          inputs={'second_fault': Each(SELF, {'r_a_ohm': 'g.second_fault_r_a', 'u_l_v': 'g.u_l'}),
-                 'device': Each(CLEARING_DEVICE, {'ia_a': 'd.second_fault_operating_a'})},
+                 'device': Each(SECOND_FAULT_DEVICE, {'ia_a': 'd.second_fault_operating_a'})},
          check='second_fault.r_a_ohm*device.ia_a <= second_fault.u_l_v'),
     Rule('E-18', E18_NV, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,
          when="g.second_fault == 'no earth' or g.second_fault == 'groups' and g.second_fault_r_a is None",
