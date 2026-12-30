@@ -6226,7 +6226,7 @@ V-09 fails and V-10 warns for no other set. The part with solar only has no load
 | P-04 fails | Q1, Q2, Q41, Q42, Q44, Q45, Q53, Q54, Q55 | Compared with the breaker of a parallel source, of the inverter (C155) or of the grid that is switched off (C156). Not known what is left without these |
 | P-04 fails | Q3, Q4 | On the safe side. Q2 can trip at once from 10.2 kA, and the rule takes the whole fault current of 25.2 kA for it. Q2 carries only the part of G2: by hand about 8 kA for a three-phase fault and 11 kA for an earth fault (C155) |
 | P-04 fails | Q52 | Right: Q52 and Q51 both have 63 A |
-| L-05, L-06 fail | W21 | Wrong, C150: the part has no supply |
+| L-05, L-06 fail | W21 | Wrong, C151: only an inverter feeds this part, and its fault current is not calculated |
 | T-02 fails | T11 | Right: an earth fault at 415 V shows as 58 % at 11 kV, so the relay does not see the smallest ones |
 | V-09 fails, V-10 warns | G51, G53 | Right, on purpose |
 
@@ -6245,3 +6245,4 @@ V-09 fails and V-10 warns for no other set. The part with solar only has no load
   `drawing_*.png` of the new project may differ, as may those of `cov_two_wire` and `cov_neutral_currents`.
 - pixi was not in the container and was installed from its official release, with the locked environment.
 - Not run: frontend checks, end to end tests, Storybook and Sphinx build, sidecar build, `cargo check`, Windows, the app by hand.
+- C153 is older than ADR 0094: `edge/islanded` stops for the same reason. In a trial without its busbars, its diagnostics report no critical error.

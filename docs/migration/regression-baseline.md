@@ -126,7 +126,7 @@ changing display-node handling) requires:
 ### 6.1 Pending baseline update (current)
 
 The project `cov_generator_supply` (networks supplied only by generators) is new since 2026-12-30, on its branch until the owner merges it. No file of
-another project changes. Its values move again with C153 to C157 ([backlog](../backlog.md)) and with the branches for C149 and C150.
+another project changes. Its values move again with C151 and C153 to C157 ([backlog](../backlog.md)) and with the branches for C149 and C150.
 
 The last applied ones, [ADR 0095](../decisions/0095-transformer-taps-in-the-load-flow.md) (transformer taps, C146) and C147 (parts of the network that nothing
 feeds), were approved by the owner and applied on 2026-12-30. The values before and after are in the [validation log](validation.md):
