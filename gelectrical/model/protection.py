@@ -162,6 +162,11 @@ class ProtectionModel():
         """The library curve file the curves came from, or '' if not known"""
         return self.data_struct.get('library') or ''
 
+    @property
+    def has_curve(self):
+        """False for a release that is switched off or has no curve yet"""
+        return not self.linestring_upper.is_empty
+
     def get_data_fields(self, modify_code=''):
         fields = get_fields_from_params(self.data_struct['parameters'], modify_code)
         return fields

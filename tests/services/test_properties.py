@@ -343,6 +343,18 @@ def _first_x(data, uid, curve):
                 if item['uid'] == uid and item['curve'] == curve and item['role'] in ('device', 'damage'))
 
 
+def test_a_release_that_is_off_can_be_switched_on(runtime):
+    """It has no curve in the graphs, but its settings are still shown (C154)"""
+    runtime.call('project.open', {'path': os.path.join(os.path.dirname(RADIAL), 'cov_generator_supply.gepro')})
+    uid = next(e['uid'] for e in runtime.call('drawing.sheet', {'sheet': first_sheet(runtime)})['elements'] if e['fields'].get('ref') == 'Q3')
+    data = runtime.call('protection.coordination', {'uids': [uid]})
+    assert 'ground' not in data['graphs']
+    tab = next(tab for tab in data['tabs'] if tab['curve'] == 'pcurve_g')
+    assert tab['title'] == 'Q3 - G' and tab['parameters']['values']['trip_on'] is False
+    runtime.call('protection.set_parameters', {'uid': uid, 'curve': 'pcurve_g', 'parameters': {'trip_on': True}})
+    assert 'ground' in runtime.call('protection.coordination', {'uids': [uid]})['graphs']
+
+
 def test_coordination_of_result_nodes(runtime):
     """Selected result nodes add their short circuit currents (sym and L-G,
     minimum and maximum) from the current analysis, referred to the voltage

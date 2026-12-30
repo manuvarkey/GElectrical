@@ -26,6 +26,7 @@ from gelectrical.model.coordination import (base_curves_voltage, curves_voltage,
                                              voltage_bases)
 from gelectrical.model.coordinationstudy import (STUDY_ELEMENT_CODES, protection_path, study as coordination_study,
                                                  with_curves)
+from gelectrical.model.protection import ProtectionModel
 
 from .. import document
 from ..dto import fields_schema, field_values
@@ -77,10 +78,11 @@ def _curve_models(element):
     """``[(curve, model)]`` of an element in the legacy coordination order"""
     out = []
     if element.code in constants.PROTECTION_ELEMENT_CODES:
-        for curve, attribute in (('pcurve_l', 'line_protection_model'), ('pcurve_g', 'ground_protection_model')):
-            model = getattr(element, attribute, None)
-            if model:
-                out.append((curve, model))
+        for curve in ('pcurve_l', 'pcurve_g'):
+            # From the settings in the field, as a release that is switched off has no model
+            value = element.fields[curve]['value']
+            if value:
+                out.append((curve, ProtectionModel.new_from_data(value)))
     if element.code in constants.DAMAGE_ELEMENT_CODES:
         model = getattr(element, 'damage_model', None)
         if model:

@@ -3,7 +3,7 @@
 
 The main results are compared with hand calculations of the load flow. They use the data of the
 drawing and data sheets, written out again here, and nothing of the engine. The expected failures at
-the end are errors of the program that this project shows (docs/backlog.md, C153 to C156)."""
+the end are errors of the program that this project shows (docs/backlog.md, C153, C155, C156)."""
 
 import math
 import os
@@ -185,6 +185,13 @@ def test_report_of_a_solar_inverter_without_a_profile(project):
     assert row.cell.value == 'Flat'
 
 
+def test_line_curve_clears_an_earth_fault_without_an_earth_fault_release(project):
+    """The earth fault release of Q3 is off (C154)"""
+    # Q3 trips from 4 x 0.95 x 630 A = 2.4 kA, less than half of the fault current
+    assert project.result('W3', 'disc_time') < 5
+    assert project.status('P-01', 'W3') == 'passed'
+
+
 # Errors of the program that this project shows
 
 @pytest.mark.xfail(strict=True, reason='C153: a busbar without a supply stops the calculation of the whole project')
@@ -192,12 +199,6 @@ def test_busbar_in_a_part_with_solar_only():
     net = network((source(), 1), (building('X1', 10), 1), (inverter('G2', 0.01), 2), (building('X2', 10), 2),
                   (make(busbar.BusBar, ref='B2'), 2))
     assert run_diagnostics(PowerNetworks(net, 50, 'load_flow').load_flow)[1] != constants.ERROR
-
-
-@pytest.mark.xfail(strict=True, reason='C154: an earth fault release that is switched off hides the line curve')
-def test_line_curve_clears_an_earth_fault_without_an_earth_fault_release(project):
-    # Q3 trips from 4 x 0.95 x 630 A = 2.4 kA, less than half of the fault current
-    assert project.result('W3', 'disc_time') < 5
 
 
 @pytest.mark.xfail(strict=True, reason='C155: a breaker with a supply on both sides has no fault current for its breaking capacity')

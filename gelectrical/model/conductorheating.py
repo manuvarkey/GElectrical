@@ -154,7 +154,7 @@ class ConductorHeating:
         topology, device = self.network.topology, self.network.base_elements[device_key]
         fault = carried_to(topology, fault_of(phases, 1, vn_kv), topology.sides(ekey).load, device_key)
         model = fault.curve_of(device)
-        if model is None or model.linestring_upper is None or model.linestring_upper.is_empty:
+        if model is None:
             raise NoCurve('%s has no trip curve' % device.fields['ref']['value'])
         return model, fault.seen_by(device)/1000
 

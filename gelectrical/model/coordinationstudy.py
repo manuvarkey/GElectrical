@@ -460,8 +460,7 @@ def _protection_strips(context, ekey, device_key):
         return _line_strips(context, ekey, device_key)
     model, damage = getattr(device, 'line_protection_model', None), getattr(element, 'damage_model', None)
     panels = [PANEL_TIME]
-    if (model is None or model.polygon is None or model.polygon.is_empty or damage is None
-            or damage.linestring_upper is None or damage.linestring_upper.is_empty):
+    if model is None or damage is None or damage.linestring_upper is None or damage.linestring_upper.is_empty:
         return [], panels
     # Step 1: the largest faults, at the origin of a motor circuit and
     # on the LV side of a transformer, and the voltage its curve is given at
@@ -502,7 +501,7 @@ def _line_strips(context, ekey, device_key):
     network, protection = context.network, context.line_protection
     line, device = network.base_elements[ekey], network.base_elements[device_key]
     model, damage, panels = getattr(device, 'line_protection_model', None), line.damage_model, [PANEL_TIME]
-    if (model is None or model.linestring_upper is None or model.linestring_upper.is_empty
+    if (model is None
             # A line without a short-time current rating has no damage curve to compare with
             or not line.fields['phase_sc_current_rating']['value'] or damage.linestring_upper.is_empty):
         return [], panels

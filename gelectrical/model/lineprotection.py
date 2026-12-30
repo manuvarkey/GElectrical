@@ -229,7 +229,7 @@ class LineProtection:
     @staticmethod
     def _line_curve(device):
         model = getattr(device, 'line_protection_model', None)
-        if model is None or model.linestring_upper is None or model.linestring_upper.is_empty:
+        if model is None:
             raise LineNotProtected('%s has no trip curve' % device.fields['ref']['value'])
         return model
 
@@ -435,7 +435,7 @@ class LineProtection:
         ways = []
         device = self.network.base_elements[device_key]
         model = self._seen(gnodes, device_key, LINE_EARTH, vn_kv).curve_of(device)
-        if model is not getattr(device, 'line_protection_model', None) and _has_curve(model):
+        if model is not None and model is not getattr(device, 'line_protection_model', None):
             ways.append([Curve(model, factor)])
         # All devices in parallel must trip
         clearing = self.network.topology.devices_above(ekey, CLEARING)
@@ -444,7 +444,7 @@ class LineProtection:
             for key, element in clearing.items():
                 fault = self._seen(gnodes, key, LINE_EARTH, vn_kv)
                 model = fault.curve_of(element)
-                if not _has_curve(model):
+                if model is None:
                     break
                 curves.append(Curve(model, fault.seen_by(element)/1000))
             else:
@@ -455,10 +455,6 @@ class LineProtection:
 def is_two_wire(nodes):
     """True if the :class:`NodeFaults` are those of a circuit behind a single-phase transformer"""
     return any(node.phases == constants.PHASES_TWO_WIRE for node in nodes)
-
-
-def _has_curve(model):
-    return model is not None and model.linestring_upper is not None and not model.linestring_upper.is_empty
 
 
 def amperes(i_a):

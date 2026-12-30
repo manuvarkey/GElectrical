@@ -76,7 +76,8 @@ def only_earth_faults(device):
 
 def device_model(device):
     """Protection curve of a device used for earth faults: its earth-fault
-    model if it has one, else its line model"""
+    model if it has one, else its line model. A release that is switched off is not
+    there (``Switch.release``)."""
     return getattr(device, 'ground_protection_model', None) or getattr(device, 'line_protection_model', None)
 
 
