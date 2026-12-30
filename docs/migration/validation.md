@@ -6474,7 +6474,7 @@ The owner approved the new values on 2026-12-30, and the baseline is updated.
 
 ## 2026-12-30: one answer for C160, C161, C164 and C163 (branch `claude/c160-c164-one-answer`)
 
-All values, verdicts, reasons and messages at full precision, 26 projects, six runs each, before and after each item. The baseline is not updated: the owner approves the moves first.
+All values, verdicts, reasons and messages at full precision, 26 projects, six runs each, before and after each item. The owner approved the moves on 2026-12-30, and the baseline is updated.
 27 of the 156 runs stop before and after in the same way, as in the baseline (`cov_xward`, `cov_trafo3w`, `cov_impedance`, `edge__empty`, and `cov_advanced` unbalanced).
 
 ### Moves
@@ -6507,7 +6507,7 @@ Before, every cable of the library kept the method that was there, D2 for a new 
 
 - F: trefoil has a lower rating than flat for all sizes, so it is the default. Copper 400, 500, 630 mm²: 823, 946, 1088 A in trefoil and 868, 998, 1151 A flat. Aluminium: 663, 770, 899 A and 694, 806, 942 A. With the factor of 0.98 of one flat circuit on a tray, 851 A is still above 823 A.
 - B1 has a rating for all sizes from 1.5 to 25 mm², with two and three loaded conductors. F has one for all single-core cables.
-- **D2 has none for five small aluminium sizes** (unarmoured 4, 6, 10 mm², wire armoured 6, 10 mm²). This was so before, and L-01 says it (C167).
+- D2 has none for five small aluminium sizes (unarmoured 4, 6, 10 mm², wire armoured 6, 10 mm²). These name D1 first and not D2 (C167, added in the merge): 4 mm², three loaded, 28 A.
 - Other library items: the ACSR conductor keeps the type of the line (C168). The fuses, breakers, motors and transformers set all fields that their values depend on, apart from the vector group of three transformer types, which is known (C162).
 
 ### C164: E-15 and E-22 by hand
@@ -6535,3 +6535,14 @@ The second line was on the wrong side. E-19 uses the same nodes, so it now also 
 | End to end tests, same Chromium | 48 pass, 2 fail: labels wider than their boxes in `labels.spec.ts` (`sample.gepro`, `cov_earthing`). The entry above has the same two, probably from the fonts of the container |
 
 - Not run: Storybook and Sphinx build, sidecar build, `cargo check`, Windows, the app by hand. The baseline does not hold the network checks of the report, so the move of C160 is seen only in the comparison above.
+
+### Added in the merge: C170, time above the end of a trip curve
+
+The curve of an MCB ends at its breaking capacity. Above it, the longest time to clear was read as 0.001 s, the shortest time of the curve, in place of 0.01 s.
+
+| What | Before | After | Judgement |
+| --- | --- | --- | --- |
+| L-05 of 25 lines in 11 projects | Passed | Failed | Right. Each is behind an MCB of 10 kA with a larger fault, where P-03 fails, and the short time is not proven |
+| `cov_advanced`, disconnection time of one element | 0.001 s | 0.01 s | Right, the end of the upper curve |
+
+Nothing else moves, in 26 projects.

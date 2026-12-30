@@ -323,6 +323,7 @@ def laying_of(runtime, uid):
     ('Cu PVC - In conduit', '2.5sq.mm, 2x1C', 'B1', 'Bunched', 24),
     ('Cu XLPE - Single core', '400sq.mm, 4x1C', 'F', 'Perforated cable tray\n(Trefoil)', 823),
     ('Al XLPE - Single core', '630sq.mm, 3x1C', 'F', 'Perforated cable tray\n(Trefoil)', 899),
+    ('Al XLPE - Unarmoured', '4sq.mm, 4C', 'D1', None, 28),
     ('Cu XLPE - Wire armoured', '25sq.mm, 4C', 'D2', 'Cables touching', None)])
 def test_library_cable_names_its_laying_method(runtime, category, start, method, arrangement, rating):
     """C161: a new cable is laid in the ground (D2), which does not suit wires in conduit or single-core cables"""
@@ -330,7 +331,8 @@ def test_library_cable_names_its_laying_method(runtime, category, start, method,
     before = runtime.call('drawing.element', {'uid': uid})['fields']
     apply_cable(runtime, [uid], category, start)
     laid = laying_of(runtime, uid)
-    assert laid[:2] == (method, arrangement)
+    assert laid[0] == method
+    assert arrangement is None or laid[1] == arrangement
     if rating:
         assert laid[2] == pytest.approx(rating)
     # One undo step takes the whole choice back
@@ -354,8 +356,9 @@ def test_a_chosen_laying_method_is_kept_when_it_suits_the_cable(runtime):
     assert [laying_of(runtime, uid)[0] for uid in uids] == ['D2', 'D2', 'D2']
 
 
-def test_every_library_cable_has_a_rating_in_its_first_method():
-    """C161: the first method has a table value for every size, but for the small aluminium cables in the ground"""
+def test_every_library_cable_has_a_rating_in_the_methods_it_names():
+    """C161, C167: the tables have no value for small aluminium cables laid directly in the ground (D2), so these
+    do not name D2. G depends on the spacing and is not looked up here"""
     from gelectrical.core.database import load_library
     from gelectrical.core import standards
     from gelectrical.core.fields import new_project_settings
@@ -364,14 +367,13 @@ def test_every_library_cable_has_a_rating_in_its_first_method():
     missing = set()
     for category, items in load_library(path).items():
         for name, item in items.items():
-            method = item['laying_methods'].split(',')[0]
             loaded = 2 if item['type_of_cable'] == '1ph' else 3
-            if not standards.tabulated_capacity(item['conductor_material'], item['insulation_material'], loaded, method,
-                                                float(item['conductor_cross_section']), 'trefoil' if method == 'F' else None):
-                missing.add((category, float(item['conductor_cross_section'])))
-    # IEC 60364-5-52 gives no rating of these for a cable laid directly in the ground (C167)
-    assert missing == {('Al XLPE - Unarmoured', 4), ('Al XLPE - Unarmoured', 6), ('Al XLPE - Unarmoured', 10),
-                       ('Al XLPE - Wire armoured', 6), ('Al XLPE - Wire armoured', 10)}
+            for method in item['laying_methods'].replace(' ', '').split(','):
+                if method != 'G' and not standards.tabulated_capacity(
+                        item['conductor_material'], item['insulation_material'], loaded, method,
+                        float(item['conductor_cross_section']), 'trefoil' if method == 'F' else None):
+                    missing.add((category, float(item['conductor_cross_section']), method))
+    assert missing == set()
 
 
 def test_armour_taken_away_by_hand(runtime):

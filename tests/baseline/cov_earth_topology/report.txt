@@ -207,7 +207,7 @@ Rules check
 | Elements
 | Failed
 | 8
-| 14
+| 15
 | Warnings
 | 6
 | 19
@@ -224,7 +224,7 @@ Overview
 | Elements
 | Failed
 | 8
-| 14
+| 15
 | Warnings
 | 6
 | 19
@@ -255,7 +255,7 @@ These checks are not met.
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
 |
-| W1, W2, W3, W4, W9
+| W1, W2, W3, W4, W8, W9
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -362,7 +362,7 @@ Passed
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
-| W5, W6, W8, W10
+| W5, W6, W10
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -3835,7 +3835,7 @@ Lines
 | 1.31
 | 0.01
 | 5.00
-| E-21
+| L-05
 | W9
 | 12 → 22
 | 1
@@ -4205,6 +4205,15 @@ Earth fault voltages
 |
 |
 |
+| 12
+|
+|
+|
+|
+|
+| 240
+|
+| 1440
 | 15
 | BH1
 | 0
@@ -5020,6 +5029,18 @@ Detailed results
 | 12
 | Isc (L-N, min)
 | 21.45 kA
+| 13
+| U1
+| 240.0 V
+| 14
+| U1/U2 permissible
+| 1440.0 V
+| 15
+| tF (U1/U2 permissible)
+| 5 s
+| 16
+| tF basis (U1/U2 permissible)
+| No HV earth fault found: maximum disconnection time
 13 - Network Node
 | Sl.No.
 | Description

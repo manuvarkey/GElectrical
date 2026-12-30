@@ -293,7 +293,7 @@ Rules check
 | Elements
 | Failed
 | 22
-| 40
+| 41
 | Warnings
 | 8
 | 21
@@ -310,7 +310,7 @@ Overview
 | Elements
 | Failed
 | 22
-| 40
+| 41
 | Warnings
 | 8
 | 21
@@ -341,7 +341,7 @@ These checks are not met.
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
 |
-| W1, W3, W4, W5, W6
+| W1, W2, W3, W4, W5, W6
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -552,7 +552,7 @@ Passed
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
-| W2, W7, W8, W9, W10
+| W7, W8, W9, W10
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -5528,7 +5528,7 @@ Lines
 | 0.56
 | 26.50
 | 0.52
-| 0.04
+| 0.01
 | 0.40
 | L-05, E-04
 | W2
@@ -5542,7 +5542,7 @@ Lines
 | 1.30
 | 0.01
 | 5.00
-| L-04
+| L-05
 | W3
 | 8 → 33
 | 1
@@ -6613,7 +6613,7 @@ Loads
 | Flat
 | 0.38
 | 0.52
-| 0.04
+| 0.01
 | 0.40
 | Passed
 | X2
@@ -10394,7 +10394,7 @@ W1 - LV Cable (IEC)
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
 | 12
 | Disconnection time
-| 0.04 s
+| 0.01 s
 | 13
 | Disconnection time from
 | Ik min 0.523 kA, cleared by Q1
@@ -10779,7 +10779,7 @@ X1 - Load 3ph
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 16 A
 | 7
 | Disconnection time
-| 0.04 s
+| 0.01 s
 | 8
 | Disconnection time from
 | Ik min 0.523 kA, cleared by Q1

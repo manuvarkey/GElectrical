@@ -13069,7 +13069,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "s",
-   "value": 0.04000000000000001
+   "value": 0.01
   },
   "disc_time_basis": {
    "alter_structure": false,
@@ -16912,7 +16912,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "s",
-   "value": 0.04000000000000001
+   "value": 0.01
   },
   "disc_time_basis": {
    "alter_structure": false,

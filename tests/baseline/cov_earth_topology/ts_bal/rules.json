@@ -44,7 +44,7 @@
   ],
   [
    {
-    "message": "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W1, W4, W3, W2, W9",
+    "message": "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W1, W4, W3, W8, W2, W9",
     "type": "warning"
    },
    [
@@ -62,6 +62,10 @@
       [
        0,
        13
+      ],
+      [
+       0,
+       32
       ],
       [
        0,
@@ -711,7 +715,7 @@
    ]
   ],
   [
-   "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W5, W6, W10, W8",
+   "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W5, W6, W10",
    [
     [
      "element",
@@ -727,10 +731,6 @@
       [
        0,
        40
-      ],
-      [
-       0,
-       32
       ]
      ]
     ]

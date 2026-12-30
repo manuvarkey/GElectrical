@@ -127,7 +127,16 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)). No update is pending.
 
-The last applied one, C154, C156 and C157 (releases switched off, changeover switches, load profiles), was approved by the owner and applied on
+The last applied one, C160, C163, C164 and C170, was approved by the owner and applied on 2026-12-30
+([validation log](validation.md), [ADR 0097](../decisions/0097-first-release-clears-an-earth-fault.md)):
+
+| File | Change |
+| --- | --- |
+| `results.json`, `report.txt` of `cov_earth_cases`, `cov_earth_faults`, `cov_earthing`, `cov_generator_supply` | Seven disconnection times 0.04 to 0.01 s: the first release clears the fault (C163) |
+| `node_results.json` of `cov_earth_topology` | U1 and its limit at the node of the changeover switch (C164) |
+| `rules.json`, `report.txt` of ten projects, `results.json` of `cov_advanced` | L-05 fails behind an MCB with a fault above its breaking capacity, and one disconnection time 0.001 to 0.01 s (C170) |
+
+The one before, C154, C156 and C157 (releases switched off, changeover switches, load profiles), was approved by the owner and applied on
 2026-12-30. The values and verdicts before and after are in the [validation log](validation.md). C158 moves nothing:
 
 | File | Change |
@@ -136,7 +145,7 @@ The last applied one, C154, C156 and C157 (releases switched off, changeover swi
 | `results.json`, `rules.json`, `curves.json` of `cov_generator_supply` | An earth fault release that is off is not there (C154). 16 verdicts go to passed |
 | `topology.json`, `results.json`, `rules.json`, `node_results.json`, `pf.json`, `report.txt` of `cov_advanced`, `cov_earth_topology`; `topology.json` of `cov_generator_supply` | The way of a changeover switch that is not selected does not count (C156). Verdicts of W8, W9, Q8 and Q41 move |
 
-The one before, C151 to C153 (parts without a supply) and E-21 there, was approved by the owner and applied on 2026-12-30. No value and no verdict of an
+Before that, C151 to C153 (parts without a supply) and E-21 there, was approved by the owner and applied on 2026-12-30. No value and no verdict of an
 element with a supply moves, [validation log](validation.md):
 
 | File | Change |

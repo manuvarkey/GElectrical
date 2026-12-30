@@ -543,7 +543,9 @@ class ProtectionModel():
         values = tuple()
         if mode == 'protection' and self.polygon:
             if I > self.polygon.bounds[2]:
-                values = (self.polygon.bounds[1],)
+                # Above the end of the curves: the shortest time of the device, and the
+                # time at the end of the upper curve as the longest one
+                values = (self.polygon.bounds[1], self.linestring_upper.coords[-1][1])
             elif I < self.polygon.bounds[0]:
                 values = (1000000,)
             else:

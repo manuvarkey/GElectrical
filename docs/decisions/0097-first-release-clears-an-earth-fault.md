@@ -1,6 +1,6 @@
 # 0097. An earth fault is cleared by the first release of a device to trip
 
-- Status: Accepted in direction (owner, 2026-12-30), built. The owner still has to approve the new values
+- Status: Accepted (owner, 2026-12-30), built, with the new values approved
 - Date: 2026-12-30
 - Related: backlog C163, C154, C169, C170; [ADR 0076](0076-selectivity-for-earth-faults.md), [ADR 0091](0091-each-fault-with-the-curve-that-detects-it.md),
   [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md)
@@ -68,4 +68,4 @@ The new times are shorter, so a check can move from failed to passed where an ea
 ## Known limits
 
 - C169: E-17 and E-18 count the earth fault release or RCD also where both faults of an IT system are below the device.
-- C170: above the last current of a trip curve the program reads the shortest time of the curve as the longest one. The generic curves end at the breaking capacity, and P-03 fails above it.
+- C170, corrected 2026-12-30: above the last current of a trip curve the program read the shortest time of the curve as the longest one. It now takes the time at the end of the upper curve. The generic curves end at the breaking capacity, and P-03 fails above it.

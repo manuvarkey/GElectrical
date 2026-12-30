@@ -419,7 +419,7 @@ These checks are not met.
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
 |
-| W10
+| W6, W10, W12, W13, W35
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -549,7 +549,7 @@ Passed
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
-| W2, W3, W4, W5, W6, W12, W13, W21, W22, W24, W25, W26, W31, W32, W33, W34, W35
+| W2, W3, W4, W5, W21, W22, W24, W25, W26, W31, W32, W33, W34
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -6532,7 +6532,7 @@ Lines
 | 1.15
 | 0.01
 | 0.40
-| L-04
+| L-04, L-05
 | W10
 | 37 - 38
 | 1
@@ -6556,7 +6556,7 @@ Lines
 | 1.15
 | 0.01
 | 0.40
-| L-04
+| L-04, L-05
 | W13
 | 13 → 14
 | 1
@@ -6568,7 +6568,7 @@ Lines
 | 1.13
 | 0.01
 | 0.40
-| L-04
+| L-04, L-05
 | W21
 | 16 → 40
 | 1
@@ -6688,7 +6688,7 @@ Lines
 | 1.15
 | 0.01
 | 0.40
-| L-04
+| L-04, L-05
 Transformers
 | Reference
 | Rating

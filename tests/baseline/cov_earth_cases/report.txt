@@ -206,7 +206,7 @@ Rules check
 | Elements
 | Failed
 | 12
-| 27
+| 28
 | Warnings
 | 3
 | 6
@@ -214,7 +214,7 @@ Rules check
 | 1
 | 2
 | Passed
-| 24
+| 23
 | 25
 Rules check
 Overview
@@ -223,7 +223,7 @@ Overview
 | Elements
 | Failed
 | 12
-| 27
+| 28
 | Warnings
 | 3
 | 6
@@ -231,7 +231,7 @@ Overview
 | 1
 | 2
 | Passed
-| 24
+| 23
 | 25
 Failed
 These checks are not met.
@@ -264,7 +264,7 @@ These checks are not met.
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
 |
-| W1, W5, W8
+| W1, W2, W3, W4, W5, W8, W9
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -367,10 +367,6 @@ Passed
 | Line loss % < 3 %
 |
 | W1, W2, W3, W4, W5, W8, W9
-| L-05
-| Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
-| IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
-| W2, W3, W4, W9
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -3184,7 +3180,7 @@ Lines
 | 0.04
 | 0.01
 | 5.00
-| L-04, L-06
+| L-04, L-05, L-06
 | W3
 | 5 → 17
 | 1
@@ -3196,7 +3192,7 @@ Lines
 | 0.04
 | 0.04
 | 5.00
-| L-04
+| L-04, L-05
 | W4
 | 7 → 18
 | 1
@@ -3208,7 +3204,7 @@ Lines
 | 1.05
 | 0.01
 | 5.00
-| L-04
+| L-04, L-05
 | W5
 | 9 → 19
 | 1
@@ -3244,7 +3240,7 @@ Lines
 | 1.29
 | 0.01
 | 0.40
-| L-04
+| L-05
 Transformers
 | Reference
 | Rating
@@ -3843,7 +3839,7 @@ Loads
 | Flat
 | 0.10
 | 1.05
-| 0.04
+| 0.01
 | 0.20
 | Passed
 | X4
@@ -6243,7 +6239,7 @@ X3 - Load 3ph
 | Table 41.1, TT, U0 240 V, final circuit, socket outlets, In 16 A
 | 7
 | Disconnection time
-| 0.04 s
+| 0.01 s
 | 8
 | Disconnection time from
 | Ik min 1.054 kA, cleared by Q6

@@ -132,3 +132,11 @@ def test_let_through_data_is_for_a_trip_of_the_line_curve(ik1_ka, used):
         # By hand: 100 A x sqrt(0.04 s) = 20 A for 1 s
         fields['cpe_sc_current_rating']['value'] = rating_ka
         assert rule_result(net, nodes, 'L-05', 'W1', k) == status
+
+
+def test_longest_time_above_the_end_of_a_curve():
+    """C170: the curves end at 10 kA. Above it the longest time is that of the upper curve, not that of the lower one"""
+    assert LINE.get_time(9e3) == pytest.approx((0.01, 0.02))
+    assert LINE.get_time(2e4) == pytest.approx((0.01, 0.02))
+    assert LINE.clearing_time(2e4) == pytest.approx(0.02)
+    assert LINE.tripping_time(2e4) == pytest.approx(0.01)

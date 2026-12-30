@@ -179,7 +179,7 @@ Rules check
 | Elements
 | Failed
 | 8
-| 15
+| 16
 | Warnings
 | 2
 | 5
@@ -196,7 +196,7 @@ Overview
 | Elements
 | Failed
 | 8
-| 15
+| 16
 | Warnings
 | 2
 | 5
@@ -232,7 +232,7 @@ These checks are not met.
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
 |
-| W1
+| W1, W2, W6
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
@@ -318,7 +318,7 @@ Passed
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
-| W2, W4, W5, W6, W7
+| W4, W5, W7
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -2646,7 +2646,7 @@ Lines
 | 2.45
 | 0.01
 | 5.00
-| L-04
+| L-04, L-05
 | W4
 | 7 → 8
 | 1
@@ -2682,7 +2682,7 @@ Lines
 | 3.31
 | 0.01
 | 5.00
-| L-04
+| L-05
 | W7
 | 14 → 15
 | 1

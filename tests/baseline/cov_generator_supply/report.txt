@@ -6366,7 +6366,7 @@ Lines
 |
 |
 | 0.65
-| 0.04
+| 0.01
 | 0.40
 | L-02, L-03, L-07
 | W13
@@ -7470,7 +7470,7 @@ Loads
 | Flat
 |
 | 0.65
-| 0.04
+| 0.01
 | 0.40
 | V-01, V-11
 | X13
@@ -11104,7 +11104,7 @@ W9 - LV Cable (IEC)
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 20 A
 | 9
 | Disconnection time
-| 0.04 s
+| 0.01 s
 | 10
 | Disconnection time from
 | Ik min 0.652 kA, cleared by Q9
@@ -11540,7 +11540,7 @@ X9 - Load 1ph
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 20 A
 | 5
 | Disconnection time
-| 0.04 s
+| 0.01 s
 | 6
 | Disconnection time from
 | Ik min 0.652 kA, cleared by Q9

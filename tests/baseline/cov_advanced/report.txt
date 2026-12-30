@@ -169,7 +169,7 @@ Rules check
 | Elements
 | Failed
 | 4
-| 10
+| 12
 | Warnings
 | 1
 | 3
@@ -177,7 +177,7 @@ Rules check
 | 4
 | 1
 | Passed
-| 18
+| 17
 | 10
 Rules check
 Overview
@@ -186,7 +186,7 @@ Overview
 | Elements
 | Failed
 | 4
-| 10
+| 12
 | Warnings
 | 1
 | 3
@@ -194,7 +194,7 @@ Overview
 | 4
 | 1
 | Passed
-| 18
+| 17
 | 10
 Failed
 These checks are not met.
@@ -205,7 +205,7 @@ These checks are not met.
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
-| W2
+| W1, W2, W7
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
@@ -276,10 +276,6 @@ Passed
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
 | W1, W2, W7
-| L-05
-| Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
-| IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
-| W1, W7
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -2020,7 +2016,7 @@ Lines
 | 2.45
 | 0.01
 | 0.40
-| Passed
+| L-05
 | W2
 | 3 → 4
 | 1
@@ -2044,7 +2040,7 @@ Lines
 | 2.45
 | 0.01
 | 0.40
-| Passed
+| L-05
 Nodes and busbars
 | Node
 | Busbar
@@ -2321,7 +2317,7 @@ Loads
 | Flat
 | 0.00
 | 11.13
-| 0.00
+| 0.01
 | 5.00
 | V-02
 | X1
@@ -3118,7 +3114,7 @@ M9 - Motor 3ph
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 40 A: distribution time
 | 8
 | Disconnection time
-| 0.001 s
+| 0.01 s
 | 9
 | Disconnection time from
 | L-G fault 11.129 kA, cleared by Q8

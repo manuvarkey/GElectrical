@@ -149,8 +149,8 @@ Rules check
 | Rules
 | Elements
 | Failed
-| 1
-| 4
+| 2
+| 8
 | Warnings
 | 2
 | 4
@@ -158,7 +158,7 @@ Rules check
 | 1
 | 4
 | Passed
-| 16
+| 15
 | 11
 Rules check
 Overview
@@ -166,8 +166,8 @@ Overview
 | Rules
 | Elements
 | Failed
-| 1
-| 4
+| 2
+| 8
 | Warnings
 | 2
 | 4
@@ -175,7 +175,7 @@ Overview
 | 1
 | 4
 | Passed
-| 16
+| 15
 | 11
 Failed
 These checks are not met.
@@ -183,6 +183,10 @@ These checks are not met.
 | Check
 | Standard
 | Elements
+| L-05
+| Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
+| IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+| W1, W2, W3, W4
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
@@ -244,10 +248,6 @@ Passed
 | L-03
 | Line loss % < 3 %
 |
-| W1, W2, W3, W4
-| L-05
-| Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
-| IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
 | W1, W2, W3, W4
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
@@ -1844,7 +1844,7 @@ Lines
 | 1.88
 | 0.01
 | 0.40
-| L-04
+| L-05
 | W2
 | 3 → 4
 | 1
@@ -1856,7 +1856,7 @@ Lines
 | 1.51
 | 0.01
 | 0.40
-| L-04
+| L-05
 | W3
 | 5 → 6
 | 1
@@ -1868,7 +1868,7 @@ Lines
 | 2.49
 | 0.01
 | 0.40
-| L-04
+| L-05
 | W4
 | 7 → 8
 | 1
@@ -1880,7 +1880,7 @@ Lines
 | 3.65
 | 0.01
 | 0.40
-| L-04
+| L-05
 Nodes and busbars
 | Node
 | Busbar
