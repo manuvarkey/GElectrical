@@ -37,7 +37,7 @@ pandapower's `DiscreteTapControl` moves one step at a time until the voltage is 
 - **Band.** It was half a step plus 0.1 %. At a low position a step changes the voltage by more than its own percentage, for example 2.8 % for 2.5 %. The tap then went to and fro, and the run stopped with an
   error: in 3 of 93 cases with grid voltages of 0.85 to 1.15 pu. The band is now ±0.75 steps, with none in 186 cases for each of three types.
 
-An OLTC works in the balanced power flow, also with diversity. In the unbalanced one and in a time series the taps stay at the set position (C37), as the notes in the application say. One case was
+An OLTC works in the balanced power flow, also with diversity. In the unbalanced one and in a time series the taps stay at the set position (C37). *Since [ADR 0099](0099-results-that-could-be-wrong.md) a message names these transformers.* One case was
 different: a balanced time series with a single-phase transformer in the network moved the taps. It did not matter as long as they had no effect. It is taken out, so the notes are true for all runs.
 
 ## Alternatives considered

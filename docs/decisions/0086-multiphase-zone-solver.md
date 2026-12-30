@@ -375,7 +375,7 @@ Where the text above left something open, or the code showed a reason to differ:
    elements.
 2. **Not checked** also covers L-03 (line losses). Its value comes from the same run as L-02.
 3. **The project setting *unbalanced* without any circuit of one or two phases** works as before, except
-   that an open phase stops it. The elements that pandapower does not support are still only a note there (C36).
+   that an open phase stops it. The elements that pandapower does not support were only a note there (C36). *Since [ADR 0099](0099-results-that-could-be-wrong.md) the run is balanced then, with a message that names the elements.*
 4. **Ik3 is hidden on circuits with one or two phases, but kept inside the program.** Breaking capacity,
    selectivity and let-through checks go on using the largest of the calculated faults, Ik3 or L-PE. The L-PE current
    alone could be much too low, for example in TT and IT. On a phase to phase circuit Ik3 is about 15 % above
@@ -712,8 +712,8 @@ cannot be opened. The two motors of the load group are loads and were right.
 | Element | Unbalanced run |
 | --- | --- |
 | Loads, both motors of the load group, static generators, shunts, capacitors | Right |
-| Ward equivalent | pandapower has only the impedance part of it. The run stopped with an internal error, as there is no result table for it. Now the message names the element. An element that is out of service still gives the internal error (C36) |
-| Generator, XWard, impedance, inductance, 3-winding transformer | As before (C36, C99) |
+| Ward equivalent | pandapower has only the impedance part of it. The run stopped with an internal error, as there is no result table for it. Now the message names the element. An element that is out of service still gave the internal error; since [ADR 0099](0099-results-that-could-be-wrong.md) the run is balanced then |
+| Generator, XWard, impedance, inductance, 3-winding transformer | As before (C99); a message since [ADR 0099](0099-results-that-could-be-wrong.md) |
 | Element at the node of the grid | Its power was missing in the result of the grid only (C123, next section) |
 
 **Diversity and time series.** A time series scales the motor with its load profile, balanced and unbalanced alike. The diversity factor of a

@@ -6678,3 +6678,73 @@ The warning comes from the fault calculation with T2 or T3 cut open: the free 11
 * `npm run check`: format, boundaries, licences, tools, type check and the application tests pass. The browser tests of EngineeringUI (327) and the build pass when run on their own, with the Chromium of the container, as the pinned version is not installed.
 * `npm run e2e`: 48 passed, 2 failed (`labels.spec.ts`, two label widths). They fail with the same values without this change.
 * Not run: `npm run build-storybook`, the sidecar bundle and the packaged application (no frontend or packaging file changed), a build of the user manual.
+
+## 2026-12-30: results that could be wrong (ADR 0099; C169, C40, C101, C96, C36 to C38, C99, C125, C86, C108, C162; branch `claude/results-that-can-be-wrong`)
+
+What was built is in [ADR 0099](../decisions/0099-results-that-could-be-wrong.md). `tests/baseline/` is **not** updated: the moves wait for the owner's approval.
+
+All results, verdicts, reasons and messages of 26 projects in the six kinds of load flow (156 runs) were compared at full precision before and after each item.
+
+### Moves
+
+| Item | Project | Before | After | Judgement |
+| --- | --- | --- | --- | --- |
+| C169 | None | | | No project has an earth fault release or RCD above two circuits of an IT system |
+| C40 | `cov_earth_cases`, smallest faults behind W1 and W8 (XLPE, 70/200 to 90/250 °C) | B2: 4.338, 3.756, 3.545 kA (3ph, L-L, L-G). B6: 3.957, 3.427, 2.918 kA | 4.320, 3.741, 3.431 kA. 3.928, 3.401, 2.789 kA | Right: hotter cable, smaller fault. At most 4.4 % |
+| C40 | `cov_earth_cases`, L-G at B1 | 4.778 kA | 4.788 kA | Right, by hand below |
+| C40 | `cov_earth_cases`, X2 *Disconnection time* | 66.55 s | 66.66 s | Right. The verdict stays |
+| C40 | `cov_earth_cases`, Q4 *Both may trip L-G* | 39.4 to 43.8 A | 39.3 to 43.8 A | Right: starts at the smallest fault |
+| C40 | `cov_earth_cases`, voltage drop at B2, B6 | 0.0125, 0.0154 % | 0.0128, 0.0157 % | Right |
+| C101 | None | | | No project has an isolated neutral beside an earthed source |
+| C96 | `cov_generator_supply`, Is of Q3 and Q4 | 10.20 kA | 2.59 kA | Right, by hand below. *Not selective* and P-04 failed stay |
+| C96 | 11 projects, Is of other devices | | | At most 1.1e-5 of the value: the limit is found more exactly |
+| C36 | `cov_advanced`, three unbalanced runs | Error of the program | Results of the balanced run, message names X5 | The 63 verdicts are those of the balanced run |
+| C36 | `cov_impedance`, `cov_trafo3w`, `cov_xward`, all six runs | Error of the program | The analysis stops with a message that names Z1 and L2, T1, X1 | Right |
+| C37 | `cov_generator_supply`, both time series | | Message: the tap changer of T11 is not simulated | Right |
+| C86, C108, C162 | None | | | Projects do not read the library again |
+
+No verdict and no reason moves in a run that had results before, so none moves to *passed*.
+
+### Projects that stopped with an error of the program
+
+| Project | Runs | Error before | Now |
+| --- | --- | --- | --- |
+| `cov_advanced` | 3 unbalanced | `LoadflowNotConverged` | Results, with a message |
+| `cov_impedance` | 6 | `KeyError: 'gf0_pu'` | Message. Results without the line to ground short circuit |
+| `cov_trafo3w` | 6 | `AttributeError`, `NotImplementedError` | The same |
+| `cov_xward` | 6 | `FloatingPointError` | The same |
+
+`edge/empty` still stops with its message, as it has no source.
+
+### Hand calculations
+
+- **C169:** `test_second_fault_below_one_device.py`, 14 cases. 10 of them fail with the code before: an RCD above two circuits passed.
+- **C40:** `test_line_data.py` (the temperatures, the migration, values that stay) and `test_returnpath.py` (resistance of the screen at 90 °C).
+- **C40, L-G at B1.** The fault current goes to earth through RB (0.5 Ω) and, beside it, through the screen of W1 and the earths behind it, about 1.68 + j1.33 Ω before and 1.78 + j1.33 Ω after.
+  With the source (j1.21 Ω) the total is 1.328 Ω before and 1.325 Ω after, so 4.78 and 4.79 kA. The hotter screen takes less of the current, and with it goes a part of the reactance.
+- **C101:** `test_isolated_neutral_beside_an_earthed_source.py`, 14 cases with sequence networks. 12 fail with the code before. Two equal transformers, one earthed: 38.05 kA, before 49.42 kA.
+- **C96:** C40 breaker below a gG 125 A fuse, 9 kA: the curves cross at 397.3 A. Is is 397.3 A, before 2144.7 A.
+  Q3 (630 A) needs up to 30 s until about 2.65 kA. The incoming breakers (800 A) can trip in 0.35 s from 2.592 kA on, so Is is 2.592 kA. The steps of 5 % passed over this range.
+- **C36 to C38, C99, C125:** `test_calculations_without_a_result.py`: each message with its elements, and the results with the line to ground short circuit switched off.
+- **C86, C108, C162:** `test_library_data.py`: no item of 110 kV or more, the number of items left, and a saved project with each kind of removed item keeps all its values.
+
+### Library items taken out
+
+| Table | Items |
+| --- | --- |
+| `transformer.csv` (8) | 25, 40 and 63 MVA 110/10 kV and 110/20 kV; 100 MVA 220/110 kV; 160 MVA 380/110 kV |
+| `transformer3w.csv` (2, all) | 63/25/38 MVA 110/10/10 kV and 110/20/10 kV |
+| `line.csv`, cables (4) | N2XS(FL)2Y 64/110 kV, 120, 185, 240 and 300 mm² |
+| `line.csv`, overhead 110 kV (10) | 48, 70, 94, 122, 149, 184, 243, 305, 490 and 679 mm² |
+| `line.csv`, overhead 220 and 380 kV (4) | 490 and 679 mm² each |
+
+The highest voltage left is 33 kV; there were no items between 33 and 110 kV. The files `source/*.ods` were not changed, so some of these rows are still there.
+
+### Tests
+
+* `tests/engine`, in four parallel parts: 3224 passed, 24 expected failures, 2 failed. Both named library items of 110 kV; they were corrected and pass.
+* `tests/services`, in two parts: 541 passed, 2 skipped, 13 failed: `test_analysis_baseline.py` (10) and `test_analysis_reports.py` (3), all compared with the stored baseline.
+* `tests/test_*.py` (baseline): 67 passed, 17 failed. Each failure was read. They are the moves above, and in the report of 12 projects the general notes that the messages replace (wording only).
+* `npm run check`: its parts pass (format, boundaries, licences, tools, types, 99 application tests, build). The 327 browser tests of EngineeringUI pass with the Chromium of the container, as the pinned version is not installed.
+* `npm run build-storybook` passes. `npm run e2e`: 50 passed.
+* Not run: the sidecar bundle, the packaged application and a build of the user manual.

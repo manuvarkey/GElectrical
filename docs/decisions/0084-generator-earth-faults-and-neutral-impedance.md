@@ -154,7 +154,7 @@ Only sets with both sheets found are in. The other Kirloskar sets sold in India 
   flow, and the network diagnostics stop the run (C98); no unbalanced load flow (C99, C36).
   Until then, the faults of a DG only network need *Run diagnostics* and *Run power flow* off.
 - An *Isolated* transformer in parallel with an earthed source still counts its zero sequence
-  impedance in pandapower. Unchanged, found here: C101.
+  impedance in pandapower. Found here: C101. *Corrected with [ADR 0099](0099-results-that-could-be-wrong.md).*
 
 ## Changed results
 

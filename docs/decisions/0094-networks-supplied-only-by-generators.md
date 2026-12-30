@@ -417,7 +417,7 @@ Each stage is merged on its own, with the owner's approval of the baseline. Publ
 - An inverter that forms the grid has no model here. It limits its current and needs data of its own.
 - Sets of different makers can share a fault differently. The formula covers "similar" sets.
 - The current before the fault is left out. The maker's curves are for no load; a loaded set gives more.
-- C101 is not changed. It can matter for a transformer with an *Isolated* neutral beside a set.
+- C101 was corrected later, with [ADR 0099](0099-results-that-could-be-wrong.md).
 
 ## Found along the way
 

@@ -30,6 +30,11 @@ and make them only when asked. State the limits and assumptions you used.
 | An unbalanced load flow is not possible with a generator in service (category `Load Flow`) | The part of the network with the generator has no load flow results, and its rules are *Not checked* | Use the balanced load flow for it |
 | *Not checked*, missing data: lowest current of a generator during a short circuit (L-06, L-09, P-01, P-02, E-14, E-15, E-17, E-22) | Only generators feed the fault, and `ik_lowest` is 0. The shown smallest fault is too high (`smallest_fault_missing` at the node). A rule that failed already stays failed | Ask the user for the lowest point of the short circuit curve in the alternator's data sheet and for the excitation support; enter it as `ik_lowest`. Never estimate it |
 | *Not checked*, missing data: part of the fault current that flows from each side, or through each of several devices | The line is fed from both ends, or two incoming breakers feed the circuit together. How the smallest fault divides between them is not calculated. A rule that failed stays failed | Open one of the supplies in the drawing, run the analysis again, and repeat it for the other one |
+| The load flow was run balanced instead of unbalanced (category `Load Flow`) | The named elements, or circuits with wrong phases, do not allow an unbalanced load flow. The values are those of a balanced load, and circuits with one or two phases have no loading, losses or voltage drop | Correct the phases, or take the loads per phase into account by hand |
+| The on-load tap changers of these transformers are not simulated (category `Load Flow`) | In an unbalanced load flow and in a time series the taps stay at `tap_pos` | Use the balanced load flow to find the tap position |
+| The diversity factors of these busbars are not used (category `Load Flow`) | A load below is also supplied another way (ring, sources in parallel). The currents are without the reduction, on the safe side | Open the ring at the usual place |
+| The line to ground short circuit cannot be calculated with these elements (category `Analysis stopped`) | Impedances, XWard equivalents and three-winding transformers have no zero sequence impedance here, and a two-winding transformer needs its `vector_group` | Enter the vector group, or switch off the line to ground short circuit to get the other results. Earth faults are then not checked: say so |
+| The load flow found no solution (category `Analysis stopped`) | Usually too much load for the lines and transformers, or a wrong length or impedance | Check these values |
 | The current tap position of the transformer is outside its limits / The minimum tap position is above the maximum | `tap_pos`, `tap_min` and `tap_max` do not fit together. An on-load tap changer may then find no position, and the analysis stops with *The load flow found no tap position* | Correct these values |
 | The on-load tap changer of ... is at its limit (category `Load Flow`) | The tap cannot bring the voltage nearer to the nominal one. `tap_result` of the transformer gives the final position and its limits (balanced power flow only) | More tap positions, correct `vm_pu` of the grid or the rated voltages, or less load |
 | The nominal voltages at the two ends are different | A line or switch joins networks of different nominal voltage | Insert a transformer or correct `vn_kv` |
@@ -105,7 +110,9 @@ downstream.
 | E-29 | Earthed neutral not connected to an earth electrode: choose its neutral earth | Warning | Grids, transformer and generator windings with an earthed `neutral_earthing` and an empty `neutral_network` | Set `neutral_network` (often the winding's `body_network`), or *Isolated* for IT |
 | E-30 | PEN has no resistance: R0n must be higher than R | Warning | Generic lines (`element_line`) with `cpe` *Neutral (PEN)* and `r0n_ohm_per_km` not above `r_ohm_per_km`; the fault current shown is too high | Enter R0n and X0n with return through the neutral (about 4·R and 4·X for a neutral the same size as the phases) |
 
-The IT second fault is not checked. Equipment leakage capacitance (filters,
+E-17 and E-18 check the second fault of an IT system. An earth fault release or RCD
+counts only if its device feeds one circuit, as two faults below one device add up to 0
+in it. Else the overcurrent release has to trip. Equipment leakage capacitance (filters,
 drives) counts only through `it_c_leak_uf`.
 
 Short circuit uses IEC 60909 in pandapower; maximum and minimum cases depend

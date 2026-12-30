@@ -131,7 +131,8 @@ Lines already drawn keep their stored values.
   from 0.859 to 1.012 Ohm/km (48-AL1/8, 20 kV).
 - **Overhead lines of 220 and 380 kV** (4 items): not changed, they still have
   R0g = R and no earth return. Their X is that of twin (220 kV) and quad
-  (380 kV) bundles, while R and Imax are those of one conductor (backlog C86).
+  (380 kV) bundles, while R and Imax are those of one conductor. *All lines of 110 kV and above
+  were taken out with [ADR 0099](0099-results-that-could-be-wrong.md).*
 - **Check that the stored values are for single conductors.** R agrees with the
   wires of one conductor (EN 50182) within 0.1 %, 1.4 % for 679-AL1/86. X and C
   up to 110 kV both give a possible spacing for one conductor and none for a

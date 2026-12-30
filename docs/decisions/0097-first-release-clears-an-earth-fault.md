@@ -42,7 +42,7 @@ An RCBO C16 clears an earth fault of 523 A in 0.01 s by its instantaneous trip. 
 Before, a fast earth fault release was enough. For 100 A, a C16 and a residual current part of 0.04 s, L-05 then counted 100 A²s (a trip in 0.01 s) in place of 400 A²s. Now L-05 takes the time of the first release there.
 
 **L-04 does not change.** It used the first release before. For the second earth fault of an IT system it still uses the line curve only, because both faults can be below the device, and their currents then add up to 0.
-E-17 counts the earth fault release there, as before. This difference is in the backlog (C169).
+E-17 counts the earth fault release there, as before. *Since [ADR 0099](0099-results-that-could-be-wrong.md) only if the device feeds one circuit.*
 
 ## Consequences
 
@@ -67,5 +67,5 @@ The new times are shorter, so a check can move from failed to passed where an ea
 
 ## Known limits
 
-- C169: E-17 and E-18 count the earth fault release or RCD also where both faults of an IT system are below the device.
+- C169, corrected with [ADR 0099](0099-results-that-could-be-wrong.md): E-17 and E-18 counted the earth fault release or RCD also where both faults of an IT system are below the device.
 - C170, corrected 2026-12-30: above the last current of a trip curve the program read the shortest time of the curve as the longest one. It now takes the time at the end of the upper curve. The generic curves end at the breaking capacity, and P-03 fails above it.

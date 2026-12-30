@@ -88,7 +88,7 @@ This module allows various analysis functions to be run for simulating the behav
   - Runs diagnostics on the electrical scheme to identify common issues that may affect simulations.
 * - 2
   - Unbalanced (three-phase) power flow
-  - Calculates each phase, so unbalanced and single-phase elements can be used. Impedances, inductances, XWard equivalents and 3-winding transformers are not supported, a part of the network with a generator in service has no results, a Ward equivalent stops the calculation with a message that names it, and an OLTC is not simulated: the analysis dialog lists what to check by hand.
+  - Calculates each phase, so unbalanced and single-phase elements can be used. With some elements it is not possible, see [Single-phase circuits](single_phase_circuits). The program then runs the balanced power flow, and a message names the elements.
 
     Used without this option too when a circuit has one or two phases, see [Single-phase circuits](single_phase_circuits).
 * - 3
@@ -114,13 +114,13 @@ Types of power flow analysis options available are described below.
 1. **Power flow**:\
 This is a regular power flow analysis. The diversity factors (`DF`) specified for the `Bus Bar` elements are negleted. The `Load Profiles` specified for load and static generation elements are also negleted.
 2. **Power flow with diversity**:\
-This is a regular power flow analysis but considering diversity factors specified for the `Bus Bar` elements. The upstream power flow at each `Bus Bar` element with diversity factor (`DF`) is reduced by the selected factor. This is internally achived by adding phantom static generation elements at `Bus Bar` elements to inject the difference in power flow to be reduced. The `Load Profiles` specified for load and static generation elements are negleted.
+This is a regular power flow analysis but considering diversity factors specified for the `Bus Bar` elements. The upstream power flow at each `Bus Bar` element with diversity factor (`DF`) is reduced by the selected factor. This is internally achived by adding phantom static generation elements at `Bus Bar` elements to inject the difference in power flow to be reduced. The `Load Profiles` specified for load and static generation elements are negleted. If a load below the busbar is also supplied another way, as in a ring or with sources in parallel, the factor of the busbar is not used, and a message names the busbar.
 3. **Time series**:\
 This is a time series power flow analysis with power flow solutions obtained for each hour of the day. Each of the individual power flow analysis is performed similar to the first option but by adjusting the various loads and static generation elements according to the `Load Profiles` selected for these elements.
 
 ### On-load tap changers
 
-A transformer with *OLTC provided ?* moves its tap in a balanced power flow, also with diversity, until the voltage of the side that it supplies is near the nominal one. The result *Tap position* shows where it ends, with its limits, for example *-3 (limits -8 to 8)*. If the tap is at a limit and the voltage is still too far off, a message says so with the voltage. In an unbalanced power flow and in a time series the tap stays at the set position, so there is no such result.
+A transformer with *OLTC provided ?* moves its tap in a balanced power flow, also with diversity, until the voltage of the side that it supplies is near the nominal one. The result *Tap position* shows where it ends, with its limits, for example *-3 (limits -8 to 8)*. If the tap is at a limit and the voltage is still too far off, a message says so with the voltage. In an unbalanced power flow and in a time series the tap stays at the set position. A message names these transformers.
 
 The diagnostics warn if the set position of a transformer is outside its limits.
 
@@ -173,7 +173,7 @@ The program does not check the limits of IEC 60364-7-710 for medical locations. 
 
 **Neutral and protective conductor in the unbalanced power flow.** Up to 1 kV the results also show the current in the neutral (*IN*) and in the protective conductor (*I PE*) of each line, the voltage between neutral and protective conductor (*U N-PE*) and the voltage of the protective conductor to earth (*U PE*) at each node. If neutral and protective conductor are connected at one place only, all of the unbalanced current flows in the neutral. If they are connected at a second place (*N and PE joined here* at a busbar, or two transformers with a cable between their boards), a part of it flows in the protective conductor. If no neutral reaches loads connected from phase to neutral, or no solution is found, the part of the network supplied together with them has no power flow results. The diagnostics say why, and the rules that need these results are listed as *Not checked*.
 
-The unbalanced power flow cannot be used with generators, impedances, inductances, Ward and XWard equivalents, 3-winding transformers, some transformer vector groups (such as Yyn), a load without a phase, or circuits whose phases do not fit. The program then uses the balanced power flow, says why, and shows no loading, losses or voltage drop for the circuits with one or two phases. The rules that need these values are listed as *Not checked*.
+The unbalanced power flow cannot be used with impedances, inductances, Ward and XWard equivalents, 3-winding transformers, some transformer vector groups (such as Yyn), a load without a phase, or circuits whose phases do not fit. With circuits of one or two phases, generators prevent it too. The program then uses the balanced power flow, says why, and shows no loading, losses or voltage drop for the circuits with one or two phases. The rules that need these values are listed as *Not checked*.
 
 **Short circuit.** A circuit with one phase shows the line to earth fault (L-G) and the fault between phase and neutral (L-N). A circuit with two phases shows L-G and the fault between them. Breaking capacity, selectivity and let-through checks use the largest fault that can occur on the circuit. Close to a transformer this can be L-N.
 

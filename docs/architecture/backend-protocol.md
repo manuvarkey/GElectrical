@@ -205,7 +205,7 @@ Generated from the service registry
 | `analysis.overlay` | query | - | Results that can be shown over the drawing (ADR 0067), each with the limit it is judged by. |
 | `analysis.results` | query | `uids?`, `nodes?` | Result fields per element uid, node overlay, diagnostics and rules messages |
 | `analysis.rules_check` | session | - | Run the electrical rules check on the stored results (job) |
-| `analysis.settings` | query | - | Values of the analysis settings dialog (E01): the project's Simulation settings, the power flow methods and the dialog notes |
+| `analysis.settings` | query | - | Values of the analysis settings dialog (E01): the project's Simulation settings and the power flow methods |
 | `analysis.start` | session | `settings?`, `rules_check?` | Start an analysis job; returns the job id at once. |
 | `analysis.status` | query | - | Summary of the stored results (``null`` if none) and running jobs |
 | `blocks.delete` | query | `id` | Delete a block of the user library. Elements placed from it stay |
