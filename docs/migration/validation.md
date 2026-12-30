@@ -6085,3 +6085,56 @@ gives the same warning.
 
 Not run: `npm` checks and end to end tests (no frontend file is touched), sidecar build, `cargo check`, Sphinx build, checks on Windows and
 macOS, the app by hand.
+
+## 2026-12-30: transformer taps in the load flow, C146 and ADR 0095 (branch `claude/c146-transformer-taps`)
+
+pandapower 3 ignored every tap position, as the program did not give `tap_changer_type`. Now it does. An on-load tap changer (OLTC) controls the side that the transformer supplies.
+
+### Against hand calculations and OpenDSS (`tests/engine/test_transformer_taps.py`)
+
+| Case | Result |
+| --- | --- |
+| Tap +4 and -2 of 2.5 % on HV and on LV, without load and with 0.32 MW + 0.24 MVAr, balanced and unbalanced | Within 1e-6 pu |
+| The same taps in OpenDSS: equal loads, unequal loads from phase to neutral, loads between the phases | Within 2e-5 pu in each phase. The balanced run too, with equal loads |
+| With diversity, time series, balanced and unbalanced | The same voltage and voltage drop as the single run |
+| OLTC on HV and LV, grid at 0.95 and 1.05 pu, nominal voltage 0.4 and 0.415 kV | 1 pu within 0.75 steps |
+| OLTC with the grid at 0.8 and 1.2 pu | Stops at the limit |
+| Two transformers in parallel: equal, other step, tap side, size, start position | 1 pu within 0.75 steps. With an unequal start the positions stay unequal, so the currents do too |
+| Grid on the secondary side, through a breaker and a cable, one and two transformers | The primary side is held. Before the change of the controlled side, the tap ran to its limit |
+| Grid at 0.85 to 1.15 pu, step 2.5 %, tap -6 to 2 | Always settles. With the band of pandapower, 3 of 93 cases did not |
+| Zone solver in turns with pandapower, and a circuit behind a single-phase transformer, with tap 4 (by script) | The same voltages as without the zone solver to 1e-6 pu. The circuit follows the tap |
+| Short circuit, L-L-L and L-G, maximum and minimum, tap 0 and 4 on HV and LV (by script) | The same to the last digit |
+
+### 25 projects, power flow, with diversity and time series, balanced and unbalanced (150 runs), against `f3c1faeb`
+
+Every result, verdict and message of 24 projects is the same to the last digit. Only `edge/unusual_values` moves (tap 4 of 2.5 % on HV), and no verdict of a rule there:
+
+| Value | Runs | Before | After |
+| --- | --- | --- | --- |
+| Voltage at the LV busbar | Power flow, balanced and unbalanced | 0.9998 pu, -30.11° | 0.9089 pu, -30.13° |
+| | With diversity | 0.9999 pu, -30.07° | 0.9090 pu, -30.08° |
+| Voltage at the end of the cable | Power flow | 0.9679 pu, -30.32° | 0.8736 pu, -30.38° |
+| | With diversity | 0.9680 pu | 0.8736 pu |
+| Voltage drop there | All | 3.19 % | 3.53 % |
+| Loading of the cable | All | 118.1 % | 130.9 % |
+| Losses of the cable | All | 1.98 kW, 3.19 % | 2.43 kW, 3.89 % |
+| Loading of the transformer | Power flow, time series | 3.7 % | 3.5 % |
+| | With diversity | 2.5 % | 2.3 % |
+| Losses of the transformer (iron losses, at a lower voltage per turn) | Power flow, time series | 30.01 kW | 24.80 kW |
+| | With diversity | 30.00 kW | 24.79 kW |
+| Power of the grid | Power flow, time series | 92.0 kW | 87.2 kW |
+| | With diversity | 62.0 kW | 57.2 kW |
+
+The table `trafo` of every project with a two-winding transformer has the new column `tap_changer_type` in `pp_input.json` and `pf.json`.
+
+### Tests
+
+| Check | Result |
+| --- | --- |
+| Engine tests | All pass, 24 expected failures |
+| Services, earthing validation | 740 pass, 2 skipped, 2 fail: the results and the report text of `edge/unusual_values` against the baseline |
+| Baseline and baseline wording | 70 pass, 11 fail: the new column in 11 projects, and the values of `edge/unusual_values` |
+| `npm run check` | All pass but one test group of EngineeringUI, whose browser version is not installed here. The build was run by itself and passes |
+| End to end tests | 48 pass, 2 fail: labels wider than their boxes in `labels.spec.ts`. The same 2 fail on `f3c1faeb` |
+
+The baseline is not updated: the owner approves the moved results first. Not run: Storybook, sidecar build, `cargo check`, checks on Windows, the app by hand.

@@ -24,7 +24,6 @@
 """Time series study"""
 
 from ..graph import GraphModel
-from ..powerengine import loadflow
 from ..powerengine.timeseries import HourlyPowers, run_time_series
 from ..studyresults import ElementFlow, TimeSeriesResult, series_quantities
 from .balanced import BalancedLoadFlow
@@ -99,9 +98,6 @@ class TimeSeriesStudy:
     def _run_balanced_hours(self, run):
         """The same with the :class:`BalancedLoadFlow` ``run``, for a network with two-wire circuits
         or with generators that share the load"""
-        if self.power_network.network.two_wire:
-            # Otherwise the taps stay as set in a time series (backlog C37)
-            loadflow.add_tap_controllers(self.power_network)
         hours = _Hours(self)
         for hour in HOURS:
             hours.start(hour)

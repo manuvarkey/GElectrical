@@ -125,7 +125,13 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-No update is pending.
+[ADR 0095](../decisions/0095-transformer-taps-in-the-load-flow.md) (transformer taps, C146) waits for the owner's approval. The values before and
+after are in the [validation log](validation.md). Until then `test_project_matches_baseline` fails for these 11 projects:
+
+| File | Change |
+| --- | --- |
+| `pf.json`, `results.json`, `node_results.json`, `report.txt` of `edge__unusual_values` | Tap 4 x 2.5 % on HV has an effect: the LV side goes from 0.9998 to 0.9089 pu. No verdict moves |
+| `pp_input.json`, `pf.json` of the 11 projects with a two-winding transformer | New column `tap_changer_type`. No value moves in the other 10 |
 
 The last applied one, [ADR 0094](../decisions/0094-networks-supplied-only-by-generators.md) stage 1 (networks supplied only by generators) and the texts of
 C145, was approved by the owner and applied on 2026-12-30. No value of a project with a grid only moves. The values before and after are in the

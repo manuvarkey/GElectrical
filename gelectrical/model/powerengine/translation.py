@@ -142,7 +142,8 @@ def _transformer(data, mode):
         'vk0_percent', 'vkr0_percent', 'mag0_rx', 'si0_hv_partial', 'tap_side', 'tap_max', 'tap_min', 'tap_pos',
         'tap_step_percent', 'oltc', 'shift_degree').items() if name != 'in_service'}
     # pandapower >= 3.4 reads the ratio Zm0/Z0 as a percentage
-    values.update(mag0_percent=data.mag0_ratio*100, tap_neutral=0, xn_ohm=data.z_neutral_ohm.imag)
+    # pandapower >= 3.0 uses the tap position only with a tap changer type. 'Ratio' changes the voltage and not the phase angle
+    values.update(mag0_percent=data.mag0_ratio*100, tap_neutral=0, tap_changer_type='Ratio', xn_ohm=data.z_neutral_ohm.imag)
     # RN only when given, as pandapower makes a column for it
     if data.z_neutral_ohm.real:
         values['rn_ohm'] = data.z_neutral_ohm.real
