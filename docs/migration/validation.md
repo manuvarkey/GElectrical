@@ -6612,3 +6612,69 @@ All 79 sheets were read again. X2 and the sustained current are added; the value
 | End to end tests, same Chromium | 48 pass, 2 fail: the same labels in `labels.spec.ts` as in the entry above |
 
 - Not run: Sphinx build, sidecar build, `cargo check`, Windows, the app by hand. The engine suite was not repeated as a whole after the last change of two test files.
+
+## 2026-12-30: elements with a supply on both sides (ADR 0098 parts 1 and 2; C165, C155, C83; branch `claude/supply-on-both-sides`)
+
+Three commits: one list of the parts of the network (C165), inverters do not decide what is above (part 1), and the fault current of each side (part 2). What was built is in [ADR 0098](../decisions/0098-supply-configurations.md#as-built).
+
+All results, verdicts, reasons and messages of 26 projects in the six kinds of load flow (156 runs, 27 of them end with the same error as before) were compared at full precision before and after each commit.
+
+| Commit | Moves |
+| --- | --- |
+| C165 | None |
+| Part 1 | Only `cov_generator_supply`, the same in all six runs |
+| Part 2 | Only `cov_generator_supply`, the same in all six runs |
+
+No network with one supply moves. The lines and transformers in the rings of `neutral_faults` and `cov_neutral_currents` (W1, W10, T1 to T3, T5) are checked from each side now and keep their verdicts: there is no breaker above them.
+
+### Moves in `cov_generator_supply` (approval of the owner is open)
+
+| Rule or result | Elements | Before | After | Judgement |
+| --- | --- | --- | --- | --- |
+| P-03 | Q42, Q53 | Failed | Passed, G46 / G55 named | Right: 25 kA against 1.08 and 1.23 kA. An inverter adds about its rated current |
+| P-03 | Q46, Q55 | Failed | Passed, G46 / G55 named | Right: 10 kA against 1.05 and 1.23 kA |
+| P-03 | Q1, Q2 | Failed, no load side | Passed | Right: 42 kA against 18.54 and 17.91 kA. Also above the whole earth fault of 25.67 kA |
+| P-04 | Q42, Q53, Q1, Q2 | Failed | No result | Right: no device lies above, and two incoming breakers are no pair |
+| P-04, P-05 | Q44, Q45, Q54 | Failed, against the breaker of the inverter | Passed, warning *Partial* | Right: compared with Q42 (100 A) and Q53 (125 A). They hold up to 0.64 kA and 1.0 kA, their magnetic release, and the largest fault is 1.05 and 1.23 kA |
+| L-04 | W43 | Not checked | Passed | Right: In 100 A up to Iz 144 A. At 209 A (1.45 Iz) Q42 trips in 380 s, the cable withstands 1000 s. At 0.72 kA 15.6 s against 84 s, from 1.15 kA on 0.01 s against 33 s |
+| L-04 | W1 | Not checked | Passed | Right: Iz 1630 A, In 1600 A and 800 A. Q1 trips at 2.39 kA in 314 s against 3500 s, at 25.7 kA in 0.5 s against 30 s. Q2 is faster everywhere |
+| L-06 | W43, W1 | Failed | Not checked, *Ik lowest* of the set is missing | Right: no value is wrong, one is missing |
+| P-01 | W1 | Failed, no load end | Not checked, same reason | Right |
+| L-09 | W43, W1 | Not checked | Not checked, reason *Ik lowest* | Right |
+| L-04 | W21, fed by an inverter only | Not checked | Not checked, other reason | Right |
+| V-04 | X21, fed by an inverter only | Passed | Not checked | Right: which device is above is not known |
+| *Ik max* | Q1, Q2 | 25.67, 25.20 kA | 18.54, 17.91 kA | Right: the current through the device |
+| P-03 | Q44, Q45, Q54 | Passed | Passed, G46 / G55 named | Right |
+| Text and time basis of the disconnection | W1, W21, W43, X21 | | | *No protective device upstream* at W21 and X21 could say that there is no supply |
+
+### Hand calculations
+
+`tests/engine/test_supply_on_both_sides.py`, with impedances and sequence networks written out: two sources on one board, two equal transformers in parallel, a line fed from both ends, a ring on one source, a grid with solar on a board behind it, a bus coupler, and a circuit directly below two incoming breakers.
+The three phase currents agree to 1e-5 (1e-4 with a line, the rounding of the temperature factor). The largest earth fault of a side is never below the exact value. The formula was also compared with 300,000 random pairs of sources: the exact value reaches 99.5 % of it at most, and up to 8.2 times the value with the device open.
+
+### Time
+
+| Project | Elements concerned | Analysis and rules before | After |
+| --- | --- | --- | --- |
+| `cov_generator_supply` | 3 | 2.2 s | 4.5 s |
+| `neutral_faults` | 4 | 1.5 s | 4.6 s |
+| `cov_neutral_currents` | 3 | 2.3 s | 4.0 s |
+| Others | 0 | | No change |
+
+### Tests
+
+* `pixi run -e test test`, in five parallel parts. Without `tests/test_baseline.py`: 3929 passed, 24 expected failures, 2 skipped, 1 failed (`test_analysis_baseline.py`, `cov_generator_supply`, the moves above).
+* `tests/test_baseline.py`: 70 passed, 6 failed. `tests/baseline/` is not changed, the owner approves the moves first:
+
+| Project | What moves in the baseline | Judgement |
+| --- | --- | --- |
+| `cov_generator_supply` (values and wording) | The moves above | Above |
+| `cov_generation`, `cov_static_generation` | `topology.json` only: the inverters are no sources any more, but lie below the grid. No result or verdict | Part 1 |
+| `cov_earth_topology` | `topology.json` only: the changeover switch K1 has its load side at the common terminal. Before, the sides were exchanged. No result or verdict | Right |
+| `cov_neutral_currents` | `topology.json`: the 0.415 kV side of T2 and T3 (in a ring) is a source side too. `status.json`: a numpy/scipy warning about an ill-conditioned matrix, twice. No result or verdict | See below |
+
+The warning comes from the fault calculation with T2 or T3 cut open: the free 11 kV end at the delta winding has no path for a zero sequence current. Only this node is concerned, and its largest earth fault is taken from the formula of ADR 0098. The currents at the other nodes agree to 1e-15 with those of the calculation with W10 open, which is the same network there and gives no warning.
+
+* `npm run check`: format, boundaries, licences, tools, type check and the application tests pass. The browser tests of EngineeringUI (327) and the build pass when run on their own, with the Chromium of the container, as the pinned version is not installed.
+* `npm run e2e`: 48 passed, 2 failed (`labels.spec.ts`, two label widths). They fail with the same values without this change.
+* Not run: `npm run build-storybook`, the sidecar bundle and the packaged application (no frontend or packaging file changed), a build of the user manual.

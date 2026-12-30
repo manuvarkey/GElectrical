@@ -877,7 +877,7 @@ Elements: W13
 | A voltage for a ratio missing or 0 | *Not checked* ("analysis results of Q1": the analysis writes Vn) |
 | A breaker or fuse without a trip curve, or with a curve without points | *Failed*, as before (owner, 2026-12-23; D1) |
 | A rule input that finds no element (no device above, no node) | *Failed*, as before (owner, 2026-12-23); V-04 still passes (`if_none_found='pass'`). Since 2026-12-30 *Not checked* where the device above is not known because no grid or generator supplies the element (backlog C150), also for V-04 (C152) |
-| A line whose nodes are all on its source side, so it has no load end | *Failed*, as before. The direction of supply is not clear; that is a question of the network, not of data. Seen at `cov_earth_topology` W8 |
+| A line whose nodes are all on its source side, so it has no load end | *Failed*, as before. Since 2026-12-30 such a line is checked from each end ([ADR 0098](0098-supply-configurations.md#as-built)), and `NoLoadEnd` is taken out |
 | A field the element type does not have (a plain switch has no *Poles*) | As before: the value is None and the check runs on it. The user cannot enter it, so it is not missing data. Keeps E-27 at `cov_earth_topology` S1 a warning |
 | A check that passed only because a value was missing (V-04 with no poles given) | *Not checked* (owner, 2026-12-23) |
 | A program error | Unchanged: *Failed*, "Not checked because of a program error: ...", logged |

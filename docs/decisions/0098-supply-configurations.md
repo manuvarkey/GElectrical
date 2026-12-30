@@ -1,6 +1,6 @@
 # 0098. Supply configurations: several sources, switched or in parallel
 
-- Status: Parts 1 and 2 accepted (owner, 2026-12-30), not built yet. Part 3 (saved configurations, report, L-04 without the guess) and the field for the fault current of an inverter are **deferred** until the application is stable. The owner asked for one general way for changeover, backup sets, sets in parallel and solar
+- Status: Parts 1 and 2 accepted (owner, 2026-12-30) and built the same day, see [As built](#as-built). The moved results wait for the approval of the owner. Part 3 (saved configurations, report, L-04 without the guess) and the field for the fault current of an inverter are **deferred** until the application is stable. The owner asked for one general way for changeover, backup sets, sets in parallel and solar
 - Date: 2026-12-30
 - Related: replaces *Stage 4* of [ADR 0094](0094-networks-supplied-only-by-generators.md); backlog C83, C151, C155, C165; [ADR 0065](0065-network-lookup-and-calculation-structure.md), [ADR 0093](0093-cable-damage-curve-beyond-5-s.md)
 
@@ -61,6 +61,29 @@ Measured by opening the device and running the present calculation. The two part
 - **Cost**: one more fault calculation for each such element. The fault runs of a test project take 0.1 to 0.4 s, and at most 5 elements of a project are concerned after part 1.
 
 One place gives the answer: `fault_from_side(element, side)`, next to the present `fault_nodes`. Elements with one supply side keep their present values, which are the same by definition.
+
+### As built
+
+*Current.*
+
+| Point | Built |
+| --- | --- |
+| One list of parts (C165) | `NetworkTopology.supply_parts`: the nodes that lines, transformers and closed switches join, with their grids, generators and inverters. Read by the phases, the power network, the diagnostics, the load flow and the network checks of the report. Two differences stay, each with its reason in the code: the power network ends a part at single-phase transformers, as pandapower does not have the circuits behind them, and the graph keeps sources that are out of service, for questions about all possible supplies |
+| Source or load side | `NetworkTopology.sides`: a node is on the source side if it keeps a supply while the element is open. Before, the answer depended on the direction in which the element was drawn, and the breaker of an inverter had no load side. Elements in parallel between the same two nodes count as fed from one side, and an open element keeps the answer it had |
+| Current of each side | `SupplySides.of(element)` in `model/supplysides.py`. The element is cut into two halves, each fed from one side and ending in a node of its own. One fault calculation gives both, also the impedance of a line. Each half is an ordinary element with one supply, so every rule works on it unchanged, and the worst result of the two counts |
+| P-03 | The larger current of the two sides. *Ik max* of the device shows the same value |
+| P-04, P-05 | A device is compared on each side with the devices above it there, if loads lie beyond it. Two incoming breakers of a board are no pair, a bus coupler and an incoming breaker are |
+| Selectivity for earth faults | No result for a device fed from both sides, with the reason |
+| Rules that need the smallest fault | A side can fail, but not pass: *Not checked* |
+
+**Correction of the proposal.** The two parts add up to the whole for the three phase fault only. For an earth fault the zero sequence current divides in another way. A set with a small X0 beside a source with a large one carries more than it gives alone: up to 8 times in random cases with extreme values. With the device open Q1 has 15.26 kA and 9.00 kA, together 24.25 kA, and the earth fault at the board is 25.67 kA.
+So the largest earth fault of a side is taken as (2x + 1)/3 of the whole earth fault, with x the part of the three phase fault that comes from this side, but not less than what the side gives alone. This is never too low, as the part of the zero sequence current is at most 1. Q1: (2 x 10.95/18.77 + 1)/3 x 25.67 = 18.54 kA.
+
+**Smallest fault.** For the same reason the part of the smallest earth fault from one side is not known, and in a ring on one supply also not that of the other faults. After one side has tripped, the current of the other is the one calculated, so a rule that fails with it stays failed. One that passes becomes *Not checked*. An exact answer needs the zero sequence division with the return path of both sides.
+
+**A line or load below two devices that feed it together** (two incoming breakers and no breaker of its own): each device carries a part of the current only and trips later. The rules that read these devices are *Not checked* if they pass. No test project has this.
+
+**Time.** Each element concerned takes 0.5 to 0.8 s, nearly all of it to build two pandapower networks. The analysis of `cov_generator_supply` (3 elements) takes 4.4 s in place of 2.1 s.
 
 ## Part 3: supply configurations (deferred)
 
