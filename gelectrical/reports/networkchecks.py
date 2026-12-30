@@ -25,8 +25,6 @@ graph. It takes the place of the element graph that the export folder had.
 It lists how things are connected, so that a drawing mistake is found. It does
 not judge them: limits and standards belong to the rules check."""
 
-from networkx.utils import UnionFind
-
 from ..core import constants
 from ..model.earthnetworks import BODY, NEUTRAL
 
@@ -66,27 +64,11 @@ def power_checks(project):
     """``[(level, text)]`` of the power network"""
     network = project.networkmodel
     in_service, elements = network.in_service_keys(), network.base_elements
-    # Step 1: the nodes joined by what is in service and closed
-    parts, nodes, supplies = UnionFind(), set(), []
-    for ekey, element in elements.items():
-        gnodes = network.element_nodes(ekey)
-        if element.code in constants.NON_ELEMENT_CODES or not gnodes:
-            continue
-        nodes.update(gnodes)
-        if element.code in constants.TRAFO_ELEMENT_CODES:
-            parts.union(*gnodes)
-        for u, w, closed in network.element_links(ekey):
-            if closed:
-                parts.union(u, w)
-        if element.code in ('element_grid', 'element_generator') and ekey in in_service:
-            supplies.append((gnodes[0], ekey))
-    supplied = {}
-    for node, ekey in supplies:
-        supplied.setdefault(parts[node], []).append(ekey)
-
-    # Step 2: what stands out
+    # The sources of each part that has any. An inverter alone is no supply
+    parts = network.topology.supply_parts()
+    supplied = sorted(sorted(part.sources) for part in parts if part.sources)
     found = []
-    dead = {node for node in nodes if parts[node] not in supplied}
+    dead = {node for part in parts if not part.sources for node in part.nodes}
     if dead:
         found.append((WARNING, 'No supply at %s.' % _nodes(network, dead)))
     opened = _open_devices(network)
@@ -97,8 +79,8 @@ def power_checks(project):
         found.append((INFO, 'Out of service: %s.' % _references(network, out)))
     if len(supplied) > 1:
         found.append((INFO, 'The network has %d separate parts, supplied by %s.' % (
-            len(supplied), '; '.join(_references(network, ekeys) for ekeys in supplied.values()))))
-    for ekeys in supplied.values():
+            len(supplied), '; '.join(_references(network, ekeys) for ekeys in supplied))))
+    for ekeys in supplied:
         if len(ekeys) > 1:
             found.append((INFO, 'Supplies in parallel: %s.' % _references(network, ekeys)))
     return found

@@ -184,9 +184,8 @@ class CircuitPhases:
         network = self.network
         # Step 1: the sources and transformers. The windings of a transformer are three phase
         # circuits of their own
-        sources = {self._section(network.element_nodes(ekey)[0]) for ekey, element in network.base_elements.items()
-                   if element.code in ('element_grid', 'element_generator') and network.element_nodes(ekey)
-                   and network.element_in_service(ekey)}
+        sources = {self._section(network.element_nodes(ekey)[0])
+                   for part in network.topology.supply_parts() for ekey in part.sources}
         transformers = [{self._section(gnode) for gnode in network.element_nodes(ekey)}
                         for ekey, element in network.base_elements.items()
                         if element.code in constants.TRAFO_ELEMENT_CODES and element.code != constants.TRAFO_1PH_CODE]

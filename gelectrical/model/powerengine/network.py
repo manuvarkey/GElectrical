@@ -96,7 +96,7 @@ class PowerNetwork:
 
     @cached_property
     def parts(self):
-        """``[Part]``: what lines, transformers and closed switches join, with its sources"""
+        """The parts of this network with what feeds them (:func:`network_parts`)"""
         return network_parts(self)
 
     def elements_within(self, nodes):

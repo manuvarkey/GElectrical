@@ -2,7 +2,6 @@
 
 import math
 
-import networkx as nx
 import pytest
 
 from gelectrical.core import constants, fields
@@ -14,7 +13,7 @@ from gelectrical.model import rulescheck
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.itfaults import ItFaults
 from gelectrical.model.zonesolver import ReturnPathModel
-from gelectrical.model.networkmodel import NetworkModel, add_element_edge
+from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.elementmodel import registry
 
 # Version 1 earthing inputs (ADR 0043). Tests give them to ``new`` and
@@ -81,17 +80,13 @@ def project_settings(**values):
 
 
 class Net:
-    """Builds a NetworkModel graph by hand: ``node`` elements (busbars) sit on
-    one gnode, ``edge`` elements join two gnodes, sources and loads get their
-    own terminal node as in ``NetworkModel.build_graph_model``"""
+    """Builds a NetworkModel without a drawing: elements with the nodes they are connected to"""
 
     def __init__(self):
         self.model = NetworkModel(type('Project', (), {'drawing_models': []})())
         self.networks = self.model.project.earth_networks = {}
-        self.model.graph = nx.MultiGraph()
         self.model.gnode_element_mapping_inverted = {}
         self.model.base_elements = {}
-        self.next_term = 1000
         self.count = 0
 
     def add(self, element, *gnodes):
@@ -103,28 +98,11 @@ class Net:
         if element.code != 'element_busbar' or getattr(element, 'v1_inputs', None):
             apply_v1(self.networks, element)
         m.global_nodes |= set(gnodes)
-        ref = element.fields['ref']['value']
-        if element.code == 'element_busbar':
-            m.graph.add_node(gnodes[0])
-        elif len(gnodes) == 1 and element.code in constants.SUPPLY_ELEMENT_CODES:
-            add_element_edge(m.graph, self.next_term, gnodes[0], ekey, element.code, ref)
-            m.graph_source_nodes.add(self.next_term)
-            self.next_term += 1
-        elif len(gnodes) == 1:
-            add_element_edge(m.graph, gnodes[0], self.next_term, ekey, element.code, ref)
-            m.graph_sink_nodes.add(self.next_term)
-            self.next_term += 1
-        elif len(gnodes) == 2:
-            add_element_edge(m.graph, gnodes[0], gnodes[1], ekey, element.code, ref)
-        else:
-            add_element_edge(m.graph, gnodes[0], gnodes[1], ekey, element.code, ref)
-            add_element_edge(m.graph, gnodes[0], gnodes[2], ekey, element.code, ref)
         return ekey
 
     def build(self, r_grid=None, **settings):
         m = self.model
-        m.graph_with_status = m.graph.copy()
-        m.graph_source_nodes_with_status = set(m.graph_source_nodes)
+        m.build_graph_model()
         # Earth electrodes: local electrodes of the busbars at the given gnodes
         for ekey, element in m.base_elements.items():
             if element.code == 'element_busbar':

@@ -24,8 +24,8 @@
 """Which source holds the voltage in each part of the network, and how generators share
 the load where there is no grid (ADR 0094 stage 1).
 
-A *part* is what lines, transformers and closed switches join. A load flow needs one source in
-each part that holds the voltage and its angle, the *reference*:
+A *part* is what lines, transformers and closed switches join (:meth:`NetworkTopology.supply_parts`).
+A load flow needs one source in each part that holds the voltage and its angle, the *reference*:
 
 * With a grid in service, the grid. The part is calculated with it, whatever else feeds it.
 * Without a grid, the largest generator in service.
@@ -35,66 +35,45 @@ each part that holds the voltage and its angle, the *reference*:
 All generators of a part without a grid share its load by rating, as sets that run in parallel
 do. This is only for the balanced load flow."""
 
-from typing import NamedTuple
-
 import numpy as np
-from pandapower import topology
 
+from ...core import constants
 from .loadflow import POWER_COLUMNS, add_injection, element_power
 
 # Tables of the inverters: static generators with three phases and with one
 INVERTERS = ('sgen', 'asymmetric_sgen')
 
 
-class Part(NamedTuple):
-    """One part of the network, with the elements in service that feed it"""
-    nodes: frozenset
-    grids: tuple       # ekeys
-    generators: tuple  # ekeys, the largest one first
-    inverters: tuple   # ekeys
-
-    @property
-    def reference(self):
-        """The generator that holds the voltage. None with a grid, and without any generator"""
-        return self.generators[0] if self.generators and not self.grids else None
-
-    @property
-    def has_reference(self):
-        """True if a grid or a generator holds the voltage"""
-        return bool(self.grids or self.generators)
-
-
 def network_parts(power_network):
-    """``[Part]`` of a :class:`PowerNetwork`"""
-    net = power_network.net
+    """The :class:`topology.SupplyPart` list of a :class:`PowerNetwork`, with the largest generator
+    first (:func:`reference_of`).
 
-    def feeding(table):
-        """``[(node, ekey)]`` of the elements in service in a table"""
-        rows = net[table].index[net[table].in_service.astype(bool)]
-        return [(power_network.nodes[net[table].at[row, 'bus']], power_network.ekeys[table, row]) for row in rows]
+    It differs from the list of the whole network in one point, as the circuits behind single-phase
+    transformers are not in the network of pandapower: a part ends at these transformers."""
 
     def by_size(ekey):
-        """The largest generator first. Of equal ones, that with the first key"""
+        """Of equal ones, that with the first key"""
         return -power_network.equipment[power_network.elements[ekey]].sn_mva, ekey
 
-    grids, generators = feeding('ext_grid'), feeding('gen')
-    inverters = [entry for table in INVERTERS for entry in feeding(table)
-                 if not power_network.is_motor(power_network.elements[entry[1]])]
     parts = []
-    for buses in topology.connected_components(topology.create_nxgraph(net)):
-        nodes = frozenset(power_network.nodes[bus] for bus in buses)
-        found = ([ekey for node, ekey in entries if node in nodes] for entries in (grids, generators, inverters))
-        part_grids, part_generators, part_inverters = found
-        parts.append(Part(nodes, tuple(part_grids), tuple(sorted(part_generators, key=by_size)), tuple(part_inverters)))
+    for part in power_network.network.topology.supply_parts(cut_codes=(constants.TRAFO_1PH_CODE,)):
+        nodes = part.nodes & power_network.buses.keys()
+        if nodes:
+            parts.append(part._replace(nodes=nodes, generators=tuple(sorted(part.generators, key=by_size))))
     return parts
+
+
+def reference_of(part):
+    """The generator that holds the voltage of a part. None with a grid, and without any generator"""
+    return part.generators[0] if part.generators and not part.grids else None
 
 
 def set_references(power_network):
     """Tell pandapower which generators hold the voltage"""
     gen = power_network.net.gen
     for part in power_network.parts:
-        if part.reference is not None:
-            row = power_network.elements[part.reference][1]
+        if reference_of(part) is not None:
+            row = power_network.elements[reference_of(part)][1]
             gen.at[row, 'slack'] = True
             # pandapower works out Q from these limits. With its own of 1e9 MVAr, Q is rounded to 1e-7 MVAr,
             # and shares never settle. They do not limit Q, so their size does not matter
@@ -120,7 +99,7 @@ class LoadSharing:
         self._loads = []      # [ekeys of the loads and inverters], for each group
         self._ratings = {}    # {row of a generator: part of the load of its group}
         for part in power_network.parts:
-            if part.reference is None or len(part.generators) < 2:
+            if reference_of(part) is None or len(part.generators) < 2:
                 continue
             self.generators += part.generators
             reference, *others = [power_network.elements[ekey][1] for ekey in part.generators]

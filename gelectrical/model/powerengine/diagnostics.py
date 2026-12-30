@@ -124,10 +124,10 @@ def _parts_without_source(power_network, _result):
     are those of :mod:`supplies`, as the ``result`` leaves out some kinds of elements.
 
     The calculation goes on if another part has a source. Otherwise ``no_ext_grid`` stops it."""
-    kind = _warning if any(part.has_reference for part in power_network.parts) else _error
+    kind = _warning if any(part.sources for part in power_network.parts) else _error
     messages = []
     for part in power_network.parts:
-        if part.has_reference:
+        if part.sources:
             continue
         text = 'No grid or generator in service supplies this part of the network, so it has no load flow results.'
         if part.inverters:

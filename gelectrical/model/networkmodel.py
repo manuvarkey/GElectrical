@@ -218,7 +218,11 @@ class NetworkModel:
         by the element key (backlog C23). It is a multigraph, so elements
         drawn in parallel between the same two nodes each keep their edge,
         as they each are in the pandapower model. Edge data: ``key`` (the
-        element key), ``code`` and ``ref``."""
+        element key), ``code`` and ``ref``.
+
+        The graph has every source, also those out of service, as some questions are about
+        all possible supplies. Which ones feed a place now is answered by
+        :meth:`NetworkTopology.supply_parts`."""
         import networkx as nx  # lazy: keeps networkx off the backend start path
         self.graph = nx.MultiGraph()
         self.graph_source_nodes = set()

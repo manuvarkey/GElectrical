@@ -117,7 +117,10 @@ PROTECTION_ELEMENT_CODES = ('element_circuitbreaker', 'element_fuse', 'element_c
 DAMAGE_ELEMENT_CODES = ('element_async_motor_3ph', 'element_async_motor_1ph','element_line','element_line_cable','element_line_custom', 'element_line_bus','element_transformer')
 # Elements with a trip curve or a damage curve
 CURVE_ELEMENT_CODES = PROTECTION_ELEMENT_CODES + DAMAGE_ELEMENT_CODES
-SUPPLY_ELEMENT_CODES = ('element_grid', 'element_generator', 'element_staticgenerator', 'element_single_phase_staticgenerator')
+# Grids and generator sets hold the voltage and feed a fault. A solar inverter does neither
+SOURCE_ELEMENT_CODES = ('element_grid', 'element_generator')
+INVERTER_ELEMENT_CODES = ('element_staticgenerator', 'element_single_phase_staticgenerator')
+SUPPLY_ELEMENT_CODES = SOURCE_ELEMENT_CODES + INVERTER_ELEMENT_CODES
 DISPLAY_ELEMENT_CODES = ('element_display_node', )
 # Phases of a circuit (ADR 0086 D5). One letter is a circuit of phase and
 # neutral, two letters are a circuit between two phases
