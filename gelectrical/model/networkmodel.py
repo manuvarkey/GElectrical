@@ -226,9 +226,9 @@ class NetworkModel:
         self.graph_sink_nodes = set()
 
         disabled_sources = []
-        # Edges (u, v, element key) of lines and sources out of service, of open
-        # switching devices and of the way of a changeover switch that is not
-        # selected: only that edge is removed
+        # Edges (u, v, element key) of what is out of service or open, and of the way
+        # of a changeover switch that is not selected: only that edge is removed. A load
+        # keeps its edge, as the rules also check loads that are out of service
         disabled_edges = []
         if self.global_nodes:
             term_node_count = max(self.global_nodes) + 1
@@ -252,7 +252,7 @@ class NetworkModel:
                     if code in constants.SUPPLY_ELEMENT_CODES:
                         add_element_edge(self.graph, term_node_count, gnodes[0], ekey, code, ref)
                         self.graph_source_nodes.add(term_node_count)
-                        if element.fields['in_service']['value'] == False:
+                        if not self.element_in_service(ekey):
                             disabled_sources.append(term_node_count)
                             disabled_edges.append((term_node_count, gnodes[0], ekey))
                         term_node_count += 1
@@ -349,19 +349,13 @@ class NetworkModel:
         return self.gnode_element_mapping_inverted.get(ekey, [])
 
     def element_in_service(self, ekey):
-        """False for a line or source switched out (*In service* off) and a
-        switching device left open, as in :meth:`build_graph_model`; True
-        for everything else (transformers have no such input).
+        """False for an element with *In service* or *Closed* set to off, whatever kind of
+        element it is (backlog C160). True for one without these inputs, as a transformer.
 
         Read per element, so that it also serves views built from the
         element list (the earth model)."""
-        element = self.base_elements[ekey]
-        fields = element.fields
-        if element.code in (*constants.LINE_ELEMENT_CODES, *constants.SUPPLY_ELEMENT_CODES):
-            return fields.get('in_service', {}).get('value') is not False
-        if element.code in constants.SWITCH_ELEMENT_CODES:
-            return fields.get('closed', {}).get('value') is not False
-        return True
+        fields = self.base_elements[ekey].fields
+        return all(fields.get(code, {}).get('value') is not False for code in ('in_service', 'closed'))
 
     def in_service_keys(self):
         """Keys of the elements in service (:meth:`element_in_service`)"""
@@ -375,7 +369,7 @@ class NetworkModel:
         ``closed`` is False for a switching device left open and for the
         way of a changeover switch that is not selected: their phases are
         open, but the protective conductor runs through (backlog C24).
-        A line or source out of service joins nothing.
+        Any other element out of service joins nothing.
 
         A changeover switch joins its common terminal to the terminal of
         its position, as in its pandapower model; any other element with

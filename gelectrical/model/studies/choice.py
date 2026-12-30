@@ -163,7 +163,7 @@ def _divided_loads(network):
     """The warning about single phase elements in a balanced run"""
     ekeys = tuple(ekey for ekey, element in sorted(network.base_elements.items())
                   if element.code in constants.SINGLE_PHASE_CODES
-                  and element.fields.get('in_service', {}).get('value') is not False
+                  and network.element_in_service(ekey)
                   and ekey not in network.two_wire.ekeys
                   and network.circuit_phases.of_circuit(ekey) is not None)
     if not ekeys:

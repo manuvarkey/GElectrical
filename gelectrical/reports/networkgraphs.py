@@ -221,8 +221,7 @@ def power_graph(project):
             continue
         kind = _line_kind(element) if element.code in constants.LINE_ELEMENT_CODES else KINDS.get(element.code, 'other')
         links = network.element_links(ekey) if element.code in (*constants.SWITCH_ELEMENT_CODES, 'element_co_switch') else []
-        out = (ekey not in in_service or _value(element.fields, 'in_service') is False
-               or bool(links) and not any(closed for _u, _w, closed in links))
+        out = (ekey not in in_service or bool(links) and not any(closed for _u, _w, closed in links))
         levels = {voltage[gnode] for gnode in gnodes}
         skip = ('ref', *earthnetworks.network_field_codes(element))
         details = [('', [('Type', element.name),

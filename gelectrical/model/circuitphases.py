@@ -234,7 +234,7 @@ class CircuitPhases:
         """Find the loads, motors and generators in service whose phases do not fit their
         circuit, and those whose phase is open"""
         for ekey, element in self.network.base_elements.items():
-            if element.code not in constants.CIRCUIT_LOAD_CODES or element.fields.get('in_service', {}).get('value') is False:
+            if element.code not in constants.CIRCUIT_LOAD_CODES or not self.network.element_in_service(ekey):
                 continue
             circuit = self.of_circuit(ekey)
             if circuit is None:

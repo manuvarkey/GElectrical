@@ -79,7 +79,7 @@ class ItFaults:
             c_lines_nf = 0
             for ekey, element in net.base_elements.items():
                 fields = element.fields
-                if element.code in constants.LINE_ELEMENT_CODES and fields['in_service']['value']:
+                if element.code in constants.LINE_ELEMENT_CODES and net.element_in_service(ekey):
                     gnodes = net.element_nodes(ekey)
                     if gnodes and set(gnodes) <= it_nodes:
                         c_nf = fields['c0g_nf_per_km']['value'] or fields['c_nf_per_km']['value'] or 0

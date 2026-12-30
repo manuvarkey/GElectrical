@@ -534,7 +534,7 @@ def _circuit_spacing_missing(data, ekey, view):
     """E-25: True for an in-service line with circuits in parallel and an
     earth path, whose spacing between circuits is not given"""
     element = _element(data, ekey)
-    return bool(element.fields['in_service']['value'] and element.circuit_spacing_missing())
+    return bool(data.network.element_in_service(ekey) and element.circuit_spacing_missing())
 
 
 def _worked_out_mismatch(data, ekey, view):
@@ -593,7 +593,7 @@ def _pen_without_resistance(data, ekey, view):
     no resistance for the PEN (R0n = R + 3*R_PEN). The other lines work out
     R0n from the conductors, so only the generic line can have it wrong."""
     element = _element(data, ekey)
-    if not (element.fields['in_service']['value'] and element.has_pen()):
+    if not (data.network.element_in_service(ekey) and element.has_pen()):
         return False
     return element.fields['r0n_ohm_per_km']['value'] <= element.fields['r_ohm_per_km']['value']
 
@@ -670,9 +670,7 @@ def parallel_source_groups(network, earthing):
         if zone['system'] != 'TN-S' or zone['conflict']:
             continue
         for anchor in zone['anchors']:
-            fields = network.base_elements[anchor.ekey].fields
-            # Transformers have no in_service field
-            if ('in_service' in fields and fields['in_service']['value'] is False) or anchor.node not in graph:
+            if not network.element_in_service(anchor.ekey) or anchor.node not in graph:
                 continue
             part = frozenset(nx.node_connected_component(graph, anchor.node))
             groups.setdefault(part, set()).add(anchor.ekey)
