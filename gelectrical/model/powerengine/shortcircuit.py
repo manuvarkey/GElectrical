@@ -35,6 +35,11 @@ import pandapower.shortcircuit as sc
 MIN_X = 1e-6
 # Zero-sequence impedance that pandapower gives a generator, on 1 MVA
 OPEN_Z0 = 1000 + 1000j
+# The vector group with the same zero sequence on the HV side and an open one on the LV side. The LV
+# zigzag of Yzn is a plain star here: without its neutral both have none, and pandapower has no Yz
+OPEN_NEUTRAL_GROUPS = {'Dyn': 'Dy', 'Yyn': 'Yy', 'Yzn': 'Yy', 'YNyn': 'YNy'}
+# X0/X of a grid with an isolated neutral
+OPEN_X0X = 1e6
 
 
 class FaultSettings(NamedTuple):
@@ -138,7 +143,7 @@ def equivalent_grid(z_1, z_0, vn_kv, c_max, c_min):
 
 
 def with_equivalent_grids(power_network, earthed, lv_tol_percent, neutral_impedances=True, currents=None,
-                          x2=()):
+                          x2=(), open_neutrals=()):
     """A copy of the pandapower network in which generators are grids with the same impedances.
 
     pandapower knows only X''d of a generator. It gives every one the same fixed zero-sequence
@@ -151,6 +156,8 @@ def with_equivalent_grids(power_network, earthed, lv_tol_percent, neutral_impeda
     * ``currents``: ``{ekey: x rated current}`` of the generators whose current is not that of the
       start of the fault (:mod:`studies.generatorfaults`). One with 0 is left out.
     * ``x2``: keys of the generators that take part with their X2, for an unbalanced fault.
+    * ``open_neutrals``: keys of the transformers and grids that carry no zero-sequence current, as their
+      neutral is isolated (C101).
 
     A generator for which pandapower has all values stays as it is."""
     net, currents = power_network.net, currents or {}
@@ -159,9 +166,15 @@ def with_equivalent_grids(power_network, earthed, lv_tol_percent, neutral_impeda
         if table == 'gen' and (ekey in earthed or ekey in currents
                                or ekey in x2 and power_network.equipment[table, row].x2_pu):
             replaced[row] = ekey
-    if not replaced:
+    if not replaced and not open_neutrals:
         return net
     net = copy.deepcopy(net)
+    for ekey in open_neutrals:
+        table, row = power_network.elements[ekey]
+        if table == 'trafo':
+            net.trafo.at[row, 'vector_group'] = OPEN_NEUTRAL_GROUPS[net.trafo.at[row, 'vector_group']]
+        elif table == 'ext_grid':
+            net.ext_grid.loc[row, ['x0x_max', 'x0x_min']] = OPEN_X0X
     for row, ekey in replaced.items():
         ik = currents.get(ekey)
         if ik == 0 or not net.gen.at[row, 'in_service']:

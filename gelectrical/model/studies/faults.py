@@ -27,7 +27,8 @@
 the zero sequence with its own X0 and neutral impedance, for which the engine
 puts a grid in its place (:func:`with_equivalent_grids`). One with an isolated
 neutral carries no zero-sequence current: it feeds the fault through its
-other sequences only.
+other sequences only. The same holds for a transformer or grid with an isolated
+neutral beside an earthed source (:func:`open_neutrals`, C101).
 
 **The smallest fault** takes a smaller current of each generator than the largest one, as its
 current falls while the fault lasts (:mod:`generatorfaults`, ADR 0094)."""
@@ -97,6 +98,19 @@ def generators_to_replace(network, return_path):
             or (node not in earthed_nodes and elements[ekey].fields['vn_kv']['value'] <= constants.LV_LIMIT_KV)}
 
 
+def open_neutrals(network, return_path):
+    """Keys of the transformers and grids in service with an isolated neutral beside a source with an earthed
+    one. pandapower would count their zero-sequence impedance as well.
+
+    Where all neutrals are isolated they stay as they are: the first earth fault has no current
+    in any case, and the second one is worked out from this run (see :func:`generators_to_replace`)."""
+    elements, in_service = network.base_elements, network.in_service_keys()
+    earthed_nodes = return_path.earthed_source_nodes()
+    return {ekey for node, ekey, suffix in network.source_windings()
+            if ekey in in_service and elements[ekey].code in ('element_transformer', 'element_grid')
+            and node in earthed_nodes and neutral_isolated(elements[ekey], suffix)}
+
+
 def corrected_earth_fault(fault, correction, c, vn_kv):
     """Line to earth fault current (kA) from the impedances of ``fault``
     (:class:`BusFault`) with ``correction`` (complex, Ohm) added to Z0. ``c`` is
@@ -127,9 +141,11 @@ class EarthFaultStudy:
         # minimum case a smaller current (ADR 0094)
         power_network, tolerance = self.power_network, self.settings.lv_tol_percent
         generators = generators_to_replace(power_network.network, self.return_path)
+        isolated = open_neutrals(power_network.network, self.return_path)
         sources = generator_faults(power_network)
         solved = {case: run_short_circuit(power_network, '1ph', case, self.settings, net=with_equivalent_grids(
-            power_network, generators, tolerance, currents=sources.currents[case], x2=sources.x2[case])) for case in ('max', 'min')}
+            power_network, generators, tolerance, currents=sources.currents[case], x2=sources.x2[case],
+            open_neutrals=isolated)) for case in ('max', 'min')}
 
         # Step 2: return path corrections of every node
         voltages = power_network.node_voltages
@@ -139,7 +155,7 @@ class EarthFaultStudy:
         needed = self.return_path.source_networks_needed(node_vn_kv)
         self.return_path.use_source_networks({
             case: [source_network(power_network, nodes, cut, case, self.settings, generators, sources.currents[case],
-                                  sources.x2[case])
+                                  sources.x2[case], isolated)
                    for nodes, cut in needed]
             for case in ('max', 'min')})
         # The nodes behind single-phase transformers join those of pandapower here

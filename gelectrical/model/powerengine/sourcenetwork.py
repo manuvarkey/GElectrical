@@ -60,18 +60,21 @@ from .shortcircuit import with_equivalent_grids
 TEST_MVA = 10
 
 
-def source_network(power_network, nodes, cut, case, settings, generators=(), currents=None, x2=()):
+def source_network(power_network, nodes, cut, case, settings, generators=(), currents=None, x2=(),
+                   open_neutrals=()):
     """:class:`SourceNetwork` of the source ``nodes`` of a zone for the 'max' or 'min'
     ``case`` of the line to earth fault.
 
     ``cut`` are the keys of the lines and switching devices of the zone, which are
     taken away. ``generators`` are the keys of the generators that take part with
     their own X0, ``currents`` are those of the generators whose current is not that of the
-    start of the fault, and ``x2`` the keys of those with their X2 (:func:`with_equivalent_grids`)."""
+    start of the fault, ``x2`` the keys of those with their X2, and ``open_neutrals`` those of the sources
+    without a zero sequence (:func:`with_equivalent_grids`)."""
     matrices = []
     for neutral_impedances in (True, False):
         # Step 1: a copy of the network without the zone
-        net = with_equivalent_grids(power_network, generators, settings.lv_tol_percent, neutral_impedances, currents, x2)
+        net = with_equivalent_grids(power_network, generators, settings.lv_tol_percent, neutral_impedances, currents, x2,
+                                    open_neutrals)
         if net is power_network.net:
             net = copy.deepcopy(net)
         for ekey in cut:
