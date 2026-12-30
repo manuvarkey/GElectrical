@@ -19,7 +19,7 @@ evidence in the [validation log](migration/validation.md).
 
 | Step | Work | Items |
 | --- | --- | --- |
-| 1 | **Built, waits for the owner.** Devices and lines with a supply on both sides, with one list of the parts of the network and their sources ([ADR 0098](decisions/0098-supply-configurations.md) parts 1 and 2) | C155, C83, C165 |
+| 1 | **Built and merged 2026-12-30.** Devices and lines with a supply on both sides, with one list of the parts of the network and their sources ([ADR 0098](decisions/0098-supply-configurations.md) parts 1 and 2) | C155, C83, C165 |
 | 2 | Other results that can be wrong | C169, C40, C101, C96. A message in place of an unreliable result: C36, C37, C38, C99. Library items of 110 kV and above are taken out: C86, C108, C162 |
 | 3 | Simplify the code. No result moves | C166, C159 and other tools without a use, functions that are hard to read (first the rule check and the line calculation), this page reduced to what is open |
 | 4 | Release close-out. **On hold: starts only when the owner says so**, as the owner first reviews and adds items | R01 to R03. Signing and stores (R04) wait until the owner calls the application stable |
