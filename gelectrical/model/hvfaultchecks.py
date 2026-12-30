@@ -425,6 +425,22 @@ class HvFaultStudy:
         return {fault: voltage for uid in uids for fault, voltage in earthing.coupled_voltages.get(uid, {}).items()
                 if (earthing.node_voltage(fault) or 0) > constants.LV_LIMIT_KV}
 
+    def fault_with_supply(self, ekey):
+        """True if an HV earth fault with a supply belongs to the checks of a busbar or transformer.
+        It is at the HV side of a transformer that feeds the zone, or it raises the voltage here or at
+        the LV neutral. This does not depend on the supply of the LV part itself: the protective
+        conductor brings the voltage also behind an open switch."""
+        earthing, nodes = self.earthing, set(self.network.element_nodes(ekey))
+        zones, faults = {earthing.node_zone.get(node) for node in nodes}, set()
+        for winding in self.windings:
+            if earthing.node_zone.get(winding.node) in zones:
+                nodes.add(winding.node)
+                faults |= {winding.hv_node, *self._own_neutral_rises(winding)}
+        for node in nodes:
+            faults |= set(earthing.transferred_by_fault.get(node, ()))
+        # A node without a supply has NaN as its fault current
+        return any(not math.isnan(earthing.lg_fault_ka.get(fault, math.nan)) for fault in faults)
+
     # Step 4: the element each check is reported on
 
     @functools.cached_property

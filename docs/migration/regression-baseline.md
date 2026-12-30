@@ -494,7 +494,7 @@ errors):
 | `cov_trafo3w` | Line-to-ground SC fails: `AttributeError` (no vector group for `trafo3w`); 3-phase PF not implemented for `trafo3w` in pandapower |
 | `cov_generation` | 3-phase PF with a synchronous generator on the grid bus: pandapower 3.2.1 raised `KeyError: 'res_gen_3ph'`; since M1b (3.5.6) it completes with a singular matrix and `NaN` 3-phase results (recorded as is; handling not yet decided) |
 | `cov_advanced` | 3-phase PF does not converge (`cov_radial_lv` did not either before ADR 0086 stage 4) |
-| `edge/empty`, `edge/islanded` | Diagnostics return critical errors; analysis stops |
+| `edge/empty` | Diagnostics return critical errors; analysis stops. `edge/islanded` stopped too until backlog C153, its baseline is not updated yet |
 | `cov_generation`, `cov_static_generation`, `edge/missing_loadprofile` | Report export fails (`KeyError`) because a load profile value is not a key of the project load profiles (static generators default to `0`) |
 
 Every analysis mode completes in at least one project.

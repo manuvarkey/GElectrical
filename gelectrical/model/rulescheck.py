@@ -617,7 +617,8 @@ ELECTRICAL_RULES = (
                  'device': Each(OVERCURRENT_DEVICE, {'curve': 'd.line_curve', 'to_line': 'd.to_line'})},
          check="device.curve.contains(motor_curve, curve='lower', direction='left', scale=device.to_line)"),
     # V-04: a three phase load is fed through a three phase device. Without a
-    # device above, there is nothing to check and the rule passes.
+    # device above, there is nothing to check and the rule passes (but not without a supply,
+    # where the device above is not known).
     Rule('V-04', 'Three phase load connected to three phase line', None, ('element_load', 'element_async_motor_3ph'),
          inputs={'poles': Each(UPSTREAM, 'e.f.poles', constants.PROTECTION_ELEMENT_CODES)},
          check="poles not in ('SP', 'SPN', 'DP')", if_none_found='pass'),
@@ -819,11 +820,11 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             if not found:
                 if rule.if_none_found == 'skip':
                     return None
-                if rule.if_none_found == 'pass':
-                    return PASSED, None
-                if each.over in (CLEARING_DEVICE, OVERCURRENT_DEVICE) and without_supply(element):
+                if each.over in (UPSTREAM, CLEARING_DEVICE, OVERCURRENT_DEVICE) and without_supply(element):
                     # Which device is above follows from the supply, and there is none
                     return NOT_CHECKED, ruleinfo.NO_DEVICE_ABOVE
+                if rule.if_none_found == 'pass':
+                    return PASSED, None
                 return FAILED, rule.none_found or None
             values = []
             for key, found_element in found.items():

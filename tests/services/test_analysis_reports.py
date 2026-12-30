@@ -109,7 +109,7 @@ def test_export_all_writes_the_legacy_files(runtime, tmp_path):
 
 
 def test_export_all_after_critical_diagnostics(runtime, tmp_path):
-    name = 'edge__islanded'
+    name = 'edge__empty'
     status = canonical.read_json(os.path.join(BASELINE, name, 'pf_bal', 'status.json'))
     if not status.get('stopped'):
         pytest.skip('baseline run of %s does not stop' % name)
