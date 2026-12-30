@@ -134,7 +134,7 @@ feeds), were approved by the owner and applied on 2026-12-30. The values before 
 | --- | --- |
 | `pf.json`, `results.json`, `node_results.json`, `report.txt` of `edge__unusual_values` | Tap 4 x 2.5 % on HV has an effect: the LV side goes from 0.9998 to 0.9089 pu. No verdict moves |
 | `pp_input.json`, `pf.json` of the 11 projects with a two-winding transformer | New column `tap_changer_type`. No value moves in the other 10 |
-| `results.json`, `node_results.json`, `rules.json`, `report.txt` of `cov_multisheet`, `cov_advanced`, `edge__unconnected` | A note instead of nan and 0 in parts without a supply. L-02, L-03 and V-01 of 7 elements are *Not checked* there; L-07 is new there in the unbalanced runs. No calculated value moves |
+| `results.json`, `node_results.json`, `rules.json`, `report.txt` of `cov_multisheet`, `cov_advanced`, `edge__unconnected` | A note instead of nan and 0 in parts without a supply. L-02, L-03 and V-01 of 6 elements are *Not checked* there; L-07 is new there in the unbalanced runs. No calculated value moves |
 
 Before that, [ADR 0094](../decisions/0094-networks-supplied-only-by-generators.md) stage 1 (networks supplied only by generators) and the texts of
 C145, was approved by the owner and applied on 2026-12-30. No value of a project with a grid only moves. The values before and after are in the
