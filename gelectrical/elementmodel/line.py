@@ -1604,6 +1604,8 @@ class LTCableCustom(Line):
     code = 'element_line_custom'
     # Laying methods with one phase conductor. Decide this for each new method, a test asks for it
     SINGLE_PHASE_LAYING_TYPES = ('OH Line - \n1 phase with neutral',)
+    # Ti and Tf (degC) of bare conductors, normal conditions (IEC 60364-5-54 Table A.54.5)
+    BARE_TEMPERATURES = (70, 200)
     name = 'Line (Custom Geometry)'
     group = 'Components'
     icon = abs_path('icons', 'line.svg')
@@ -1674,9 +1676,8 @@ Use this element for overhead lines where parameters of the line are not known b
         self.fields['type']['status_enable'] = False
         self.fields['type']['value'] = 'Over Head'
         self.fields['symbol']['status_enable'] = False
-        self.fields['working_temp_degree']['value'] = 70
-        # Bare conductors, normal conditions: 200 degC (IEC 60364-5-54 Table A.54.5)
-        self.fields['endtemp_degree']['value'] = 200
+        # A new line is an overhead line. For a cable see default_temperatures()
+        self.fields['working_temp_degree']['value'], self.fields['endtemp_degree']['value'] = self.BARE_TEMPERATURES
         self.fields['phase_sc_current_rating']['status_inactivate'] = True
         self.fields['cpe_sc_current_rating']['status_inactivate'] = True
         self.fields['length_km']['alter_structure'] = True
@@ -1723,11 +1724,28 @@ Use this element for overhead lines where parameters of the line are not known b
         self.calculate_parameters()
         self.assign_tootltips()
         
+    def default_temperatures(self):
+        """Ti and Tf (degC) of the line type: those of the insulation of a cable (C40), or
+        of bare conductors. The single core cables are XLPE, as in calculate_parameters."""
+        laying_type = self.fields['laying_type']['value']
+        if laying_type not in self.laying_types[6:9]:
+            return self.BARE_TEMPERATURES
+        insulation = self.fields['insulation_material']['value'] if laying_type == self.laying_types[6] else 'XLPE/EPR'
+        return self.insulation_max_working_temp_dict[insulation], self.insulation_ultimate_working_temp_dict[insulation]
+
     def set_text_field_value(self, code, value):
         if self.fields and code in self.fields:
+            default_before = self.default_temperatures()
             self.fields[code]['value'] = value
             # Modify variables based on selection
             modified = {}
+            if code in ('laying_type', 'insulation_material') and not self.model_loading:
+                # Ti and Tf follow the line type and the insulation, but not values that the user entered
+                codes = ('working_temp_degree', 'endtemp_degree')
+                if tuple(self.field_values(*codes).values()) == default_before:
+                    for temp_code, temp in zip(codes, self.default_temperatures()):
+                        modified[temp_code] = self.fields[temp_code]['value']
+                        self.fields[temp_code]['value'] = temp
             if code == 'laying_type':
                 self.fields['dims_d']['status_enable'] = False
                 self.fields['dims_d1']['status_enable'] = False

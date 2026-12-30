@@ -440,3 +440,82 @@ def test_line_without_the_cpe_field_keeps_its_return_conductor():
     loaded.set_model(model)
     assert not loaded.has_pen() and loaded.fields['symbol']['value'] == 'PEN'
     assert loaded.earth_fault_z0() == pytest.approx((2.0, 0.5))
+
+
+# Temperatures of custom geometry cables (C40)
+
+UG_TREFOIL = 'UG cable - \n1 core with screen\nTrefoil'
+UG_FLAT = 'UG cable - \n1 core with screen\nFlat'
+OH_TRIANGLE = 'OH Line - \n3 phase with earth return\nTriangular arrangement'
+TEMPERATURES = ('working_temp_degree', 'endtemp_degree')
+
+
+def temperatures(line):
+    return tuple(line.fields[code]['value'] for code in TEMPERATURES)
+
+
+def test_a_cable_takes_its_temperatures_from_the_insulation():
+    line = new('element_line_custom')
+    assert temperatures(line) == (70, 200)
+    r_bare = line.fields['r_ohm_per_km']['value']
+    for laying_type in (UG_MULTICORE, UG_TREFOIL, UG_FLAT):
+        line.set_text_field_value('laying_type', laying_type)
+        assert temperatures(line) == (90, 250)
+    # By hand: aluminium, 50 sq.mm, 34 m/(Ohm mm2) at 20 degC (IEC 60909): R20 = 1000/34/50 = 0.5882 Ohm/km, and R at Ti = R20*(228 + Ti)/248
+    assert r_bare == pytest.approx(0.5882*298/248, abs=6e-4)
+    assert line.fields['r_ohm_per_km']['value'] == pytest.approx(0.5882*318/248, abs=6e-4)
+    # The minimum short circuit has R20*(1 + 0.004*(Tf - 20)) (IEC 60909-0 eq. 32): 1.92 times, was 1.72
+    (data, *_rest) = line.equipment()
+    assert 1 + 0.004*(data.endtemp_degree - 20) == pytest.approx(1.92)
+    line.set_text_field_value('laying_type', UG_MULTICORE)
+    line.set_text_field_value('insulation_material', 'PVC')
+    assert temperatures(line) == (70, 160)
+    line.set_text_field_value('laying_type', OH_TRIANGLE)
+    assert temperatures(line) == (70, 200)
+
+
+def test_entered_temperatures_stay():
+    line = new('element_line_custom', working_temp_degree=80)
+    line.set_text_field_value('laying_type', UG_TREFOIL)
+    assert temperatures(line) == (80, 200)
+    line.set_text_field_value('laying_type', UG_MULTICORE)
+    line.set_text_field_value('insulation_material', 'PVC')
+    assert temperatures(line) == (80, 200)
+
+
+@pytest.mark.parametrize('several', [False, True])
+def test_undo_of_the_line_type_restores_the_temperatures(several):
+    from gelectrical import undo
+    from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_field_multiple
+    lines = [new('element_line_custom'), new('element_line_custom', endtemp_degree=180)]
+    stack = undo.Stack()
+    undo.setstack(stack)
+    if several:
+        get_undoable_set_field_multiple(stack, None, lines, lines[0].fields)('laying_type', UG_TREFOIL)
+    else:
+        get_undoable_set_field(stack, None, lines[0])('laying_type', UG_TREFOIL)
+    assert temperatures(lines[0]) == (90, 250) and temperatures(lines[1]) == (70, 180)
+    stack.undo()
+    assert [temperatures(line) for line in lines] == [(70, 200), (70, 180)]
+
+
+@pytest.mark.parametrize('laying_type, insulation, stored, loaded', [
+    (UG_MULTICORE, 'XLPE/EPR', (70, 200), (90, 250)),
+    (UG_MULTICORE, 'PVC', (70, 200), (70, 160)),
+    # The insulation is no field of the single core cables: a value in the file has no meaning
+    (UG_TREFOIL, 'PVC', (70, 200), (90, 250)),
+    (UG_FLAT, 'XLPE/EPR', (70, 200), (90, 250)),
+    # Bare conductors, and values that a user entered
+    (OH_TRIANGLE, 'XLPE/EPR', (70, 200), (70, 200)),
+    (UG_TREFOIL, 'XLPE/EPR', (70, 250), (70, 250)),
+    (UG_TREFOIL, 'XLPE/EPR', (80, 200), (80, 200)),
+    (UG_MULTICORE, 'PVC', (70, 160), (70, 160))])
+def test_stored_cables_with_the_temperatures_of_a_bare_conductor(laying_type, insulation, stored, loaded):
+    model = new('element_line_custom', laying_type=laying_type).get_model()
+    for code, value in dict(zip(TEMPERATURES, stored), insulation_material=insulation).items():
+        model['fields'][code]['value'] = value
+    line = new('element_line_custom')
+    line.set_model(_migrated(model))
+    assert temperatures(line) == loaded
+    # A second load changes nothing
+    assert _migrated(line.get_model()) == line.get_model()

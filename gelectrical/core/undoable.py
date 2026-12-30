@@ -166,15 +166,17 @@ def get_undoable_set_field_multiple(stack, refresh, elements, multiselect_fields
             oldvals = []
             for element in elements:
                 oldval = element.get_text_field(code)['value']
-                element.set_text_field_value(code, value)
-                oldvals.append(oldval)
+                # The other fields that change with this one, with their old values
+                modified = element.set_text_field_value(code, value) or {}
+                oldvals.append({code: oldval, **modified})
             multiselect_fields[code]['value'] = value
             if self.refresh:
                 self.refresh() 
             yield "Modify '{}' field  of '{}' (multiple) elements".format(code, elements[0].name)
             # Undo action
             for oldval, element in zip(oldvals, elements):
-                element.set_text_field_value(code, oldval)
+                for old_code, old_value in oldval.items():
+                    element.set_text_field_value(old_code, old_value)
             if self.refresh:
                 self.refresh() 
     return UndoableSetTextValue(stack, refresh).set_text_field_value_undo

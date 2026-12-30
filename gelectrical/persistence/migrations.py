@@ -31,7 +31,9 @@ connect to (ADR 0047). ``ProjectModel.set_model`` runs the chain:
    inputs into networks and connections, on the stored data.
 3. :func:`migrate_line_data` (every version) gives stored generic lines
    the fields of ADR 0056 and corrects the armour return of the IS 7098-2
-   library cables. It looks at the stored data, not at the version, as
+   library cables. Custom geometry cables with the temperatures of a bare
+   conductor get those of their insulation (C40).
+   It looks at the stored data, not at the version, as
    development builds saved version 2 files before and after it.
    :func:`migrate_element_defaults` (every version) gives other stored
    elements without a field whose default changed (ADR 0063) its earlier
@@ -53,7 +55,7 @@ old values by itself.
 import copy
 import logging
 
-from ..core import constants
+from ..core import constants, standards
 from ..core.fields import BUSBAR_NETWORK_CODE, update_earthing_visibility
 from ..model import earthnetworks
 
@@ -313,6 +315,26 @@ A2XFY_CORRECTIONS = {
 }
 
 
+def _migrate_cable_temperatures(fields):
+    """*Line (Custom Geometry)* as a cable (C40): Ti 70 and Tf 200 degC were the defaults of
+    a bare conductor, which a cable got as well. It gets the temperatures of its insulation.
+    Any other pair was entered by the user and stays. No insulation has this pair, so
+    a user hardly means it for a cable."""
+    laying_type = _value(fields, 'laying_type', '') or ''
+    multicore = 'multicore with armour' in laying_type
+    if not multicore and 'with screen' not in laying_type:
+        return
+    if (_value(fields, 'working_temp_degree'), _value(fields, 'endtemp_degree')) != (70, 200):
+        return
+    # The insulation is a field of the multicore cable only. Single core cables are XLPE
+    insulation = _value(fields, 'insulation_material', 'PVC') if multicore else 'XLPE/EPR'
+    data = standards.conductors()['insulations'].get(insulation)
+    if data:
+        _set(fields, 'working_temp_degree', data['max_operating_degC'], 'float')
+        _set(fields, 'endtemp_degree', data['max_short_circuit_degC'], 'float')
+        log.info('migrate_line_data - temperatures of cable %s set to those of %s (C40)', _value(fields, 'ref', ''), insulation)
+
+
 def migrate_line_data(pages):
     """Step 3 (every version, ADR 0056): stored generic lines
     (``element_line``) with the line data fields of the current version.
@@ -325,13 +347,16 @@ def migrate_line_data(pages):
       gets the corrected armour return and rating, and the temperatures,
       materials and C0 of the library item. Its R values are 90 degC
       values. Any other line keeps its values.
-    Both look at the stored values only, so a current file is unchanged."""
+    * A custom geometry cable: see _migrate_cable_temperatures.
+    All look at the stored values only, so a current file is unchanged."""
     pages = copy.deepcopy(pages)
     for name, page in pages.items():
         if not name.startswith('proj_drawing_page_') or not isinstance(page, list) or len(page) < 2:
             continue
         for element in page[1].get('elements', []):
             fields = element.get('fields')
+            if element.get('code') == 'element_line_custom' and isinstance(fields, dict):
+                _migrate_cable_temperatures(fields)
             if element.get('code') != 'element_line' or not isinstance(fields, dict):
                 continue
             # Step 3a: the earlier armour return of a library cable
