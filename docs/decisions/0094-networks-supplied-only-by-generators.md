@@ -326,6 +326,8 @@ No stage needs a later one:
 
 ### Stage 4: supply configurations for any sources (proposed)
 
+*The plan is now in [ADR 0098](0098-supply-configurations.md).*
+
 *Proposed. The owner asked on 2026-12-30 for one general way to handle several sources, not one for each kind.*
 
 - **Now.** The rules hold for the circuits that are closed and in service as drawn. There is one configuration, the present one.
