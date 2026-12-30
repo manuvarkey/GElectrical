@@ -6340,7 +6340,7 @@ If no part of a project has a supply, the app stops with the message as before.
 
 | Check | Result |
 | --- | --- |
-| Engine tests | 2929 pass, 24 expected failures, 17 skipped (symbol drawings, as `rsvg-convert` is not installed here). New: `test_parts_without_voltage.py`, `test_rules_above_without_supply.py`, and cases with inverters in `test_no_fault_current_without_supply.py` |
+| Engine tests | 2931 pass, 24 expected failures, 17 skipped (symbol drawings, as `rsvg-convert` is not installed here). New: `test_parts_without_voltage.py`, `test_rules_above_without_supply.py`, and cases with inverters in `test_no_fault_current_without_supply.py` |
 | Services, earthing validation | 738 pass, 2 skipped. 4 fail, which compare with the baseline: `cov_multisheet` (also its report text), `edge/islanded`, `edge/unconnected` |
 | Baseline and baseline wording | 78 pass, 3 fail: the same three projects |
 | `npm run check` | Format, boundaries, licences, tools, types, app tests (100) and build pass. The step for the EngineeringUI tests fails, as the pinned browser is not installed. With the Chromium of the machine they pass (327) |
