@@ -66,8 +66,8 @@ class NetworkModel:
 
         # Graph data structures
         # Graph of network elements as edges and gnodes as nodes
-        # Sources start from self.START_GNODE
-        # Loads terminate in self.END_GNODE
+        # Grids and generators start from a node of their own (graph_source_nodes)
+        # Loads and inverters end in a node of their own (graph_sink_nodes)
         self.graph = None
         self.graph_with_status = None
         self.graph_source_nodes = set()
@@ -253,7 +253,10 @@ class NetworkModel:
                     disabled_edges += [(gnodes[0], node, ekey) for node in gnodes[1:] if node not in closed]
                 # Single port elements
                 if len(gnodes) == 1:
-                    if code in constants.SUPPLY_ELEMENT_CODES:
+                    # Only grids and generators decide what is above and below. A solar inverter
+                    # is like a load here: its fault current is small, so no device is chosen to
+                    # clear it (ADR 0098 part 1)
+                    if code in constants.SOURCE_ELEMENT_CODES:
                         add_element_edge(self.graph, term_node_count, gnodes[0], ekey, code, ref)
                         self.graph_source_nodes.add(term_node_count)
                         if not self.element_in_service(ekey):

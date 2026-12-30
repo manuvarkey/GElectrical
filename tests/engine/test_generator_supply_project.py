@@ -44,7 +44,7 @@ def analysed(**generator_values):
     keys = {element.fields['ref']['value']: ekey for ekey, element in net.base_elements.items() if 'ref' in element.fields}
     refs = {ekey: ref for ref, ekey in keys.items()}
     return SimpleNamespace(
-        network=net, keys=keys, refs=refs, element=lambda ref: net.base_elements[keys[ref]],
+        network=net, keys=keys, refs=refs, rules=model.analysis.rule_results, element=lambda ref: net.base_elements[keys[ref]],
         result=lambda ref, code: net.base_elements[keys[ref]].res_fields[code]['value'],
         status=lambda rule, ref: next(result.status for result in model.analysis.rule_results
                                       if result.rule.id == rule and result.ekey == keys[ref]),
@@ -221,6 +221,20 @@ def test_grid_is_not_above_the_circuits_on_the_set(project):
     above = {project.refs[key] for key in project.network.topology.all_above(project.keys['Q44'], constants.PROTECTION_ELEMENT_CODES)}
     assert 'Q42' in above
     assert 'Q41' not in above
+
+
+def test_solar_does_not_decide_what_is_above(project):
+    """ADR 0098 part 1: the breaker of the source is above the board with solar, and nothing is above that breaker"""
+    topology = project.network.topology
+    for solar, main, circuits in (('Q46', 'Q42', ('Q44', 'Q45')), ('Q55', 'Q53', ('Q54',))):
+        for ref in circuits:
+            assert {project.refs[key] for key in topology.devices_above(project.keys[ref])} == {main}
+        assert not topology.devices_above(project.keys[main])
+        assert project.status('P-03', main) == 'passed'
+    # The rule says that the current of the inverter is left out, only where one feeds the fault
+    notes = {project.refs[result.ekey]: result.reason for result in project.rules if result.rule.id == 'P-03'}
+    assert notes['Q42'] == notes['Q44'] == 'The fault current of solar inverters is not included here: G46'
+    assert notes['Q54'].endswith(': G55') and notes['Q3'] == ''
 
 
 def test_busbar_in_a_part_with_solar_only():

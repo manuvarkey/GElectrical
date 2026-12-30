@@ -175,6 +175,8 @@ class Rule:
       takes to clear it. Where that current is not known and the one calculated is too high
       (:meth:`FaultZones.smallest_fault_missing`), the rule cannot pass and is *Not checked*. If it
       fails with the current that is too high, it stays failed.
+    * ``largest_fault``: True if the check compares with the largest fault current. Where a solar
+      inverter feeds the fault too, a rule that passes says that its current is not included.
 
     Rules stay data: every expression is checked by the allow-list of
     ``gelectrical/core/expressions.py`` (ADR 0011).
@@ -192,6 +194,7 @@ class Rule:
     limits: tuple = ()
     fault_currents: bool = False
     smallest_fault: bool = False
+    largest_fault: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, 'codes', tuple(self.codes))
@@ -228,7 +231,7 @@ class RuleResult:
     rule: Rule
     ekey: tuple       # element key
     status: str
-    reason: str = ''  # the missing data of a rule not checked, or what is wrong where the rule says it
+    reason: str = ''  # the missing data of a rule not checked, else what was found where the rule says it
 
 
 # Line of a Not checked message that names the missing data
@@ -242,6 +245,8 @@ NO_INVERTER_FAULT = ('fault current, as only solar inverters supply this part of
 # The smallest fault current where only generators feed the fault, %s: their names
 NO_LOWEST_CURRENT = ('lowest current of %s during a short circuit. Enter Ik lowest, from the short circuit curve in the data '
                      'sheet. The smallest fault current is not known without it')
+# A note to a rule that has passed, %s: the names of the inverters
+INVERTERS_LEFT_OUT = 'The fault current of solar inverters is not included here: %s'
 NO_DEVICE_ABOVE = 'protective device above' + _NO_SUPPLY
 NO_EARTHING_SYSTEM = 'earthing system' + _NO_SUPPLY
 NO_HV_FAULT = 'voltage from an earth fault on the high voltage side' + _NO_SUPPLY
@@ -272,7 +277,7 @@ def rule_title(caption, rule):
     return '%s %s' % (rule.id, caption) if rule else caption
 
 
-# Line of a Failed message that says what is wrong
+# Line of a message that says what was found: what is wrong, or a note where the rule has passed
 FOUND = 'Found: '
 
 

@@ -57,8 +57,8 @@ def get_message_data_struct(network, results_dict_pass, results_dict_fail, resul
     results_dict_*  : Rules check result, ``{caption: set(eid)}``; for the
                       rules not checked ``{caption: {eid: reason}}``
     rules_settings  : Rules check settings, for the limits in the captions
-    found           : what is wrong with the elements of a failed rule, where the
-                      rule says it, ``{caption: {eid: text}}``
+    found           : what was found at the elements, where the rule says it: what is
+                      wrong, or a note where it has passed, ``{caption: {eid: text}}``
 
     OUTPUT:
     Format: {'Electrical Rules Check - Failed': [
@@ -590,7 +590,7 @@ ELECTRICAL_RULES = (
          inputs={'breaking_a': Each(SELF, 'e.f.Isc*1000'),
                  'fault_a': Each(DOWNSTREAM_NODE, 'max(e.r.ikss_ka_1ph_max, n.ik_max)*1000')},
          check='breaking_a > fault_a',
-         fault_currents=True),
+         fault_currents=True, largest_fault=True),
     # P-04, P-05: selectivity with the nearest upstream device (ADR 0059), worked
     # out by model/selectivity.py with the analysis results: fails when the
     # curves overlap at 0.1 s or more; a selectivity limit Is below the largest
@@ -814,7 +814,7 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
         raise ValueError('Unknown kind of rule input %r' % (each.over,))
 
     def check_rule(rule, eid, element, g, p, c):
-        """Result of one rule for one element: ``(PASSED, None)``, ``(FAILED, what is wrong
+        """Result of one rule for one element: ``(PASSED, note or None)``, ``(FAILED, what is wrong
         or None)``, ``(NOT_CHECKED, reason)`` or None where the rule does not apply"""
         base = {'sr': sr, 'ss': ss, 'g': g, 'p': p, 'c': c, 'l': LoadFlowView(context, eid, sr)}
 
@@ -909,7 +909,9 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             return NOT_CHECKED, '; '.join(dict.fromkeys(reasons))
         # A pass with a smallest fault that is calculated too high says nothing
         missing = context.fault_zones.smallest_fault_missing(eid) if rule.smallest_fault else None
-        return (PASSED, None) if missing is None else (NOT_CHECKED, missing)
+        if missing is not None:
+            return NOT_CHECKED, missing
+        return PASSED, inverters_left_out(network, eid) if rule.largest_fault else None
 
     for eid, element in network.base_elements.items():
         if ekeys is not None and eid not in ekeys:
@@ -935,6 +937,14 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             results.append(RuleResult(rule, eid, status, reason or ''))
 
     return results
+
+
+def inverters_left_out(network, ekey):
+    """Names the solar inverters that feed a fault at an element, as their current is not
+    calculated (ADR 0098 part 1). None without any"""
+    inverters = {key for gnode in network.element_nodes(ekey) for key in network.topology.supplies_of(gnode).inverters}
+    refs = ', '.join(sorted(network.base_elements[key].fields['ref']['value'] for key in inverters))
+    return ruleinfo.INVERTERS_LEFT_OUT % refs if refs else None
 
 
 def earthing_rules_check(context):
@@ -966,6 +976,6 @@ def electrical_rules_check(context, sim_settings, rules_settings):
                 if caption in RULES and RULES[caption].level == WARNING}
     found = {}
     for result in results:
-        if result.status in (ruleinfo.FAILED, ruleinfo.WARNED) and result.reason:
+        if result.status != ruleinfo.NOT_CHECKED and result.reason:
             found.setdefault(result.rule.caption, {})[result.ekey] = result.reason
     return get_message_data_struct(context.network, passed, failed, warnings, not_checked, rules_settings, found)

@@ -201,9 +201,6 @@ def test_a_part_with_inverters_only(inverter, with_breaker):
     dead = {'W2', 'W3', 'X2', 'M2', 'T2'} | ({'Q2'} if with_breaker else {'W4'})
     found = verdicts_at(rules, dead)
     for (rule, ref), (status, reason) in found.items():
-        if with_breaker and rule in ('T-03', 'V-03'):
-            assert status != 'not_checked'  # The starting or inrush current and the breaker are known
-            continue
         assert status == 'not_checked' and NO_FAULT_CURRENT not in reason, (rule, ref, reason)
         if rule in FAULT_CURRENT_RULES:
             assert reason == NO_INVERTER_FAULT, (rule, ref)
@@ -211,9 +208,10 @@ def test_a_part_with_inverters_only(inverter, with_breaker):
             ('L-08', 'W3')} <= set(found)
     if with_breaker:
         assert rules['P-03', 'Q2'] == INVERTER
-        assert rules['L-04', 'W2'][1].startswith(NO_INVERTER_FAULT + '. The overload protection is sufficient')
     else:
-        assert rules['L-04', 'W2'] == rules['L-04', 'W4'] == NO_DEVICE
+        assert rules['L-04', 'W4'] == NO_DEVICE
+    # An inverter does not decide what is above, so no device is (ADR 0098 part 1)
+    assert rules['L-04', 'W2'] == NO_DEVICE
     # The part with a supply has the same verdicts as alone
     _context, alone = analyse(network(*supplied()))
     assert {rule: verdict for rule, verdict in rules.items() if rule[1] in ('G1', 'Q1', 'W1', 'X1')} == alone

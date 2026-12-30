@@ -278,7 +278,7 @@ class NetworkTopology:
         gnodes = self.network.element_nodes(ekey)
         results = dict()
         # Nothing is above a source
-        if self.network.base_elements[ekey].code not in constants.SUPPLY_ELEMENT_CODES:
+        if self.network.base_elements[ekey].code not in constants.SOURCE_ELEMENT_CODES:
             for source in sources:
                 for path in self._paths(gnodes[0], source, in_service):
                     for u, v in zip(path, path[1:]):
@@ -337,12 +337,12 @@ class NetworkTopology:
         code = self.network.base_elements[ekey].code
         results = dict()
         # Nothing is below a load
-        if len(gnodes) == 1 and code not in (*constants.SUPPLY_ELEMENT_CODES, 'element_busbar'):
+        if len(gnodes) == 1 and code not in (*constants.SOURCE_ELEMENT_CODES, 'element_busbar'):
             return MappingProxyType(results)
         for source in sources:
             # Step 1: find the nodes to start from, and the nodes towards this
             # source. A path through those would lead up, not down to the loads.
-            if code in constants.SUPPLY_ELEMENT_CODES:
+            if code in constants.SOURCE_ELEMENT_CODES:
                 upstream, starts = frozenset(), [gnodes[0]]
             elif code == 'element_busbar':
                 upstream = self.nodes_above(ekey, source, in_service) - {gnodes[0]}
@@ -503,6 +503,10 @@ class NetworkTopology:
                     ('element_grid',), ('element_generator',), constants.INVERTER_ELEMENT_CODES))))
         return tuple(parts)
 
+    def supplies_of(self, gnode):
+        """The :class:`SupplyPart` that a node belongs to"""
+        return next(part for part in self.supply_parts() if gnode in part.nodes)
+
     @remembered
     def nodes_beyond(self, ekey, cut_keys=frozenset()):
         """The nodes that the element ``ekey`` feeds: from its load side on, up to the
@@ -562,6 +566,4 @@ class NetworkTopology:
         generators = self.generators_feeding(ekey)
         if len(generators) != 1:
             return None
-        node = self.network.element_nodes(ekey)[0]
-        part = next(part for part in self.supply_parts() if node in part.nodes)
-        return generators[0] if part.sources == generators else None
+        return generators[0] if self.supplies_of(self.network.element_nodes(ekey)[0]).sources == generators else None
