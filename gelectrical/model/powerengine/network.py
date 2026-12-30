@@ -69,7 +69,9 @@ class PowerNetwork:
       (:mod:`gelectrical.core.equipment`).
     * ``voltage_origins``: ``{gnode: [gnode, ...]}``, the source nodes of the
       voltage zone of a node, from which its voltage drop counts (audit L7,
-      IS 732 Annex Y)."""
+      IS 732 Annex Y).
+    * ``unknown_voltages``: the nodes without a nominal voltage. Nothing with a voltage
+      is connected to them, so they have no supply either."""
 
     def __init__(self, network, mode, f_hz=50):
         self.network = network
@@ -89,7 +91,7 @@ class PowerNetwork:
 
     @property
     def node_voltages(self):
-        """``{gnode: kV}``: nominal voltages"""
+        """``{gnode: kV}``: nominal voltages, 0 for the ``unknown_voltages``"""
         return {self.nodes[bus]: vn_kv for bus, vn_kv in self.net.bus['vn_kv'].items()}
 
     @cached_property
@@ -134,8 +136,8 @@ class PowerNetwork:
         if gnode is None:
             return None
         if gnode not in self.buses:
-            # The voltage follows in _set_voltages
-            bus = pp.create_bus(self.net, name=str(gnode), type='n', vn_kv=0.415)
+            # The voltage follows in _set_voltages. 0 means that it is not known
+            bus = pp.create_bus(self.net, name=str(gnode), type='n', vn_kv=0)
             self.buses[gnode], self.nodes[bus] = bus, gnode
         return self.buses[gnode]
 
@@ -161,7 +163,7 @@ class PowerNetwork:
                 if table == 'bus':
                     # The node has a row already or gets one here. The busbar only describes it
                     bus = self._bus(terminals[0])
-                    for column in ('name', 'vn_kv', 'type'):
+                    for column in ('name', 'type'):
                         self.net.bus.at[bus, column] = values[column]
                     continue
                 create, arguments = CREATE[table]
@@ -191,8 +193,8 @@ class PowerNetwork:
         for index, vn_kv in voltages.items():
             for bus in zones[index]:
                 net.bus.at[bus, 'vn_kv'] = vn_kv
-        self._set_dead_zone_voltages(zones, zone_of, {
-            index: net.bus.at[next(iter(zones[index])), 'vn_kv'] for index in voltages})
+        self._set_dead_zone_voltages(zones, zone_of, voltages)
+        self.unknown_voltages = {self.nodes[bus] for bus, index in zone_of.items() if index not in voltages}
 
         # Step 2: the origins: buses of grids, generators and transformer
         # secondaries in the zone. A zone without one (step-up) uses the HV
@@ -224,14 +226,15 @@ class PowerNetwork:
         """Nominal voltage of the parts of the network that an open switch or
         a line out of service leaves without a source or transformer.
 
-        Nothing in such a part gives a voltage, so its buses would keep the
-        default of 415 V, and the diagnostics would report different voltage
-        levels at the open switch. The part takes the voltage of the network
-        on the other side. A switch between two parts with voltages of their
-        own is left to the diagnostics.
+        Nothing in such a part gives a voltage, so the diagnostics would report
+        different voltage levels at the open switch. The part takes the voltage of
+        the network on the other side. A switch between two parts with voltages of
+        their own is left to the diagnostics. A part that is connected to nothing
+        with a voltage keeps 0.
 
         ``zones`` are the sets of buses joined without transformers, ``zone_of``
-        gives the zone of a bus, ``voltage`` those that have a voltage (kV)."""
+        gives the zone of a bus, ``voltage`` those that have a voltage (kV). The zones
+        that get one are added to it."""
         net = self.net
         # Step 1: the zones on both sides of each switch and line
         ends = [(row.bus, row.element) for row in net.switch.itertuples() if row.et == 'b']

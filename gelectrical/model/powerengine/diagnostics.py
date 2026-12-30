@@ -50,6 +50,7 @@ def run_diagnostics(power_network):
     results = pp.diagnostic(power_network.net, report_style='None', warnings_only=True, return_result_dict=True)
     # A check that ran and found nothing can have a result too, such as False
     found = {check: result for check, result in results.items() if result}
+    _leave_out_unknown_voltages(power_network, found)
     messages = []
     for check, result in found.items():
         if check in MESSAGES:
@@ -58,6 +59,17 @@ def run_diagnostics(power_network):
             messages.append([_warning(check + ': ' + str(result)), []])
     log.info('run_diagnostics - diagnostic run')
     return messages, constants.ERROR if CRITICAL & set(found) else constants.WARNING
+
+
+def _leave_out_unknown_voltages(power_network, found):
+    """Take the nodes without a nominal voltage out of the invalid values. They have no supply
+    and so no results, and :func:`_parts_without_source` says so. The other parts are calculated."""
+    invalid = found.pop('invalid_values', {})
+    buses = [entry for entry in invalid.pop('bus', []) if power_network.nodes[entry[0]] not in power_network.unknown_voltages]
+    if buses:
+        invalid['bus'] = buses
+    if invalid:
+        found['invalid_values'] = invalid
 
 
 # Parts of a message
