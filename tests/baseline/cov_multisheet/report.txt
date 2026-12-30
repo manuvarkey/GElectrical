@@ -201,13 +201,13 @@ Rules check
 | Rules
 | Elements
 | Failed
-| 9
-| 12
+| 5
+| 8
 | Warnings
 | 2
 | 4
 | Not checked
-| 6
+| 9
 | 4
 | Passed
 | 23
@@ -218,13 +218,13 @@ Overview
 | Rules
 | Elements
 | Failed
-| 9
-| 12
+| 5
+| 8
 | Warnings
 | 2
 | 4
 | Not checked
-| 6
+| 9
 | 4
 | Passed
 | 23
@@ -234,52 +234,26 @@ These checks are not met.
 | Rule
 | Check
 | Standard
-| Found
 | Elements
-| L-04
-| Line protection by upstream breaker
-| IEC 60364-4-43 433.1, 434.5.2
-| There is no breaker or fuse with overcurrent protection above the line
-| W14
-| L-05
-| Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
-| IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
-|
-| W14
-| L-06
-| Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
-| IEC 60364-5-54 543.1.2
-|
-| W13, W14
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
-|
 | T1
 | T-03
 | Transformer inrush current coordination with upstream breaker
 |
-|
 | T1
-| P-01
-| Automatic disconnection of line within the permitted time
-| IEC 60364-4-41 411.3.2, Table 41.1
-|
-| W14
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-|
-| X1, X13, X14
+| X1
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
-|
 | Q0
 | P-04
 | Selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
-|
 | Q11, Q12, Q13, Q22, Q23
 Warnings
 These checks are not met. Please review them.
@@ -315,18 +289,38 @@ These checks could not be made because data is missing. They are neither met nor
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| short circuit results at the load end. The overload protection is sufficient, the short circuit protection is not known
+| fault current, as there is no supply from a grid or generator in the present switch position. The overload protection is sufficient, the short circuit protection is not known
 | W13
+| L-04
+| Line protection by upstream breaker
+| IEC 60364-4-43 433.1, 434.5.2
+| protective device above, as there is no supply from a grid or generator in the present switch position
+| W14
+| L-05
+| Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
+| IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+| fault current, as there is no supply from a grid or generator in the present switch position
+| W13, W14
+| L-06
+| Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
+| IEC 60364-5-54 543.1.2
+| fault current, as there is no supply from a grid or generator in the present switch position
+| W13, W14
 | L-09
 | Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
-| short circuit results at the load end
-| W13
+| fault current, as there is no supply from a grid or generator in the present switch position
+| W13, W14
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-| short circuit results at the load end of W13
-| W13
+| fault current, as there is no supply from a grid or generator in the present switch position
+| W13, W14
+| P-02
+| Automatic disconnection of load within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| fault current, as there is no supply from a grid or generator in the present switch position
+| X13, X14
 | V-01
 | Voltage drop % < 5 %
 | IEC 60364-5-52 525
@@ -356,7 +350,7 @@ Passed
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
-| W1, W2, W12, W13, W21
+| W1, W2, W12, W21
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -2788,7 +2782,7 @@ Lines
 | –
 |
 | 0.40
-| L-06
+| L-02, L-03, L-04 +4
 | W14
 | 9 - 10
 | 1
@@ -2800,7 +2794,7 @@ Lines
 |
 |
 | 5.00
-| L-04, L-05, L-06 +1
+| L-02, L-03, L-04 +4
 | W21
 | 15 → 17
 | 1
@@ -3351,7 +3345,7 @@ Loads
 | –
 |
 | 5.00
-| P-02
+| P-02, V-01
 | X14
 | Load 3ph
 | 10
@@ -3365,7 +3359,7 @@ Loads
 | –
 |
 | 5.00
-| P-02
+| P-02, V-01
 | X22
 | Load 1ph
 | 11

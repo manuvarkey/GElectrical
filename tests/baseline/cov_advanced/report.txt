@@ -238,7 +238,7 @@ These checks could not be made because data is missing. They are neither met nor
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-| short circuit results at X10
+| fault current, as there is no supply from a grid or generator in the present switch position
 | X10
 | V-01
 | Voltage drop % < 5 %

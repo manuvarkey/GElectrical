@@ -117,12 +117,12 @@ Rules check
 | Elements
 | Failed
 | 5
-| 4
+| 3
 | Warnings
 | 1
 | 2
 | Not checked
-| 1
+| 2
 | 1
 | Passed
 | 8
@@ -134,12 +134,12 @@ Overview
 | Elements
 | Failed
 | 5
-| 4
+| 3
 | Warnings
 | 1
 | 2
 | Not checked
-| 1
+| 2
 | 1
 | Passed
 | 8
@@ -175,7 +175,7 @@ These checks are not met.
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
 |
-| X1, X2
+| X1
 Warnings
 These checks are not met. Please review them.
 | Rule
@@ -193,6 +193,11 @@ These checks could not be made because data is missing. They are neither met nor
 | Standard
 | Missing data
 | Elements
+| P-02
+| Automatic disconnection of load within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| fault current, as there is no supply from a grid or generator in the present switch position
+| X2
 | V-01
 | Voltage drop % < 5 %
 | IEC 60364-5-52 525
@@ -1084,7 +1089,7 @@ Loads
 |
 | –
 | 5.00
-| P-02
+| P-02, V-01
 | Σ
 |
 |

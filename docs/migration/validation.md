@@ -6251,4 +6251,4 @@ The short circuit run gives nan there too, as it does not count the current of i
 | End to end tests | 48 pass, with the Chromium of the machine in place of the pinned one. The 2 tests of label widths (`labels.spec.ts`) fail, and fail in the same way without this change |
 | `npm run check` | Format, boundaries, licences, types, tests of the app and build pass. The browser tests of EngineeringUI did not start, as their browser is not installed |
 
-The baseline and the fixtures are not updated: the owner approves the moves first. Not run: Storybook build, Sphinx build, sidecar build, `cargo check`, checks on Windows, the app by hand.
+The owner approved the moves on 2026-12-30, and the baseline is updated. Not run then: Storybook build, Sphinx build, sidecar build, `cargo check`, checks on Windows, the app by hand.

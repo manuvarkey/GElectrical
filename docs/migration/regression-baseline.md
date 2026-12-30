@@ -127,7 +127,15 @@ changing display-node handling) requires:
 
 No update is pending.
 
-The last applied ones, [ADR 0095](../decisions/0095-transformer-taps-in-the-load-flow.md) (transformer taps, C146) and C147 (parts of the network that nothing
+The last applied one, C150 (rules that need a fault current are *Not checked* without a supply), was approved by the owner and applied on 2026-12-30. No
+calculated value moves. The verdicts before and after are in the [validation log](validation.md):
+
+| File | Change |
+| --- | --- |
+| `rules.json`, `report.txt` of `cov_multisheet`, `cov_advanced`, `edge__unconnected` | Verdicts or reasons of W13, W14, X13 and X14, of X10, and of X2 |
+| `status.json` of `cov_multisheet` | A warning of a calculation with a missing fault current does not occur any more |
+
+The ones before, [ADR 0095](../decisions/0095-transformer-taps-in-the-load-flow.md) (transformer taps, C146) and C147 (parts of the network that nothing
 feeds), were approved by the owner and applied on 2026-12-30. The values before and after are in the [validation log](validation.md):
 
 | File | Change |
