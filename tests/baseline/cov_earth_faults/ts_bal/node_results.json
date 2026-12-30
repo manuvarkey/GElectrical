@@ -8561,8 +8561,8 @@
      1
     ],
     [
-     "NaN",
-     "NaN",
+     0.0,
+     0.0,
      0.1
     ],
     "Time (Hr)",
@@ -8578,37 +8578,37 @@
    "type": "graph",
    "unit": "%",
    "value": [
-    "[nan | μ: nan | nan]",
+    "[0.0 | μ: 0.0 | 0.0]",
     [
      {
       "mode": 1,
       "title": "ΔV",
       "xval": "range(0, 24)",
       "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
       ]
      }
     ]
@@ -8628,7 +8628,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": "NaN"
+   "value": 0.0
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -8789,8 +8789,8 @@
      1
     ],
     [
-     "NaN",
-     "NaN",
+     0.0,
+     0.0,
      0.1
     ],
     "Time (Hr)",
@@ -8806,37 +8806,37 @@
    "type": "graph",
    "unit": "%",
    "value": [
-    "[nan | μ: nan | nan]",
+    "[0.0 | μ: 0.0 | 0.0]",
     [
      {
       "mode": 1,
       "title": "ΔV",
       "xval": "range(0, 24)",
       "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
       ]
      }
     ]
@@ -8856,7 +8856,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": "NaN"
+   "value": 0.0
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -9017,8 +9017,8 @@
      1
     ],
     [
-     "NaN",
-     "NaN",
+     0.39,
+     0.39,
      0.1
     ],
     "Time (Hr)",
@@ -9034,37 +9034,37 @@
    "type": "graph",
    "unit": "%",
    "value": [
-    "[nan | μ: nan | nan]",
+    "[0.39 | μ: 0.39 | 0.39]",
     [
      {
       "mode": 1,
       "title": "ΔV",
       "xval": "range(0, 24)",
       "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39
       ]
      }
     ]
@@ -9084,7 +9084,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": "NaN"
+   "value": 0.39
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -10721,8 +10721,8 @@
      1
     ],
     [
-     "NaN",
-     "NaN",
+     0.0,
+     0.0,
      0.1
     ],
     "Time (Hr)",
@@ -10738,37 +10738,37 @@
    "type": "graph",
    "unit": "%",
    "value": [
-    "[nan | μ: nan | nan]",
+    "[0.0 | μ: 0.0 | 0.0]",
     [
      {
       "mode": 1,
       "title": "ΔV",
       "xval": "range(0, 24)",
       "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
       ]
      }
     ]
@@ -10788,7 +10788,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": "NaN"
+   "value": 0.0
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -10965,8 +10965,8 @@
      1
     ],
     [
-     "NaN",
-     "NaN",
+     0.0,
+     0.0,
      0.1
     ],
     "Time (Hr)",
@@ -10982,37 +10982,37 @@
    "type": "graph",
    "unit": "%",
    "value": [
-    "[nan | μ: nan | nan]",
+    "[0.0 | μ: 0.0 | 0.0]",
     [
      {
       "mode": 1,
       "title": "ΔV",
       "xval": "range(0, 24)",
       "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
       ]
      }
     ]
@@ -11032,7 +11032,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": "NaN"
+   "value": 0.0
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -11209,8 +11209,8 @@
      1
     ],
     [
-     "NaN",
-     "NaN",
+     0.39,
+     0.39,
      0.1
     ],
     "Time (Hr)",
@@ -11226,37 +11226,37 @@
    "type": "graph",
    "unit": "%",
    "value": [
-    "[nan | μ: nan | nan]",
+    "[0.39 | μ: 0.39 | 0.39]",
     [
      {
       "mode": 1,
       "title": "ΔV",
       "xval": "range(0, 24)",
       "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39,
+       0.39
       ]
      }
     ]
@@ -11276,7 +11276,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "%",
-   "value": "NaN"
+   "value": 0.39
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,

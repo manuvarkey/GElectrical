@@ -425,7 +425,7 @@ Methods
 | IS 732:2019 Tables 21 to 32
 The load flow was run unbalanced, although the project setting is balanced, because these circuits have one or two phases: Q2, Q6.
 Unbalanced power flow: check these by hand.
-- Generators are not supported: with a generator the results are not valid.
+- A part of the network with a generator in service is not calculated.
 - Impedances, inductances, Ward and XWard equivalents and 3-winding transformers stop the calculation.
 - Shunts and shunt capacitors are included, but their results are not shown.
 - Transformer taps stay at the set position: an OLTC is not simulated.

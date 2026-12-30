@@ -1,37 +1,40 @@
 {
  "Electrical Model": [
   [
-   "Disconnected Nodes \nNodes: 4, 2",
+   "The nominal voltage here is not known. Check how the elements here are connected to a grid, generator or transformer. \nNodes: 4",
    [
     [
      "node",
      [
-      4,
-      2
+      4
      ]
     ]
    ]
   ],
   [
-   "Disconnected element \nElements: W2",
+   {
+    "message": "No grid or generator in service supplies this part of the network, so it has no load flow results. \nElements: B2, W2, X2, X3",
+    "type": "warning"
+   },
    [
+    [
+     "node",
+     [
+      2,
+      4
+     ]
+    ],
     [
      "element",
      [
       [
        0,
+       4
+      ],
+      [
+       0,
        5
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "Disconnected element \nElements: X2, X3",
-   [
-    [
-     "element",
-     [
+      ],
       [
        0,
        6
@@ -45,19 +48,8 @@
    ]
   ],
   [
-   "Invalid values found in model \nNodes: 4",
-   [
-    [
-     "node",
-     [
-      4
-     ]
-    ]
-   ]
-  ],
-  [
    {
-    "message": "Different voltage levels connected \nElements: W2",
+    "message": "The nominal voltages at the two ends are different. Check the voltages of the grids and transformers on both sides. \nElements: W2",
     "type": "error"
    },
    [

@@ -184,27 +184,6 @@
   ],
   [
    {
-    "message": "L-02 Line loading % < 100%\nStandard: IEC 60364-4-43 433.1\nElements: W10, W8",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       63
-      ],
-      [
-       0,
-       52
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "L-03 Line loss % < 3 %\nElements: W7",
     "type": "warning"
    },
@@ -536,7 +515,7 @@
   ],
   [
    {
-    "message": "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X7, X8, X10",
+    "message": "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X7",
     "type": "warning"
    },
    [
@@ -546,14 +525,6 @@
       [
        0,
        47
-      ],
-      [
-       0,
-       53
-      ],
-      [
-       0,
-       64
       ]
      ]
     ]
@@ -577,6 +548,48 @@
       [
        0,
        41
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-02 Line loading % < 100%\nStandard: IEC 60364-4-43 433.1\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service\nElements: W8, W10",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       52
+      ],
+      [
+       0,
+       63
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-03 Line loss % < 3 %\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service\nElements: W8, W10",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       52
+      ],
+      [
+       0,
+       63
       ]
      ]
     ]
@@ -730,6 +743,98 @@
       [
        0,
        24
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-07 Neutral current < Neutral conductor rating\nStandard: IEC 60364-4-43 431.2.3\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service\nElements: W8, W10",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       52
+      ],
+      [
+       0,
+       63
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service at the source end\nElements: X8, X10",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       53
+      ],
+      [
+       0,
+       64
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "V-09 Generator is not overloaded (S up to Sn, P up to Sn x PF)\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service\nElements: G21, G22, G23",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       48
+      ],
+      [
+       0,
+       50
+      ],
+      [
+       0,
+       60
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "V-10 Generator feeds both active and reactive power into the network\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service\nElements: G21, G22, G23",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       48
+      ],
+      [
+       0,
+       50
+      ],
+      [
+       0,
+       60
       ]
      ]
     ]
@@ -1212,15 +1317,11 @@
    ]
   ],
   [
-   "L-03 Line loss % < 3 %\nElements: W8, W1, W2, W10, W9, W6, W3, W4, W5",
+   "L-03 Line loss % < 3 %\nElements: W1, W2, W9, W6, W3, W4, W5",
    [
     [
      "element",
      [
-      [
-       0,
-       52
-      ],
       [
        0,
        4
@@ -1228,10 +1329,6 @@
       [
        0,
        10
-      ],
-      [
-       0,
-       63
       ],
       [
        0,

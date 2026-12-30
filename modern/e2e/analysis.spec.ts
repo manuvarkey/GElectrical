@@ -49,7 +49,9 @@ test("analysis settings dialog shows the project settings and the legacy notes",
   await expect(notes).toContainText("Time series power flow");
   await setToggle(page, "analysis-three-phase", true);
   await expect(notes.locator("strong")).toHaveText(["Unbalanced power flow", "Time series power flow"]);
-  await expect(notes.getByRole("listitem").first()).toContainText("Generators are not supported");
+  await expect(notes.getByRole("listitem").first()).toContainText(
+    "A part of the network with a generator in service is not calculated",
+  );
 
   // The run writes no files: the outputs are on the Report tab (ADR 0083)
   await expect(dialog).not.toContainText("Export");

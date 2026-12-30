@@ -2,7 +2,7 @@
  "Electrical Model": [
   [
    {
-    "message": "No power source found in the model.",
+    "message": "The drawing has no electrical network to calculate.",
     "type": "error"
    },
    []

@@ -184,27 +184,6 @@
   ],
   [
    {
-    "message": "L-02 Line loading % < 100%\nStandard: IEC 60364-4-43 433.1\nElements: W10, W8",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       63
-      ],
-      [
-       0,
-       52
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "L-03 Line loss % < 3 %\nElements: W7",
     "type": "warning"
    },
@@ -536,7 +515,7 @@
   ],
   [
    {
-    "message": "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X7, X8, X10",
+    "message": "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X7",
     "type": "warning"
    },
    [
@@ -546,14 +525,6 @@
       [
        0,
        47
-      ],
-      [
-       0,
-       53
-      ],
-      [
-       0,
-       64
       ]
      ]
     ]
@@ -1170,7 +1141,7 @@
    ]
   ],
   [
-   "L-02 Line loading % < 100%\nStandard: IEC 60364-4-43 433.1\nElements: W7, W1, W2, W9, W6, W3, W4, W5",
+   "L-02 Line loading % < 100%\nStandard: IEC 60364-4-43 433.1\nElements: W7, W8, W1, W2, W10, W9, W6, W3, W4, W5",
    [
     [
      "element",
@@ -1181,11 +1152,19 @@
       ],
       [
        0,
+       52
+      ],
+      [
+       0,
        4
       ],
       [
        0,
        10
+      ],
+      [
+       0,
+       63
       ],
       [
        0,
@@ -1484,7 +1463,7 @@
    ]
   ],
   [
-   "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X5, X2, X3, X4, X6, X1, X9",
+   "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X5, X2, X10, X3, X4, X6, X1, X8, X9",
    [
     [
      "element",
@@ -1496,6 +1475,10 @@
       [
        0,
        13
+      ],
+      [
+       0,
+       64
       ],
       [
        0,
@@ -1512,6 +1495,10 @@
       [
        0,
        5
+      ],
+      [
+       0,
+       53
       ],
       [
        0,
@@ -1566,6 +1553,50 @@
       [
        0,
        59
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "V-09 Generator is not overloaded (S up to Sn, P up to Sn x PF)\nElements: G21, G23, G22",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       48
+      ],
+      [
+       0,
+       60
+      ],
+      [
+       0,
+       50
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "V-10 Generator feeds both active and reactive power into the network\nElements: G21, G23, G22",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       48
+      ],
+      [
+       0,
+       60
+      ],
+      [
+       0,
+       50
       ]
      ]
     ]

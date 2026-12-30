@@ -6049,5 +6049,5 @@ Every value of the other projects is the same to the last digit. Only these move
 | Baseline and baseline wording | 64 pass, 17 fail: the moves of the table above, the texts of the diagnostics, and the note on unbalanced runs in the report |
 | Sphinx build | Pass |
 
-The baseline and the chart fixtures are not updated: the owner approves the moved results first. Not run: `npm` checks and end to end tests (no frontend file, schema or method changes), sidecar build,
+The owner approved the moved results on 2026-12-30, and the baseline is updated: 93 files, only with the moves above. The chart fixtures do not change. Not run then: `npm` checks and end to end tests (no frontend file, schema or method changes), sidecar build,
 `cargo check`, comparison with OpenDSS (the hand calculation is independent and exact), checks on Windows, the app by hand.

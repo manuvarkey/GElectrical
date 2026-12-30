@@ -2,7 +2,7 @@
  "Electrical Model": [
   [
    {
-    "message": "Line impedance values close to zero \nElements: W1",
+    "message": "R or X is almost zero or very high, which can make the results inaccurate. Check its length or impedance. \nElements: W1",
     "type": "warning"
    },
    [
@@ -19,7 +19,7 @@
   ],
   [
    {
-    "message": "Line impedance values close to zero \nElements: W2",
+    "message": "R or X is almost zero or very high, which can make the results inaccurate. Check its length or impedance. \nElements: W2",
     "type": "warning"
    },
    [
@@ -36,7 +36,7 @@
   ],
   [
    {
-    "message": "Line impedance values close to zero \nElements: W3",
+    "message": "R or X is almost zero or very high, which can make the results inaccurate. Check its length or impedance. \nElements: W3",
     "type": "warning"
    },
    [
@@ -53,7 +53,7 @@
   ],
   [
    {
-    "message": "Line impedance values close to zero \nElements: W4",
+    "message": "R or X is almost zero or very high, which can make the results inaccurate. Check its length or impedance. \nElements: W4",
     "type": "warning"
    },
    [
@@ -70,7 +70,7 @@
   ],
   [
    {
-    "message": "Line impedance values close to zero \nElements: W5",
+    "message": "R or X is almost zero or very high, which can make the results inaccurate. Check its length or impedance. \nElements: W5",
     "type": "warning"
    },
    [
@@ -87,7 +87,7 @@
   ],
   [
    {
-    "message": "Line impedance values close to zero \nElements: W6",
+    "message": "R or X is almost zero or very high, which can make the results inaccurate. Check its length or impedance. \nElements: W6",
     "type": "warning"
    },
    [

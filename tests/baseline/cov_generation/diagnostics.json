@@ -2,7 +2,7 @@
  "Electrical Model": [
   [
    {
-    "message": "Multiple voltage sources connected to bus \nElements: G1, G2, G3, G4, Q1, Q2, Q3, Q4",
+    "message": "Several grids, or a grid and a generator, are connected to the same node. Check that their set voltages are the same. \nElements: G1, G2, G3, G4, Q1, Q2, Q3, Q4",
     "type": "warning"
    },
    [
