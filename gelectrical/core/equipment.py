@@ -152,7 +152,11 @@ class SinglePhaseStaticGeneratorData(Equipment):
 @dataclass(frozen=True, kw_only=True)
 class GeneratorData(Equipment):
     """A synchronous generator. ``z_neutral_ohm``: impedance between its neutral
-    point and earth."""
+    point and earth.
+
+    0 means *not known* for ``x2_pu`` and for the two currents of a three phase fault at the
+    terminals, in multiples of the rated current: ``ik_sustained``, which the excitation keeps
+    up, and ``ik_lowest``, the lowest one at any time of the fault."""
     vm_pu: float
     vn_kv: float
     p_mw: float
@@ -163,6 +167,17 @@ class GeneratorData(Equipment):
     x0_pu: float
     r0_ohm: float
     z_neutral_ohm: complex
+    x2_pu: float = 0
+    ik_sustained: float = 0
+    ik_lowest: float = 0
+
+    @property
+    def lasting_current(self):
+        """The current (x rated current) that a three phase fault at the terminals never falls
+        below, or 0 if it is not known"""
+        if not self.ik_lowest > 0:
+            return 0
+        return min(self.ik_lowest, self.ik_sustained) if self.ik_sustained > 0 else self.ik_lowest
 
 
 @dataclass(frozen=True, kw_only=True)

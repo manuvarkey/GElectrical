@@ -199,6 +199,10 @@ class Disconnection:
         else:
             # Ik min of the device is a fault between live conductors
             fault = 'L-G fault %.3f kA' % duty.fault.i_ka
+        missing = self.fault_zones.smallest_fault_missing(ekey)
+        if duty.outcome == CLEARED and missing is not None:
+            # The real fault is smaller, so the time is longer than this one
+            return None, 'Not known. Missing data: %s' % missing
         if duty.outcome == CLEARED:
             return duty.t_s, '%s, cleared by %s' % (fault, duty.ref)
         if duty.outcome == NO_CURVE:

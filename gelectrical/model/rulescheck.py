@@ -485,7 +485,7 @@ ELECTRICAL_RULES = (
                  'cpe_rating_a': Each(SELF, 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')},
          check="device.curve is not None and p.pe_rating_known and "
                "cpe_rating_a / max(device.curve.get_time(fault.ik1_min_a*device.from_far_end*device.lg_share))**0.5 > fault.ik1_min_a",
-         fault_currents=True),
+         fault_currents=True, smallest_fault=True),
     # L-07: neutral current IN = power-flow neutral current and 3rd-harmonic
     # current 3*h*I (rms sum, different frequencies) against the neutral rating
     # (IEC 60364-4-43 431.2.3, ADR 0040), in a time series hour by hour
@@ -514,7 +514,7 @@ ELECTRICAL_RULES = (
     Rule('L-09', HEATING, _IEC_43 + '434.5.2, 431.2', constants.LINE_ELEMENT_CODES,
          inputs={'device': Each(OVERCURRENT_DEVICE, {'clearing_s': 'd.clearing_s', 'withstand_s': 'd.withstand_s'})},
          check='device.clearing_s <= device.withstand_s', if_none_found='skip',
-         fault_currents=True),
+         fault_currents=True, smallest_fault=True),
     # TRANSFORMERS
     Rule('T-01', 'Transformer loading % < 100%', 'IEC 60076-7', ['element_transformer', constants.TRAFO_1PH_CODE],
          inputs={'loading_perc': Each(SELF, 'e.r.loading_percent_max')},
@@ -575,12 +575,12 @@ ELECTRICAL_RULES = (
          when='not g.second_fault and not g.no_fault_to_disconnect',
          inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
          check='device.trip_a < device.fault_a',
-         fault_currents=True),
+         fault_currents=True, smallest_fault=True),
     Rule('P-02', DISC_LOAD, _DISCONNECTION_CLAUSE, constants.LOAD_ELEMENT_CODES,
          when='not g.second_fault and not g.no_fault_to_disconnect',
          inputs={'device': Each(CLEARING_DEVICE, {'trip_a': 'd.trip_a', 'fault_a': 'd.fault_a'})},
          check='device.trip_a < device.fault_a',
-         fault_currents=True),
+         fault_currents=True, smallest_fault=True),
     # P-03: breaking capacity against the largest fault on the load side that can
     # occur on the circuit: between phases, to earth or to the neutral
     # (NodeFaults.ik_max). The earth fault is read too, so that the rule is not
@@ -907,7 +907,9 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
                 return FAILED, None
         if reasons:
             return NOT_CHECKED, '; '.join(dict.fromkeys(reasons))
-        return PASSED, None
+        # A pass with a smallest fault that is calculated too high says nothing
+        missing = context.fault_zones.smallest_fault_missing(eid) if rule.smallest_fault else None
+        return (PASSED, None) if missing is None else (NOT_CHECKED, missing)
 
     for eid, element in network.base_elements.items():
         if ekeys is not None and eid not in ekeys:

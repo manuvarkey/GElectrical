@@ -378,7 +378,7 @@ def test_let_through_energy_at_the_largest_fault():
             assert reason.startswith('Short circuit: Q1 lets through 6e+04 A²s at the largest fault. The conductors withstand')
 
 
-# Generators: the sustained current is not calculated, so all currents from 1.45 Iz up count (C100)
+# Generators: all currents from 1.45 Iz up count, unless the smallest fault of the generator is known (C100, ADR 0094)
 
 STANDBY = [('S1', 'grid', [1]), ('S2', 'generator', [2])]
 FEEDER = [('Q1', 'circuitbreaker', [3, 4], MCB), ('W1', 'line_cable', [4, 5]), ('X1', 'load', [5])]
@@ -451,6 +451,25 @@ def test_a_line_that_a_generator_can_feed_alone():
     for node in nodes.values():
         del node['ikss_ka_2ph_min']
     assert verdict(net, k, nodes)[0] == 'not_checked'
+
+
+def test_the_calculated_smallest_fault_of_the_only_generator():
+    """The same line fed by a generator alone. Its smallest fault of 0.2 kA counts once its lowest current is known"""
+    def build(*others, missing=None):
+        net, k, nodes = feeder(('S2', 'generator', [1]), *others, ('Q1', 'circuitbreaker', [1, 2], MCB), ('W1', 'line_cable', [2, 3]),
+                               ('X1', 'load', [3]))
+        net.model.base_elements[k['Q1']].line_protection_model = breaker('MCB', 'C Curve', 16).line_protection_model
+        net.model.base_elements[k['Q1']].fields['In']['value'] = 16
+        cable(net, k, i_z=16, i_sc=0.1725)
+        faults(nodes, 0.2, 1)
+        for node in nodes.values() if missing else ():
+            node['smallest_fault_missing'] = {'value': missing}
+        return net, k, nodes
+    assert verdict(*build()) == ('passed', '')
+    assert verdict(*build(missing='lowest current of S2'))[0] == 'failed'
+    # With a second source the faults of one alone are smaller than those calculated for both
+    assert verdict(*build(('S1', 'generator', [1])))[0] == 'failed'
+    assert verdict(*build(('S1', 'grid', [1])))[0] == 'failed'
 
 
 # Behind a single-phase transformer: two wires (ADR 0086 stage 5)

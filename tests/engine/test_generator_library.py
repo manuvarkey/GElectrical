@@ -1,6 +1,7 @@
 """The DG set library against the data sheet values it was made from (ADR 0084)"""
 
 import csv
+import math
 import os
 
 import pytest
@@ -39,6 +40,20 @@ def _x0(row):
     return float(row['X0_used'] or row['X0_sat'] or row['X0_unsat'])
 
 
+def _ik_sustained(row, value):
+    """The sustained current of the sheet (A, the same at every voltage) as a multiple of the rated current. 0 without a
+    value, or where only another winding (711) than that of the library sustains a current"""
+    if row['Ik_sustained_with'] not in ('PMG', 'EBS'):
+        assert row['Ik_sustained_with'] in ('', 'winding 711')
+        return 0
+    return float(row['Ik_sustained_A'])*math.sqrt(3)*value['vn_kv']/1000/value['sn_mva']
+
+
+def test_the_lowest_current_is_not_in_the_library():
+    """The sheets have it only as a curve. The user has to read it from the sheet of the own set"""
+    assert 'ik_lowest' not in LIBRARY[0]
+
+
 @pytest.mark.parametrize('sheet, item', SETS, ids=[item['item_name'] for _sheet, item in SETS])
 def test_library_set_matches_its_data_sheets(sheet, item):
     kva, base, kv = (float(sheet[key]) for key in ('kva', 'alternator_base_kva', 'kv'))
@@ -51,6 +66,10 @@ def test_library_set_matches_its_data_sheets(sheet, item):
     factor = (base_kv/kv)**2*kva/base
     assert value['xdss_pu'] == pytest.approx(float(sheet['xdss_pu_base'])*factor, abs=6e-5)
     assert value['x0_pu'] == pytest.approx(float(sheet['x0_pu_base'])*factor, abs=6e-5)
+    # X2 is not in the sheet of the set. 0: not known
+    row = RAW[sheet['alternator'], base_kv*1000]
+    assert value['x2_pu'] == pytest.approx(float(row['X2_sat'])*factor, rel=1e-3)
+    assert value['ik_sustained'] == pytest.approx(_ik_sustained(row, value), rel=5e-3)
     # 0 where the sheet gives no resistance
     assert value['r0_ohm'] == float(sheet['r0_ohm'] or 0)
     # IEC 60909-0 6.6.1: R_Gf = 0.15 X''d up to 1 kV, 0.07 X''d above it (below 100 MVA)
@@ -72,6 +91,8 @@ def test_alternator_matches_its_data_sheet(item):
     assert value['p_mw'] == pytest.approx(0.8*kva/1000)
     assert value['xdss_pu'] == float(row["X''d_sat"])
     assert value['x0_pu'] == _x0(row)
+    assert value['x2_pu'] == float(row['X2_sat'])
+    assert value['ik_sustained'] == pytest.approx(_ik_sustained(row, value), rel=5e-3)
     assert value['r0_ohm'] == float(row['R0_ohm'] or row['Ra_ohm'])
     assert value['rdss_ohm'] == pytest.approx(0.15*value['xdss_pu']*0.415**2/value['sn_mva'], rel=1e-3)
 

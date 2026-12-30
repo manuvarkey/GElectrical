@@ -139,8 +139,11 @@ class SymmetricalFault(NamedTuple):
 
 @dataclass
 class SymmetricalFaultResult:
-    """The faults without earth contact, ``nodes`` is ``{gnode: SymmetricalFault}``"""
+    """The faults without earth contact, ``nodes`` is ``{gnode: SymmetricalFault}``.
+    ``smallest_unknown`` is ``{gnode: missing data}`` of the nodes whose smallest fault is not
+    known. Its currents are then too high (:mod:`studies.generatorfaults`)."""
     nodes: dict
+    smallest_unknown: dict = field(default_factory=dict)
 
 
 class EarthFault(NamedTuple):
@@ -182,12 +185,17 @@ class EarthFaultResult:
     ``{line ekey: (max, min)}``: the current (kA) of a fault onto a return conductor
     that is connected at the source end only (ADR 0046). ``neutral`` is
     ``{gnode: NeutralFault}`` of the nodes with a neutral. This fault comes from the
-    same run, but it is not a fault to earth."""
+    same run, but it is not a fault to earth. ``smallest_unknown`` is that of
+    :class:`SymmetricalFaultResult`. ``lasting_ka`` is ``{gnode: kA}`` where only generators
+    feed the fault: the current that it never falls below, None where it is not known. It gives the
+    clearing time of a fault whose voltage comes from the largest current."""
     nodes: dict
     corrections: dict
     return_path: object
     line_fault_ka: dict = field(default_factory=dict)
     neutral: dict = field(default_factory=dict)
+    smallest_unknown: dict = field(default_factory=dict)
+    lasting_ka: dict = field(default_factory=dict)
 
     @functools.cached_property
     def fault_ka(self):
@@ -816,6 +824,7 @@ class StudyResults:
             # A line to line fault needs two phases
             if len(letters(phases)) > 1:
                 fields['ikss_ka_2ph_min'] = get_field_dict('float', 'Isc (L-L, min)', 'kA', fault.ik2_min, decimal=2)
+        self._add_smallest_unknown(result)
 
     def add_earth_faults(self, result, show_impedances=False):
         """Fault currents of an :class:`EarthFaultResult`"""
@@ -838,6 +847,13 @@ class StudyResults:
             fields['ikss_ka_1ph_max'] = get_field_dict('float', 'Isc (L-G, max)', 'kA', fault.ik1_max, decimal=2)
             fields['ikss_ka_1ph_min'] = get_field_dict('float', 'Isc (L-G, min)', 'kA', fault.ik1_min, decimal=2)
         self._add_neutral_faults(result.neutral)
+        self._add_smallest_unknown(result)
+
+    def _add_smallest_unknown(self, result):
+        """The data without which the smallest faults are not known, at the nodes of ``result``"""
+        for gnode in result.nodes.keys() & result.smallest_unknown.keys():
+            self._node(gnode)['smallest_fault_missing'] = get_field_dict(
+                'str', 'Isc (min) too high, missing data', '', result.smallest_unknown[gnode])
 
     def _add_neutral_faults(self, neutral):
         """Fault currents between phase and neutral ``{gnode: NeutralFault}``. A

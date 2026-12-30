@@ -46,6 +46,7 @@ CATEGORIES = (LOAD_FLOW, SHORT_CIRCUIT, EARTH_FAULT, PROTECTION, RATINGS)
 # Codes matched exactly, before the prefixes below
 _EXACT = {
     'lg_return_path': SHORT_CIRCUIT,
+    'smallest_fault_missing': SHORT_CIRCUIT,
     'ln_fault_path': SHORT_CIRCUIT,
     'lg_hv_factor': EARTH_FAULT,
     'earthing_system': EARTH_FAULT,

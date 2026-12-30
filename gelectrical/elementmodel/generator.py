@@ -64,6 +64,11 @@ If you want to model a generator as PQ load with fixed reactive power and variab
                        # range of the library (about 0.01 to 0.12 pu)
                        'x0_pu':         self.get_field_dict('float', 'X0', 'pu', 0.05),
                        'r0_ohm':        self.get_field_dict('float', 'R0', 'Ohm', 0),
+                       # Unbalanced faults, and the smallest fault currents (ADR 0094 stage 2).
+                       # 0 means not known, as no value is typical
+                       'x2_pu':         self.get_field_dict('float', 'X2', 'pu', 0),
+                       'ik_sustained':  self.get_field_dict('float', 'Ik sustained', 'x In', 0),
+                       'ik_lowest':     self.get_field_dict('float', 'Ik lowest', 'x In', 0),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True)}
         self.fields.update(earthing_source_fields())
         # Neutral earthing, RE and RB (ADR 0043), with RN and XN of an
@@ -99,7 +104,8 @@ If you want to model a generator as PQ load with fixed reactive power and variab
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         return (GeneratorData(name=self.fields['ref']['value'], z_neutral_ohm=self.neutral_impedance(), **self.field_values(
-            'vm_pu', 'vn_kv', 'p_mw', 'sn_mva', 'cos_phi', 'xdss_pu', 'rdss_ohm', 'x0_pu', 'r0_ohm', 'in_service')),)
+            'vm_pu', 'vn_kv', 'p_mw', 'sn_mva', 'cos_phi', 'xdss_pu', 'rdss_ohm', 'x0_pu', 'r0_ohm',
+            'x2_pu', 'ik_sustained', 'ik_lowest', 'in_service')),)
 
     def neutral_impedance(self):
         """Neutral earthing impedance RN + jXN (Ohm)"""

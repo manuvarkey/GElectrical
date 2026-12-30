@@ -171,6 +171,10 @@ class Rule:
     * ``fault_currents``: True if the check needs the fault current at the element. It is
       then *Not checked* where no grid or generator supplies the element, also where only
       solar inverters do.
+    * ``smallest_fault``: True if the check needs the smallest fault current, or how long a device
+      takes to clear it. Where that current is not known and the one calculated is too high
+      (:meth:`FaultZones.smallest_fault_missing`), the rule cannot pass and is *Not checked*. If it
+      fails with the current that is too high, it stays failed.
 
     Rules stay data: every expression is checked by the allow-list of
     ``gelectrical/core/expressions.py`` (ADR 0011).
@@ -187,6 +191,7 @@ class Rule:
     none_found: str = ''
     limits: tuple = ()
     fault_currents: bool = False
+    smallest_fault: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, 'codes', tuple(self.codes))
@@ -234,6 +239,9 @@ _NO_SUPPLY = ', as there is no supply from a grid or generator in the present sw
 NO_FAULT_CURRENT = 'fault current' + _NO_SUPPLY
 NO_INVERTER_FAULT = ('fault current, as only solar inverters supply this part of the network in the present switch '
                      'position, and the fault current of a solar inverter is not calculated')
+# The smallest fault current where only generators feed the fault, %s: their names
+NO_LOWEST_CURRENT = ('lowest current of %s during a short circuit. Enter Ik lowest, from the short circuit curve in the data '
+                     'sheet. The smallest fault current is not known without it')
 NO_DEVICE_ABOVE = 'protective device above' + _NO_SUPPLY
 NO_EARTHING_SYSTEM = 'earthing system' + _NO_SUPPLY
 NO_HV_FAULT = 'voltage from an earth fault on the high voltage side' + _NO_SUPPLY

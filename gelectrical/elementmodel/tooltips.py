@@ -602,6 +602,13 @@ only the current of a fault onto themselves, back to the connected end""",
 'rdss_ohm': 'Subtransient generator resistence in ohm',
 'x0_pu': 'Zero sequence reactance, on the rated power and voltage. Enter the data sheet value: the default is only typical.',
 'r0_ohm': 'Zero sequence resistance of the generator winding.',
+'x2_pu': 'Negative sequence reactance, on the rated power and voltage. 0: not known, the subtransient reactance is used.',
+'ik_sustained': """Current that the excitation keeps up in a three phase short circuit at the terminals, as a multiple of the rated current.
+Data sheet: sustained short circuit. It is valid only with excitation support (permanent magnet generator or auxiliary winding).
+0: not known""",
+'ik_lowest': """Lowest current at any time of a three phase short circuit at the terminals, as a multiple of the rated current.
+Data sheet: lowest point of the short circuit curve, before the excitation supports the current. The smallest fault currents are calculated with it.
+0: not known. Without a grid, checks of the smallest fault current are then not made""",
 'rn_ohm': 'Resistance of the neutral earthing impedance.',
 'xn_ohm': 'Reactance of the neutral earthing impedance.',
 'in_service': '',
@@ -838,6 +845,8 @@ RESULT_TOOLTIPS = {
                         'before the earth electrodes and return conductors are added.', None),
     'zk0_ohm_1ph_min': ('Zero-sequence impedance of the network seen from {el} for the minimum line to earth fault, '
                         'before the earth electrodes and return conductors are added.', None),
+    'smallest_fault_missing': ('Data without which the smallest short circuit currents at {el} are not known. '
+                               'The values shown (min) are too high.', None),
     'lg_return_path': ('How the return path of a line to earth fault at {el} was found.', None),
 
     # Earthing (all elements)

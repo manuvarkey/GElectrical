@@ -165,17 +165,17 @@ RULES = (
     Rule('E-14', E14, 'IEC 61936-1 10.4; EN 50522 5.4.2', ('element_busbar', *SOURCE_CODES),
          when='g.ue_check is not None',
          inputs={'ue': Each(SELF, {'value_v': 'g.ue_check[0]', 'limit_v': 'g.ue_check[1]'})},
-         check='ue.value_v <= ue.limit_v'),
+         check='ue.value_v <= ue.limit_v', smallest_fault=True),
     Rule('E-15', E15, 'IEC 60364-4-44 442.2', ('element_busbar', *constants.TRAFO_ELEMENT_CODES),
          when='g.uf_check is not None',
          inputs={'uf': Each(SELF, {'value_v': 'g.uf_check[0]', 'limit_v': 'g.uf_check[1]'})},
-         check='g.hv_fault_known and uf.value_v <= uf.limit_v'),
+         check='g.hv_fault_known and uf.value_v <= uf.limit_v', smallest_fault=True),
     # Stress voltages on the LV busbars (ADR 0062): U1 inside the substation,
     # U2 elsewhere, against the permissible limit
     Rule('E-22', E22, 'IEC 60364-4-44 442.2, Table 44.A2', ('element_busbar', *constants.TRAFO_ELEMENT_CODES),
          when='g.stress_check is not None',
          inputs={'stress': Each(SELF, {'value_v': 'g.stress_check[0]', 'limit_v': 'g.stress_check[1]'})},
-         check='g.hv_fault_known and stress.value_v <= stress.limit_v'),
+         check='g.hv_fault_known and stress.value_v <= stress.limit_v', smallest_fault=True),
     # IT second fault. E-17: every upstream device trips at the fault current
     # within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
     # The trip current Ia is read at the device. It is converted to the current at
@@ -187,7 +187,7 @@ RULES = (
                                                   'share': 'd.second_fault_share'}),
                  'circuit': Each(SELF, {'fault_a': 'g.second_fault_i_a', 'limit_s': 'e.r.disc_time_limit'})},
          check='max(device.curve.get_current(circuit.limit_s))*device.to_fault/device.share < circuit.fault_a',
-         fault_currents=True),
+         fault_currents=True, smallest_fault=True),
     # E-18 is checked for each device above: RA x Ia within UL for the largest
     # Ia is the same as for every Ia.
     Rule('E-18', E18, _IEC_41 + '411.6.4', constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES,

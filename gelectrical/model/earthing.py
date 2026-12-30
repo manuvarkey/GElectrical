@@ -112,6 +112,7 @@ class EarthingModel:
         self.hv_side_factors = dict()  # gnode -> HV share of its L-G fault current (C10)
         self.line_faults = dict()  # line ekey -> (max, min) kA of a fault onto its return conductor (ADR 0046)
         self.lg_fault_ka = dict()  # gnode -> maximum L-G fault current (kA) of the last run
+        self.lasting_fault_ka = dict()  # gnode -> L-G current (kA) that lasts, where only generators feed the fault
         self.no_return_nodes = set()  # gnodes with no earth return path (ADR 0043)
         self.unsolved_nodes = set()  # gnodes whose return path could not be solved: no L-G value (ADR 0066)
 
@@ -360,7 +361,9 @@ class EarthingModel:
 
         # Step 2: the nearest devices above that are meant to clear a fault. All
         # of them must trip, so the longest time counts. If one has no trip curve,
-        # or the current is too small to trip it, the fault is not cleared.
+        # or the current is too small to trip it, the fault is not cleared. The current of a
+        # generator falls while the fault lasts, and a device needs longer then
+        i_ka = min(i_ka, self.lasting_fault_ka.get(gnode) or i_ka)
         fault = 'Earth fault at %s, %.2f kA' % (place, i_ka)
         topology = self.network.topology
         devices = topology.devices_above(ekey, CLEARING) if ekey else {}
@@ -413,6 +416,7 @@ class EarthingModel:
         it_nodes = set(node for node, system in self.node_system.items() if system == 'IT')
         corrections = faults.corrections
         self.lg_fault_ka = dict(faults.fault_ka)
+        self.lasting_fault_ka = dict(faults.lasting_ka)
         self.line_faults = dict(faults.line_fault_ka)
         # Nodes with no earth return path, whose L-G current was set to 0.
         # Zones fed only by isolated neutrals (IT first fault) are expected

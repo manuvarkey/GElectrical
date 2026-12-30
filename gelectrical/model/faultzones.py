@@ -205,6 +205,15 @@ class FaultZones:
                     found[gnode] = min(i_min, found.get(gnode, i_min))
         return found
 
+    def smallest_fault_missing(self, ekey):
+        """The data without which the smallest fault at an element is not known, in plain words,
+        or None. Its calculated value is then too high (:mod:`studies.generatorfaults`)."""
+        for gnode in self.network.element_nodes(ekey) or ():
+            field = (self.node_results.get(gnode) or {}).get('smallest_fault_missing')
+            if field is not None:
+                return field['value']
+        return None
+
     def lg_unknown(self, gnode):
         """True where the L-G fault counts for Ik min but has no value,
         because its return path could not be solved (ADR 0066 section 3).

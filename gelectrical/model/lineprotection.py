@@ -45,9 +45,10 @@ The range of the second check is found for each type of fault (:class:`FaultRang
   below one device give no residual current there, so only the line curve counts.
 * Behind a single-phase transformer there are two wires: a fault between the two poles
   (named L-N), faults to earth, and in IT the second earth fault. No others can occur.
-* Where a generator can feed the line alone, each range starts at 1.45 Iz. The smallest fault
-  is calculated with the first current of the generator, which falls while the fault lasts.
-  The sustained current is not calculated yet (backlog C100).
+* Where a generator can feed the line alone, each range starts at 1.45 Iz: the calculated
+  smallest fault may be that of a grid or of several sources, or come from the first current of the
+  generator, which falls while the fault lasts. The calculated one counts only if this
+  generator is the only source at present and ever, and its lowest current is known (ADR 0094).
 
 A fault below 1.45 Iz has no damage curve to compare with. Rule L-09 checks that a fault
 between live conductors trips the device then, P-01, E-17 and E-18 that an earth fault is
@@ -358,10 +359,9 @@ class LineProtection:
         except MissingData as error:
             lowest = {}
             missing.append(error.reason)
-        # Step 3: the curves that clear each type. A generator that can feed the line alone gives
-        # smaller currents than calculated, so all of them from the start of the damage curve count
+        # Step 3: the curves that clear each type
         found, line_curve = [], self._line_curve(device)
-        start = 1.45*line.rated_current() if topology.generators_feeding(ekey) else math.inf
+        start = 1.45*line.rated_current() if self._smaller_from_generator(ekey) else math.inf
         for kind, i_hi in highest.items():
             if not i_hi:
                 continue
@@ -385,6 +385,14 @@ class LineProtection:
                 i_min = fault.i_ka*1000
                 found.append(FaultRange(SECOND_EARTH_FAULT, min(i_min, start), i_hi*1000, fault.share, Trip([[curve]]), i_min))
         return found, missing
+
+    def _smaller_from_generator(self, ekey):
+        """True if a generator can feed the line alone and give smaller fault currents than those
+        calculated for the present supply. All from the start of the damage curve count then."""
+        topology = self.network.topology
+        if not topology.generators_feeding(ekey):
+            return False
+        return topology.only_source(ekey) is None or self.fault_zones.smallest_fault_missing(ekey) is not None
 
     def _lowest(self, ekey, highest, missing):
         """The smallest fault (kA) of each type that flows through the line, ``{type: kA}``.

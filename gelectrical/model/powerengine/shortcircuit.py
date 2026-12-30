@@ -33,6 +33,8 @@ import pandapower.shortcircuit as sc
 
 # pandapower divides by X, so an impedance without X gets this small part of its size
 MIN_X = 1e-6
+# Zero-sequence impedance that pandapower gives a generator, on 1 MVA
+OPEN_Z0 = 1000 + 1000j
 
 
 class FaultSettings(NamedTuple):
@@ -88,27 +90,36 @@ def run_short_circuit(power_network, fault, case, settings, peak=False, net=None
             for bus, ikss_ka in res['ikss_ka'].items()}
 
 
-def generator_impedances(generator, vn_kv, c_max):
-    """``(Z1, Z0)`` (Ohm) of a :class:`GeneratorData` for a line to earth fault
-    (IEC 60909-0 6.6.1), in a network with nominal voltage ``vn_kv`` and voltage
-    factor ``c_max``.
+def generator_impedances(generator, vn_kv, c_max, ik=None, x2=False):
+    """``(Z12, Z0)`` (Ohm) of a :class:`GeneratorData` in a short circuit, in a network with
+    nominal voltage ``vn_kv`` and voltage factor ``c_max``.
 
-    Both are corrected with K_G, as pandapower does for Z1 in the three
-    phase fault. The neutral impedance counts three times, without K_G."""
+    * At the start of the fault (``ik`` None): Z1 from X''d, all corrected with K_G (IEC 60909-0
+      6.6.1), as pandapower does for Z1 in the three phase fault.
+    * Later: a three phase fault at the terminals has ``ik`` times the rated current. Z1 is
+      then R + j Ur/(sqrt(3) ik Ir), as for the smallest steady-state current in IS 13234:1992
+      12.4.3 (equal to IEC 909:1988). K_G corrects the start of the fault only, so it is left out.
+
+    Z12 is Z1. With ``x2`` it is the mean of Z1 and Z2, as every unbalanced fault has the two in
+    series: 2*Z12 = Z1 + Z2. This is exact where the generator is the only source. With other
+    sources the current comes out too low (ADR 0094, *Stage 2 as built*). X2 is X''d where it is
+    not known. The neutral impedance counts three times, without K_G."""
     value = {name: getattr(generator, name) or 0
-             for name in ('vn_kv', 'sn_mva', 'cos_phi', 'xdss_pu', 'rdss_ohm', 'x0_pu', 'r0_ohm')}
+             for name in ('vn_kv', 'sn_mva', 'cos_phi', 'xdss_pu', 'rdss_ohm', 'x0_pu', 'r0_ohm', 'x2_pu')}
     z_base = value['vn_kv']**2/value['sn_mva']
     sin_phi = math.sqrt(max(1 - value['cos_phi']**2, 0))
-    k_g = vn_kv/value['vn_kv']*c_max/(1 + value['xdss_pu']*sin_phi)
-    z_1 = k_g*complex(value['rdss_ohm'], value['xdss_pu']*z_base)
-    z_0 = k_g*complex(value['r0_ohm'], value['x0_pu']*z_base) + 3*generator.z_neutral_ohm
-    return z_1, z_0
+    x_1, factor = 1/ik if ik else None, 1
+    if not ik:
+        x_1, factor = value['xdss_pu'], vn_kv/value['vn_kv']*c_max/(1 + value['xdss_pu']*sin_phi)
+    x_2 = value['x2_pu'] or value['xdss_pu']
+    z_12 = factor*complex(value['rdss_ohm'], ((x_1 + x_2)/2 if x2 else x_1)*z_base)
+    z_0 = factor*complex(value['r0_ohm'], value['x0_pu']*z_base) + 3*generator.z_neutral_ohm
+    return z_12, z_0
 
 
-def equivalent_grid(generator, vn_kv, c_max, c_min):
-    """The ``ext_grid`` inputs of a :class:`GeneratorData` at a bus with nominal voltage
-    ``vn_kv`` (kV) and the voltage factors ``c_max`` and ``c_min``"""
-    z_1, z_0 = generator_impedances(generator, vn_kv, c_max)
+def equivalent_grid(z_1, z_0, vn_kv, c_max, c_min):
+    """The ``ext_grid`` inputs of a source with the impedances ``z_1`` and ``z_0`` (Ohm) at a bus with
+    nominal voltage ``vn_kv`` (kV) and the voltage factors ``c_max`` and ``c_min``"""
     x_1 = max(z_1.imag, MIN_X*abs(z_1))
     x_0 = max(z_0.imag, MIN_X*abs(z_1))
     values = {}
@@ -121,26 +132,44 @@ def equivalent_grid(generator, vn_kv, c_max, c_min):
     return values
 
 
-def with_equivalent_grids(power_network, ekeys, lv_tol_percent, neutral_impedances=True):
-    """A copy of the pandapower network in which the generators ``ekeys`` are
-    grids with the same impedances, for the line to earth fault (ADR 0084).
+def with_equivalent_grids(power_network, earthed, lv_tol_percent, neutral_impedances=True, currents=None,
+                          x2=()):
+    """A copy of the pandapower network in which generators are grids with the same impedances.
 
-    pandapower gives every generator the same fixed zero-sequence impedance
-    (1000 + j1000 per MVA, about 244 Ohm at 415 V), which is close to an open
-    circuit, and has no input for the real value. A grid (``ext_grid``) has one.
-    ``neutral_impedances`` False leaves out those between neutral point and earth."""
-    net = power_network.net
-    generators = [row for (table, row), ekey in power_network.ekeys.items() if table == 'gen' and ekey in ekeys]
-    if not generators:
+    pandapower knows only X''d of a generator. It gives every one the same fixed zero-sequence
+    impedance (:data:`OPEN_Z0`), which is close to an open circuit, and has no input for the real
+    value, for X2 and for a later current. A grid (``ext_grid``) has them (ADR 0084, 0094).
+
+    * ``earthed``: keys of the generators that take part with their X0. The others have an
+      open zero sequence, as with pandapower.
+    * ``neutral_impedances`` False leaves out those between neutral point and earth.
+    * ``currents``: ``{ekey: x rated current}`` of the generators whose current is not that of the
+      start of the fault (:mod:`studies.generatorfaults`). One with 0 is left out.
+    * ``x2``: keys of the generators that take part with their X2, for an unbalanced fault.
+
+    A generator for which pandapower has all values stays as it is."""
+    net, currents = power_network.net, currents or {}
+    replaced = {}
+    for (table, row), ekey in power_network.ekeys.items():
+        if table == 'gen' and (ekey in earthed or ekey in currents
+                               or ekey in x2 and power_network.equipment[table, row].x2_pu):
+            replaced[row] = ekey
+    if not replaced:
         return net
     net = copy.deepcopy(net)
-    for row in generators:
+    for row, ekey in replaced.items():
+        ik = currents.get(ekey)
+        if ik == 0 or not net.gen.at[row, 'in_service']:
+            continue
         bus = net.gen.at[row, 'bus']
         vn_kv = net.bus.at[bus, 'vn_kv']
         generator = power_network.equipment['gen', row]
         if not neutral_impedances:
             generator = replace(generator, z_neutral_ohm=0j)
-        pp.create_ext_grid(net, bus=bus, name=net.gen.at[row, 'name'],
-                           **equivalent_grid(generator, vn_kv, *voltage_factors(vn_kv, lv_tol_percent)))
-    net.gen = net.gen.drop(index=generators)
+        c_max, c_min = voltage_factors(vn_kv, lv_tol_percent)
+        z_12, z_0 = generator_impedances(generator, vn_kv, c_max, ik, ekey in x2)
+        if ekey not in earthed:
+            z_0 = OPEN_Z0*vn_kv**2
+        pp.create_ext_grid(net, bus=bus, name=net.gen.at[row, 'name'], **equivalent_grid(z_12, z_0, vn_kv, c_max, c_min))
+    net.gen = net.gen.drop(index=list(replaced))
     return net

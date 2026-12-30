@@ -26,8 +26,11 @@
 **Generators in the line to earth fault** (ADR 0084). A generator takes part in
 the zero sequence with its own X0 and neutral impedance, for which the engine
 puts a grid in its place (:func:`with_equivalent_grids`). One with an isolated
-neutral carries no zero-sequence current and stays as it is: it feeds the
-fault through its other sequences only."""
+neutral carries no zero-sequence current: it feeds the fault through its
+other sequences only.
+
+**The smallest fault** takes a smaller current of each generator than the largest one, as its
+current falls while the fault lasts (:mod:`generatorfaults`, ADR 0094)."""
 
 import logging
 import math
@@ -38,6 +41,7 @@ from ..powerengine.shortcircuit import run_short_circuit, voltage_factors, with_
 from ..powerengine.sourcenetwork import source_network
 from ..studyresults import EarthFault, EarthFaultResult, NeutralFault, SymmetricalFault, SymmetricalFaultResult
 
+from .generatorfaults import generator_faults
 from .twowirefaults import TwoWireFaults
 
 log = logging.getLogger(__name__)
@@ -60,12 +64,16 @@ class SymmetricalFaultStudy:
         # earthing), used for Ik min of the protection devices (ADR 0059
         # addendum A2). Run first, so that the network keeps the three phase
         # results of the runs below.
-        ll_min = run_short_circuit(self.power_network, '2ph', 'min', self.settings)
-        largest = run_short_circuit(self.power_network, '3ph', 'max', self.settings, peak=True)
-        smallest = run_short_circuit(self.power_network, '3ph', 'min', self.settings, peak=True)
+        power_network, tolerance = self.power_network, self.settings.lv_tol_percent
+        sources = generator_faults(power_network)
+        net = with_equivalent_grids(power_network, (), tolerance, currents=sources.currents['min'], x2=sources.x2['min'])
+        ll_min = run_short_circuit(power_network, '2ph', 'min', self.settings, net=net)
+        largest = run_short_circuit(power_network, '3ph', 'max', self.settings, peak=True)
+        net = with_equivalent_grids(power_network, (), tolerance, currents=sources.currents['min'])
+        smallest = run_short_circuit(power_network, '3ph', 'min', self.settings, peak=True, net=net)
         return SymmetricalFaultResult({gnode: SymmetricalFault(
             ik3_max=fault.ikss_ka, ik3_min=smallest[gnode].ikss_ka, ip3_max=fault.ip_ka, ik2_min=ll_min[gnode].ikss_ka,
-            z1_max=fault.z1, z1_min=smallest[gnode].z1) for gnode, fault in largest.items()})
+            z1_max=fault.z1, z1_min=smallest[gnode].z1) for gnode, fault in largest.items()}, sources.unknown)
 
 
 def generators_to_replace(network, return_path):
@@ -115,11 +123,13 @@ class EarthFaultStudy:
     def run(self):
         """The :class:`EarthFaultResult`"""
         # Step 1: pandapower's L-G results, maximum and minimum case. Generators
-        # are given their own zero-sequence impedance first (ADR 0084)
+        # are given their own zero-sequence impedance first (ADR 0084), and in the
+        # minimum case a smaller current (ADR 0094)
         power_network, tolerance = self.power_network, self.settings.lv_tol_percent
         generators = generators_to_replace(power_network.network, self.return_path)
-        net = with_equivalent_grids(power_network, generators, tolerance)
-        solved = {case: run_short_circuit(power_network, '1ph', case, self.settings, net=net) for case in ('max', 'min')}
+        sources = generator_faults(power_network)
+        solved = {case: run_short_circuit(power_network, '1ph', case, self.settings, net=with_equivalent_grids(
+            power_network, generators, tolerance, currents=sources.currents[case], x2=sources.x2[case])) for case in ('max', 'min')}
 
         # Step 2: return path corrections of every node
         voltages = power_network.node_voltages
@@ -128,7 +138,9 @@ class EarthFaultStudy:
         # with what these have in common (ADR 0086 D3)
         needed = self.return_path.source_networks_needed(node_vn_kv)
         self.return_path.use_source_networks({
-            case: [source_network(power_network, nodes, cut, case, self.settings, generators) for nodes, cut in needed]
+            case: [source_network(power_network, nodes, cut, case, self.settings, generators, sources.currents[case],
+                                  sources.x2[case])
+                   for nodes, cut in needed]
             for case in ('max', 'min')})
         # The nodes behind single-phase transformers join those of pandapower here
         circuits = TwoWireFaults(power_network.network, self.return_path, self.settings)
@@ -168,7 +180,8 @@ class EarthFaultStudy:
         # Step 5: faults between phase and neutral, from the same run
         neutral = self._neutral_faults(solved, node_vn_kv)
         neutral.update({gnode: NeutralFault(None, None, basis) for gnode, basis in circuits.unknown.items()})
-        return EarthFaultResult(nodes, corrections, self.return_path, line_fault_ka, neutral)
+        return EarthFaultResult(nodes, corrections, self.return_path, line_fault_ka, neutral, sources.unknown,
+                                {gnode: nodes[gnode].ik1_min for gnode in sources.only_generators if gnode in nodes})
 
     def _neutral_faults(self, solved, node_vn_kv):
         """``{gnode: NeutralFault}`` of the nodes with a neutral and a supply"""

@@ -518,3 +518,16 @@ class NetworkTopology:
                 fed |= {generator for generator in found if self.network.element_nodes(generator)[0] in joined}
             found = fed
         return tuple(sorted(found))
+
+    @remembered
+    def only_source(self, ekey):
+        """The generator that supplies the element ``ekey`` alone in the present switch position, if it is
+        also the only one that can ever feed it (:meth:`generators_feeding`). Else None."""
+        import networkx as nx  # lazy, as above
+        generators = self.generators_feeding(ekey)
+        graph, nodes = self._graph(True)[0], self.network.element_nodes(ekey)
+        if len(generators) != 1 or graph is None or not nodes or nodes[0] not in graph:
+            return None
+        joined = {data['key'] for _u, _v, data in graph.edges(nx.node_connected_component(graph, nodes[0]), data=True)}
+        grids = any(self.network.base_elements[key].code == 'element_grid' for key in joined)
+        return generators[0] if generators[0] in joined and not grids else None

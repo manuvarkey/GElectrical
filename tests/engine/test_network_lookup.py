@@ -151,6 +151,14 @@ def test_the_slowest_of_two_parallel_devices_sets_the_clearing_time():
     assert t_f == slow and basis == 'Earth fault at X1, 0.35 kA, cleared by Q2'
 
 
+def test_a_generator_fault_is_cleared_at_the_current_that_lasts():
+    """The voltage comes from the largest current, the time from the one that the fault never falls below"""
+    model, earthing, k, _nodes = _two_breakers()
+    earthing.lasting_fault_ka = {3: 0.35}
+    assert earthing.fault_duration(k['X1'], 3, 0.7) == (_upper_time(model.base_elements[k['Q2']], 350),
+                                                        'Earth fault at X1, 0.35 kA, cleared by Q2')
+
+
 def test_a_device_at_another_voltage_sees_the_referred_current():
     # Devices at twice the voltage of the fault see half its current
     model, earthing, k, _nodes = _two_breakers(vn_device=0.83)
