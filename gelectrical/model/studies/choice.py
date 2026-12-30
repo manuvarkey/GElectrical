@@ -52,9 +52,11 @@ class LoadFlowChoice(NamedTuple):
     solves_circuits: bool
     messages: tuple
 
-    def with_unsolved(self, network, unsolved):
-        """This choice with the messages of the parts that have no result"""
-        return self._replace(messages=(*self.messages, *unsolved_messages(network, unsolved)))
+    def with_result(self, network, result):
+        """This choice with the messages about the :class:`LoadFlowResult`: the parts that have no result, and
+        the tap changers at a limit"""
+        return self._replace(messages=(*self.messages, *unsolved_messages(network, result.unsolved),
+                                       *tap_messages(network, result.taps)))
 
     def diagnostics(self):
         """The messages as a group of diagnostic messages"""
@@ -148,6 +150,13 @@ def unsolved_messages(network, unsolved):
         text += ' All that is supplied together with it has no load flow results, and the rules that need them are not checked.'
         messages.append(Message(text, 'warning', tuple(sorted(item.busbars or item.ekeys))))
     return messages
+
+
+def tap_messages(network, taps):
+    """``[Message]`` of the on-load tap changers that cannot hold the voltage. ``taps``: ``{ekey: TapPosition}``"""
+    return [Message('The on-load tap changer of %s is at its limit (tap position %d), but the voltage on the %s side is still '
+                    '%g %% of the nominal voltage.' % (_names(network, [ekey]), tap.position, tap.side.upper(), round(tap.vm_pu*100, 2)),
+                    'warning', (ekey,)) for ekey, tap in taps.items() if not tap.holds]
 
 
 def _divided_loads(network):

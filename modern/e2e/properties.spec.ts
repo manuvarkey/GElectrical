@@ -66,6 +66,12 @@ test("project settings (A10) and program settings with theme (A11, A13)", async 
   expect((await historyOf(page.request)).undo_count).toBe(count);
   await discTime.fill("0.4*10");
   await discTime.press("Enter");
+  // The voltage limits at loads, which the sample does not have yet (ADR 0096)
+  await expect(dialog.locator('[data-field="max_load_voltage"] input')).toHaveValue("110");
+  const minVoltage = dialog.locator('[data-field="min_load_voltage"] input');
+  await expect(minVoltage).toHaveValue("90");
+  await minVoltage.fill("94");
+  await minVoltage.press("Enter");
   await dialog.getByTestId("pages-apply").click();
   await expect(dialog).toBeHidden();
   await expectUndo(page.request, "Update project settings", count + 1);
@@ -78,6 +84,7 @@ test("project settings (A10) and program settings with theme (A11, A13)", async 
   );
   expect(settings.pages.Information!.values.project_name).toBe("SAMPLE PLANT");
   expect(settings.pages["Rules Check"]!.values.max_disc_time).toBe(4);
+  expect(settings.pages["Rules Check"]!.values.min_load_voltage).toBe(94);
 
   // The Reports page edits the report definition (ADR 0031) in the same command
   await ribbon(page, "Settings", "project-settings");

@@ -39,7 +39,7 @@ def test_each_group_of_parallel_switches_selects_its_own(monkeypatch):
     which the backend cannot read"""
     switches = [(0, index) for index in range(4)]
     network = SimpleNamespace(
-        net=None, nodes={}, ekeys={('switch', row): ekey for row, ekey in enumerate(switches)},
+        net=None, nodes={}, equipment={}, ekeys={('switch', row): ekey for row, ekey in enumerate(switches)},
         network=SimpleNamespace(base_elements={
             ekey: SimpleNamespace(fields={'ref': {'value': 'Q%d' % row}}) for row, ekey in enumerate(switches)}))
     monkeypatch.setattr(pp, 'diagnostic', lambda *_args, **_options: {'parallel_switches': [[0, 1], [2, 3]]})
@@ -55,7 +55,7 @@ def test_each_group_of_parallel_switches_selects_its_own(monkeypatch):
     ('implausible_impedance_values', [{'trafo3w': [0]}], 'The impedance of the transformer is almost zero')])
 def test_checks_that_had_no_message_in_words(monkeypatch, check, result, text):
     ekeys = {('load', 0): (0, 0), ('trafo3w', 0): (0, 1)}
-    network = SimpleNamespace(net=None, nodes={}, ekeys=ekeys, network=SimpleNamespace(base_elements={
+    network = SimpleNamespace(net=None, nodes={}, equipment={}, ekeys=ekeys, network=SimpleNamespace(base_elements={
         (0, 0): SimpleNamespace(fields={'ref': {'value': 'X1'}}), (0, 1): SimpleNamespace(fields={'ref': {'value': 'T1'}})}))
     monkeypatch.setattr(pp, 'diagnostic', lambda *_args, **_options: {check: result})
     ((message, _model),), _code = run_diagnostics(network)

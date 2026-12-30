@@ -84,7 +84,7 @@ class TimeSeriesStudy:
         # The nodes behind single-phase transformers have their voltage drop already
         nodes.update(circuit_nodes)
         return TimeSeriesResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()},
-                                unsolved, HOURS)
+                                unsolved, hours=HOURS)
 
     def _run_unbalanced(self):
         """See :meth:`_Hours.result`"""

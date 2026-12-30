@@ -116,6 +116,12 @@ This is a regular power flow analysis but considering diversity factors specifie
 3. **Time series**:\
 This is a time series power flow analysis with power flow solutions obtained for each hour of the day. Each of the individual power flow analysis is performed similar to the first option but by adjusting the various loads and static generation elements according to the `Load Profiles` selected for these elements.
 
+### On-load tap changers
+
+A transformer with *OLTC provided ?* moves its tap in a balanced power flow, also with diversity, until the voltage of the side that it supplies is near the nominal one. The result *Tap position* shows where it ends, with its limits, for example *-3 (limits -8 to 8)*. If the tap is at a limit and the voltage is still too far off, a message says so with the voltage. In an unbalanced power flow and in a time series the tap stays at the set position, so there is no such result.
+
+The diagnostics warn if the set position of a transformer is outside its limits.
+
 ### Networks supplied by generators
 
 A part of the network without a grid in service is supplied by its generators, for example a diesel generator set used as backup:

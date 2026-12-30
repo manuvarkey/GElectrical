@@ -74,6 +74,7 @@ class LoadFlowStudy:
     def run(self):
         """The :class:`LoadFlowResult`"""
         # Step 1: the voltages and power flows, with the two-wire circuits
+        taps = {}
         if self.three_phase:
             with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
                 circuits, repeated = self._two_wire_load_flow(run.run)
@@ -82,9 +83,11 @@ class LoadFlowStudy:
         else:
             run = BalancedLoadFlow(self.power_network)
             circuits, repeated = self._two_wire_load_flow(run.run)
-            loadflow.add_tap_controllers(self.power_network)
+            changers = loadflow.add_tap_controllers(self.power_network)
             nodes, elements, circuit_nodes = circuits.run(*repeated(), repeated)
             unsolved = run.unsolved()
+            # Without those in a part of the network that has no result
+            taps = {ekey: tap for ekey, tap in loadflow.tap_positions(self.power_network, changers).items() if ekey in elements}
 
         # Step 2: the voltages between two phases
         drops = dict(DROPS[self.three_phase])
@@ -103,7 +106,7 @@ class LoadFlowStudy:
         # The nodes behind single-phase transformers have their voltage drop already
         nodes.update(circuit_nodes)
         return LoadFlowResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()},
-                              circuits.all_unsolved(unsolved))
+                              circuits.all_unsolved(unsolved), taps)
 
     def _two_wire_load_flow(self, run):
         """``(TwoWireLoadFlow, run)``, with the diversity put into the network. The second is

@@ -28,6 +28,7 @@ import logging
 import pandapower as pp
 
 from ...core import constants
+from ...core.equipment import TransformerData
 
 log = logging.getLogger(__name__)
 
@@ -56,6 +57,7 @@ def run_diagnostics(power_network):
             messages += MESSAGES[check](power_network, result)
         else:
             messages.append([_warning(check + ': ' + str(result)), []])
+    messages += _tap_positions(power_network)
     log.info('run_diagnostics - diagnostic run')
     return messages, constants.ERROR if CRITICAL & set(found) else constants.WARNING
 
@@ -88,6 +90,22 @@ def _ekeys(power_network, table, rows):
 
 
 # The messages of each check, from the ``result`` that pandapower gives for it
+
+def _tap_positions(power_network):
+    """Transformers with a set tap position that they do not have. pandapower does not check it"""
+    messages = []
+    for row, data in power_network.equipment.items():
+        if not isinstance(data, TransformerData) or data.tap_min <= data.tap_pos <= data.tap_max:
+            continue
+        if data.tap_min > data.tap_max:
+            title = 'The minimum tap position of the transformer (%d) is above the maximum (%d).' % (data.tap_min, data.tap_max)
+        else:
+            title = ('The current tap position of the transformer (%d) is outside its limits (%d to %d).'
+                     % (data.tap_pos, data.tap_min, data.tap_max))
+        text, model = _about_elements(power_network, title + ' Check these values.', [power_network.ekeys[row]])
+        messages.append([_warning(text), model])
+    return messages
+
 
 def _parts_without_source(power_network, _result):
     """One message for each part of the network where nothing holds the voltage. The parts

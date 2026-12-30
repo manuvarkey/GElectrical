@@ -218,8 +218,8 @@ An ideal one (0 Ohm) for a neutral earthed at many points.""",
 'tap_side': """Winding that has the taps.
 <i>hv</i>: a positive tap position lowers the voltage of the LV side
 <i>lv</i>: a positive tap position raises the voltage of the LV side""",
-'tap_min': 'Lowest position that the on-load tap changer can move to',
-'tap_max': 'Highest position that the on-load tap changer can move to',
+'tap_min': 'Lowest tap position of the transformer. An on-load tap changer does not go below it',
+'tap_max': 'Highest tap position of the transformer. An on-load tap changer does not go above it',
 'tap_pos': """Tap position in the power flow. An on-load tap changer starts from it.
 0: rated voltage ratio""",
 'tap_step_percent': 'Change of the voltage of the winding with the taps for one position, in % of its rated voltage',
@@ -903,6 +903,7 @@ RESULT_TOOLTIPS = {
     'loading_percent_max': ('Loading of {el}: its current in % of its rated current.',
                             'Highest loading of {el} over the time series: its current in % of its rated current.'),
     'pl_mw': ('Active power lost in {el}.', 'Active power lost in {el}, at each time step.'),
+    'tap_result': ('Tap position that the on-load tap changer of {el} ends at, and its limits.', None),
     'pl_mw_max': ('Active power lost in {el}.', 'Highest active power lost in {el} over the time series.'),
     'pl_perc': ('Active power lost in {el}, in % of the active power entering it ' + _FROM_END + '.',
                 'Active power lost in {el}, in % of the active power entering it ' + _FROM_END +

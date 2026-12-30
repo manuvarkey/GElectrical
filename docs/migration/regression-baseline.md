@@ -125,7 +125,12 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-No update is pending.
+One update waits for the approval of the owner: rule V-11 (C149, [ADR 0096](../decisions/0096-voltage-limits-at-loads-and-final-tap-position.md)). No value or verdict that was there before moves:
+
+| File | Change |
+| --- | --- |
+| `rules.json`, `report.txt` | New rule V-11 for each load. A warning for X3 of `edge__unusual_values` (87.36 %), else passed or *Not checked* |
+| `model.json`, `d8.json`, `report.txt` of all projects | New project settings *Lowest voltage at loads* and *Highest voltage at loads* |
 
 The last applied ones, [ADR 0095](../decisions/0095-transformer-taps-in-the-load-flow.md) (transformer taps, C146) and C147 (parts of the network that nothing
 feeds), were approved by the owner and applied on 2026-12-30. The values before and after are in the [validation log](validation.md):
