@@ -42,7 +42,7 @@ from .networkselectivity import FAULT_3PH, FAULT_ANY, FAULT_LG
 from .selectivity import (METHOD_CURVES, METHOD_ENERGY, METHOD_PEAK, NOT_PROVEN, RESULT_NONE, RESULT_PARTIAL,
                           RESULT_TOTAL, SEVERITY, combine, curve_currents, instantaneous_pickup, split_range)
 from .shortcircuitdata import device_sc_data
-from .topology import CLEARING, LINE_CURVE, OVERCURRENT
+from .topology import CLEARING, OVERCURRENT
 
 GROUP_SELECTIVITY = 'selectivity'
 GROUP_EARTH = 'earth'
@@ -179,7 +179,9 @@ def with_curves(context, elements):
     edit of a curve without a new analysis (ADR 0075 D7)."""
     if not elements:
         return context
-    return AnalysisContext(context.network.with_elements(elements), context.earthing, context.results, context.fault_zones.node_results)
+    network = context.network.with_elements(elements)
+    return AnalysisContext(network, context.earthing, context.results, context.fault_zones.node_results,
+                           context.supply_sides.with_elements(network))
 
 
 class _Voltage(NamedTuple):
@@ -330,7 +332,7 @@ def _selectivity_checks(context, ekey, chosen):
     ik_min = context.fault_zones.ik_min(ekey)
     ik_min = ik_min*1000 if ik_min is not None else None
     checks = []
-    for up_key in sorted(network.topology.devices_above(ekey, LINE_CURVE)):
+    for up_key in selectivity.devices_above(ekey):
         if up_key not in chosen or up_key == ekey:
             continue
         pair_checks = [(case, case.check()) for case in cases.get(up_key, [])]
@@ -454,6 +456,10 @@ def _protection_checks(context, ekey, chosen, verdicts):
 def _protection_strips(context, ekey, device_key):
     """``(strips, panels)`` of a device and the damage curve of the element
     below it"""
+    for side in context.supply_sides.of(ekey):
+        # Fed from both sides: the faults of the side on which the device lies
+        if device_key in side.context.network.topology.devices_above(side.ekey, OVERCURRENT):
+            context, ekey = side.context, side.ekey
     network = context.network
     element, device = network.base_elements[ekey], network.base_elements[device_key]
     if element.code in constants.LINE_ELEMENT_CODES:

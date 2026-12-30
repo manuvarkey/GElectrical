@@ -13,6 +13,7 @@ from gelectrical.elementmodel import line, load, switch, transformer
 from gelectrical.elementmodel.generator import Generator, SinglePhaseStaticGenerator, StaticGenerator
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.coordinationstudy import study
+from gelectrical.model.project import fault_analysis
 from gelectrical.model.ruleinfo import NO_DEVICE_ABOVE, NO_FAULT_CURRENT, NO_INVERTER_FAULT
 from gelectrical.model.rulescheck import RULES, check_rules
 from gelectrical.model.studies import EarthFaultStudy, FaultSettings, LoadFlowStudy, PowerNetworks, SymmetricalFaultStudy
@@ -65,15 +66,15 @@ def analyse(net):
     results.add_symmetrical_faults(SymmetricalFaultStudy(power.line_fault, FaultSettings()).run())
     results.add_earth_faults(EarthFaultStudy(power.earth_fault, FaultSettings(), return_path).run())
     settings = new_project_settings()
-    net.node_elements = {}
-    context = AnalysisContext.of_run(net, settings, return_path, results, results.node_results)
+    # The rules read the faults at the node elements, which only a project has otherwise
+    net.node_elements = {(0, gnode): SimpleNamespace(code='element_node', fields={}, res_fields=fields)
+                         for gnode, fields in results.node_results.items()}
+    context = AnalysisContext.of_run(net, settings, return_path, results, results.node_results,
+                                     lambda network: fault_analysis(network, settings))
     context.write_node_results()
     results.copy_to_elements(net)
     context.write_earthing_results()
     context.write_protection_results()
-    # The rules read the faults at the node elements, which only a project has otherwise
-    net.node_elements = {(0, gnode): SimpleNamespace(code='element_node', fields={}, res_fields=fields)
-                         for gnode, fields in results.node_results.items()}
     found = check_rules(context, settings['Simulation'], settings['Rules Check'], RULES)
     return context, {(result.rule.id, net.base_elements[result.ekey].fields['ref']['value']): (result.status, result.reason)
                      for result in found}
@@ -201,9 +202,6 @@ def test_a_part_with_inverters_only(inverter, with_breaker):
     dead = {'W2', 'W3', 'X2', 'M2', 'T2'} | ({'Q2'} if with_breaker else {'W4'})
     found = verdicts_at(rules, dead)
     for (rule, ref), (status, reason) in found.items():
-        if with_breaker and rule in ('T-03', 'V-03'):
-            assert status != 'not_checked'  # The starting or inrush current and the breaker are known
-            continue
         assert status == 'not_checked' and NO_FAULT_CURRENT not in reason, (rule, ref, reason)
         if rule in FAULT_CURRENT_RULES:
             assert reason == NO_INVERTER_FAULT, (rule, ref)
@@ -211,9 +209,10 @@ def test_a_part_with_inverters_only(inverter, with_breaker):
             ('L-08', 'W3')} <= set(found)
     if with_breaker:
         assert rules['P-03', 'Q2'] == INVERTER
-        assert rules['L-04', 'W2'][1].startswith(NO_INVERTER_FAULT + '. The overload protection is sufficient')
     else:
-        assert rules['L-04', 'W2'] == rules['L-04', 'W4'] == NO_DEVICE
+        assert rules['L-04', 'W4'] == NO_DEVICE
+    # An inverter does not decide what is above, so no device is (ADR 0098 part 1)
+    assert rules['L-04', 'W2'] == NO_DEVICE
     # The part with a supply has the same verdicts as alone
     _context, alone = analyse(network(*supplied()))
     assert {rule: verdict for rule, verdict in rules.items() if rule[1] in ('G1', 'Q1', 'W1', 'X1')} == alone

@@ -65,6 +65,8 @@ TOOLTIP_IK_MAX_TWO_WIRES = ('Largest fault current at the terminals of this devi
                             ' to earth, maximum case.')
 TOOLTIP_IK_MAX_TWO = ('Largest fault current at the terminals of this device: line to line or line to earth,'
                       ' maximum case.')
+TOOLTIP_IK_MAX_BOTH_SIDES = ('Largest fault current that flows through this device. It is fed from both sides, and the larger of the'
+                             ' two currents is shown.')
 # Disconnection time of a line or load (ADR 0064): the time that rules P-01
 # and P-02 compare with the disconnection time limit
 TOOLTIP_DISC_TIME = ('Time the upstream protective device takes to clear the smallest earth fault (L-G) in this '
@@ -106,6 +108,8 @@ def write_element_results(network, fault_zones, selectivity, earth_selectivity, 
         ik_tooltips = IK_TOOLTIPS.get(phases) or (_TWO_PHASE_TOOLTIPS if '-' in phases else _NEUTRAL_TOOLTIPS)
         # Step 1: fault currents and selectivity of the protection devices
         if element.code in constants.PROTECTION_ELEMENT_CODES:
+            if network.topology.is_fed_from_both_sides(ekey):
+                ik_tooltips = (TOOLTIP_IK_MAX_BOTH_SIDES, ik_tooltips[1])
             ik_max, ik_min = fault_zones.ik_max(ekey), fault_zones.ik_min(ekey)
             if ik_max is not None:
                 element.res_fields['ik_max_ka'] = get_field_dict(

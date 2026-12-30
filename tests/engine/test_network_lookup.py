@@ -271,3 +271,19 @@ def test_a_contactor_beside_a_breaker_leaves_both_ways_covered():
                      ('Q1', 'circuitbreaker', [2, 3]), ('X1', 'load', [3]))
     net.model.base_elements[k['K1']].line_protection_model = None
     assert clearing(net, k, 'X1') == {'Q0', 'Q1'}
+
+
+# The parts of the network and what feeds them (backlog C165)
+
+def test_supply_parts():
+    """One list for the phases, the power network, the devices above and the network checks"""
+    net, k = network(('G1', 'grid', [1]), ('T1', 'transformer', [1, 2]), ('Q1', 'circuitbreaker', [2, 3]), ('X1', 'load', [3]),
+                     ('G2', 'generator', [4]), ('G3', 'generator', [4]), ('S1', 'staticgenerator', [4]),
+                     ('Q2', 'circuitbreaker', [4, 5]), ('X2', 'load', [5]), ('S2', 'staticgenerator', [6]), ('B7', 'busbar', [7]))
+    net.model.base_elements[k['Q2']].fields['closed']['value'] = False
+    net.model.base_elements[k['G3']].fields['in_service']['value'] = False
+    net.model.build_graph_model()
+    parts = [(set(part.nodes), {name for name in k if k[name] in part.sources}, {name for name in k if k[name] in part.inverters})
+             for part in net.model.topology.supply_parts()]
+    assert parts == [({1, 2, 3}, {'G1'}, set()), ({4}, {'G2'}, {'S1'}), ({5}, set(), set()), ({6}, set(), {'S2'}),
+                     ({7}, set(), set())]

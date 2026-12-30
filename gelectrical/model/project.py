@@ -61,6 +61,22 @@ def default_project_fields(program_settings=None):
     return fields
 
 
+def fault_analysis(network, project_fields):
+    """The :class:`AnalysisContext` of the short circuits in a network that is not the one of the
+    project: one in which an element is cut open (:mod:`supplysides`)"""
+    from .studies import EarthFaultStudy, PowerNetworks, SymmetricalFaultStudy, fault_settings
+    settings = project_fields['Simulation']
+    power = PowerNetworks(network, settings['grid_frequency']['value'], 'faults')
+    network.two_wire.set_node_voltages(power.line_fault.node_voltages)
+    results, return_path = StudyResults(), ReturnPathModel.of_project(network, project_fields)
+    results.add_network(power.line_fault.node_voltages, power.line_fault.elements, network.circuit_phases, network.two_wire)
+    results.add_symmetrical_faults(SymmetricalFaultStudy(power.line_fault, fault_settings(settings)).run())
+    results.add_earth_faults(EarthFaultStudy(power.earth_fault, fault_settings(settings), return_path).run())
+    context = AnalysisContext.of_run(network, project_fields, return_path, results, results.node_results)
+    context.write_node_results()
+    return context
+
+
 class ProjectModel:
     """Project document: drawing sheets, project fields, load profiles and
     analysis state. Headless (M2 step 6): no views and no dialogs.
@@ -610,17 +626,12 @@ class ProjectModel:
         else:
             raise RuntimeError('ProjectModel - run_powerflow_timeseries - Power model not built')
     
-    @staticmethod
-    def _fault_settings(sim_settings):
-        from .studies import FaultSettings
-        return FaultSettings(**{code: sim_settings[code]['value'] for code in FaultSettings._fields})
-
     def run_sym_sccalc(self):
         """Run symmetric short circuit calculation"""
         if self.status['power_model']:
-            from .studies import SymmetricalFaultStudy
+            from .studies import SymmetricalFaultStudy, fault_settings
             sim_settings = self.get_project_fields(page='Simulation')
-            study = SymmetricalFaultStudy(self.power_networks.line_fault, self._fault_settings(sim_settings))
+            study = SymmetricalFaultStudy(self.power_networks.line_fault, fault_settings(sim_settings))
             self.results.add_symmetrical_faults(study.run(), sim_settings['show_impedances']['value'])
             self.status['power_analysis'] = True
             log.info('ProjectModel - run_sym_sccalc - calculation run')
@@ -630,9 +641,9 @@ class ProjectModel:
     def run_linetoground_sccalc(self):
         """Run line to ground short circuit calculation"""
         if self.status['power_model']:
-            from .studies import EarthFaultStudy
+            from .studies import EarthFaultStudy, fault_settings
             settings = self.get_project_fields(full=True)
-            study = EarthFaultStudy(self.power_networks.earth_fault, self._fault_settings(settings['Simulation']),
+            study = EarthFaultStudy(self.power_networks.earth_fault, fault_settings(settings['Simulation']),
                                     self._return_path())
             self.results.add_earth_faults(study.run(), settings['Simulation']['show_impedances']['value'])
             self.status['power_analysis'] = True
@@ -656,7 +667,8 @@ class ProjectModel:
         settings = self.get_project_fields(full=True)
         faults = results.earth_faults if results is not None else None
         return_path = ReturnPathModel.of_project(self.networkmodel, settings, faults and faults.return_path)
-        return AnalysisContext.of_run(self.networkmodel, settings, return_path, results, node_results)
+        return AnalysisContext.of_run(self.networkmodel, settings, return_path, results, node_results,
+                                      lambda network: fault_analysis(network, settings))
 
     def run_rulescheck(self):
         """Run electrical rules check and report errors in diagnostic view"""

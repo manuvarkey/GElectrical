@@ -45,7 +45,7 @@ class UnsuppliedParts:
         for part in power_network.parts:
             if three_phase and part.generators:
                 self._add(power_network, part, NOTE_GENERATOR, part.generators)
-            elif not part.has_reference:
+            elif not part.sources:
                 reason = NOTE_NO_REFERENCE if part.inverters else NOTE_NO_SUPPLY
                 self._add(power_network, part, reason, part.inverters)
 

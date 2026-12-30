@@ -52,7 +52,8 @@ from ..core.expressions import ExpressionError
 from .protectionduty import (CLEARED, LINE_EARTH, NO_CURVE, carried_to, clearing_time,
                              earth_fault_at, fault_of, is_rcd, largest, node_faults, operating_current,
                              refer, result_value)
-from .ruleinfo import MissingData, NoCurve, NoLoadEnd
+from .ruleinfo import MissingData, NoCurve
+from .supplysides import SupplySides
 from .topology import CLEARING
 
 
@@ -62,13 +63,15 @@ class Disconnection:
     ``fault_zones`` is the :class:`faultzones.FaultZones` of the network,
     ``earthing`` its earthing model and ``it_faults`` its
     :class:`itfaults.ItFaults`. The last two may be None. Without an earthing
-    model there is no disconnection time."""
+    model there is no disconnection time. ``supply_sides`` (:class:`supplysides.SupplySides`) has
+    the lines that are fed from both ends."""
 
-    def __init__(self, network, fault_zones, earthing=None, it_faults=None):
+    def __init__(self, network, fault_zones, earthing=None, it_faults=None, supply_sides=None):
         self.network = network
         self.fault_zones = fault_zones
         self.earthing = earthing
         self.it_faults = it_faults
+        self.supply_sides = supply_sides or SupplySides(network)
 
     def _nodes(self, ekey):
         """The nodes at which the faults of a line (its load end) or load are taken"""
@@ -170,7 +173,13 @@ class Disconnection:
         results, or an IT second fault that has its own rules.
 
         All devices above must trip before the fault is off, so the slowest one
-        gives the time."""
+        gives the time. A line that is fed from both ends is off when both sides are cleared."""
+        sides = self.supply_sides.of(ekey)
+        if sides:
+            times = [side.context.disconnection.time(side.ekey) for side in sides]
+            times = [time for time in times if time is not None]
+            # A side that is not cleared, or not known, decides
+            return max(times, key=lambda time: math.inf if time[0] is None else time[0], default=None)
         # Step 1: the fault to clear, the same as in the disconnection rules
         if not self.fault_zones.node_results or self.earthing is None or not self.applies(ekey):
             return None
@@ -256,11 +265,9 @@ class Disconnection:
         (the same steps, in the same order)."""
         element = self.network.base_elements[ekey]
         ref = element.fields['ref']['value']
-        # Step 1: a line with no load end (the owner keeps this Failed)
+        # Step 1: where the faults are taken
         if element.code in constants.LINE_ELEMENT_CODES:
             nodes = self.network.topology.sides(ekey).load
-            if not nodes:
-                raise NoLoadEnd('%s has no load end: the direction of supply is not clear' % ref)
             where = 'at the load end of %s' % ref
         else:
             nodes = set(self.network.element_nodes(ekey))

@@ -94,13 +94,6 @@ class VoltageOutsideLimits(FailsRule):
     values, and is shown with the rule."""
 
 
-class NoLoadEnd(FailsRule):
-    """The line has nodes on its source side only, so no fault at its load end
-    can be found: the direction of supply is not clear, for example on a line
-    fed from both ends. This is not missing data, and it fails the rule as
-    before, like a rule input that finds no element."""
-
-
 # The elements that one input of a rule runs over (ADR 0065 P5)
 SELF = 'self'                        # the element being checked
 UPSTREAM = 'upstream'                # the nearest elements above with one of ``codes``
@@ -175,6 +168,8 @@ class Rule:
       takes to clear it. Where that current is not known and the one calculated is too high
       (:meth:`FaultZones.smallest_fault_missing`), the rule cannot pass and is *Not checked*. If it
       fails with the current that is too high, it stays failed.
+    * ``largest_fault``: True if the check compares with the largest fault current. Where a solar
+      inverter feeds the fault too, a rule that passes says that its current is not included.
 
     Rules stay data: every expression is checked by the allow-list of
     ``gelectrical/core/expressions.py`` (ADR 0011).
@@ -192,6 +187,7 @@ class Rule:
     limits: tuple = ()
     fault_currents: bool = False
     smallest_fault: bool = False
+    largest_fault: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, 'codes', tuple(self.codes))
@@ -204,6 +200,17 @@ class Rule:
     def group(self):
         """Group letter of the rule (L, T, P, V or E)"""
         return self.id.split('-')[0]
+
+    @property
+    def reads_devices(self):
+        """True if the answer depends on the devices that clear a fault at the element"""
+        return any(each.over in (CLEARING_DEVICE, OVERCURRENT_DEVICE) for each in self.inputs.values())
+
+    @property
+    def per_side(self):
+        """True if an element that is fed from both sides is checked for each side: the fault current
+        through it and the devices that clear it are not the same there"""
+        return self.fault_currents or self.reads_devices
 
     def expressions(self):
         """All expressions of the rule (for validation)"""
@@ -228,7 +235,7 @@ class RuleResult:
     rule: Rule
     ekey: tuple       # element key
     status: str
-    reason: str = ''  # the missing data of a rule not checked, or what is wrong where the rule says it
+    reason: str = ''  # the missing data of a rule not checked, else what was found where the rule says it
 
 
 # Line of a Not checked message that names the missing data
@@ -242,6 +249,8 @@ NO_INVERTER_FAULT = ('fault current, as only solar inverters supply this part of
 # The smallest fault current where only generators feed the fault, %s: their names
 NO_LOWEST_CURRENT = ('lowest current of %s during a short circuit. Enter Ik lowest, from the short circuit curve in the data '
                      'sheet. The smallest fault current is not known without it')
+# A note to a rule that has passed, %s: the names of the inverters
+INVERTERS_LEFT_OUT = 'The fault current of solar inverters is not included here: %s'
 NO_DEVICE_ABOVE = 'protective device above' + _NO_SUPPLY
 NO_EARTHING_SYSTEM = 'earthing system' + _NO_SUPPLY
 NO_HV_FAULT = 'voltage from an earth fault on the high voltage side' + _NO_SUPPLY
@@ -272,7 +281,7 @@ def rule_title(caption, rule):
     return '%s %s' % (rule.id, caption) if rule else caption
 
 
-# Line of a Failed message that says what is wrong
+# Line of a message that says what was found: what is wrong, or a note where the rule has passed
 FOUND = 'Found: '
 
 

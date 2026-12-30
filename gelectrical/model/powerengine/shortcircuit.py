@@ -45,6 +45,11 @@ class FaultSettings(NamedTuple):
     x_fault_ohm: float = 0.0
 
 
+def fault_settings(sim_settings):
+    """The :class:`FaultSettings` of the *Simulation* settings page"""
+    return FaultSettings(**{code: sim_settings[code]['value'] for code in FaultSettings._fields})
+
+
 class BusFault(NamedTuple):
     """The fault at one node. Currents in kA; ``ip_ka`` is None if it was not
     asked for, ``z0`` for a fault without earth contact. Impedances in Ohm."""

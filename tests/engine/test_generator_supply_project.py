@@ -2,8 +2,7 @@
 """The project ``cov_generator_supply`` (ADR 0094), networks supplied only by generators, end to end.
 
 The main results are compared with hand calculations of the load flow. They use the data of the
-drawing and data sheets, written out again here, and nothing of the engine. The expected failures at
-the end are errors of the program that this project shows (docs/backlog.md, C155)."""
+drawing and data sheets, written out again here, and nothing of the engine."""
 
 import math
 import os
@@ -44,10 +43,12 @@ def analysed(**generator_values):
     keys = {element.fields['ref']['value']: ekey for ekey, element in net.base_elements.items() if 'ref' in element.fields}
     refs = {ekey: ref for ref, ekey in keys.items()}
     return SimpleNamespace(
-        network=net, keys=keys, refs=refs, element=lambda ref: net.base_elements[keys[ref]],
+        network=net, keys=keys, refs=refs, rules=model.analysis.rule_results, element=lambda ref: net.base_elements[keys[ref]],
         result=lambda ref, code: net.base_elements[keys[ref]].res_fields[code]['value'],
         status=lambda rule, ref: next(result.status for result in model.analysis.rule_results
                                       if result.rule.id == rule and result.ekey == keys[ref]),
+        sides=lambda ref: [side.context.fault_zones.node_results[side.context.network.element_nodes(side.ekey)[0]]['ikss_ka_3ph_max']['value']
+                           for side in model.analysis.supply_sides.of(keys[ref])],
         found=lambda rule, status: {refs[result.ekey] for result in model.analysis.rule_results
                                     if result.rule.id == rule and result.status == status})
 
@@ -223,15 +224,34 @@ def test_grid_is_not_above_the_circuits_on_the_set(project):
     assert 'Q41' not in above
 
 
+def test_solar_does_not_decide_what_is_above(project):
+    """ADR 0098 part 1: the breaker of the source is above the board with solar, and nothing is above that breaker"""
+    topology = project.network.topology
+    for solar, main, circuits in (('Q46', 'Q42', ('Q44', 'Q45')), ('Q55', 'Q53', ('Q54',))):
+        for ref in circuits:
+            assert {project.refs[key] for key in topology.devices_above(project.keys[ref])} == {main}
+        assert not topology.devices_above(project.keys[main])
+        assert project.status('P-03', main) == 'passed'
+    # The rule says that the current of the inverter is left out, only where one feeds the fault
+    notes = {project.refs[result.ekey]: result.reason for result in project.rules if result.rule.id == 'P-03'}
+    assert notes['Q42'] == notes['Q44'] == 'The fault current of solar inverters is not included here: G46'
+    assert notes['Q54'].endswith(': G55') and notes['Q3'] == ''
+
+
 def test_busbar_in_a_part_with_solar_only():
     net = network((source(), 1), (building('X1', 10), 1), (inverter('G2', 0.01), 2), (building('X2', 10), 2),
                   (make(busbar.BusBar, ref='B2'), 2))
     assert run_diagnostics(PowerNetworks(net, 50, 'load_flow').load_flow)[1] != constants.ERROR
 
 
-# Errors of the program that this project shows
-
-@pytest.mark.xfail(strict=True, reason='C155: a breaker with a supply on both sides has no fault current for its breaking capacity')
 def test_breaking_capacity_with_a_supply_on_both_sides(project):
-    # 42 kA, and the largest fault current at the board is 25.2 kA
-    assert project.status('P-03', 'Q1') == 'passed'
+    """Q1 lies between G1 and the board that G2 feeds too. Three phase fault at the board: 18.77 kA, of
+    which 10.95 kA come from G1. Largest earth fault there: 25.67 kA. Of it no more than (2 x 10.95/18.77
+    + 1)/3 = 72 % come from G1. The breaking capacity is 42 kA (ADR 0098 part 2)"""
+    from_g1, from_board = project.sides('Q1')
+    assert (from_g1, from_board) == pytest.approx((10.95, 7.82), abs=0.005)
+    assert from_g1 + from_board == pytest.approx(18.77, abs=0.01)
+    assert project.result('Q1', 'ik_max_ka') == pytest.approx(25.67*(2*10.95/18.77 + 1)/3, abs=0.01)
+    assert project.status('P-03', 'Q1') == project.status('P-03', 'Q2') == 'passed'
+    # Two incoming breakers of one board are no pair
+    assert not {'Q1', 'Q2'} & (project.found('P-04', 'passed') | project.found('P-04', 'failed'))

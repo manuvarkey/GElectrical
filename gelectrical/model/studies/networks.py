@@ -34,11 +34,11 @@ class PowerNetworks:
     * ``line_fault``: for the faults between the phases,
     * ``earth_fault``: for the line to earth fault.
 
-    ``which`` is 'all', or 'load_flow' for the first one only; the others are
-    then None."""
+    ``which`` is 'all', 'load_flow' for the first one only, or 'faults' for the other
+    two. What is left out is None."""
 
     def __init__(self, network, f_hz, which='all'):
-        faults = which == 'all'
+        faults = which in ('all', 'faults')
         self.line_fault = PowerNetwork(network, constants.POWER_MODEL_LINEFAULT, f_hz) if faults else None
         self.earth_fault = PowerNetwork(network, constants.POWER_MODEL_GROUNDFAULT, f_hz) if faults else None
-        self.load_flow = PowerNetwork(network, constants.POWER_MODEL_POWERFLOW, f_hz)
+        self.load_flow = PowerNetwork(network, constants.POWER_MODEL_POWERFLOW, f_hz) if which != 'faults' else None

@@ -11,7 +11,7 @@ from gelectrical.analysis import pipeline  # noqa: F401  (loaded first: importin
 from gelectrical.core import constants
 from gelectrical.elementmodel import busbar, generator, load
 from gelectrical.model.project import ProjectModel
-from gelectrical.model.ruleinfo import NO_INVERTER_FAULT
+from gelectrical.model.ruleinfo import NO_DEVICE_ABOVE
 from gelectrical.model.studies import PowerNetworks, run_diagnostics
 from gelectrical.model.studyresults import NOTE_NO_REFERENCE, NOTE_NO_SUPPLY
 from gelectrical.persistence import gepro
@@ -138,12 +138,10 @@ def test_project_with_a_part_without_voltage(method, three_phase):
         assert graph.items['n', gnode].colour == '' and not [text for text in graph.items['n', gnode].lines if 'kV' in text]
 
 
-@pytest.mark.parametrize('rated_a, status', [(32, 'not_checked'), (400, 'failed')])
-def test_overload_protection_is_checked_without_a_voltage(rated_a, status):
-    """The breaker and the line have the same voltage, so their currents can be compared"""
+@pytest.mark.parametrize('rated_a', [32, 400])
+def test_overload_protection_is_not_checked_with_inverters_only(rated_a):
+    """An inverter does not decide which breaker is above the line (ADR 0098 part 1)"""
     parts = [(inverter('PV2'), 5), (rated_breaker('Q2', In=rated_a), 5, 6), (cable('W2'), 6, 7), (building('X2'), 7)]
     context, rules = analyse(network(*supplied(), *parts))
     assert 'vn_kv' not in context.results.node_results[5]
-    assert rules['L-04', 'W2'][0] == status
-    expected = NO_INVERTER_FAULT + '. The overload protection is sufficient' if status == 'not_checked' else 'Overload:'
-    assert rules['L-04', 'W2'][1].startswith(expected)
+    assert rules['L-04', 'W2'] == ('not_checked', NO_DEVICE_ABOVE)

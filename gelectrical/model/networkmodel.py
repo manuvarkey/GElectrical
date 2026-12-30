@@ -66,8 +66,8 @@ class NetworkModel:
 
         # Graph data structures
         # Graph of network elements as edges and gnodes as nodes
-        # Sources start from self.START_GNODE
-        # Loads terminate in self.END_GNODE
+        # Grids and generators start from a node of their own (graph_source_nodes)
+        # Loads and inverters end in a node of their own (graph_sink_nodes)
         self.graph = None
         self.graph_with_status = None
         self.graph_source_nodes = set()
@@ -218,7 +218,11 @@ class NetworkModel:
         by the element key (backlog C23). It is a multigraph, so elements
         drawn in parallel between the same two nodes each keep their edge,
         as they each are in the pandapower model. Edge data: ``key`` (the
-        element key), ``code`` and ``ref``."""
+        element key), ``code`` and ``ref``.
+
+        The graph has every source, also those out of service, as some questions are about
+        all possible supplies. Which ones feed a place now is answered by
+        :meth:`NetworkTopology.supply_parts`."""
         import networkx as nx  # lazy: keeps networkx off the backend start path
         self.graph = nx.MultiGraph()
         self.graph_source_nodes = set()
@@ -249,7 +253,10 @@ class NetworkModel:
                     disabled_edges += [(gnodes[0], node, ekey) for node in gnodes[1:] if node not in closed]
                 # Single port elements
                 if len(gnodes) == 1:
-                    if code in constants.SUPPLY_ELEMENT_CODES:
+                    # Only grids and generators decide what is above and below. A solar inverter
+                    # is like a load here: its fault current is small, so no device is chosen to
+                    # clear it (ADR 0098 part 1)
+                    if code in constants.SOURCE_ELEMENT_CODES:
                         add_element_edge(self.graph, term_node_count, gnodes[0], ekey, code, ref)
                         self.graph_source_nodes.add(term_node_count)
                         if not self.element_in_service(ekey):
@@ -327,6 +334,29 @@ class NetworkModel:
         network.base_elements = {**self.base_elements, **elements}
         network._topology = None    # its kept answers hold the old elements
         return network
+
+    def split_element(self, ekey):
+        """``(network, key of the second half)``: this network with an element of two nodes cut
+        open into two halves, each from one of its nodes to a new node of its own
+        (:mod:`supplysides`). This network is not changed."""
+        node_1, node_2 = self.element_nodes(ekey)
+        end_1 = max(self.global_nodes) + 1
+        end_2 = end_1 + 1
+        # The second half is one more element on the same page
+        page = ekey[0]
+        other_key = (page, max(slno for k1, slno in self.base_elements if k1 == page) + 1)
+        network = self.with_elements({other_key: self.base_elements[ekey]})
+        network.gnode_element_mapping_inverted = {**self.gnode_element_mapping_inverted, ekey: [node_1, end_1],
+                                                  other_key: [end_2, node_2]}
+        network.node_mapping = {**self.node_mapping, '%s:1' % (ekey,): end_1, '%s:0' % (other_key,): end_2,
+                                '%s:1' % (other_key,): node_2}
+        network.global_nodes = self.global_nodes | {end_1, end_2}
+        network.gnode_df_mapping = {**self.gnode_df_mapping, end_1: 1, end_2: 1}
+        # Each new end shows what the end of the whole element in its place shows
+        network.node_elements = {**self.node_elements, **{(page, end): self.node_elements[(page, node)] for end, node in (
+            (end_1, node_2), (end_2, node_1)) if (page, node) in self.node_elements}}
+        network.build_graph_model()
+        return network, other_key
 
     def _display_nodes(self, ekey, gnodes):
         """``{(page, gnode): node element}`` of ``gnodes`` on the page of an

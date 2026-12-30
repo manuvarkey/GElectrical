@@ -42,6 +42,8 @@ REASON_NOT_COUNTED = ('No earth fault current is counted here: IT system, cable 
                       ' or high impedance neutral')
 REASON_UNKNOWN = 'The earth fault current is not known here'
 REASON_NO_FAULT = 'No earth fault current here'
+REASON_BOTH_SIDES = ('This device is fed from both sides. The smallest earth fault current that flows from each side is'
+                     ' not known')
 REASON_NO_TRIP = 'Neither device trips at the earth fault currents here'
 
 
@@ -235,6 +237,9 @@ class EarthSelectivity:
         """``(smallest, largest, reason)``: the L-G fault currents (A) of the
         zone of a device, not above its breaking capacity. ``reason`` says why
         there are none, else it is empty."""
+        if self.network.topology.is_fed_from_both_sides(ekey):
+            # The smallest earth fault that flows from each side is not known (:mod:`supplysides`)
+            return None, None, REASON_BOTH_SIDES
         ik_min, ik_max, reason = self.fault_zones.earth_fault_range(ekey)
         if reason:
             return None, None, {'unknown': REASON_UNKNOWN, 'not counted': REASON_NOT_COUNTED}.get(

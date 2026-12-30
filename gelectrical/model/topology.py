@@ -41,6 +41,7 @@ import functools
 import itertools
 from collections import namedtuple
 from types import MappingProxyType
+from typing import NamedTuple
 
 from ..core import constants
 from .protectionduty import is_rcd, only_earth_faults, only_switches, releases
@@ -49,6 +50,21 @@ from .protectionduty import is_rcd, only_earth_faults, only_switches, releases
 # the loads. If an element is fed from both ends, both nodes are on the source
 # side and the load side is empty.
 Sides = namedtuple('Sides', 'source load')
+
+
+class SupplyPart(NamedTuple):
+    """A part of the network that lines, transformers and closed switches join, with the keys of
+    what feeds it: the elements in service only"""
+    nodes: frozenset
+    grids: tuple
+    generators: tuple
+    inverters: tuple
+
+    @property
+    def sources(self):
+        """The grids and generators. Either of them can hold the voltage, an inverter cannot"""
+        return self.grids + self.generators
+
 
 # What :meth:`NetworkTopology.devices_above` looks for
 NEAREST = 'nearest'          # the next device, even one without a tripping curve
@@ -198,8 +214,42 @@ class NetworkTopology:
         gnodes = frozenset(self.network.element_nodes(ekey))
         if len(gnodes) <= 1:
             return Sides(gnodes, gnodes)
-        source = self.nodes_above(ekey) & gnodes
+        if not self.network.element_in_service(ekey):
+            # Open: no current shows the direction. A rule can still check it at the side with a supply
+            source = self.nodes_above(ekey) & gnodes
+            return Sides(source, gnodes - source)
+        # A node is on the source side if it keeps a supply while the element is open. This does
+        # not depend on the direction in which the element is drawn
+        sources = self._graph(True)[1]
+        source = frozenset(gnode for gnode in gnodes if any(node in sources for node in self._reached(gnode, ekey)))
         return Sides(source, gnodes - source)
+
+    def _reached(self, gnode, open_key):
+        """The nodes connected to ``gnode`` in service, one after the other, while the element
+        ``open_key`` is open. Elements in parallel between the same nodes are open with it, as they
+        are fed from the same side."""
+        graph = self._graph(True)[0]
+        own = set(self.network.element_nodes(open_key))
+        seen, pending = {gnode}, [gnode]
+        while pending:
+            node = pending.pop()
+            yield node
+            for other in graph.adj.get(node, ()):
+                if other not in seen and not {node, other} <= own:
+                    seen.add(other)
+                    pending.append(other)
+
+    def is_fed_from_both_sides(self, ekey):
+        """True for an element with two nodes that both keep a supply while it is open: between
+        two sources, or in a ring"""
+        return len(self.network.element_nodes(ekey)) == 2 and len(self.sides(ekey).source) == 2
+
+    def reaches_a_load(self, gnode, open_key):
+        """True if loads are connected to ``gnode`` while the element ``open_key`` is open"""
+        network = self.network
+        loads = {node for ekey, element in network.base_elements.items() if element.code in constants.LOAD_ELEMENT_CODES
+                 for node in network.element_nodes(ekey)}
+        return any(node in loads for node in self._reached(gnode, open_key))
 
     def fault_nodes(self, ekey):
         """The nodes at which a fault of this circuit is assumed. These are the
@@ -262,7 +312,7 @@ class NetworkTopology:
         gnodes = self.network.element_nodes(ekey)
         results = dict()
         # Nothing is above a source
-        if self.network.base_elements[ekey].code not in constants.SUPPLY_ELEMENT_CODES:
+        if self.network.base_elements[ekey].code not in constants.SOURCE_ELEMENT_CODES:
             for source in sources:
                 for path in self._paths(gnodes[0], source, in_service):
                     for u, v in zip(path, path[1:]):
@@ -321,12 +371,12 @@ class NetworkTopology:
         code = self.network.base_elements[ekey].code
         results = dict()
         # Nothing is below a load
-        if len(gnodes) == 1 and code not in (*constants.SUPPLY_ELEMENT_CODES, 'element_busbar'):
+        if len(gnodes) == 1 and code not in (*constants.SOURCE_ELEMENT_CODES, 'element_busbar'):
             return MappingProxyType(results)
         for source in sources:
             # Step 1: find the nodes to start from, and the nodes towards this
             # source. A path through those would lead up, not down to the loads.
-            if code in constants.SUPPLY_ELEMENT_CODES:
+            if code in constants.SOURCE_ELEMENT_CODES:
                 upstream, starts = frozenset(), [gnodes[0]]
             elif code == 'element_busbar':
                 upstream = self.nodes_above(ekey, source, in_service) - {gnodes[0]}
@@ -468,6 +518,30 @@ class NetworkTopology:
         return tuple(frozenset(nodes) for nodes in sorted(nx.connected_components(graph), key=min))
 
     @remembered
+    def supply_parts(self, cut_codes=()):
+        """The parts of the network with what feeds them (:class:`SupplyPart`), sorted by their
+        lowest node. This is the one place that says if and by what a place is supplied.
+
+        ``cut_codes``: codes of elements that end a part, as in :meth:`zone_graph`."""
+        graph, elements = self.zone_graph(True, cut_codes), self.network.base_elements
+        # The nodes of electrical elements. The graph has more: an extra end node for each source
+        # and load, and the nodes of references alone
+        used = {gnode for ekey, element in elements.items() if element.code not in constants.NON_ELEMENT_CODES
+                for gnode in self.network.element_nodes(ekey)}
+        parts = []
+        for zone in self.zones(True, cut_codes):
+            nodes = zone & used
+            if nodes:
+                keys = sorted({data['key'] for _u, _v, data in graph.edges(nodes, data=True)})
+                parts.append(SupplyPart(nodes, *(tuple(key for key in keys if elements[key].code in codes) for codes in (
+                    ('element_grid',), ('element_generator',), constants.INVERTER_ELEMENT_CODES))))
+        return tuple(parts)
+
+    def supplies_of(self, gnode):
+        """The :class:`SupplyPart` that a node belongs to"""
+        return next(part for part in self.supply_parts() if gnode in part.nodes)
+
+    @remembered
     def nodes_beyond(self, ekey, cut_keys=frozenset()):
         """The nodes that the element ``ekey`` feeds: from its load side on, up to the
         next transformer, open switch or element in ``cut_keys``. In a ring these are also the nodes
@@ -523,11 +597,7 @@ class NetworkTopology:
     def only_source(self, ekey):
         """The generator that supplies the element ``ekey`` alone in the present switch position, if it is
         also the only one that can ever feed it (:meth:`generators_feeding`). Else None."""
-        import networkx as nx  # lazy, as above
         generators = self.generators_feeding(ekey)
-        graph, nodes = self._graph(True)[0], self.network.element_nodes(ekey)
-        if len(generators) != 1 or graph is None or not nodes or nodes[0] not in graph:
+        if len(generators) != 1:
             return None
-        joined = {data['key'] for _u, _v, data in graph.edges(nx.node_connected_component(graph, nodes[0]), data=True)}
-        grids = any(self.network.base_elements[key].code == 'element_grid' for key in joined)
-        return generators[0] if generators[0] in joined and not grids else None
+        return generators[0] if self.supplies_of(self.network.element_nodes(ekey)[0]).sources == generators else None
