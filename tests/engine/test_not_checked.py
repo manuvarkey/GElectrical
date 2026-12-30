@@ -139,20 +139,6 @@ def test_disconnection_without_fault_currents_names_the_place():
     assert not_checked[DISC_LINE][k['W2']] == 'short circuit results at the load end of W2'
 
 
-def test_a_line_without_a_load_end_still_fails(monkeypatch):
-    # Both nodes of W2 on its source side: no fault at its load end can be
-    # found. That is not missing data, and the rule fails as before.
-    from gelectrical.model.topology import NetworkTopology as Topology, Sides
-    net, k, nodes = _radial_mcbs()
-    model = _with_nodes(net, nodes)
-    sides = Topology.sides
-    monkeypatch.setattr(Topology, 'sides', lambda self, ekey: Sides(frozenset({5, 6}), frozenset())
-                        if ekey == k['W2'] else sides(self, ekey))
-    passed, failed, not_checked = _check(model, [DISC_LINE])
-    assert k['W2'] in failed[DISC_LINE]
-    assert k['W2'] not in not_checked.get(DISC_LINE, {})
-
-
 def test_a_field_the_element_type_does_not_have_keeps_the_old_verdict():
     # A plain switch has no poles field, so its poles can never be entered.
     # The value is None, as before: V-04 passes on it as it did, and is not

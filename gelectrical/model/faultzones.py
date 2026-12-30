@@ -51,12 +51,16 @@ import functools
 from ..core import constants
 from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NodeFaults, largest, largest_fault,
                              node_faults, releases)
+from .supplysides import SupplySides
+from .topology import CLEARING
 
 # Neutral earthing of an MV source that keeps the earth fault current small.
 # L-G faults of such a system are not counted for Ik min (ADR 0059 addendum A2)
 HIGH_IMPEDANCE_NEUTRALS = (constants.NEUTRAL_IMPEDANCE, constants.NEUTRAL_ISOLATED)
 # Earthing systems whose Ik min is the L-L fault alone
 LL_ONLY_SYSTEMS = ('IT',)
+PARTS_NOT_KNOWN = ('part of the fault current that flows through each of these devices, which feed the fault together:'
+                   ' %s')
 
 
 class FaultZones:
@@ -64,19 +68,25 @@ class FaultZones:
 
     ``node_results`` is ``{gnode: result fields}`` of the analysis and
     ``earthing`` its earthing model. Without an earthing model, L-G faults are
-    counted at every node except after a 3-wire feeder.
+    counted at every node except after a 3-wire feeder. ``supply_sides``
+    (:class:`supplysides.SupplySides`) has the devices that are fed from both sides.
 
     Each value is calculated when it is first asked for, and then kept."""
 
-    def __init__(self, network, node_results, earthing=None):
+    def __init__(self, network, node_results, earthing=None, supply_sides=None):
         self.network = network
         self.node_results = node_results
         self.earthing = earthing
+        self.supply_sides = supply_sides or SupplySides(network)
         self._zone_faults = dict()
 
     def ik_max(self, ekey):
         """Ik max (kA) of a protection device: the largest fault at its terminals
-        that can occur on its circuit (:attr:`NodeFaults.ik_max`), or None"""
+        that can occur on its circuit (:attr:`NodeFaults.ik_max`), or None. For a device that is
+        fed from both sides it is the larger current of the two that can flow through it."""
+        sides = self.supply_sides.of(ekey)
+        if sides:
+            return largest(side.context.fault_zones.ik_max(side.ekey) for side in sides)
         return largest_fault(node_faults(self.node_results, set(self.network.element_nodes(ekey)),
                                          self.network.base_elements[ekey]))
 
@@ -212,7 +222,16 @@ class FaultZones:
             field = (self.node_results.get(gnode) or {}).get('smallest_fault_missing')
             if field is not None:
                 return field['value']
-        return None
+        return self.parts_missing(ekey)
+
+    def parts_missing(self, ekey):
+        """The devices above an element that feed a fault there together, in words, or None: for
+        example the incoming breakers of a board with two supplies. Each carries a part of the current
+        only and trips later than with the whole. Its own part is not worked out."""
+        topology = self.network.topology
+        shared = [element.fields['ref']['value'] for key, element in topology.devices_above(ekey, CLEARING).items()
+                  if topology.is_fed_from_both_sides(key)]
+        return PARTS_NOT_KNOWN % ', '.join(sorted(shared)) if shared else None
 
     def lg_unknown(self, gnode):
         """True where the L-G fault counts for Ik min but has no value,

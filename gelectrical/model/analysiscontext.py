@@ -42,6 +42,9 @@ that are made before it, in this order:
    parts 5 and 6,
 9. the overload and short circuit protection of the lines, which uses parts 3, 5 and 6.
 
+Parts 5 to 7 and the rules check ask :class:`SupplySides` for the two sides of an element that is
+fed from both sides. Each side has an analysis context of its own.
+
 The results, the rules check and the report all read the same context, so they
 always show the same values. ``ProjectModel.update_results`` makes a new context
 after each analysis. It is dropped when the network is built again.
@@ -59,6 +62,7 @@ from .letthrough import LetThrough
 from .lineprotection import LineProtection
 from .networkselectivity import Selectivity
 from .protectionduty import NodeFaults
+from .supplysides import SupplySides
 
 
 def _shown_node_results(network):
@@ -76,9 +80,10 @@ class AnalysisContext:
     ``results`` are the :class:`StudyResults` of the runs, or None.
     ``node_results`` (``{gnode: result fields}``) are the node results the
     protection parts are worked out from; by default those shown on the node
-    elements."""
+    elements. ``supply_sides`` is the :class:`SupplySides` of the network; without it every
+    element is taken as fed from one side."""
 
-    def __init__(self, network, earthing=None, results=None, node_results=None):
+    def __init__(self, network, earthing=None, results=None, node_results=None, supply_sides=None):
         self.network = network
         self.results = results
         # Results of the rules check, sorted by rule (``ruleinfo.RuleResult``);
@@ -92,22 +97,24 @@ class AnalysisContext:
         self.hv_faults = HvFaultStudy(earthing) if earthing is not None else None
         if node_results is None:
             node_results = _shown_node_results(network)
-        self.fault_zones = FaultZones(network, node_results, earthing)
+        self.supply_sides = supply_sides or SupplySides(network)
+        self.fault_zones = FaultZones(network, node_results, earthing, self.supply_sides)
         # The earthing model holds the grid frequency of the project. Only tests
         # make a context without one; they use 50 Hz.
         frequency_hz = earthing.frequency_hz if earthing is not None else 50
         self.let_through = LetThrough(network, node_results, frequency_hz)
-        self.selectivity = Selectivity(network, node_results, frequency_hz)
+        self.selectivity = Selectivity(network, node_results, frequency_hz, self.supply_sides)
         self.earth_selectivity = EarthSelectivity(network, self.fault_zones, self.selectivity)
-        self.disconnection = Disconnection(network, self.fault_zones, earthing, self.it_faults)
+        self.disconnection = Disconnection(network, self.fault_zones, earthing, self.it_faults, self.supply_sides)
         self.conductor_heating = ConductorHeating(network, self.fault_zones, self.let_through)
         self.line_protection = LineProtection(network, self.fault_zones, self.let_through, self.it_faults)
 
     @classmethod
-    def of_run(cls, network, project_fields, return_path, results=None, node_results=None):
+    def of_run(cls, network, project_fields, return_path, results=None, node_results=None, analyse=None):
         """Make the context from the runs in ``results``. Without them there was
         no analysis, and only the earthing systems are known. ``return_path``
-        is the :class:`ReturnPathModel` of the network."""
+        is the :class:`ReturnPathModel` of the network. ``analyse`` makes the fault calculation of
+        another network, see :class:`SupplySides`."""
         run_results = results.node_results if results is not None else {}
 
         def node_voltage(gnode):
@@ -116,7 +123,7 @@ class AnalysisContext:
         earthing = EarthingModel(network, project_fields, return_path, node_voltage)
         if results is not None and results.earth_faults is not None:
             earthing.apply_earth_faults(results.earth_faults)
-        return cls(network, earthing, results, node_results)
+        return cls(network, earthing, results, node_results, SupplySides(network, results, analyse if results is not None else None))
 
     # Results, in the order ``ProjectModel.update_results`` writes them
 

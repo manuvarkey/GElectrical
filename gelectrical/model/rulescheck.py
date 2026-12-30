@@ -909,8 +909,29 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
             return NOT_CHECKED, '; '.join(dict.fromkeys(reasons))
         # A pass with a smallest fault that is calculated too high says nothing
         missing = context.fault_zones.smallest_fault_missing(eid) if rule.smallest_fault else None
+        # Neither does one with the whole current, if each device above carries only a part of it
+        missing = missing or (context.fault_zones.parts_missing(eid) if rule.reads_devices else None)
         if missing is not None:
             return NOT_CHECKED, missing
+        return passed_with_note(rule, eid)
+
+    def check_each_side(rule_caption, rule, eid, sides):
+        """The worst outcome of a rule for the two sides of an element that is fed from both: each
+        side with its own fault current and the devices that lie there (:mod:`supplysides`)"""
+        found = [result for side in sides
+                 for result in check_rules(side.context, sim_settings, rules_settings, {rule_caption: rule}, {side.ekey})]
+        if not found:
+            return None
+        order = (ruleinfo.PASSED, ruleinfo.NOT_CHECKED, ruleinfo.PROGRAM_ERROR, ruleinfo.WARNED, ruleinfo.FAILED)
+        worst = max(found, key=lambda result: order.index(result.status))
+        if worst.status == ruleinfo.PROGRAM_ERROR:
+            raise RuntimeError('Rule %s could not be checked for one side of %s' % (rule.id, eid))
+        if worst.status == ruleinfo.PASSED:
+            return passed_with_note(rule, eid)
+        return (NOT_CHECKED if worst.status == ruleinfo.NOT_CHECKED else FAILED), worst.reason
+
+    def passed_with_note(rule, eid):
+        """The outcome of a rule that has passed"""
         return PASSED, inverters_left_out(network, eid) if rule.largest_fault else None
 
     for eid, element in network.base_elements.items():
@@ -921,7 +942,9 @@ def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
         c = CircuitView(network, eid)
         for rule_caption, rule in rules.items():
             try:
-                outcome = check_rule(rule, eid, element, g, p, c)
+                sides = context.supply_sides.of(eid) if rule.per_side and element.code in rule.codes else ()
+                outcome = (check_each_side(rule_caption, rule, eid, sides) if sides
+                           else check_rule(rule, eid, element, g, p, c))
             except Exception:
                 # An error in the code, not missing data. List the element under
                 # a separate heading, so that the user sees that this check was

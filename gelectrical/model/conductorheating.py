@@ -101,8 +101,6 @@ class ConductorHeating:
         if not self.fault_zones.node_results:
             raise MissingData('short circuit results')
         gnodes = self.network.topology.sides(ekey).load
-        if not gnodes:
-            raise MissingData('far end of the line, as the direction of supply is not clear')
         nodes = node_faults(self.fault_zones.node_results, gnodes)
         lowest = {}
         for gnode in gnodes:

@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from .protectionduty import earth_fault_at, largest, node_faults, refer, result_value
 from .selectivity import Device, Pair, PairCheck, combine
 from .shortcircuitdata import device_sc_data
+from .supplysides import SupplySides
 from .topology import LINE_CURVE
 
 FAULT_ANY = 'max'                 # the larger of the two (no transformer between)
@@ -50,12 +51,17 @@ class Selectivity:
     ``node_results`` is ``{gnode: result fields}`` of the analysis.
     ``frequency_hz`` is the grid frequency. It is needed for fuses whose
     pre-arcing I²t has to be calculated from the cut-off chart. Each result is
-    calculated when it is first asked for, and then kept."""
+    calculated when it is first asked for, and then kept.
 
-    def __init__(self, network, node_results, frequency_hz):
+    A device that is fed from both sides (``supply_sides``) is compared on each side with the
+    devices above it there. Only a side with loads beyond the device counts: two incoming breakers
+    of a board are not a pair, as only a source lies beyond each of them."""
+
+    def __init__(self, network, node_results, frequency_hz, supply_sides=None):
         self.network = network
         self.node_results = node_results
         self.frequency_hz = frequency_hz
+        self.supply_sides = supply_sides or SupplySides(network)
         self._results = dict()
 
     def device(self, element):
@@ -87,12 +93,23 @@ class Selectivity:
                 results.append(result)
         return combine(results)
 
+    def devices_above(self, ekey):
+        """Keys of the devices that a protection device is compared with, sorted"""
+        sides = self.supply_sides.of(ekey)
+        if sides:
+            return sorted({key for side in sides if side.feeds_loads
+                           for key in side.context.selectivity.devices_above(side.ekey)})
+        return sorted(self.network.topology.devices_above(ekey, LINE_CURVE))
+
     def cases(self, ekey):
         """The comparisons (:class:`Case`) of a protection device with the
         nearest devices above it, for each type of fault that is seen
         differently there"""
         if not self.node_results:
             return []
+        sides = self.supply_sides.of(ekey)
+        if sides:
+            return [case for side in sides if side.feeds_loads for case in side.context.selectivity.cases(side.ekey)]
         topology = self.network.topology
         element = self.network.base_elements[ekey]
         # Step 1: the largest fault currents between phases and of one phase (to
@@ -110,7 +127,8 @@ class Selectivity:
         # Step 2: compare with each of the nearest devices above
         down = self.device(element)
         found = []
-        for up_key, up_element in sorted(topology.devices_above(ekey, LINE_CURVE).items()):
+        for up_key in self.devices_above(ekey):
+            up_element = self.network.base_elements[up_key]
             up = self.device(up_element)
             vn_up = result_value(up_element.res_fields, 'vn_kv')
             ratio = refer(1, vn_down, vn_up) if vn_down and vn_up else 1.0

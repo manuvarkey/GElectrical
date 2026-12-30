@@ -13,6 +13,7 @@ from gelectrical.elementmodel import line, load, switch, transformer
 from gelectrical.elementmodel.generator import Generator, SinglePhaseStaticGenerator, StaticGenerator
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.coordinationstudy import study
+from gelectrical.model.project import fault_analysis
 from gelectrical.model.ruleinfo import NO_DEVICE_ABOVE, NO_FAULT_CURRENT, NO_INVERTER_FAULT
 from gelectrical.model.rulescheck import RULES, check_rules
 from gelectrical.model.studies import EarthFaultStudy, FaultSettings, LoadFlowStudy, PowerNetworks, SymmetricalFaultStudy
@@ -65,15 +66,15 @@ def analyse(net):
     results.add_symmetrical_faults(SymmetricalFaultStudy(power.line_fault, FaultSettings()).run())
     results.add_earth_faults(EarthFaultStudy(power.earth_fault, FaultSettings(), return_path).run())
     settings = new_project_settings()
-    net.node_elements = {}
-    context = AnalysisContext.of_run(net, settings, return_path, results, results.node_results)
+    # The rules read the faults at the node elements, which only a project has otherwise
+    net.node_elements = {(0, gnode): SimpleNamespace(code='element_node', fields={}, res_fields=fields)
+                         for gnode, fields in results.node_results.items()}
+    context = AnalysisContext.of_run(net, settings, return_path, results, results.node_results,
+                                     lambda network: fault_analysis(network, settings))
     context.write_node_results()
     results.copy_to_elements(net)
     context.write_earthing_results()
     context.write_protection_results()
-    # The rules read the faults at the node elements, which only a project has otherwise
-    net.node_elements = {(0, gnode): SimpleNamespace(code='element_node', fields={}, res_fields=fields)
-                         for gnode, fields in results.node_results.items()}
     found = check_rules(context, settings['Simulation'], settings['Rules Check'], RULES)
     return context, {(result.rule.id, net.base_elements[result.ekey].fields['ref']['value']): (result.status, result.reason)
                      for result in found}

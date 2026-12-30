@@ -94,13 +94,6 @@ class VoltageOutsideLimits(FailsRule):
     values, and is shown with the rule."""
 
 
-class NoLoadEnd(FailsRule):
-    """The line has nodes on its source side only, so no fault at its load end
-    can be found: the direction of supply is not clear, for example on a line
-    fed from both ends. This is not missing data, and it fails the rule as
-    before, like a rule input that finds no element."""
-
-
 # The elements that one input of a rule runs over (ADR 0065 P5)
 SELF = 'self'                        # the element being checked
 UPSTREAM = 'upstream'                # the nearest elements above with one of ``codes``
@@ -207,6 +200,17 @@ class Rule:
     def group(self):
         """Group letter of the rule (L, T, P, V or E)"""
         return self.id.split('-')[0]
+
+    @property
+    def reads_devices(self):
+        """True if the answer depends on the devices that clear a fault at the element"""
+        return any(each.over in (CLEARING_DEVICE, OVERCURRENT_DEVICE) for each in self.inputs.values())
+
+    @property
+    def per_side(self):
+        """True if an element that is fed from both sides is checked for each side: the fault current
+        through it and the devices that clear it are not the same there"""
+        return self.fault_currents or self.reads_devices
 
     def expressions(self):
         """All expressions of the rule (for validation)"""

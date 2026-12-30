@@ -214,8 +214,42 @@ class NetworkTopology:
         gnodes = frozenset(self.network.element_nodes(ekey))
         if len(gnodes) <= 1:
             return Sides(gnodes, gnodes)
-        source = self.nodes_above(ekey) & gnodes
+        if not self.network.element_in_service(ekey):
+            # Open: no current shows the direction. A rule can still check it at the side with a supply
+            source = self.nodes_above(ekey) & gnodes
+            return Sides(source, gnodes - source)
+        # A node is on the source side if it keeps a supply while the element is open. This does
+        # not depend on the direction in which the element is drawn
+        sources = self._graph(True)[1]
+        source = frozenset(gnode for gnode in gnodes if any(node in sources for node in self._reached(gnode, ekey)))
         return Sides(source, gnodes - source)
+
+    def _reached(self, gnode, open_key):
+        """The nodes connected to ``gnode`` in service, one after the other, while the element
+        ``open_key`` is open. Elements in parallel between the same nodes are open with it, as they
+        are fed from the same side."""
+        graph = self._graph(True)[0]
+        own = set(self.network.element_nodes(open_key))
+        seen, pending = {gnode}, [gnode]
+        while pending:
+            node = pending.pop()
+            yield node
+            for other in graph.adj.get(node, ()):
+                if other not in seen and not {node, other} <= own:
+                    seen.add(other)
+                    pending.append(other)
+
+    def is_fed_from_both_sides(self, ekey):
+        """True for an element with two nodes that both keep a supply while it is open: between
+        two sources, or in a ring"""
+        return len(self.network.element_nodes(ekey)) == 2 and len(self.sides(ekey).source) == 2
+
+    def reaches_a_load(self, gnode, open_key):
+        """True if loads are connected to ``gnode`` while the element ``open_key`` is open"""
+        network = self.network
+        loads = {node for ekey, element in network.base_elements.items() if element.code in constants.LOAD_ELEMENT_CODES
+                 for node in network.element_nodes(ekey)}
+        return any(node in loads for node in self._reached(gnode, open_key))
 
     def fault_nodes(self, ekey):
         """The nodes at which a fault of this circuit is assumed. These are the

@@ -387,20 +387,19 @@ class LineProtection:
         return found, missing
 
     def _smaller_from_generator(self, ekey):
-        """True if a generator can feed the line alone and give smaller fault currents than those
-        calculated for the present supply. All from the start of the damage curve count then."""
+        """True if the smallest fault is not known (:meth:`FaultZones.smallest_fault_missing`), or if a
+        generator can feed the line alone and give smaller fault currents than those calculated for the
+        present supply. All from the start of the damage curve count then."""
         topology = self.network.topology
-        if not topology.generators_feeding(ekey):
-            return False
-        return topology.only_source(ekey) is None or self.fault_zones.smallest_fault_missing(ekey) is not None
+        if self.fault_zones.smallest_fault_missing(ekey) is not None:
+            return True
+        return bool(topology.generators_feeding(ekey)) and topology.only_source(ekey) is None
 
     def _lowest(self, ekey, highest, missing):
         """The smallest fault (kA) of each type that flows through the line, ``{type: kA}``.
         Adds to ``missing`` those that can occur but are not known."""
         zones = self.fault_zones
         ends = self.network.topology.sides(ekey).load
-        if not ends:
-            raise MissingData('far end of the line, as the direction of supply is not clear')
         # Step 1: faults between live conductors
         nodes = [gnode for gnode in zones.nodes_fed_by(ekey) if zones.node_results.get(gnode)]
         faults = {gnode: zones.node_min_faults(gnode) for gnode in nodes}
