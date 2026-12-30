@@ -3,7 +3,7 @@
 
 The main results are compared with hand calculations of the load flow. They use the data of the
 drawing and data sheets, written out again here, and nothing of the engine. The expected failures at
-the end are errors of the program that this project shows (docs/backlog.md, C153, C155, C156)."""
+the end are errors of the program that this project shows (docs/backlog.md, C153 and C155)."""
 
 import math
 import os
@@ -192,6 +192,12 @@ def test_line_curve_clears_an_earth_fault_without_an_earth_fault_release(project
     assert project.status('P-01', 'W3') == 'passed'
 
 
+def test_grid_is_not_above_the_circuits_on_the_set(project):
+    above = {project.refs[key] for key in project.network.topology.all_above(project.keys['Q44'], constants.PROTECTION_ELEMENT_CODES)}
+    assert 'Q42' in above
+    assert 'Q41' not in above
+
+
 # Errors of the program that this project shows
 
 @pytest.mark.xfail(strict=True, reason='C153: a busbar without a supply stops the calculation of the whole project')
@@ -205,10 +211,3 @@ def test_busbar_in_a_part_with_solar_only():
 def test_breaking_capacity_with_a_supply_on_both_sides(project):
     # 42 kA, and the largest fault current at the board is 25.2 kA
     assert project.status('P-03', 'Q1') == 'passed'
-
-
-@pytest.mark.xfail(strict=True, reason='C156: the way of a changeover switch that is not selected counts as a supply')
-def test_grid_is_not_above_the_circuits_on_the_set(project):
-    above = {project.refs[key] for key in project.network.topology.all_above(project.keys['Q44'], constants.PROTECTION_ELEMENT_CODES)}
-    assert 'Q42' in above
-    assert 'Q41' not in above
