@@ -7615,215 +7615,6 @@
   }
  },
  "N[(0, 28):0|(0, 29):0|(0, 30):0|(0, 31):0]": {
-  "delv_perc": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "ΔV",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "graph_options": [
-    [
-     0,
-     23,
-     1
-    ],
-    [
-     "NaN",
-     "NaN"
-    ],
-    "Time (Hr)",
-    "ΔV (%)",
-    {}
-   ],
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "graph",
-   "unit": "%",
-   "value": [
-    "[nan | μ: nan | nan]",
-    [
-     {
-      "mode": 1,
-      "title": "ΔV",
-      "xval": "range(0, 24)",
-      "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
-      ]
-     }
-    ]
-   ]
-  },
-  "delv_perc_a,delv_perc_b,delv_perc_c": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "ΔVa, ΔVb, ΔVc",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "graph_options": [
-    [
-     0,
-     23,
-     1
-    ],
-    [
-     "NaN",
-     "NaN",
-     0.1
-    ],
-    "Time (Hr)",
-    "ΔVa, ΔVb, ΔVc (%, %, %)",
-    {}
-   ],
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "graph",
-   "unit": "%, %, %",
-   "value": [
-    "ΔVa: [nan | μ: nan | nan]\nΔVb: [nan | μ: nan | nan]\nΔVc: [nan | μ: nan | nan]",
-    [
-     {
-      "mode": 1,
-      "title": "ΔVa",
-      "xval": "range(0, 24)",
-      "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
-      ]
-     },
-     {
-      "mode": 1,
-      "title": "ΔVb",
-      "xval": "range(0, 24)",
-      "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
-      ]
-     },
-     {
-      "mode": 1,
-      "title": "ΔVc",
-      "xval": "range(0, 24)",
-      "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
-      ]
-     }
-    ]
-   ]
-  },
-  "delv_perc_max": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "ΔV (max)",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "%",
-   "value": "NaN"
-  },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -7951,6 +7742,22 @@
    "type": "float",
    "unit": "kA",
    "value": 57.18094913720556
+  },
+  "load_flow_note": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Load flow",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Not calculated: an unbalanced load flow is not possible with a generator in service"
   },
   "vn_kv": {
    "alter_structure": false,
@@ -8553,215 +8360,6 @@
   }
  },
  "N[(0, 31):1|(0, 32):0]": {
-  "delv_perc": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "ΔV",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "graph_options": [
-    [
-     0,
-     23,
-     1
-    ],
-    [
-     "NaN",
-     "NaN"
-    ],
-    "Time (Hr)",
-    "ΔV (%)",
-    {}
-   ],
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "graph",
-   "unit": "%",
-   "value": [
-    "[nan | μ: nan | nan]",
-    [
-     {
-      "mode": 1,
-      "title": "ΔV",
-      "xval": "range(0, 24)",
-      "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
-      ]
-     }
-    ]
-   ]
-  },
-  "delv_perc_a,delv_perc_b,delv_perc_c": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "ΔVa, ΔVb, ΔVc",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "graph_options": [
-    [
-     0,
-     23,
-     1
-    ],
-    [
-     "NaN",
-     "NaN",
-     0.1
-    ],
-    "Time (Hr)",
-    "ΔVa, ΔVb, ΔVc (%, %, %)",
-    {}
-   ],
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "graph",
-   "unit": "%, %, %",
-   "value": [
-    "ΔVa: [nan | μ: nan | nan]\nΔVb: [nan | μ: nan | nan]\nΔVc: [nan | μ: nan | nan]",
-    [
-     {
-      "mode": 1,
-      "title": "ΔVa",
-      "xval": "range(0, 24)",
-      "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
-      ]
-     },
-     {
-      "mode": 1,
-      "title": "ΔVb",
-      "xval": "range(0, 24)",
-      "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
-      ]
-     },
-     {
-      "mode": 1,
-      "title": "ΔVc",
-      "xval": "range(0, 24)",
-      "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
-      ]
-     }
-    ]
-   ]
-  },
-  "delv_perc_max": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "ΔV (max)",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "%",
-   "value": "NaN"
-  },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8890,6 +8488,22 @@
    "unit": "kA",
    "value": 57.18094913720556
   },
+  "load_flow_note": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Load flow",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Not calculated: an unbalanced load flow is not possible with a generator in service"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8908,215 +8522,6 @@
   }
  },
  "N[(0, 32):1|(0, 33):0]": {
-  "delv_perc": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "ΔV",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "graph_options": [
-    [
-     0,
-     23,
-     1
-    ],
-    [
-     "NaN",
-     "NaN"
-    ],
-    "Time (Hr)",
-    "ΔV (%)",
-    {}
-   ],
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "graph",
-   "unit": "%",
-   "value": [
-    "[nan | μ: nan | nan]",
-    [
-     {
-      "mode": 1,
-      "title": "ΔV",
-      "xval": "range(0, 24)",
-      "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
-      ]
-     }
-    ]
-   ]
-  },
-  "delv_perc_a,delv_perc_b,delv_perc_c": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "ΔVa, ΔVb, ΔVc",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "graph_options": [
-    [
-     0,
-     23,
-     1
-    ],
-    [
-     "NaN",
-     "NaN",
-     0.1
-    ],
-    "Time (Hr)",
-    "ΔVa, ΔVb, ΔVc (%, %, %)",
-    {}
-   ],
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "graph",
-   "unit": "%, %, %",
-   "value": [
-    "ΔVa: [nan | μ: nan | nan]\nΔVb: [nan | μ: nan | nan]\nΔVc: [nan | μ: nan | nan]",
-    [
-     {
-      "mode": 1,
-      "title": "ΔVa",
-      "xval": "range(0, 24)",
-      "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
-      ]
-     },
-     {
-      "mode": 1,
-      "title": "ΔVb",
-      "xval": "range(0, 24)",
-      "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
-      ]
-     },
-     {
-      "mode": 1,
-      "title": "ΔVc",
-      "xval": "range(0, 24)",
-      "yval": [
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN",
-       "NaN"
-      ]
-     }
-    ]
-   ]
-  },
-  "delv_perc_max": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "ΔV (max)",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "%",
-   "value": "NaN"
-  },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -9244,6 +8649,22 @@
    "type": "float",
    "unit": "kA",
    "value": 2.573242162794838
+  },
+  "load_flow_note": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Load flow",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "Not calculated: an unbalanced load flow is not possible with a generator in service"
   },
   "vn_kv": {
    "alter_structure": false,

@@ -1,18 +1,10 @@
 {
  "Electrical Model": [
   [
-   "Disconnected Nodes \nNodes: 8",
-   [
-    [
-     "node",
-     [
-      8
-     ]
-    ]
-   ]
-  ],
-  [
-   "Disconnected Nodes \nNodes: 9, 10",
+   {
+    "message": "No grid or generator in service supplies this part of the network, so it has no load flow results. \nElements: W14, X14",
+    "type": "warning"
+   },
    [
     [
      "node",
@@ -20,26 +12,34 @@
       9,
       10
      ]
-    ]
-   ]
-  ],
-  [
-   "Disconnected element \nElements: W14",
-   [
+    ],
     [
      "element",
      [
       [
        1,
        10
+      ],
+      [
+       1,
+       11
       ]
      ]
     ]
    ]
   ],
   [
-   "Disconnected element \nElements: X13",
+   {
+    "message": "No grid or generator in service supplies this part of the network, so it has no load flow results. \nElements: X13",
+    "type": "warning"
+   },
    [
+    [
+     "node",
+     [
+      8
+     ]
+    ],
     [
      "element",
      [
@@ -52,22 +52,8 @@
    ]
   ],
   [
-   "Disconnected element \nElements: X14",
-   [
-    [
-     "element",
-     [
-      [
-       1,
-       11
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
    {
-    "message": "Line impedance values close to zero \nElements: W21",
+    "message": "R or X is almost zero or very high, which can make the results inaccurate. Check its length or impedance. \nElements: W21",
     "type": "warning"
    },
    [

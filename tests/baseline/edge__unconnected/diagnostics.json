@@ -1,19 +1,17 @@
 {
  "Electrical Model": [
   [
-   "Disconnected Nodes \nNodes: 3",
+   {
+    "message": "No grid or generator in service supplies this part of the network, so it has no load flow results. \nElements: X2",
+    "type": "warning"
+   },
    [
     [
      "node",
      [
       3
      ]
-    ]
-   ]
-  ],
-  [
-   "Disconnected element \nElements: X2",
-   [
+    ],
     [
      "element",
      [

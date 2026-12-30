@@ -292,8 +292,8 @@ Rules check
 | Rules
 | Elements
 | Failed
-| 23
-| 42
+| 22
+| 40
 | Warnings
 | 8
 | 21
@@ -301,7 +301,7 @@ Rules check
 | 2
 | 10
 | Passed
-| 23
+| 25
 | 53
 Rules check
 Overview
@@ -309,8 +309,8 @@ Overview
 | Rules
 | Elements
 | Failed
-| 23
-| 42
+| 22
+| 40
 | Warnings
 | 8
 | 21
@@ -318,7 +318,7 @@ Overview
 | 2
 | 10
 | Passed
-| 23
+| 25
 | 53
 Failed
 These checks are not met.
@@ -327,11 +327,6 @@ These checks are not met.
 | Standard
 | Found
 | Elements
-| L-02
-| Line loading % < 100%
-| IEC 60364-4-43 433.1
-|
-| W8, W10
 | L-03
 | Line loss % < 3 %
 |
@@ -391,7 +386,7 @@ These checks are not met.
 | Voltage drop % < 5 %
 | IEC 60364-5-52 525
 |
-| X7, X8, X10
+| X7
 | E-01
 | Earthing system override allowed below the upstream system
 | IEC 60364-1 312.2
@@ -549,7 +544,7 @@ Passed
 | L-02
 | Line loading % < 100%
 | IEC 60364-4-43 433.1
-| W1, W2, W3, W4, W5, W6, W7, W9
+| W1, W2, W3, W4, W5, W6, W7, W8, W9, W10
 | L-03
 | Line loss % < 3 %
 |
@@ -585,11 +580,19 @@ Passed
 | V-01
 | Voltage drop % < 5 %
 | IEC 60364-5-52 525
-| X1, X2, X3, X4, X5, X6, X9
+| X1, X2, X3, X4, X5, X6, X8, X9, X10
 | V-04
 | Three phase load connected to three phase line
 |
 | X1, X2, X3, X4, X5, X6, X7, X8, X9, X10
+| V-09
+| Generator is not overloaded (S up to Sn, P up to Sn x PF)
+|
+| G21, G22, G23
+| V-10
+| Generator feeds both active and reactive power into the network
+|
+| G21, G22, G23
 | E-02
 | Sources of a zone have the same earthing system
 | IEC 60364-1 312.2
@@ -5594,14 +5597,14 @@ Lines
 | 22 → 23
 | 1
 | 30.0
-| –
-| –
-| 0.00
+| 29.1
+| 0.39
+| 0.60
 | 24.58
 | 0.73
 | 0.01
 | 0.40
-| L-02
+| L-04
 | W9
 | 25 → 26
 | 1
@@ -5618,15 +5621,14 @@ Lines
 | 27 → 28
 | 1
 | 30.0
-| –
-| –
-| 0.00
+| 29.1
+| 0.39
+| 0.60
 | 12.29
 | 0.00
 |
 | 0.40
-| L-02, P-01
-– : the calculation gave no result.
+| P-01
 Transformers
 | Reference
 | Rating
@@ -5911,7 +5913,7 @@ Nodes and busbars
 | 22
 |
 | 0.415
-| –
+| 0.00
 | 24.58
 | 22.24
 | 57.18
@@ -5920,7 +5922,7 @@ Nodes and busbars
 | 23
 |
 | 0.415
-| –
+| 0.39
 | 1.78
 | 1.04
 | 2.57
@@ -5956,7 +5958,7 @@ Nodes and busbars
 | 27
 |
 | 0.415
-| –
+| 0.00
 | 12.29
 | 11.12
 | 28.59
@@ -5965,7 +5967,7 @@ Nodes and busbars
 | 28
 |
 | 0.415
-| –
+| 0.39
 | 1.75
 | 1.03
 | 2.52
@@ -6064,7 +6066,7 @@ Nodes and busbars
 | 39
 | B11
 | 0.415
-| –
+| 0.00
 | 24.58
 | 22.24
 | 57.18
@@ -6082,13 +6084,12 @@ Nodes and busbars
 | 41
 | B13
 | 0.415
-| –
+| 0.00
 | 12.29
 | 11.12
 | 28.59
 | 0.00
 | 0.00
-– : the calculation gave no result.
 Earth fault voltages
 | Node
 | Busbar
@@ -6677,11 +6678,11 @@ Loads
 | 5.00
 | 0.80 lag
 | Flat
-| –
+| 0.39
 | 0.73
 | 0.01
 | 0.40
-| V-01
+| E-13
 | X9
 | Load 3ph
 | 26
@@ -6699,11 +6700,11 @@ Loads
 | 5.00
 | 0.80 lag
 | Flat
-| –
+| 0.39
 | 0.00
 |
 | 0.40
-| P-02, V-01
+| P-02
 | Σ
 |
 |
@@ -6715,7 +6716,6 @@ Loads
 |
 |
 |
-– : the calculation gave no result.
 Protection coordination
 Each figure shows one protection device with the devices, lines, transformers and motors below it. A bar shows the result of a check over the fault current: a tick where it is met, a cross where it is not, a question mark where it is not proven. The black mark on a bar is the selectivity limit Is.
 Not shown, as they protect only lines and no check fails: Q1, Q15, Q16, Q17.
@@ -7976,10 +7976,10 @@ Detailed results
 | 0.415 kV
 | 2
 | V
-| –
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
-| –
+| 0.0 %
 | 4
 | Isc (sym, max)
 | 24.58 kA
@@ -8004,7 +8004,6 @@ Detailed results
 | 11
 | Isc (L-N, min)
 | 27.7 kA
-– : the calculation gave no result.
 23 - Network Node
 | Sl.No.
 | Description
@@ -8014,10 +8013,10 @@ Detailed results
 | 0.415 kV
 | 2
 | V
-| –
+| 0.9961 pu ∠ 0.16°
 | 3
 | ΔV
-| –
+| 0.39 %
 | 4
 | Isc (sym, max)
 | 1.78 kA
@@ -8042,7 +8041,6 @@ Detailed results
 | 11
 | Isc (L-N, min)
 | 0.52 kA
-– : the calculation gave no result.
 24 - Network Node
 | Sl.No.
 | Description
@@ -8196,10 +8194,10 @@ Detailed results
 | 0.415 kV
 | 2
 | V
-| –
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
-| –
+| 0.0 %
 | 4
 | Isc (sym, max)
 | 12.29 kA
@@ -8227,7 +8225,6 @@ Detailed results
 | 12
 | Isc (L-N, min)
 | 13.85 kA
-– : the calculation gave no result.
 28 - Network Node
 | Sl.No.
 | Description
@@ -8237,10 +8234,10 @@ Detailed results
 | 0.415 kV
 | 2
 | V
-| –
+| 0.9961 pu ∠ 0.16°
 | 3
 | ΔV
-| –
+| 0.39 %
 | 4
 | Isc (sym, max)
 | 1.75 kA
@@ -8268,7 +8265,6 @@ Detailed results
 | 12
 | Isc (L-N, min)
 | 0.52 kA
-– : the calculation gave no result.
 29 - Network Node
 | Sl.No.
 | Description
@@ -8846,10 +8842,10 @@ Detailed results
 | 0.415 kV
 | 2
 | V
-| –
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
-| –
+| 0.0 %
 | 4
 | Isc (sym, max)
 | 24.58 kA
@@ -8874,7 +8870,6 @@ Detailed results
 | 11
 | Isc (L-N, min)
 | 27.7 kA
-– : the calculation gave no result.
 40 - Network Node
 | Sl.No.
 | Description
@@ -8936,10 +8931,10 @@ Detailed results
 | 0.415 kV
 | 2
 | V
-| –
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
-| –
+| 0.0 %
 | 4
 | Isc (sym, max)
 | 12.29 kA
@@ -8967,7 +8962,6 @@ Detailed results
 | 12
 | Isc (L-N, min)
 | 13.85 kA
-– : the calculation gave no result.
 B1 - Bus Bar
 | Sl.No.
 | Description
@@ -9602,10 +9596,10 @@ B11 - Bus Bar
 | 0.415 kV
 | 2
 | V
-| –
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
-| –
+| 0.0 %
 | 4
 | Isc (sym, max)
 | 24.58 kA
@@ -9633,7 +9627,6 @@ B11 - Bus Bar
 | 12
 | Earthing system
 | TN-S (from G21)
-– : the calculation gave no result.
 B12 - Bus Bar
 | Sl.No.
 | Description
@@ -9698,10 +9691,10 @@ B13 - Bus Bar
 | 0.415 kV
 | 2
 | V
-| –
+| 1.0 pu ∠ 0.0°
 | 3
 | ΔV
-| –
+| 0.0 %
 | 4
 | Isc (sym, max)
 | 12.29 kA
@@ -9732,7 +9725,6 @@ B13 - Bus Bar
 | 13
 | Earthing system
 | TN-S (from G23)
-– : the calculation gave no result.
 G1 - External Grid
 | Sl.No.
 | Description
@@ -9835,16 +9827,16 @@ G21 - Generator
 | Value
 | 1
 | P
-| 0.0 MW
+| 0.002 MW
 | 2
 | Q
-| 0.0 MVAr
+| 0.0015 MVAr
 | 3
 | PF
-| 0
+| 0.8
 | 4
 | V
-| 0.0 pu
+| 1.0 pu
 | 5
 | V angle
 | 0.0 degree
@@ -9857,16 +9849,16 @@ G22 - Generator
 | Value
 | 1
 | P
-| 0.0 MW
+| 0.002 MW
 | 2
 | Q
-| 0.0 MVAr
+| 0.0015 MVAr
 | 3
 | PF
-| 0
+| 0.8
 | 4
 | V
-| 0.0 pu
+| 1.0 pu
 | 5
 | V angle
 | 0.0 degree
@@ -9879,16 +9871,16 @@ G23 - Generator
 | Value
 | 1
 | P
-| 0.0 MW
+| 0.004 MW
 | 2
 | Q
-| 0.0 MVAr
+| 0.003 MVAr
 | 3
 | PF
-| 0
+| 0.8
 | 4
 | V
-| 0.0 pu
+| 1.0 pu
 | 5
 | V angle
 | 0.0 degree
@@ -10636,25 +10628,25 @@ W8 - LV Cable (IEC)
 | Value
 | 1
 | P
-| 0.0 MW
+| 0.004 MW
 | 2
 | Q
-| 0.0 MVAr
+| 0.003 MVAr
 | 3
 | PF
-| 0
+| 0.8
 | 4
 | % Loading
-| –
+| 29.1 %
 | 5
 | P loss
-| 0.0 MW
+| 0.00002 MW
 | 6
 | % P Loss
-| 0 %
+| 0.6 %
 | 7
 | ΔV
-| –
+| 0.48 %
 | 8
 | Vn
 | 0.415 kV
@@ -10673,7 +10665,6 @@ W8 - LV Cable (IEC)
 | 13
 | Disconnection time from
 | L-G fault 0.733 kA, cleared by Q15
-– : the calculation gave no result.
 W9 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -10720,25 +10711,25 @@ W10 - LV Cable (IEC)
 | Value
 | 1
 | P
-| 0.0 MW
+| 0.004 MW
 | 2
 | Q
-| 0.0 MVAr
+| 0.003 MVAr
 | 3
 | PF
-| 0
+| 0.8
 | 4
 | % Loading
-| –
+| 29.1 %
 | 5
 | P loss
-| 0.0 MW
+| 0.00002 MW
 | 6
 | % P Loss
-| 0 %
+| 0.6 %
 | 7
 | ΔV
-| –
+| 0.48 %
 | 8
 | Vn
 | 0.415 kV
@@ -10754,7 +10745,6 @@ W10 - LV Cable (IEC)
 | 12
 | Disconnection time from
 | No fault current found for the check
-– : the calculation gave no result.
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -10933,13 +10923,13 @@ X8 - Load 3ph
 | Value
 | 1
 | P
-| 0.0 MW
+| 0.004 MW
 | 2
 | Q
-| 0.0 MVAr
+| 0.003 MVAr
 | 3
 | PF
-| 0
+| 0.8
 | 4
 | Earthing system
 | TN-S (from G21)
@@ -10986,13 +10976,13 @@ X10 - Load 3ph
 | Value
 | 1
 | P
-| 0.0 MW
+| 0.004 MW
 | 2
 | Q
-| 0.0 MVAr
+| 0.003 MVAr
 | 3
 | PF
-| 0
+| 0.8
 | 4
 | Earthing system
 | TN-S (from G23)

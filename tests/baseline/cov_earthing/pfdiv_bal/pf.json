@@ -96,7 +96,7 @@
   "sgen": {
    "0": {
     "__element": null,
-    "bus": "N[(0, 1):1|(0, 2):0|(0, 3):0|(0, 9):0]",
+    "bus": "N[(0, 28):0|(0, 29):0|(0, 30):0|(0, 31):0]",
     "controllable": false,
     "current_source": true,
     "curve_style": "NaN",
@@ -105,8 +105,8 @@
     "max_q_mvar": "NaN",
     "min_q_mvar": "NaN",
     "name": null,
-    "p_mw": 0.0,
-    "q_mvar": 0.0,
+    "p_mw": 0.00040048317770646763,
+    "q_mvar": 0.00030000872319386465,
     "reactive_capability_curve": false,
     "scaling": 1.0,
     "sn_mva": "NaN",
@@ -114,7 +114,7 @@
    },
    "1": {
     "__element": null,
-    "bus": "N[(0, 4):1|(0, 5):0|(0, 6):0]",
+    "bus": "N[(0, 1):1|(0, 2):0|(0, 3):0|(0, 9):0]",
     "controllable": false,
     "current_source": true,
     "curve_style": "NaN",
@@ -132,7 +132,7 @@
    },
    "2": {
     "__element": null,
-    "bus": "N[(0, 13):1|(0, 14):0|(0, 15):0]",
+    "bus": "N[(0, 4):1|(0, 5):0|(0, 6):0]",
     "controllable": false,
     "current_source": true,
     "curve_style": "NaN",
@@ -150,7 +150,7 @@
    },
    "3": {
     "__element": null,
-    "bus": "N[(0, 19):1|(0, 20):0|(0, 21):0|(0, 25):0]",
+    "bus": "N[(0, 13):1|(0, 14):0|(0, 15):0]",
     "controllable": false,
     "current_source": true,
     "curve_style": "NaN",
@@ -167,6 +167,24 @@
     "type": "wye"
    },
    "4": {
+    "__element": null,
+    "bus": "N[(0, 19):1|(0, 20):0|(0, 21):0|(0, 25):0]",
+    "controllable": false,
+    "current_source": true,
+    "curve_style": "NaN",
+    "id_q_capability_characteristic": "NaN",
+    "in_service": true,
+    "max_q_mvar": "NaN",
+    "min_q_mvar": "NaN",
+    "name": null,
+    "p_mw": 0.0,
+    "q_mvar": 0.0,
+    "reactive_capability_curve": false,
+    "scaling": 1.0,
+    "sn_mva": "NaN",
+    "type": "wye"
+   },
+   "5": {
     "__element": null,
     "bus": "N[(0, 28):0|(0, 29):0|(0, 30):0|(0, 31):0]",
     "controllable": false,
@@ -389,10 +407,10 @@
     "vm_pu": 1.0415838785009865
    },
    "N[(0, 28):0|(0, 29):0|(0, 30):0|(0, 31):0]": {
-    "p_mw": 0.0,
-    "q_mvar": 0.0,
-    "va_degree": "NaN",
-    "vm_pu": "NaN"
+    "p_mw": -0.0008009663554129354,
+    "q_mvar": -0.0006000174463877293,
+    "va_degree": 0.0,
+    "vm_pu": 1.0
    },
    "N[(0, 3):1|(0, 4):0]": {
     "p_mw": 0.0,
@@ -403,14 +421,14 @@
    "N[(0, 31):1|(0, 32):0]": {
     "p_mw": 0.0,
     "q_mvar": 0.0,
-    "va_degree": "NaN",
-    "vm_pu": "NaN"
+    "va_degree": 0.0,
+    "vm_pu": 1.0
    },
    "N[(0, 32):1|(0, 33):0]": {
-    "p_mw": 0.0,
-    "q_mvar": 0.0,
-    "va_degree": "NaN",
-    "vm_pu": "NaN"
+    "p_mw": 0.0008000000000000004,
+    "q_mvar": 0.0005999999999999998,
+    "va_degree": 0.03239578125044409,
+    "vm_pu": 0.9992169015897385
    },
    "N[(0, 4):1|(0, 5):0|(0, 6):0]": {
     "p_mw": 0.0,
@@ -447,16 +465,16 @@
   },
   "res_gen": {
    "0": {
-    "p_mw": 0.0,
-    "q_mvar": 0.0,
+    "p_mw": 0.0004004831777064677,
+    "q_mvar": 0.0003000087231939119,
     "va_degree": 0.0,
-    "vm_pu": 0.0
+    "vm_pu": 1.0
    },
    "1": {
-    "p_mw": 0.0,
-    "q_mvar": 0.0,
+    "p_mw": 0.0004004831777064676,
+    "q_mvar": 0.0003000087231938174,
     "va_degree": 0.0,
-    "vm_pu": 0.0
+    "vm_pu": 1.0
    }
   },
   "res_line": {
@@ -557,20 +575,20 @@
     "vm_to_pu": 1.0415838785009865
    },
    "6": {
-    "i_from_ka": "NaN",
-    "i_ka": "NaN",
-    "i_to_ka": "NaN",
-    "loading_percent": "NaN",
-    "p_from_mw": 0.0,
-    "p_to_mw": 0.0,
-    "pl_mw": 0.0,
-    "q_from_mvar": 0.0,
-    "q_to_mvar": 0.0,
-    "ql_mvar": 0.0,
-    "va_from_degree": "NaN",
-    "va_to_degree": "NaN",
-    "vm_from_pu": "NaN",
-    "vm_to_pu": "NaN"
+    "i_from_ka": 0.0013922957725331535,
+    "i_ka": 0.0013922957725331535,
+    "i_to_ka": 0.0013922957725331535,
+    "loading_percent": 5.8012323855548065,
+    "p_from_mw": 0.0008009663554129354,
+    "p_to_mw": -0.0008000000000002306,
+    "pl_mw": 9.663554127047232e-07,
+    "q_from_mvar": 0.0006000174463876677,
+    "q_to_mvar": -0.0006000000000000037,
+    "ql_mvar": 1.744638766397119e-08,
+    "va_from_degree": 0.0,
+    "va_to_degree": 0.03239578125044409,
+    "vm_from_pu": 1.0,
+    "vm_to_pu": 0.9992169015897385
    }
   },
   "res_load": {
@@ -595,14 +613,14 @@
     "q_mvar": 0.0006
    },
    "5": {
-    "p_mw": 0.0,
-    "q_mvar": 0.0
+    "p_mw": 0.0008,
+    "q_mvar": 0.0006
    }
   },
   "res_sgen": {
    "0": {
-    "p_mw": 0.0,
-    "q_mvar": 0.0
+    "p_mw": 0.0004004831777064676,
+    "q_mvar": 0.0003000087231938174
    },
    "1": {
     "p_mw": 0.0,
@@ -617,6 +635,10 @@
     "q_mvar": 0.0
    },
    "4": {
+    "p_mw": 0.0,
+    "q_mvar": 0.0
+   },
+   "5": {
     "p_mw": 0.0,
     "q_mvar": 0.0
    }

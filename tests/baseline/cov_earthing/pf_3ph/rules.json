@@ -36,23 +36,6 @@
   ],
   [
    {
-    "message": "L-02 Line loading % < 100%\nStandard: IEC 60364-4-43 433.1\nElements: W7",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       32
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nFound: Overload: the rated current of Q1 (63 A) is above the current rating of W1 (56 A)\nElements: W1",
     "type": "warning"
    },
@@ -305,11 +288,13 @@
      ]
     ]
    ]
-  ],
+  ]
+ ],
+ "Electrical Rules Check - Not checked": [
   [
    {
-    "message": "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nElements: X6",
-    "type": "warning"
+    "message": "L-02 Line loading % < 100%\nStandard: IEC 60364-4-43 433.1\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service\nElements: W7",
+    "type": "info"
    },
    [
     [
@@ -317,14 +302,29 @@
      [
       [
        0,
-       33
+       32
       ]
      ]
     ]
    ]
-  ]
- ],
- "Electrical Rules Check - Not checked": [
+  ],
+  [
+   {
+    "message": "L-03 Line loss % < 3 %\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service\nElements: W7",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       32
+      ]
+     ]
+    ]
+   ]
+  ],
   [
    {
     "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: let-through energy (I²t) of Q2 for the largest fault. The overload protection is sufficient, the short circuit protection is not known\nElements: W2",
@@ -388,6 +388,82 @@
       [
        0,
        32
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-07 Neutral current < Neutral conductor rating\nStandard: IEC 60364-4-43 431.2.3\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service\nElements: W7",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       32
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "V-01 Voltage drop % < 5 %\nStandard: IEC 60364-5-52 525\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service at the source end\nElements: X6",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       33
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "V-09 Generator is not overloaded (S up to Sn, P up to Sn x PF)\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service\nElements: G4, G5",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       28
+      ],
+      [
+       0,
+       30
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "V-10 Generator feeds both active and reactive power into the network\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service\nElements: G4, G5",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       28
+      ],
+      [
+       0,
+       30
       ]
      ]
     ]
@@ -802,7 +878,7 @@
    ]
   ],
   [
-   "L-03 Line loss % < 3 %\nElements: W5, W2, W1, W3, W4, W6, W7",
+   "L-03 Line loss % < 3 %\nElements: W5, W2, W1, W3, W4, W6",
    [
     [
      "element",
@@ -830,10 +906,6 @@
       [
        0,
        26
-      ],
-      [
-       0,
-       32
       ]
      ]
     ]

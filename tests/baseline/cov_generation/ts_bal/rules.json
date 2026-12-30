@@ -410,6 +410,34 @@
      ]
     ]
    ]
+  ],
+  [
+   "V-09 Generator is not overloaded (S up to Sn, P up to Sn x PF)\nElements: G2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "V-10 Generator feeds both active and reactive power into the network\nElements: G2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       2
+      ]
+     ]
+    ]
+   ]
   ]
  ],
  "Electrical Rules Check - Warnings": [

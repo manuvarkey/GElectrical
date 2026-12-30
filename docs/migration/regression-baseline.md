@@ -127,7 +127,19 @@ changing display-node handling) requires:
 
 No update is pending.
 
-The last applied one, corrections C138 ([ADR 0086](../decisions/0086-multiphase-zone-solver.md)) and C131 and the title of rule V-08, was approved by the
+The last applied one, [ADR 0094](../decisions/0094-networks-supplied-only-by-generators.md) stage 1 (networks supplied only by generators) and the texts of
+C145, was approved by the owner and applied on 2026-12-30. No value of a project with a grid only moves. The values before and after are in the
+[validation log](validation.md):
+
+| File | Change |
+| --- | --- |
+| Balanced runs of `cov_earthing`, `cov_earth_faults` | The parts with generators only have load flow results. Rules L-02 and V-01 of 6 elements go from failed to passed. In `pp_input.json` the largest generator is the reference |
+| Unbalanced runs of these two and `cov_generation` | Parts with a generator have no result, and a note says why. Rules that failed or passed on missing values are *Not checked* |
+| `rules.json`, `report.txt` of these three | New rules V-09 and V-10 |
+| `diagnostics.json` of 13 projects | Texts, and one message for each part without a source |
+| `report.txt` of `sample__sample`, `sample__voltage_test`, `cov_two_wire`, `cov_neutral_currents` | Note on generators in an unbalanced run |
+
+Before that, corrections C138 ([ADR 0086](../decisions/0086-multiphase-zone-solver.md)) and C131 and the title of rule V-08, was approved by the
 owner and applied on 2026-12-29. No verdict moves. The values before and after are in the [validation log](validation.md):
 
 | File | Change |

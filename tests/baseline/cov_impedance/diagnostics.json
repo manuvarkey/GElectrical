@@ -2,7 +2,7 @@
  "Electrical Model": [
   [
    {
-    "message": "Line impedance values close to zero \nElements: L2",
+    "message": "R or X is almost zero or very high, which can make the results inaccurate. Check its length or impedance. \nElements: L2",
     "type": "warning"
    },
    [
@@ -19,7 +19,7 @@
   ],
   [
    {
-    "message": "Line impedance values close to zero \nElements: Z1",
+    "message": "R or X is almost zero or very high, which can make the results inaccurate. Check its length or impedance. \nElements: Z1",
     "type": "warning"
    },
    [
