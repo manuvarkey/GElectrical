@@ -16,6 +16,7 @@ from gelectrical.model.powerengine.network import PowerNetwork
 from gelectrical.model.powerengine.shortcircuit import FaultSettings, run_short_circuit, with_equivalent_grids
 from gelectrical.model.powerengine.sourcenetwork import source_network
 from gelectrical.model.studies.faults import EarthFaultStudy
+from gelectrical.model.studies.generatorfaults import generator_faults
 from gelectrical.model.zonesolver import ReturnPathModel
 
 from .test_earthing import Net, new, set_v1
@@ -88,7 +89,10 @@ def test_the_loop_taken_off_is_that_of_pandapower(second, grid_mva, case):
     model = zones.model(index, case)
     assert model.feeder.nodes == (2, 3)
     generators = {k['T2']} if second == 'element_generator' else ()
-    run = run_short_circuit(power_network, '1ph', case, SETTINGS, net=with_equivalent_grids(power_network, generators, 6))
+    # Beside a grid, a generator without its lowest current does not count in the smallest fault
+    sources = generator_faults(power_network)
+    run = run_short_circuit(power_network, '1ph', case, SETTINGS, net=with_equivalent_grids(
+        power_network, generators, 6, currents=sources.currents[case], x2=sources.x2[case]))
     reference = model._reference_loops(model.sources)
     for node in (2, 3, 4):
         assert reference[node] == pytest.approx((2*run[node].z1 + run[node].z0)/3, rel=1e-12)

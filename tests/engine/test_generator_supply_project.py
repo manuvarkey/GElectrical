@@ -31,11 +31,13 @@ AL_300, AL_95, AL_70 = 0.126 + 0.08j, 0.397 + 0.08j, 0.539 + 0.08j
 CU_25, CU_16, CU_10, CU_6 = 0.886 + 0.17j, 1.385 + 0.17j, 2.216 + 0.17j, 3.693 + 0.17j
 
 
-@pytest.fixture(scope='module')
-def project():
-    """The project after an analysis and a rules check"""
+def analysed(**generator_values):
+    """The project after an analysis and a rules check, with other values of all its generators"""
     model = ProjectModel(stack=undo.Stack())
     persistence.load_project(model, PROJECT)
+    for element in (element for drawing in model.drawing_models for element in drawing.elements):
+        for code, value in generator_values.items() if element.code == 'element_generator' else ():
+            element.fields[code]['value'] = value
     pipeline.run_analysis(model)
     model.run_rulescheck()
     net = model.networkmodel
@@ -48,6 +50,17 @@ def project():
                                       if result.rule.id == rule and result.ekey == keys[ref]),
         found=lambda rule, status: {refs[result.ekey] for result in model.analysis.rule_results
                                     if result.rule.id == rule and result.status == status})
+
+
+@pytest.fixture(scope='module')
+def project():
+    """The project as it is: no lowest current"""
+    return analysed()
+
+
+@pytest.fixture(scope='module')
+def with_lowest_current():
+    return analysed(ik_lowest=2.45)
 
 
 # Hand calculation. Powers in MVA, voltages in kV between phases, impedances in Ohm
@@ -185,11 +198,23 @@ def test_report_of_a_solar_inverter_without_a_profile(project):
     assert row.cell.value == 'Flat'
 
 
-def test_line_curve_clears_an_earth_fault_without_an_earth_fault_release(project):
+def test_line_curve_clears_an_earth_fault_without_an_earth_fault_release(with_lowest_current):
     """The earth fault release of Q3 is off (C154)"""
-    # Q3 trips from 4 x 0.95 x 630 A = 2.4 kA, less than half of the fault current
-    assert project.result('W3', 'disc_time') < 5
-    assert project.status('P-01', 'W3') == 'passed'
+    # Q3 trips from 4 x 0.95 x 630 A = 2.4 kA, less than the fault current
+    assert with_lowest_current.result('W3', 'disc_time') < 5
+    assert with_lowest_current.status('P-01', 'W3') == 'passed'
+
+
+def test_smallest_fault_with_and_without_the_lowest_current(project, with_lowest_current):
+    """All rules that need the smallest fault are Not checked without it, and none on the circuits of the sets with it"""
+    circuits = {'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9', 'W13', 'W44', 'W45', 'W52', 'W54'}
+    for rule in ('L-06', 'L-09', 'P-01'):
+        assert circuits <= project.found(rule, 'not_checked')
+        assert not circuits & with_lowest_current.found(rule, 'not_checked')
+    # At the terminals of the 62.5 kVA set, by hand. Q52 behind the 35 kVA set is too slow
+    rated_ka = 0.0625/(math.sqrt(3)*U_KV)
+    assert with_lowest_current.result('B41', 'ikss_ka_3ph_min') == pytest.approx(0.95*2.45*rated_ka, rel=0.01)
+    assert with_lowest_current.found('P-01', 'failed') - project.found('P-01', 'failed') == {'W52'}
 
 
 def test_grid_is_not_above_the_circuits_on_the_set(project):
