@@ -2,9 +2,12 @@
  "added": [
   "/pages/proj_drawing_page_0.json/1/elements/0/fields/n_pe_joined",
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/fault_clear_time",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/ik_lowest",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/ik_sustained",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/r0_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/rn_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/x0_pu",
+  "/pages/proj_drawing_page_0.json/1/elements/2/fields/x2_pu",
   "/pages/proj_drawing_page_0.json/1/elements/2/fields/xn_ohm",
   "/pages/proj_drawing_page_0.json/1/elements/5/fields/circuit_phases",
   "/pages/proj_drawing_page_0.json/1/elements/6/fields/circuit_phases",
@@ -86,7 +89,7 @@
   }
  ],
  "counts": {
-  "added": 22,
+  "added": 25,
   "changed": 12,
   "removed": 19
  },

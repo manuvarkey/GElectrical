@@ -1,6 +1,6 @@
 # 0094. Networks supplied only by generators, and the fault current of a generator over time
 
-- Status: Accepted in direction (owner, 2026-12-29). Stage 1 is built 2026-12-29 (*Stage 1 as built*), stage 2 2026-12-30 without option B (*Stage 2 as built*; its new results wait for the owner). Stages 3 to 5 are proposed
+- Status: Accepted in direction (owner, 2026-12-29). Stage 1 is built 2026-12-29 (*Stage 1 as built*), stage 2 2026-12-30 without option B (*Stage 2 as built*). Stages 3 to 5 are proposed
 - Date: 2026-12-28
 - Related: issue #19; backlog C36, C98, C99, C100, C101, C125, C140 to C143; [ADR 0084](0084-generator-earth-faults-and-neutral-impedance.md),
   [ADR 0086](0086-multiphase-zone-solver.md), [ADR 0087](0087-analysis-layers.md), [ADR 0091](0091-each-fault-with-the-curve-that-detects-it.md),

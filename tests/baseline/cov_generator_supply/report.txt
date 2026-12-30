@@ -327,9 +327,9 @@ Rules check
 | 13
 | Not checked
 | 12
-| 7
-| Passed
 | 28
+| Passed
+| 24
 | 53
 Rules check
 Overview
@@ -344,9 +344,9 @@ Overview
 | 13
 | Not checked
 | 12
-| 7
-| Passed
 | 28
+| Passed
+| 24
 | 53
 Failed
 These checks are not met.
@@ -457,8 +457,33 @@ These checks could not be made because data is missing. They are neither met nor
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W3, W4, W5, W6, W7, W8, W9
+| L-06
+| Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
+| IEC 60364-5-54 543.1.2
+| lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W13
+| L-06
+| Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
+| IEC 60364-5-54 543.1.2
 | fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated
 | W21
+| L-06
+| Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
+| IEC 60364-5-54 543.1.2
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W44, W45
+| L-06
+| Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
+| IEC 60364-5-54 543.1.2
+| lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W52
+| L-06
+| Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
+| IEC 60364-5-54 543.1.2
+| lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W54
 | L-07
 | Neutral current < Neutral conductor rating
 | IEC 60364-4-43 431.2.3
@@ -472,18 +497,93 @@ These checks could not be made because data is missing. They are neither met nor
 | L-09
 | Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W3, W4, W5, W6, W7, W8, W9
+| L-09
+| Short circuits (L-L, L-N) are cleared before the line conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
+| lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W13
+| L-09
+| Short circuits (L-L, L-N) are cleared before the line conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
 | fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated
 | W21
+| L-09
+| Short circuits (L-L, L-N) are cleared before the line conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W44, W45
+| L-09
+| Short circuits (L-L, L-N) are cleared before the line conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
+| lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W52
+| L-09
+| Short circuits (L-L, L-N) are cleared before the line conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
+| lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W54
+| P-01
+| Automatic disconnection of line within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W3, W4, W5, W6, W7, W8, W9
+| P-01
+| Automatic disconnection of line within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W13
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
 | fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated
 | W21
+| P-01
+| Automatic disconnection of line within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W44, W45
+| P-01
+| Automatic disconnection of line within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W52
+| P-01
+| Automatic disconnection of line within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W54
+| P-02
+| Automatic disconnection of load within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| X3, X4, X6, X7, X8, X9
+| P-02
+| Automatic disconnection of load within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| X13
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
 | fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated
 | X21
+| P-02
+| Automatic disconnection of load within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| X44, X45
+| P-02
+| Automatic disconnection of load within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| X52
+| P-02
+| Automatic disconnection of load within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| X54
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
@@ -534,14 +634,6 @@ Passed
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
 | W1, W3, W4, W5, W6, W7, W8, W9, W13, W43, W44, W45, W52, W54
-| L-06
-| Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
-| IEC 60364-5-54 543.1.2
-| W3, W4, W5, W6, W7, W8, W9, W13, W44, W45, W52, W54
-| L-09
-| Short circuits (L-L, L-N) are cleared before the line conductors overheat
-| IEC 60364-4-43 434.5.2, 431.2
-| W3, W4, W5, W6, W7, W8, W9, W13, W44, W45, W52, W54
 | T-01
 | Transformer loading % < 100%
 | IEC 60076-7
@@ -550,14 +642,6 @@ Passed
 | Transformer inrush current coordination with upstream breaker
 |
 | T11
-| P-01
-| Automatic disconnection of line within the permitted time
-| IEC 60364-4-41 411.3.2, Table 41.1
-| W3, W4, W5, W6, W7, W8, W9, W13, W44, W45, W52, W54
-| P-02
-| Automatic disconnection of load within the permitted time
-| IEC 60364-4-41 411.3.2, Table 41.1
-| X3, X4, X6, X7, X8, X9, X13, X44, X45, X52, X54
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
@@ -1172,21 +1256,30 @@ G1 - Generator
 | R0
 | 0.002 Ohm
 | 12
+| X2
+| 0 pu
+| 13
+| Ik sustained
+| 0 x In
+| 14
+| Ik lowest
+| 0 x In
+| 15
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 13
+| 16
 | Earthing system
 | Default
-| 14
+| 17
 | Neutral earthing
 | Solid
-| 15
+| 18
 | Neutral earth
 | RE G1 (ideal)
-| 16
+| 19
 | Substation earth RE
 | RE G1 (ideal)
 G2 - Generator
@@ -1227,21 +1320,30 @@ G2 - Generator
 | R0
 | 0.0049 Ohm
 | 12
+| X2
+| 0 pu
+| 13
+| Ik sustained
+| 0 x In
+| 14
+| Ik lowest
+| 0 x In
+| 15
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 13
+| 16
 | Earthing system
 | Default
-| 14
+| 17
 | Neutral earthing
 | Solid
-| 15
+| 18
 | Neutral earth
 | RE G2 (ideal)
-| 16
+| 19
 | Substation earth RE
 | RE G2 (ideal)
 G11 - Generator
@@ -1282,21 +1384,30 @@ G11 - Generator
 | R0
 | 0.601 Ohm
 | 12
+| X2
+| 0 pu
+| 13
+| Ik sustained
+| 0 x In
+| 14
+| Ik lowest
+| 0 x In
+| 15
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 13
+| 16
 | Earthing system
 | Default
-| 14
+| 17
 | Neutral earthing
 | Solid
-| 15
+| 18
 | Neutral earth
 | RE G11 (ideal)
-| 16
+| 19
 | Substation earth RE
 | RE G11 (ideal)
 G21 - Static Generator 3ph
@@ -1423,21 +1534,30 @@ G42 - Generator
 | R0
 | 0.065 Ohm
 | 12
+| X2
+| 0 pu
+| 13
+| Ik sustained
+| 0 x In
+| 14
+| Ik lowest
+| 0 x In
+| 15
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 13
+| 16
 | Earthing system
 | Default
-| 14
+| 17
 | Neutral earthing
 | Solid
-| 15
+| 18
 | Neutral earth
 | RE G42 (ideal)
-| 16
+| 19
 | Substation earth RE
 | RE G42 (ideal)
 G46 - Static Generator 3ph
@@ -1503,21 +1623,30 @@ G51 - Generator
 | R0
 | 0.254 Ohm
 | 12
+| X2
+| 0 pu
+| 13
+| Ik sustained
+| 0 x In
+| 14
+| Ik lowest
+| 0 x In
+| 15
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 13
+| 16
 | Earthing system
 | Default
-| 14
+| 17
 | Neutral earthing
 | Solid
-| 15
+| 18
 | Neutral earth
 | RE G51 (ideal)
-| 16
+| 19
 | Substation earth RE
 | RE G51 (ideal)
 G53 - Generator
@@ -1558,21 +1687,30 @@ G53 - Generator
 | R0
 | 0.055 Ohm
 | 12
+| X2
+| 0 pu
+| 13
+| Ik sustained
+| 0 x In
+| 14
+| Ik lowest
+| 0 x In
+| 15
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 13
+| 16
 | Earthing system
 | Default
-| 14
+| 17
 | Neutral earthing
 | Solid
-| 15
+| 18
 | Neutral earth
 | RE G53 (ideal)
-| 16
+| 19
 | Substation earth RE
 | RE G53 (ideal)
 G55 - Static Generator 3ph
@@ -6249,7 +6387,6 @@ Lines
 | P loss
 | Ik3 max, supply end
 | Ik1 min, load end
-| Trip time
 | Permitted time
 | Rules check
 |
@@ -6263,7 +6400,6 @@ Lines
 | kA
 | kA
 | s
-| s
 |
 | W1
 | 3.5x300 A2XFY
@@ -6273,7 +6409,6 @@ Lines
 | 55.0
 |
 | 0.56
-|
 |
 |
 | 5.00
@@ -6288,7 +6423,6 @@ Lines
 | 1.06
 | 18.57
 | 5.14
-| 0.14
 | 5.00
 | E-25
 | W4
@@ -6301,7 +6435,6 @@ Lines
 | 1.06
 | 18.57
 | 5.14
-| 0.14
 | 5.00
 | E-25
 | W5
@@ -6314,9 +6447,8 @@ Lines
 | 1.64
 | 18.57
 | 1.94
-| 0.20
 | 5.00
-| Passed
+| L-06, L-09, P-01
 | W6
 | 3.5x95 A2XFY
 | 9 → 10
@@ -6327,9 +6459,8 @@ Lines
 | 0.73
 | 9.35
 | 1.20
-| 0.01
 | 5.00
-| Passed
+| L-06, L-09, P-01
 | W7
 | 3.5x95 A2XFY
 | 11 → 12
@@ -6340,9 +6471,8 @@ Lines
 | 0.91
 | 9.35
 | 1.10
-| 0.01
 | 5.00
-| Passed
+| L-06, L-09, P-01
 | W8
 | 4x16 Y
 | 13 → 14
@@ -6353,9 +6483,8 @@ Lines
 | 0.80
 | 9.35
 | 1.03
-| 0.01
 | 5.00
-| Passed
+| L-06, L-09, P-01
 | W9
 | 2x6 Y
 | 15 → 16
@@ -6366,9 +6495,8 @@ Lines
 |
 |
 | 0.65
-| 0.01
 | 0.40
-| L-02, L-03, L-07
+| L-02, L-03, L-06 +3
 | W13
 | 3.5x300 A2XFY
 | 20 → 21
@@ -6379,7 +6507,6 @@ Lines
 | 0.69
 | 12.43
 | 10.29
-| 0.14
 | 5.00
 | E-25
 | W21
@@ -6392,7 +6519,6 @@ Lines
 |
 | –
 | –
-|
 | 5.00
 | L-02, L-03, L-04 +4
 | W43
@@ -6403,7 +6529,6 @@ Lines
 | 35.2
 |
 | 0.44
-|
 |
 |
 | 5.00
@@ -6418,9 +6543,8 @@ Lines
 | 0.41
 | 1.05
 | 0.66
-| 0.01
 | 0.40
-| Passed
+| L-06, L-09, P-01
 | W45
 | 4x25 Y
 | 31 → 32
@@ -6431,9 +6555,8 @@ Lines
 | 0.39
 | 1.05
 | 0.73
-| 0.01
 | 5.00
-| Passed
+| L-06, L-09, P-01
 | W52
 | 4x25 Y
 | 34 → 35
@@ -6444,9 +6567,8 @@ Lines
 | 0.52
 | 0.47
 | 0.49
-| 2.54
 | 5.00
-| Passed
+| L-06, L-09, P-01
 | W54
 | 4x16 Y
 | 38 → 39
@@ -6457,9 +6579,8 @@ Lines
 | 0.54
 | 1.23
 | 0.94
-| 0.01
 | 5.00
-| Passed
+| L-06, L-09, P-01
 – : the calculation gave no result.
 Transformers
 | Reference
@@ -7365,7 +7486,6 @@ Loads
 | Load profile
 | ΔV
 | Ik1 min
-| Trip time
 | Permitted time
 | Rules check
 |
@@ -7381,7 +7501,6 @@ Loads
 | %
 | kA
 | s
-| s
 |
 | X3
 | Load 3ph
@@ -7395,9 +7514,8 @@ Loads
 | Flat
 | 1.62
 | 5.14
-| 0.14
 | 5.00
-| Passed
+| P-02
 | X4
 | Load 3ph
 | CHILLER 2
@@ -7410,9 +7528,8 @@ Loads
 | Flat
 | 1.62
 | 5.14
-| 0.14
 | 5.00
-| Passed
+| P-02
 | X6
 | Load 3ph
 | LIFTS
@@ -7425,9 +7542,8 @@ Loads
 | Flat
 | 2.71
 | 1.20
-| 0.01
 | 5.00
-| Passed
+| P-02
 | X7
 | Load 3ph
 | VENTILATION
@@ -7440,9 +7556,8 @@ Loads
 | Flat
 | 2.84
 | 1.10
-| 0.01
 | 5.00
-| Passed
+| P-02
 | X8
 | Load 3ph
 | LIGHTING
@@ -7455,9 +7570,8 @@ Loads
 | Flat
 | 2.92
 | 1.03
-| 0.01
 | 5.00
-| Passed
+| P-02
 | X9
 | Load 1ph
 | SOCKETS
@@ -7470,9 +7584,8 @@ Loads
 | Flat
 |
 | 0.65
-| 0.01
 | 0.40
-| V-01, V-11
+| P-02, V-01, V-11
 | X13
 | Load 3ph
 | CAMPUS
@@ -7485,9 +7598,8 @@ Loads
 | Flat
 | 0.70
 | 10.29
-| 0.14
 | 5.00
-| Passed
+| P-02
 | X21
 | Load 3ph
 | LIGHTING
@@ -7500,7 +7612,6 @@ Loads
 | Flat
 |
 | –
-|
 | 5.00
 | P-02, V-01, V-11
 | X44
@@ -7515,9 +7626,8 @@ Loads
 | Flat
 | 0.68
 | 0.66
-| 0.01
 | 0.40
-| Passed
+| P-02
 | X45
 | Load 3ph
 | FIRE PUMP
@@ -7530,9 +7640,8 @@ Loads
 | Flat
 | 0.58
 | 0.73
-| 0.01
 | 5.00
-| Passed
+| P-02
 | X52
 | Load 3ph
 | PUMPS
@@ -7545,9 +7654,8 @@ Loads
 | Flat
 | 0.38
 | 0.49
-| 2.54
 | 5.00
-| Passed
+| P-02
 | X54
 | Load 3ph
 | OFFICES
@@ -7560,9 +7668,8 @@ Loads
 | Flat
 | 0.46
 | 0.94
-| 0.01
 | 5.00
-| Passed
+| P-02
 | Σ
 |
 |
@@ -7577,12 +7684,11 @@ Loads
 |
 |
 |
-|
 – : the calculation gave no result.
 Protection coordination
 Each figure shows one protection device with the devices, lines, transformers and motors below it. A bar shows the result of a check over the fault current: a tick where it is met, a cross where it is not, a question mark where it is not proven. The black mark on a bar is the selectivity limit Is.
 Not shown, as they protect only lines and no check fails: Q13, Q21, Q52, Q3, Q4, Q6, Q7, Q8, Q9, Q44, Q45, Q54.
-Of these, a line could not be checked below: Q21.
+Of these, a line could not be checked below: Q13, Q21, Q52, Q3, Q4, Q6, Q7, Q8, Q9, Q44, Q45, Q54.
 Q11
 [img]
 | Check
@@ -7814,11 +7920,11 @@ Q5
 |
 | Protection
 | W5
-| Protected
+| Not checked
 | 1.94
 | 25.20
 |
-|
+| L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 Q5 - Earth faults
 [img]
 | Check
@@ -8017,18 +8123,21 @@ Detailed results
 | Isc (L-L, min)
 | 14.67 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 25.67 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 23.02 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 25.67 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 23.02 kA
 2 - Network Node
@@ -8057,18 +8166,21 @@ Detailed results
 | Isc (L-L, min)
 | 14.67 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 25.67 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 23.02 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 25.67 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 23.02 kA
 3 - Network Node
@@ -8097,18 +8209,21 @@ Detailed results
 | Isc (L-L, min)
 | 14.48 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 25.2 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 22.51 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 25.2 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 22.51 kA
 4 - Network Node
@@ -8137,18 +8252,21 @@ Detailed results
 | Isc (L-L, min)
 | 14.48 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 25.2 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 22.51 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 25.2 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 22.51 kA
 5 - Network Node
@@ -8177,18 +8295,21 @@ Detailed results
 | Isc (L-L, min)
 | 11.09 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 8.32 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 5.14 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 13.34 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 9.15 kA
 6 - Network Node
@@ -8217,18 +8338,21 @@ Detailed results
 | Isc (L-L, min)
 | 14.48 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 25.2 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 22.51 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 25.2 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 22.51 kA
 7 - Network Node
@@ -8257,18 +8381,21 @@ Detailed results
 | Isc (L-L, min)
 | 11.09 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 8.32 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 5.14 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 13.34 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 9.15 kA
 8 - Network Node
@@ -8297,18 +8424,21 @@ Detailed results
 | Isc (L-L, min)
 | 14.48 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 25.2 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 22.51 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 25.2 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 22.51 kA
 9 - Network Node
@@ -8337,18 +8467,21 @@ Detailed results
 | Isc (L-L, min)
 | 5.79 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 3.18 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 1.94 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 5.12 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 2.95 kA
 10 - Network Node
@@ -8377,18 +8510,21 @@ Detailed results
 | Isc (L-L, min)
 | 3.55 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 2.14 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 1.2 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 3.02 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 1.57 kA
 11 - Network Node
@@ -8417,18 +8553,21 @@ Detailed results
 | Isc (L-L, min)
 | 5.79 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 3.18 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 1.94 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 5.12 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 2.95 kA
 12 - Network Node
@@ -8457,18 +8596,21 @@ Detailed results
 | Isc (L-L, min)
 | 3.22 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 1.97 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 1.1 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 2.73 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 1.41 kA
 13 - Network Node
@@ -8497,18 +8639,21 @@ Detailed results
 | Isc (L-L, min)
 | 5.79 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 3.18 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 1.94 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 5.12 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 2.95 kA
 14 - Network Node
@@ -8537,18 +8682,21 @@ Detailed results
 | Isc (L-L, min)
 | 2.34 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 1.78 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 1.03 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 2.19 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 1.24 kA
 15 - Network Node
@@ -8562,18 +8710,21 @@ Detailed results
 | Circuit phases
 | A
 | 3
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 4
 | L-G return path
 | Return path model
-| 4
+| 5
 | Isc (L-G, max)
 | 3.18 kA
-| 5
+| 6
 | Isc (L-G, min)
 | 1.94 kA
-| 6
+| 7
 | Isc (L-N, max)
 | 5.12 kA
-| 7
+| 8
 | Isc (L-N, min)
 | 2.95 kA
 16 - Network Node
@@ -8587,18 +8738,21 @@ Detailed results
 | Circuit phases
 | A
 | 3
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 4
 | L-G return path
 | Return path model
-| 4
+| 5
 | Isc (L-G, max)
 | 1.15 kA
-| 5
+| 6
 | Isc (L-G, min)
 | 0.65 kA
-| 6
+| 7
 | Isc (L-N, max)
 | 1.28 kA
-| 7
+| 8
 | Isc (L-N, min)
 | 0.73 kA
 17 - Network Node
@@ -8627,12 +8781,15 @@ Detailed results
 | Isc (L-L, min)
 | 0.65 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 1.11 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 1.01 kA
 18 - Network Node
@@ -8661,12 +8818,15 @@ Detailed results
 | Isc (L-L, min)
 | 0.65 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 1.11 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 1.01 kA
 19 - Network Node
@@ -8695,15 +8855,18 @@ Detailed results
 | Isc (L-L, min)
 | 9.61 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 15.88 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 14.12 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 15.88 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 14.12 kA
 20 - Network Node
@@ -8732,15 +8895,18 @@ Detailed results
 | Isc (L-L, min)
 | 9.61 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 15.88 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 14.12 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 15.88 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 14.12 kA
 21 - Network Node
@@ -8769,15 +8935,18 @@ Detailed results
 | Isc (L-L, min)
 | 9.24 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 12.58 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 10.29 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 14.27 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 12.32 kA
 22 - Network Node
@@ -8924,15 +9093,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.82 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 1.08 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.97 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.08 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.97 kA
 27 - Network Node
@@ -8961,15 +9133,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.82 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 1.08 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.97 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.08 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.97 kA
 28 - Network Node
@@ -8998,15 +9173,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.8 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.98 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.83 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.01 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.87 kA
 29 - Network Node
@@ -9035,15 +9213,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.8 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.98 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.83 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.01 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.87 kA
 30 - Network Node
@@ -9072,15 +9253,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.73 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.85 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.66 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 0.87 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.68 kA
 31 - Network Node
@@ -9109,15 +9293,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.8 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.98 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.83 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.01 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.87 kA
 32 - Network Node
@@ -9146,15 +9333,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.77 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.9 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.73 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 0.94 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.78 kA
 33 - Network Node
@@ -9183,15 +9373,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.37 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.57 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.52 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 0.57 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.52 kA
 34 - Network Node
@@ -9220,15 +9413,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.37 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.57 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.52 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 0.57 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.52 kA
 35 - Network Node
@@ -9257,15 +9453,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.36 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.55 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.49 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 0.55 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.49 kA
 36 - Network Node
@@ -9294,15 +9493,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.89 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 1.19 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 1.08 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.19 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 1.08 kA
 37 - Network Node
@@ -9331,15 +9533,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.89 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 1.19 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 1.08 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.19 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 1.08 kA
 38 - Network Node
@@ -9368,15 +9573,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.89 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 1.19 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 1.08 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.19 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 1.08 kA
 39 - Network Node
@@ -9405,15 +9613,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.84 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 1.09 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.94 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.09 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.94 kA
 40 - Network Node
@@ -9442,18 +9653,21 @@ Detailed results
 | Isc (L-L, min)
 | 14.48 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 25.2 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 22.51 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 25.2 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 22.51 kA
 41 - Network Node
@@ -9482,18 +9696,21 @@ Detailed results
 | Isc (L-L, min)
 | 5.79 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 3.18 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 1.94 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 5.12 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 2.95 kA
 42 - Network Node
@@ -9522,15 +9739,18 @@ Detailed results
 | Isc (L-L, min)
 | 9.61 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 15.88 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 14.12 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 15.88 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 14.12 kA
 43 - Network Node
@@ -9599,15 +9819,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.82 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 1.08 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.97 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.08 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.97 kA
 45 - Network Node
@@ -9636,15 +9859,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.8 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.98 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.83 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.01 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.87 kA
 46 - Network Node
@@ -9673,15 +9899,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.37 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.57 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.52 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 0.57 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.52 kA
 47 - Network Node
@@ -9710,15 +9939,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.89 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 1.19 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 1.08 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.19 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 1.08 kA
 B1 - Bus Bar
@@ -9747,21 +9979,24 @@ B1 - Bus Bar
 | Isc (L-L, min)
 | 14.48 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 25.2 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 22.51 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 25.2 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 22.51 kA
-| 13
+| 14
 | Earthing system
 | TN-S (from G1)
 B2 - Bus Bar
@@ -9790,21 +10025,24 @@ B2 - Bus Bar
 | Isc (L-L, min)
 | 5.79 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | L-G return path
 | Return path model
-| 9
+| 10
 | Isc (L-G, max)
 | 3.18 kA
-| 10
+| 11
 | Isc (L-G, min)
 | 1.94 kA
-| 11
+| 12
 | Isc (L-N, max)
 | 5.12 kA
-| 12
+| 13
 | Isc (L-N, min)
 | 2.95 kA
-| 13
+| 14
 | Earthing system
 | TN-S (from G1)
 B11 - Bus Bar
@@ -9833,18 +10071,21 @@ B11 - Bus Bar
 | Isc (L-L, min)
 | 9.61 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 15.88 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 14.12 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 15.88 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 14.12 kA
-| 12
+| 13
 | Earthing system
 | TN-S (from T11)
 B41 - Bus Bar
@@ -9873,18 +10114,21 @@ B41 - Bus Bar
 | Isc (L-L, min)
 | 0.8 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.98 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.83 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.01 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.87 kA
-| 12
+| 13
 | Earthing system
 | TN-S (from G41)
 B51 - Bus Bar
@@ -9913,18 +10157,21 @@ B51 - Bus Bar
 | Isc (L-L, min)
 | 0.37 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.57 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.52 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 0.57 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.52 kA
-| 12
+| 13
 | Earthing system
 | TN-S (from G51)
 B53 - Bus Bar
@@ -9953,18 +10200,21 @@ B53 - Bus Bar
 | Isc (L-L, min)
 | 0.89 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 1.19 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 1.08 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 1.19 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 1.08 kA
-| 12
+| 13
 | Earthing system
 | TN-S (from G53)
 G1 - Generator
@@ -10806,21 +11056,18 @@ W3 - LV Cable (IEC)
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 630 A: distribution time
 | 12
-| Disconnection time
-| 0.14 s
-| 13
 | Disconnection time from
-| Ik min 5.141 kA, cleared by Q3
-| 14
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 13
 | I²t let-through 3ph
 | 2358529.0 A²s
-| 15
+| 14
 | I²t let-through L-G
 | 2675875.0 A²s
-| 16
+| 15
 | k²S² phase
 | 3218519824.0 A²s
-| 17
+| 16
 | k²S² CPE
 | 135443044.0 A²s
 W4 - LV Cable (IEC)
@@ -10861,21 +11108,18 @@ W4 - LV Cable (IEC)
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 630 A: distribution time
 | 12
-| Disconnection time
-| 0.14 s
-| 13
 | Disconnection time from
-| Ik min 5.141 kA, cleared by Q4
-| 14
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 13
 | I²t let-through 3ph
 | 2358529.0 A²s
-| 15
+| 14
 | I²t let-through L-G
 | 2675875.0 A²s
-| 16
+| 15
 | k²S² phase
 | 3218519824.0 A²s
-| 17
+| 16
 | k²S² CPE
 | 135443044.0 A²s
 W5 - LV Cable (IEC)
@@ -10916,21 +11160,18 @@ W5 - LV Cable (IEC)
 | Disconnection time limit basis
 | TN, distribution circuit, In 400 A: distribution time
 | 12
-| Disconnection time
-| 0.2 s
-| 13
 | Disconnection time from
-| Ik min 1.939 kA, cleared by Q5
-| 14
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 13
 | I²t let-through 3ph
 | 1814802.0 A²s
-| 15
+| 14
 | I²t let-through L-G
 | 2025019.0 A²s
-| 16
+| 15
 | k²S² phase
 | 804629956.0 A²s
-| 17
+| 16
 | k²S² CPE
 | 33860761.0 A²s
 W6 - LV Cable (IEC)
@@ -10971,15 +11212,12 @@ W6 - LV Cable (IEC)
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 100 A: distribution time
 | 12
-| Disconnection time
-| 0.01 s
-| 13
 | Disconnection time from
-| Ik min 1.202 kA, cleared by Q6
-| 14
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 13
 | I²t let-through 3ph
 | 480773.0 A²s
-| 15
+| 14
 | k²S² phase
 | 80694289.0 A²s
 W7 - LV Cable (IEC)
@@ -11020,15 +11258,12 @@ W7 - LV Cable (IEC)
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 100 A: distribution time
 | 12
-| Disconnection time
-| 0.01 s
-| 13
 | Disconnection time from
-| Ik min 1.097 kA, cleared by Q7
-| 14
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 13
 | I²t let-through 3ph
 | 480773.0 A²s
-| 15
+| 14
 | k²S² phase
 | 80694289.0 A²s
 W8 - LV Cable (IEC)
@@ -11069,11 +11304,8 @@ W8 - LV Cable (IEC)
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 50 A: distribution time
 | 12
-| Disconnection time
-| 0.01 s
-| 13
 | Disconnection time from
-| Ik min 1.029 kA, cleared by Q8
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 W9 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -11103,11 +11335,8 @@ W9 - LV Cable (IEC)
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 20 A
 | 9
-| Disconnection time
-| 0.01 s
-| 10
 | Disconnection time from
-| Ik min 0.652 kA, cleared by Q9
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 W13 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -11146,11 +11375,8 @@ W13 - LV Cable (IEC)
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 1600 A: distribution time
 | 12
-| Disconnection time
-| 0.14 s
-| 13
 | Disconnection time from
-| L-G fault 10.288 kA, cleared by Q13
+| Not known. Missing data: lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 W21 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -11248,11 +11474,8 @@ W44 - LV Cable (IEC)
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, fixed equipment, In 32 A
 | 12
-| Disconnection time
-| 0.01 s
-| 13
 | Disconnection time from
-| Ik min 0.655 kA, cleared by Q44
+| Not known. Missing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 W45 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -11291,11 +11514,8 @@ W45 - LV Cable (IEC)
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 63 A: distribution time
 | 12
-| Disconnection time
-| 0.01 s
-| 13
 | Disconnection time from
-| Ik min 0.732 kA, cleared by Q45
+| Not known. Missing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 W52 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -11334,11 +11554,8 @@ W52 - LV Cable (IEC)
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 63 A: distribution time
 | 12
-| Disconnection time
-| 2.545 s
-| 13
 | Disconnection time from
-| L-G fault 0.487 kA, cleared by Q52
+| Not known. Missing data: lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 W54 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -11377,11 +11594,8 @@ W54 - LV Cable (IEC)
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 50 A: distribution time
 | 12
-| Disconnection time
-| 0.01 s
-| 13
 | Disconnection time from
-| L-G fault 0.944 kA, cleared by Q54
+| Not known. Missing data: lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 X3 - Load 3ph
 | Sl.No.
 | Description
@@ -11405,11 +11619,8 @@ X3 - Load 3ph
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 630 A: distribution time
 | 7
-| Disconnection time
-| 0.14 s
-| 8
 | Disconnection time from
-| Ik min 5.141 kA, cleared by Q3
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 X4 - Load 3ph
 | Sl.No.
 | Description
@@ -11433,11 +11644,8 @@ X4 - Load 3ph
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 630 A: distribution time
 | 7
-| Disconnection time
-| 0.14 s
-| 8
 | Disconnection time from
-| Ik min 5.141 kA, cleared by Q4
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 X6 - Load 3ph
 | Sl.No.
 | Description
@@ -11461,11 +11669,8 @@ X6 - Load 3ph
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 100 A: distribution time
 | 7
-| Disconnection time
-| 0.01 s
-| 8
 | Disconnection time from
-| Ik min 1.202 kA, cleared by Q6
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 X7 - Load 3ph
 | Sl.No.
 | Description
@@ -11489,11 +11694,8 @@ X7 - Load 3ph
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 100 A: distribution time
 | 7
-| Disconnection time
-| 0.01 s
-| 8
 | Disconnection time from
-| Ik min 1.097 kA, cleared by Q7
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 X8 - Load 3ph
 | Sl.No.
 | Description
@@ -11517,11 +11719,8 @@ X8 - Load 3ph
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 50 A: distribution time
 | 7
-| Disconnection time
-| 0.01 s
-| 8
 | Disconnection time from
-| Ik min 1.029 kA, cleared by Q8
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 X9 - Load 1ph
 | Sl.No.
 | Description
@@ -11539,11 +11738,8 @@ X9 - Load 1ph
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 20 A
 | 5
-| Disconnection time
-| 0.01 s
-| 6
 | Disconnection time from
-| Ik min 0.652 kA, cleared by Q9
+| Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 X13 - Load 3ph
 | Sl.No.
 | Description
@@ -11567,11 +11763,8 @@ X13 - Load 3ph
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 1600 A: distribution time
 | 7
-| Disconnection time
-| 0.14 s
-| 8
 | Disconnection time from
-| L-G fault 10.288 kA, cleared by Q13
+| Not known. Missing data: lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 X21 - Load 3ph
 | Sl.No.
 | Description
@@ -11614,11 +11807,8 @@ X44 - Load 3ph
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, fixed equipment, In 32 A
 | 7
-| Disconnection time
-| 0.01 s
-| 8
 | Disconnection time from
-| Ik min 0.655 kA, cleared by Q44
+| Not known. Missing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 X45 - Load 3ph
 | Sl.No.
 | Description
@@ -11642,11 +11832,8 @@ X45 - Load 3ph
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 63 A: distribution time
 | 7
-| Disconnection time
-| 0.01 s
-| 8
 | Disconnection time from
-| Ik min 0.732 kA, cleared by Q45
+| Not known. Missing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 X52 - Load 3ph
 | Sl.No.
 | Description
@@ -11670,11 +11857,8 @@ X52 - Load 3ph
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 63 A: distribution time
 | 7
-| Disconnection time
-| 2.545 s
-| 8
 | Disconnection time from
-| L-G fault 0.487 kA, cleared by Q52
+| Not known. Missing data: lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 X54 - Load 3ph
 | Sl.No.
 | Description
@@ -11698,8 +11882,5 @@ X54 - Load 3ph
 | Disconnection time limit basis
 | TN, final circuit, fixed equipment, above the Table 41.1 rating, In 50 A: distribution time
 | 7
-| Disconnection time
-| 0.01 s
-| 8
 | Disconnection time from
-| L-G fault 0.944 kA, cleared by Q54
+| Not known. Missing data: lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it

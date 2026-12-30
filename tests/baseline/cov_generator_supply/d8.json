@@ -1,11 +1,29 @@
 {
  "added": [
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/ik_lowest",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/ik_sustained",
+  "/pages/proj_drawing_page_0.json/1/elements/0/fields/x2_pu",
+  "/pages/proj_drawing_page_0.json/1/elements/3/fields/ik_lowest",
+  "/pages/proj_drawing_page_0.json/1/elements/3/fields/ik_sustained",
+  "/pages/proj_drawing_page_0.json/1/elements/3/fields/x2_pu",
+  "/pages/proj_drawing_page_1.json/1/elements/0/fields/ik_lowest",
+  "/pages/proj_drawing_page_1.json/1/elements/0/fields/ik_sustained",
+  "/pages/proj_drawing_page_1.json/1/elements/0/fields/x2_pu",
+  "/pages/proj_drawing_page_3.json/1/elements/2/fields/ik_lowest",
+  "/pages/proj_drawing_page_3.json/1/elements/2/fields/ik_sustained",
+  "/pages/proj_drawing_page_3.json/1/elements/2/fields/x2_pu",
+  "/pages/proj_drawing_page_4.json/1/elements/0/fields/ik_lowest",
+  "/pages/proj_drawing_page_4.json/1/elements/0/fields/ik_sustained",
+  "/pages/proj_drawing_page_4.json/1/elements/0/fields/x2_pu",
+  "/pages/proj_drawing_page_4.json/1/elements/6/fields/ik_lowest",
+  "/pages/proj_drawing_page_4.json/1/elements/6/fields/ik_sustained",
+  "/pages/proj_drawing_page_4.json/1/elements/6/fields/x2_pu",
   "/proj_fields/Rules Check/max_load_voltage",
   "/proj_fields/Rules Check/min_load_voltage"
  ],
  "changed": [],
  "counts": {
-  "added": 2,
+  "added": 20,
   "changed": 0,
   "removed": 81
  },

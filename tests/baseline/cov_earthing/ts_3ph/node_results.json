@@ -7759,6 +7759,22 @@
    "unit": "",
    "value": "Not calculated: an unbalanced load flow is not possible with a generator in service"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8504,6 +8520,22 @@
    "unit": "",
    "value": "Not calculated: an unbalanced load flow is not possible with a generator in service"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8665,6 +8697,22 @@
    "type": "str",
    "unit": "",
    "value": "Not calculated: an unbalanced load flow is not possible with a generator in service"
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vn_kv": {
    "alter_structure": false,

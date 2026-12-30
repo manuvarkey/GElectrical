@@ -11487,6 +11487,22 @@
    "unit": "kA",
    "value": 57.18094913720556
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G21, G22 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -12131,22 +12147,6 @@
  },
  "0,52": {
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -12177,7 +12177,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "L-G fault 0.733 kA, cleared by Q15"
+   "value": "Not known. Missing data: lowest current of G21, G22 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -12606,22 +12606,6 @@
  },
  "0,53": {
   "code": "element_load",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -12652,7 +12636,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "L-G fault 0.733 kA, cleared by Q15"
+   "value": "Not known. Missing data: lowest current of G21, G22 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -15143,6 +15127,22 @@
    "type": "str",
    "unit": "",
    "value": "Isolated neutral"
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G23 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vn_kv": {
    "alter_structure": false,

@@ -129,7 +129,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 14.928710989534096
+   "value": 13.912054679268092
   },
   "ikss_ka_2ph_min": {
    "alter_structure": false,
@@ -145,7 +145,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 12.656817747179193
+   "value": 12.048192771084338
   },
   "ikss_ka_3ph_max": {
    "alter_structure": false,
@@ -177,7 +177,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 14.61483426683588
+   "value": 13.912054679268094
   },
   "ikss_ka_ln_max": {
    "alter_structure": false,
@@ -209,7 +209,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 14.928710989534096
+   "value": 13.912054679268092
   },
   "ipss_ka_3ph_max": {
    "alter_structure": false,
@@ -473,7 +473,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 1.514 kA, cleared by Q2"
+   "value": "Ik min 1.512 kA, cleared by Q2"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -718,7 +718,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 2.489123677765749
+   "value": 2.4817854282388208
   },
   "vn_kv": {
    "alter_structure": false,
@@ -785,7 +785,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 2.489 kA, cleared by Q3"
+   "value": "Ik min 2.482 kA, cleared by Q3"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1260,7 +1260,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 2.489 kA, cleared by Q3"
+   "value": "Ik min 2.482 kA, cleared by Q3"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1343,7 +1343,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 3.649868923634074
+   "value": 3.6290475899793453
   },
   "vn_kv": {
    "alter_structure": false,
@@ -1410,7 +1410,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 3.650 kA, cleared by Q4"
+   "value": "Ik min 3.629 kA, cleared by Q4"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1885,7 +1885,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 3.650 kA, cleared by Q4"
+   "value": "Ik min 3.629 kA, cleared by Q4"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -2643,7 +2643,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 1.8838894041174776
+   "value": 1.8803959128333987
   },
   "vn_kv": {
    "alter_structure": false,
@@ -2710,7 +2710,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 1.884 kA, cleared by Q1"
+   "value": "Ik min 1.880 kA, cleared by Q1"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -3185,7 +3185,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 1.884 kA, cleared by Q1"
+   "value": "Ik min 1.880 kA, cleared by Q1"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -3430,7 +3430,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 1.5141756851540982
+   "value": 1.5122007913332625
   },
   "vn_kv": {
    "alter_structure": false,
@@ -3497,7 +3497,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 1.514 kA, cleared by Q2"
+   "value": "Ik min 1.512 kA, cleared by Q2"
   },
   "disc_time_limit": {
    "alter_structure": false,

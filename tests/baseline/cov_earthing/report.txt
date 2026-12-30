@@ -212,8 +212,8 @@ Rules check
 | 4
 | 9
 | Not checked
-| 1
-| 4
+| 5
+| 5
 | Passed
 | 32
 | 28
@@ -229,8 +229,8 @@ Overview
 | 4
 | 9
 | Not checked
-| 1
-| 4
+| 5
+| 5
 | Passed
 | 32
 | 28
@@ -355,6 +355,26 @@ These checks could not be made because data is missing. They are neither met nor
 | IEC 60364-4-43 433.1, 434.5.2
 | let-through energy (I²t) of Q8 for the largest fault. The overload protection is sufficient, the short circuit protection is not known
 | W7
+| L-06
+| Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
+| IEC 60364-5-54 543.1.2
+| lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W7
+| L-09
+| Short circuits (L-L, L-N) are cleared before the line conductors overheat
+| IEC 60364-4-43 434.5.2, 431.2
+| lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W7
+| P-01
+| Automatic disconnection of line within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W7
+| P-02
+| Automatic disconnection of load within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| X6
 Passed
 | Rule
 | Check
@@ -379,11 +399,11 @@ Passed
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
-| W1, W2, W3, W4, W7
+| W1, W2, W3, W4
 | L-09
 | Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
-| W1, W2, W3, W4, W5, W6, W7
+| W1, W2, W3, W4, W5, W6
 | T-01
 | Transformer loading % < 100%
 | IEC 60076-7
@@ -391,11 +411,11 @@ Passed
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-| W1, W2, W3, W7
+| W1, W2, W3
 | P-02
 | Automatic disconnection of load within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
-| X1, X2, X6
+| X1, X2
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
@@ -1114,21 +1134,30 @@ G4 - Generator
 | R0
 | 0 Ohm
 | 12
+| X2
+| 0 pu
+| 13
+| Ik sustained
+| 0 x In
+| 14
+| Ik lowest
+| 0 x In
+| 15
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 13
+| 16
 | Earthing system
 | TN-S
-| 14
+| 17
 | Neutral earthing
 | Solid
-| 15
+| 18
 | Neutral earth
 | RE G4 (ideal)
-| 16
+| 19
 | Substation earth RE
 | RE G4 (ideal)
 G5 - Generator
@@ -1169,21 +1198,30 @@ G5 - Generator
 | R0
 | 0 Ohm
 | 12
+| X2
+| 0 pu
+| 13
+| Ik sustained
+| 0 x In
+| 14
+| Ik lowest
+| 0 x In
+| 15
 | In Service ?
 | Yes
 |
 | Earthing
 |
-| 13
+| 16
 | Earthing system
 | TN-S
-| 14
+| 17
 | Neutral earthing
 | Solid
-| 15
+| 18
 | Neutral earth
 | RE G5 (ideal)
-| 16
+| 19
 | Substation earth RE
 | RE G5 (ideal)
 Q1 - Circuit Breaker
@@ -3487,7 +3525,7 @@ Lines
 | 0.12
 | 24.58
 | 0.52
-| 0.01
+|
 | 0.40
 | L-05
 Transformers
@@ -4096,7 +4134,7 @@ Loads
 | Flat
 | 0.08
 | 0.52
-| 0.01
+|
 | 0.40
 | E-13
 | Σ
@@ -4956,15 +4994,18 @@ Detailed results
 | Isc (L-L, min)
 | 19.26 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 30.62 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 27.7 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 30.62 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 27.7 kA
 17 - Network Node
@@ -4993,15 +5034,18 @@ Detailed results
 | Isc (L-L, min)
 | 0.9 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 0.9 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 0.52 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 0.9 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 0.52 kA
 18 - Network Node
@@ -5244,15 +5288,18 @@ Detailed results
 | Isc (L-L, min)
 | 19.26 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 30.62 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 27.7 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 30.62 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 27.7 kA
 B1 - Bus Bar
@@ -5516,18 +5563,21 @@ B5 - Bus Bar
 | Isc (L-L, min)
 | 19.26 kA
 | 8
+| Isc (min) too high, missing data
+| lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| 9
 | Isc (L-G, max)
 | 30.62 kA
-| 9
+| 10
 | Isc (L-G, min)
 | 27.7 kA
-| 10
+| 11
 | Isc (L-N, max)
 | 30.62 kA
-| 11
+| 12
 | Isc (L-N, min)
 | 27.7 kA
-| 12
+| 13
 | Earthing system
 | TN-S (from G4)
 G1 - External Grid
@@ -6121,11 +6171,8 @@ W7 - LV Cable (IEC)
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 20 A
 | 12
-| Disconnection time
-| 0.01 s
-| 13
 | Disconnection time from
-| Ik min 0.524 kA, cleared by Q8
+| Not known. Missing data: lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -6277,8 +6324,5 @@ X6 - Load 3ph
 | Disconnection time limit basis
 | Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 20 A
 | 7
-| Disconnection time
-| 0.01 s
-| 8
 | Disconnection time from
-| Ik min 0.524 kA, cleared by Q8
+| Not known. Missing data: lowest current of G4, G5 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it

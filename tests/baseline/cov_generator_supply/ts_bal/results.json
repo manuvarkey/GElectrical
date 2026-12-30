@@ -429,22 +429,6 @@
  },
  "0,10": {
   "code": "element_load",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.14
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -475,7 +459,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 5.141 kA, cleared by Q3"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -789,22 +773,6 @@
  },
  "0,12": {
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.14
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -835,7 +803,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 5.141 kA, cleared by Q4"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1328,22 +1296,6 @@
  },
  "0,13": {
   "code": "element_load",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.14
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1374,7 +1326,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 5.141 kA, cleared by Q4"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -1688,22 +1640,6 @@
  },
  "0,15": {
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.20000000000000004
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1734,7 +1670,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 1.939 kA, cleared by Q5"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -2469,6 +2405,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2603,22 +2555,6 @@
  },
  "0,18": {
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2649,7 +2585,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 1.202 kA, cleared by Q6"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -3110,22 +3046,6 @@
  },
  "0,19": {
   "code": "element_load",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -3156,7 +3076,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 1.202 kA, cleared by Q6"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -3929,22 +3849,6 @@
  },
  "0,21": {
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -3975,7 +3879,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 1.097 kA, cleared by Q7"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -4436,22 +4340,6 @@
  },
  "0,22": {
   "code": "element_load",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -4482,7 +4370,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 1.097 kA, cleared by Q7"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -4796,22 +4684,6 @@
  },
  "0,24": {
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -4842,7 +4714,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 1.029 kA, cleared by Q8"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -5271,22 +5143,6 @@
  },
  "0,25": {
   "code": "element_load",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -5317,7 +5173,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 1.029 kA, cleared by Q8"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -5679,22 +5535,6 @@
    "value": "A"
   },
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -5725,7 +5565,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 0.652 kA, cleared by Q9"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -5925,22 +5765,6 @@
    "value": "A"
   },
   "code": "element_single_phase_load",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -5971,7 +5795,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 0.652 kA, cleared by Q9"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -6678,6 +6502,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -6812,22 +6652,6 @@
  },
  "0,9": {
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.14
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -6858,7 +6682,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 5.141 kA, cleared by Q3"
+   "value": "Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -8368,6 +8192,22 @@
    "unit": "kA",
    "value": 31.486907090742612
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8502,22 +8342,6 @@
  },
  "1,6": {
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.14
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8548,7 +8372,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "L-G fault 10.288 kA, cleared by Q13"
+   "value": "Not known. Missing data: lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -8977,22 +8801,6 @@
  },
  "1,7": {
   "code": "element_load",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.14
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -9023,7 +8831,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "L-G fault 10.288 kA, cleared by Q13"
+   "value": "Not known. Missing data: lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -9932,6 +9740,22 @@
    "unit": "kA",
    "value": 2.2894331177014187
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -10066,22 +9890,6 @@
  },
  "3,14": {
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -10112,7 +9920,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 0.655 kA, cleared by Q44"
+   "value": "Not known. Missing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -10541,22 +10349,6 @@
  },
  "3,15": {
   "code": "element_load",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -10587,7 +10379,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 0.655 kA, cleared by Q44"
+   "value": "Not known. Missing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -10901,22 +10693,6 @@
  },
  "3,17": {
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -10947,7 +10723,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 0.732 kA, cleared by Q45"
+   "value": "Not known. Missing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -11376,22 +11152,6 @@
  },
  "3,18": {
   "code": "element_load",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -11422,7 +11182,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Ik min 0.732 kA, cleared by Q45"
+   "value": "Not known. Missing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -13429,6 +13189,22 @@
    "unit": "kA",
    "value": 2.772339223753775
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -13563,22 +13339,6 @@
  },
  "4,14": {
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -13609,7 +13369,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "L-G fault 0.944 kA, cleared by Q54"
+   "value": "Not known. Missing data: lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -14038,22 +13798,6 @@
  },
  "4,15": {
   "code": "element_load",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 0.01
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -14084,7 +13828,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "L-G fault 0.944 kA, cleared by Q54"
+   "value": "Not known. Missing data: lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -14509,6 +14253,22 @@
    "unit": "kA",
    "value": 1.0855265371307845
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -14643,22 +14403,6 @@
  },
  "4,4": {
   "code": "element_line_cable",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 2.5449126295912627
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -14689,7 +14433,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "L-G fault 0.487 kA, cleared by Q52"
+   "value": "Not known. Missing data: lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -15118,22 +14862,6 @@
  },
  "4,5": {
   "code": "element_load",
-  "disc_time": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Disconnection time",
-   "click_to_edit_message": null,
-   "decimal": 3,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "s",
-   "value": 2.5449126295912627
-  },
   "disc_time_basis": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -15164,7 +14892,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "L-G fault 0.487 kA, cleared by Q52"
+   "value": "Not known. Missing data: lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,

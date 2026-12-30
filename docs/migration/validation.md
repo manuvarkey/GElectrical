@@ -6549,7 +6549,7 @@ Nothing else moves, in 26 projects.
 
 ## 2026-12-30: Smallest fault current of generators, and X2 (ADR 0094 stage 2)
 
-Branch `claude/generator-stage-2`, on `5eea6ce`. The baseline is **not** updated: the moves below wait for the owner.
+Branch `claude/generator-stage-2`, on `5eea6ce`. The owner approved the moves on 2026-12-30, and the baseline is updated.
 
 ### Moves
 

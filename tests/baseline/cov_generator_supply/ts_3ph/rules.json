@@ -314,6 +314,119 @@
   ],
   [
    {
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nMissing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W3, W4, W5, W6, W7, W8, W9",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       9
+      ],
+      [
+       0,
+       12
+      ],
+      [
+       0,
+       15
+      ],
+      [
+       0,
+       18
+      ],
+      [
+       0,
+       21
+      ],
+      [
+       0,
+       24
+      ],
+      [
+       0,
+       27
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nMissing data: lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W13",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       1,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nMissing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W44, W45",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       3,
+       14
+      ],
+      [
+       3,
+       17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nMissing data: lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W52",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       4,
+       4
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nMissing data: lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W54",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       4,
+       14
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "L-07 Neutral current < Neutral conductor rating\nStandard: IEC 60364-4-43 431.2.3\nMissing data: unbalanced load flow, which a circuit with one or two phases needs\nElements: W9",
     "type": "info"
    },
@@ -369,6 +482,119 @@
   ],
   [
    {
+    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W3, W4, W5, W6, W7, W8, W9",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       9
+      ],
+      [
+       0,
+       12
+      ],
+      [
+       0,
+       15
+      ],
+      [
+       0,
+       18
+      ],
+      [
+       0,
+       21
+      ],
+      [
+       0,
+       24
+      ],
+      [
+       0,
+       27
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W13",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       1,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W44, W45",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       3,
+       14
+      ],
+      [
+       3,
+       17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W52",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       4,
+       4
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W54",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       4,
+       14
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated\nElements: W21",
     "type": "info"
    },
@@ -386,6 +612,119 @@
   ],
   [
    {
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W3, W4, W5, W6, W7, W8, W9",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       9
+      ],
+      [
+       0,
+       12
+      ],
+      [
+       0,
+       15
+      ],
+      [
+       0,
+       18
+      ],
+      [
+       0,
+       21
+      ],
+      [
+       0,
+       24
+      ],
+      [
+       0,
+       27
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W13",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       1,
+       6
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W44, W45",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       3,
+       14
+      ],
+      [
+       3,
+       17
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W52",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       4,
+       4
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W54",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       4,
+       14
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated\nElements: X21",
     "type": "info"
    },
@@ -396,6 +735,115 @@
       [
        2,
        3
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: X3, X4, X6, X7, X8, X9",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       10
+      ],
+      [
+       0,
+       13
+      ],
+      [
+       0,
+       19
+      ],
+      [
+       0,
+       22
+      ],
+      [
+       0,
+       25
+      ],
+      [
+       0,
+       28
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: X13",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       1,
+       7
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: X44, X45",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       3,
+       15
+      ],
+      [
+       3,
+       18
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: X52",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       4,
+       5
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: X54",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       4,
+       15
       ]
      ]
     ]
@@ -947,234 +1395,6 @@
       [
        0,
        27
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W52, W44, W45, W3, W4, W5, W7, W54, W6, W8, W13, W9",
-   [
-    [
-     "element",
-     [
-      [
-       4,
-       4
-      ],
-      [
-       3,
-       14
-      ],
-      [
-       3,
-       17
-      ],
-      [
-       0,
-       9
-      ],
-      [
-       0,
-       12
-      ],
-      [
-       0,
-       15
-      ],
-      [
-       0,
-       21
-      ],
-      [
-       4,
-       14
-      ],
-      [
-       0,
-       18
-      ],
-      [
-       0,
-       24
-      ],
-      [
-       1,
-       6
-      ],
-      [
-       0,
-       27
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nElements: W52, W44, W45, W3, W4, W5, W7, W54, W6, W8, W13, W9",
-   [
-    [
-     "element",
-     [
-      [
-       4,
-       4
-      ],
-      [
-       3,
-       14
-      ],
-      [
-       3,
-       17
-      ],
-      [
-       0,
-       9
-      ],
-      [
-       0,
-       12
-      ],
-      [
-       0,
-       15
-      ],
-      [
-       0,
-       21
-      ],
-      [
-       4,
-       14
-      ],
-      [
-       0,
-       18
-      ],
-      [
-       0,
-       24
-      ],
-      [
-       1,
-       6
-      ],
-      [
-       0,
-       27
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W52, W44, W45, W3, W4, W5, W7, W54, W6, W8, W13, W9",
-   [
-    [
-     "element",
-     [
-      [
-       4,
-       4
-      ],
-      [
-       3,
-       14
-      ],
-      [
-       3,
-       17
-      ],
-      [
-       0,
-       9
-      ],
-      [
-       0,
-       12
-      ],
-      [
-       0,
-       15
-      ],
-      [
-       0,
-       21
-      ],
-      [
-       4,
-       14
-      ],
-      [
-       0,
-       18
-      ],
-      [
-       0,
-       24
-      ],
-      [
-       1,
-       6
-      ],
-      [
-       0,
-       27
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   "P-02 Automatic disconnection of load within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: X3, X4, X6, X7, X9, X54, X8, X13, X52, X45, X44",
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       10
-      ],
-      [
-       0,
-       13
-      ],
-      [
-       0,
-       19
-      ],
-      [
-       0,
-       22
-      ],
-      [
-       0,
-       28
-      ],
-      [
-       4,
-       15
-      ],
-      [
-       0,
-       25
-      ],
-      [
-       1,
-       7
-      ],
-      [
-       4,
-       5
-      ],
-      [
-       3,
-       18
-      ],
-      [
-       3,
-       15
       ]
      ]
     ]

@@ -160,6 +160,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -353,6 +369,22 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -548,6 +580,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -741,6 +789,22 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -936,6 +1000,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1129,6 +1209,22 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -1324,6 +1420,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1517,6 +1629,22 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -1712,6 +1840,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -1905,6 +2049,22 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -2100,6 +2260,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2293,6 +2469,22 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -2488,6 +2680,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2682,6 +2890,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -2860,6 +3084,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -3021,6 +3261,22 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vn_kv": {
    "alter_structure": false,
@@ -3199,6 +3455,22 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -3394,6 +3666,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -3556,6 +3844,22 @@
    "unit": "",
    "value": "Return path model"
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -3717,6 +4021,22 @@
    "type": "str",
    "unit": "",
    "value": "Return path model"
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -3896,6 +4216,22 @@
    "unit": "kA",
    "value": 31.486907090742612
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -4073,6 +4409,22 @@
    "type": "float",
    "unit": "kA",
    "value": 31.486907090742612
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -4252,6 +4604,22 @@
    "unit": "kA",
    "value": 31.486907090742612
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -4429,6 +4797,22 @@
    "type": "float",
    "unit": "kA",
    "value": 29.102644271067913
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G11 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -5338,6 +5722,22 @@
    "unit": "kA",
    "value": 2.2894331177014187
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -5515,6 +5915,22 @@
    "type": "float",
    "unit": "kA",
    "value": 2.2894331177014187
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -5694,6 +6110,22 @@
    "unit": "kA",
    "value": 1.9048550432258728
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -5871,6 +6303,22 @@
    "type": "float",
    "unit": "kA",
    "value": 2.2894331177014187
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -6050,6 +6498,22 @@
    "unit": "kA",
    "value": 2.107158508360513
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -6227,6 +6691,22 @@
    "type": "float",
    "unit": "kA",
    "value": 2.464119195917703
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -6406,6 +6886,22 @@
    "unit": "kA",
    "value": 2.464119195917703
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -6583,6 +7079,22 @@
    "type": "float",
    "unit": "kA",
    "value": 2.464119195917703
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -6762,6 +7274,22 @@
    "unit": "kA",
    "value": 2.2894331177014187
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -6939,6 +7467,22 @@
    "type": "float",
    "unit": "kA",
    "value": 1.0855265371307845
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -7118,6 +7662,22 @@
    "unit": "kA",
    "value": 1.0855265371307845
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -7295,6 +7855,22 @@
    "type": "float",
    "unit": "kA",
    "value": 2.772339223753775
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -7474,6 +8050,22 @@
    "unit": "kA",
    "value": 2.772339223753775
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -7651,6 +8243,22 @@
    "type": "float",
    "unit": "kA",
    "value": 2.4245256513127895
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -7830,6 +8438,22 @@
    "unit": "kA",
    "value": 1.0855265371307845
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8007,6 +8631,22 @@
    "type": "float",
    "unit": "kA",
    "value": 1.04270648675563
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G51 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,
@@ -8186,6 +8826,22 @@
    "unit": "kA",
    "value": 2.772339223753775
   },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
+  },
   "vm_pu": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -8363,6 +9019,22 @@
    "type": "float",
    "unit": "kA",
    "value": 2.772339223753775
+  },
+  "smallest_fault_missing": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Isc (min) too high, missing data",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "vm_pu": {
    "alter_structure": false,

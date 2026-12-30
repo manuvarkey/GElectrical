@@ -19498,6 +19498,38 @@
        "unit": "",
        "value": ""
       },
+      "ik_lowest": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Ik lowest",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "x In",
+       "value": 0
+      },
+      "ik_sustained": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Ik sustained",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "x In",
+       "value": 0
+      },
       "imd_provided": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -19795,6 +19827,22 @@
        "type": "float",
        "unit": "pu",
        "value": 0.05
+      },
+      "x2_pu": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "X2",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "pu",
+       "value": 0
       },
       "xdss_pu": {
        "alter_structure": false,
@@ -20208,6 +20256,38 @@
        "unit": "",
        "value": ""
       },
+      "ik_lowest": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Ik lowest",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "x In",
+       "value": 0
+      },
+      "ik_sustained": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "Ik sustained",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "x In",
+       "value": 0
+      },
       "imd_provided": {
        "alter_structure": false,
        "alter_values_dict": {},
@@ -20505,6 +20585,22 @@
        "type": "float",
        "unit": "pu",
        "value": 0.05
+      },
+      "x2_pu": {
+       "alter_structure": false,
+       "alter_values_dict": {},
+       "caption": "X2",
+       "click_to_edit_message": null,
+       "decimal": 6,
+       "max_chars": null,
+       "selection_image_list": null,
+       "selection_list": null,
+       "status_enable": true,
+       "status_floating": false,
+       "status_inactivate": false,
+       "type": "float",
+       "unit": "pu",
+       "value": 0
       },
       "xdss_pu": {
        "alter_structure": false,

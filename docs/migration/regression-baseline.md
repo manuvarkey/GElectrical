@@ -127,7 +127,16 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)). No update is pending.
 
-The last applied one, C160, C163, C164 and C170, was approved by the owner and applied on 2026-12-30
+The last applied one, stage 2 of [ADR 0094](../decisions/0094-networks-supplied-only-by-generators.md), was approved by the owner and applied on
+2026-12-30 ([validation log](validation.md)):
+
+| File | Change |
+| --- | --- |
+| `rules.json`, `results.json`, `node_results.json`, `report.txt` of `cov_earth_faults`, `cov_earthing`, `cov_generator_supply` | 57 verdicts from passed to *Not checked*, and no disconnection time, where only sets without their lowest current feed the fault |
+| `sc.json`, `node_results.json`, `results.json`, `report.txt` of `cov_generation` | Smaller smallest faults: such a set beside a grid does not count |
+| `model.json`, `d8.json`, `undo.json`, `report.txt` of the five projects with a set | The new fields X2, Ik sustained and Ik lowest |
+
+The one before, C160, C163, C164 and C170, was approved by the owner and applied on 2026-12-30
 ([validation log](validation.md), [ADR 0097](../decisions/0097-first-release-clears-an-earth-fault.md)):
 
 | File | Change |
@@ -136,7 +145,7 @@ The last applied one, C160, C163, C164 and C170, was approved by the owner and a
 | `node_results.json` of `cov_earth_topology` | U1 and its limit at the node of the changeover switch (C164) |
 | `rules.json`, `report.txt` of ten projects, `results.json` of `cov_advanced` | L-05 fails behind an MCB with a fault above its breaking capacity, and one disconnection time 0.001 to 0.01 s (C170) |
 
-The one before, C154, C156 and C157 (releases switched off, changeover switches, load profiles), was approved by the owner and applied on
+Before that, C154, C156 and C157 (releases switched off, changeover switches, load profiles), was approved by the owner and applied on
 2026-12-30. The values and verdicts before and after are in the [validation log](validation.md). C158 moves nothing:
 
 | File | Change |
