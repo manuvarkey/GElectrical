@@ -14,11 +14,12 @@ import sys
 
 import pytest
 
-import gelectrical.model.project  # noqa: F401  (import order: elementmodel first is circular)
+from gelectrical.model.project import ProjectModel  # first, as elementmodel first is circular
 from gelectrical.core import paths
 from gelectrical.core.database import (LOAD_PROFILE_BASIS, METADATA_COLUMNS, parse_bool, parse_data_reference, parse_number, validate_database_item)
 from gelectrical.core.fields import loadprofile_blank_fields, new_project_settings
 from gelectrical.elementmodel import registry
+from gelectrical.persistence import gepro
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'tools', 'library'))
 import load_profiles  # noqa: E402
@@ -39,9 +40,8 @@ MAY_BE_EMPTY = {
                  'return_distance_mm': 'lines with a return conductor in the cable'},
 }
 
-# The vector groups Yy0 and YNd5 of these pandapower types are not among the
-# choices of the element (backlog), so the cell is empty and the user chooses
-NO_VECTOR_GROUP_KV = {110, 220, 380}
+# The items were of 110 kV, which the library leaves out. A user library can still add some
+NO_ITEMS = {'transformer3w.csv'}
 
 
 def rows_of(filename):
@@ -74,7 +74,7 @@ def test_every_library_file_has_an_element():
 def test_rows_are_complete(filename):
     """Every row has as many cells as the header, a category and a name"""
     rows = rows_of(filename)
-    assert rows
+    assert bool(rows) == (filename not in NO_ITEMS)
     for row in rows:
         assert None not in row and None not in row.values(), where(row)
         assert row['item_name'].strip() and row['item_category'].strip()
@@ -95,7 +95,7 @@ def test_names_and_order_follow_the_scheme(filename):
     items sorted by the rating that their name starts with"""
     rows = rows_of(filename)
     assert {row['item_category'] for row in rows} == set(CATEGORIES[filename])
-    assert max(map(len, CATEGORIES[filename])) <= 40
+    assert max(map(len, CATEGORIES[filename]), default=0) <= 40
     assert [where(row) for row in rows] == [where(row) for row in sort_rows(filename, rows)]
     for row in rows:
         if filename == 'load_profiles.csv':
@@ -159,10 +159,7 @@ def test_cells_convert_and_required_numbers_are_given(filename):
                 elif data_type == 'bool':
                     parse_bool(text)
                 if data_type == 'str' and fields[code].get('selection_list') and filename not in ('cb.csv', 'fuse.csv'):
-                    if code == 'vector_group' and float(row['vn_hv_kv']) in NO_VECTOR_GROUP_KV:
-                        assert text == '', where(row)
-                    else:
-                        assert text in fields[code]['selection_list'], (where(row), code)
+                    assert text in fields[code]['selection_list'], (where(row), code)
 
 
 # The sources of generator.csv are in source/generator.csv and source/generator_alternators.csv
@@ -292,3 +289,54 @@ def test_failed_conversions_are_logged(caplog):
     messages = [record.getMessage() for record in caplog.records]
     assert len(messages) == 4 and all('mine.csv' in text for text in messages)
     assert "'1,5'" in messages[0]
+
+
+# Items of 110 kV and above (C86, C108, C162)
+
+REMOVED = {
+    'transformer.csv': ('element_transformer', 'Power 110 to 380kV - pandapower', '100MVA, 220kV/110kV', {
+        'sn_mva': '100', 'vn_hv_kv': '220', 'vn_lv_kv': '110', 'vn_lv_sys_kv': '110', 'vk_percent': '12', 'vkr_percent': '0.26',
+        'pfe_kw': '55', 'i0_percent': '0.06', 'shift_degree': '0', 'vector_group': '', 'tap_min': '-9', 'tap_max': '9'}),
+    'transformer3w.csv': ('element_transformer3w', 'Power 110kV - pandapower', '63/25/38MVA, 110kV/20kV/10kV', {
+        'sn_hv_mva': '63', 'sn_mv_mva': '25', 'sn_lv_mva': '38', 'vn_hv_kv': '110', 'vk_hv_percent': '10.4'}),
+    'line.csv': ('element_line', 'Overhead 220 to 380kV - pandapower', '490sq.mm, 490-AL1/64-ST1A, 380kV', {
+        'designation': '490-AL1/64-ST1A 380.0', 'r_ohm_per_km': '0.059', 'x_ohm_per_km': '0.253', 'c_nf_per_km': '11', 'max_i_ka': '0.96',
+        'type': 'Over Head', 'r0g_ohm_per_km': '0.059', 'x0g_ohm_per_km': '0.759'}),
+}
+
+
+def test_no_item_is_of_110_kv_or_more():
+    for filename in ('transformer.csv', 'transformer3w.csv', 'line.csv'):
+        for row in rows_of(filename):
+            # '64/110kV' is one voltage, '220kV/110kV' are two. Ratings in MVA and kVA are no voltages
+            assert all(float(value) < 110 for value in re.findall(r'([\d.]+)kV(?!A)', row['item_name'])), where(row)
+            assert all(float(row[code]) < 110 for code in ('vn_hv_kv', 'vn_lv_kv') if code in row), where(row)
+    # The items of 66 kV and below are still there
+    assert max(float(row['vn_hv_kv']) for row in rows_of('transformer.csv')) == 33
+    assert max(float(row['sn_mva']) for row in rows_of('transformer.csv')) == 12.5
+    assert (len(rows_of('transformer.csv')), len(rows_of('line.csv'))) == (602, 91)
+
+
+@pytest.mark.parametrize('filename', REMOVED)
+def test_a_saved_project_keeps_the_values_of_an_item_that_is_gone(tmp_path, filename):
+    """The file has the values and no name of a library item, so it does not need the library"""
+    code, category, item, texts = REMOVED[filename]
+    assert not [row for row in rows_of(filename) if (row['item_category'], row['item_name']) == (category, item)]
+    project = ProjectModel()
+    gepro.load_project(project, os.path.join(os.path.dirname(__file__), '..', 'projects', 'edge', 'unconnected.gepro'))
+    element = registry.ELEMENT_MODELS[code](project_settings=new_project_settings())
+    for field, value in validate_database_item(element.fields, texts, filename).items():
+        element.fields[field]['value'] = value
+    element.fields['ref']['value'] = 'OLD1'
+    project.drawing_models[0].elements.append(element)
+    gepro.save_project(project, str(tmp_path/'saved.gepro'))
+
+    again = ProjectModel()
+    gepro.load_project(again, str(tmp_path/'saved.gepro'))
+    (found,) = [each for each in again.drawing_models[0].elements if each.fields.get('ref', {}).get('value') == 'OLD1']
+    assert found.code == code
+
+    def inputs(element):
+        # The damage curve is worked out from the other values
+        return {field: entry['value'] for field, entry in element.fields.items() if field != 'dcurve'}
+    assert inputs(found) == inputs(element)

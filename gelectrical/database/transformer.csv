@@ -601,11 +601,3 @@ item_name;item_category;name;sn_mva;vn_hv_kv;vn_lv_kv;vn_lv_sys_kv;vk_percent;vk
 10MVA, 33kV/11kV, OLTC;Power 33kV/11kV - WBSEDCL;;10;33;11;11;8.35;0.5;7;0.07;330;Dyn;8.35;0.5;10;0;0.1;hv;-12;4;0;1.25;True;1;;;WBSEDCL technical specification of 33/11 kV power transformers, clause 34: maximum losses, load loss at 75 degC, no-load current not given: set to its active part
 12.5MVA, 33kV/11kV;Power 33kV/11kV - WBSEDCL;;12.5;33;11;11;10;0.52;7.5;0.06;330;Dyn;10;0.52;10;0;0.1;hv;-6;2;0;2.5;False;1;;;WBSEDCL technical specification of 33/11 kV power transformers, clause 34: maximum losses, load loss at 75 degC, no-load current not given: set to its active part
 12.5MVA, 33kV/11kV, OLTC;Power 33kV/11kV - WBSEDCL;;12.5;33;11;11;10;0.52;7.5;0.06;330;Dyn;10;0.52;10;0;0.1;hv;-12;4;0;1.25;True;1;;;WBSEDCL technical specification of 33/11 kV power transformers, clause 34: maximum losses, load loss at 75 degC, no-load current not given: set to its active part
-25MVA, 110kV/10kV;Power 110 to 380kV - pandapower;;25;110;10;10;12;0.41;14;0.07;150;;12;0.41;10;0;0.1;hv;-9;9;0;1.5;False;1;;;pandapower 3.5.6 standard types
-25MVA, 110kV/20kV;Power 110 to 380kV - pandapower;;25;110;20;20;12;0.41;14;0.07;150;;12;0.41;10;0;0.1;hv;-9;9;0;1.5;False;1;;;pandapower 3.5.6 standard types
-40MVA, 110kV/10kV;Power 110 to 380kV - pandapower;;40;110;10;10;16.2;0.34;18;0.05;150;;16.2;0.34;10;0;0.1;hv;-9;9;0;1.5;False;1;;;pandapower 3.5.6 standard types
-40MVA, 110kV/20kV;Power 110 to 380kV - pandapower;;40;110;20;20;16.2;0.34;18;0.05;150;;16.2;0.34;10;0;0.1;hv;-9;9;0;1.5;False;1;;;pandapower 3.5.6 standard types
-63MVA, 110kV/10kV;Power 110 to 380kV - pandapower;;63;110;10;10;18;0.32;22;0.04;150;;18;0.32;10;0;0.1;hv;-9;9;0;1.5;False;1;;;pandapower 3.5.6 standard types
-63MVA, 110kV/20kV;Power 110 to 380kV - pandapower;;63;110;20;20;18;0.32;22;0.04;150;;18;0.32;10;0;0.1;hv;-9;9;0;1.5;False;1;;;pandapower 3.5.6 standard types
-100MVA, 220kV/110kV;Power 110 to 380kV - pandapower;;100;220;110;110;12;0.26;55;0.06;0;;12;0.26;10;0;0.1;hv;-9;9;0;1.5;False;1;;;pandapower 3.5.6 standard types
-160MVA, 380kV/110kV;Power 110 to 380kV - pandapower;;160;380;110;110;12.2;0.25;60;0.06;0;;12.2;0.25;10;0;0.1;hv;-9;9;0;1.5;False;1;;;pandapower 3.5.6 standard types

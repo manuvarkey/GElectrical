@@ -43,9 +43,9 @@ CATEGORIES = {
     'line.csv': [
         'LV cable - pandapower',
         'MV cable - IS 7098-2, in air', 'MV cable - IS 7098-2, in duct', 'MV cable - IS 7098-2, in ground',
-        'MV cable - pandapower', 'HV cable - pandapower',
+        'MV cable - pandapower',
         'Overhead 0.4kV, 3 wire - pandapower', 'Overhead 0.4kV, 4 wire - pandapower',
-        'Overhead 10 to 110kV - pandapower', 'Overhead 220 to 380kV - pandapower'],
+        'Overhead 10 to 20kV - pandapower'],
     'line_busbar.csv': ['Al - Legrand MR', 'Al - Legrand SCP (PE1)', 'Cu - Legrand MR', 'Cu - Legrand SCP (PE1)'],
     'line_custom.csv': ['ACSR - IS 398-2'],
     'load_profiles.csv': ['NREL', 'NREL Stock (US)', 'ECSBC 2024', 'IIIT Delhi', 'Solar', 'Miscellaneous'],
@@ -56,8 +56,8 @@ CATEGORIES = {
           for level in range(1, levels.get(hv, 0) + 1)),
         'Distribution 10 to 20kV - pandapower',
         'Dry 11kV/433V - BSES', 'Dry 11kV/433V - MSEDCL', 'Dry 22kV/433V - MSEDCL', 'Dry LV/LV - Ortea, K-rated',
-        'Power 33kV/11kV - WBSEDCL', 'Power 110 to 380kV - pandapower'],
-    'transformer3w.csv': ['Power 110kV - pandapower'],
+        'Power 33kV/11kV - WBSEDCL'],
+    'transformer3w.csv': [],
     'transformer_1ph.csv': ['Medical IT 230V/230V - Bender'],
 }
 
