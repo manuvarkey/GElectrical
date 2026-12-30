@@ -1,6 +1,6 @@
 # 0098. Supply configurations: several sources, switched or in parallel
 
-- Status: Parts 1 and 2 accepted (owner, 2026-12-30) and built the same day, see [As built](#as-built). The moved results wait for the approval of the owner. Part 3 (saved configurations, report, L-04 without the guess) and the field for the fault current of an inverter are **deferred** until the application is stable. The owner asked for one general way for changeover, backup sets, sets in parallel and solar
+- Status: Parts 1 and 2 accepted (owner, 2026-12-30) and built the same day, see [As built](#as-built). Moved results approved by the owner 2026-12-30. Part 3 (saved configurations, report, L-04 without the guess) and the field for the fault current of an inverter are **deferred** until the application is stable. The owner asked for one general way for changeover, backup sets, sets in parallel and solar
 - Date: 2026-12-30
 - Related: replaces *Stage 4* of [ADR 0094](0094-networks-supplied-only-by-generators.md); backlog C83, C151, C155, C165; [ADR 0065](0065-network-lookup-and-calculation-structure.md), [ADR 0093](0093-cable-damage-curve-beyond-5-s.md)
 
@@ -83,7 +83,7 @@ So the largest earth fault of a side is taken as (2x + 1)/3 of the whole earth f
 
 **A line or load below two devices that feed it together** (two incoming breakers and no breaker of its own): each device carries a part of the current only and trips later. The rules that read these devices are *Not checked* if they pass. No test project has this.
 
-**Time.** Each element concerned takes 0.5 to 0.8 s, nearly all of it to build two pandapower networks. The analysis of `cov_generator_supply` (3 elements) takes 4.4 s in place of 2.1 s.
+**Time.** Each element concerned takes 0.5 to 0.8 s, nearly all of it to build two pandapower networks. The analysis of `cov_generator_supply` (3 elements) takes 4.4 s in place of 2.1 s. A closed ring of 16 lines with a breaker each (32 elements) takes about 29 s. Known limit, as most rings run open.
 
 ## Part 3: supply configurations (deferred)
 

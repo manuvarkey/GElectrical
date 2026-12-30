@@ -131,17 +131,15 @@ Protection devices
 Selectivity
 Loads
 Protection coordination
-Q11
-Q12
-Q51
 Q1
-Q2
 Q5
 Q5 - Earth faults
+Q2
+Q11
+Q12
 Q42
-Q46
+Q51
 Q53
-Q55
 Detailed results
 1 - Network Node
 2 - Network Node
@@ -320,34 +318,34 @@ Rules check
 | Rules
 | Elements
 | Failed
-| 6
-| 16
+| 4
+| 7
 | Warnings
 | 4
-| 13
+| 16
 | Not checked
-| 12
+| 13
 | 28
 | Passed
 | 24
-| 53
+| 57
 Rules check
 Overview
 | Result
 | Rules
 | Elements
 | Failed
-| 6
-| 16
+| 4
+| 7
 | Warnings
 | 4
-| 13
+| 16
 | Not checked
-| 12
+| 13
 | 28
 | Passed
 | 24
-| 53
+| 57
 Failed
 These checks are not met.
 | Rule
@@ -355,11 +353,6 @@ These checks are not met.
 | Standard
 | Found
 | Elements
-| L-06
-| Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
-| IEC 60364-5-54 543.1.2
-|
-| W1, W43
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
@@ -369,17 +362,12 @@ These checks are not met.
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
 |
-| W1, W43
-| P-03
-| Device breaking capacity > Maximum fault current
-| IEC 60364-4-43 434.5.1
-|
-| Q1, Q2, Q42, Q46, Q53, Q55
+| W43
 | P-04
 | Selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
 |
-| Q1, Q2, Q3, Q4, Q42, Q44, Q45, Q52, Q53, Q54, Q55
+| Q3, Q4, Q52, Q55
 | V-09
 | Generator is not overloaded (S up to Sn, P up to Sn x PF)
 |
@@ -396,7 +384,7 @@ These checks are not met. Please review them.
 | Partial selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
 |
-| Q5, Q6, Q7, Q8, Q9, Q46
+| Q5, Q6, Q7, Q8, Q9, Q44, Q45, Q46, Q54
 | V-10
 | Generator feeds both active and reactive power into the network
 |
@@ -442,18 +430,18 @@ These checks could not be made because data is missing. They are neither met nor
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| far end of the line, as the direction of supply is not clear. The overload protection is sufficient, the short circuit protection is not known
-| W1, W43
-| L-04
-| Line protection by upstream breaker
-| IEC 60364-4-43 433.1, 434.5.2
-| fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated. The overload protection is sufficient, the short circuit protection is not known
+| protective device above, as there is no supply from a grid or generator in the present switch position
 | W21
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
 | fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated
 | W21
+| L-06
+| Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
+| IEC 60364-5-54 543.1.2
+| lowest current of G1 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W1
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -473,7 +461,7 @@ These checks could not be made because data is missing. They are neither met nor
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
 | lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
-| W44, W45
+| W43, W44, W45
 | L-06
 | Protective conductor withstands the minimum earth fault at the far end (longest clearing time)
 | IEC 60364-5-54 543.1.2
@@ -492,8 +480,8 @@ These checks could not be made because data is missing. They are neither met nor
 | L-09
 | Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
-| far end of the line, as the direction of supply is not clear
-| W1, W43
+| lowest current of G1 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W1
 | L-09
 | Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
@@ -513,7 +501,7 @@ These checks could not be made because data is missing. They are neither met nor
 | Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
 | lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
-| W44, W45
+| W43, W44, W45
 | L-09
 | Short circuits (L-L, L-N) are cleared before the line conductors overheat
 | IEC 60364-4-43 434.5.2, 431.2
@@ -524,6 +512,11 @@ These checks could not be made because data is missing. They are neither met nor
 | IEC 60364-4-43 434.5.2, 431.2
 | lowest current of G53 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 | W54
+| P-01
+| Automatic disconnection of line within the permitted time
+| IEC 60364-4-41 411.3.2, Table 41.1
+| lowest current of G1 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+| W1
 | P-01
 | Automatic disconnection of line within the permitted time
 | IEC 60364-4-41 411.3.2, Table 41.1
@@ -599,6 +592,11 @@ These checks could not be made because data is missing. They are neither met nor
 | IEC 60364-5-52 525
 | load flow result, as no grid or generator holds the voltage here at the source end
 | X21
+| V-04
+| Three phase load connected to three phase line
+|
+| protective device above, as there is no supply from a grid or generator in the present switch position
+| X21
 | V-11
 | Voltage at the load is from 90 % to 110 % of the nominal voltage
 |
@@ -613,102 +611,137 @@ Passed
 | Rule
 | Check
 | Standard
+| Found
 | Elements
 | L-01
 | Current rating given by IS 732 for the size and method
 | IS 732:2019 Tables 21 to 32
+|
 | W1, W3, W4, W5, W6, W7, W8, W9, W13, W21, W43, W44, W45, W52, W54
 | L-02
 | Line loading % < 100%
 | IEC 60364-4-43 433.1
+|
 | W1, W3, W4, W5, W6, W7, W8, W13, W43, W44, W45, W52, W54
 | L-03
 | Line loss % < 3 %
+|
 |
 | W1, W3, W4, W5, W6, W7, W8, W13, W43, W44, W45, W52, W54
 | L-04
 | Line protection by upstream breaker
 | IEC 60364-4-43 433.1, 434.5.2
-| W3, W4, W5, W6, W7, W8, W9, W13, W44, W45, W52, W54
+|
+| W1, W3, W4, W5, W6, W7, W8, W9, W13, W43, W44, W45, W52, W54
 | L-05
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+|
 | W1, W3, W4, W5, W6, W7, W8, W9, W13, W43, W44, W45, W52, W54
 | T-01
 | Transformer loading % < 100%
 | IEC 60076-7
+|
 | T11
 | T-03
 | Transformer inrush current coordination with upstream breaker
+|
 |
 | T11
 | P-03
 | Device breaking capacity > Maximum fault current
 | IEC 60364-4-43 434.5.1
-| Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q11, Q12, Q13, Q41, Q44, Q45, Q51, Q52, Q54
+|
+| Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q11, Q12, Q13, Q41, Q51, Q52
+| P-03
+| Device breaking capacity > Maximum fault current
+| IEC 60364-4-43 434.5.1
+| The fault current of solar inverters is not included here: G46
+| Q42, Q44, Q45, Q46
+| P-03
+| Device breaking capacity > Maximum fault current
+| IEC 60364-4-43 434.5.1
+| The fault current of solar inverters is not included here: G55
+| Q53, Q54, Q55
 | P-04
 | Selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
-| Q5, Q6, Q7, Q8, Q9, Q12, Q13, Q46
+|
+| Q5, Q6, Q7, Q8, Q9, Q12, Q13, Q44, Q45, Q46, Q54
 | P-05
 | Partial selectivity with upstream device
 | IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A
+|
 | Q12, Q13
 | V-01
 | Voltage drop % < 5 %
 | IEC 60364-5-52 525
+|
 | X3, X4, X6, X7, X8, X13, X44, X45, X52, X54
 | V-04
 | Three phase load connected to three phase line
 |
-| X3, X4, X6, X7, X8, X13, X21, X44, X45, X52, X54
+|
+| X3, X4, X6, X7, X8, X13, X44, X45, X52, X54
 | V-05
 | Phase of the load is set and is part of its circuit
+|
 |
 | X9
 | V-06
 | Phases of the device or line are part of the circuit above
 |
+|
 | Q9
 | V-07
 | Circuits connected together have the same phases
+|
 |
 | Q9
 | V-08
 | A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set
 |
+|
 | Q9, W9
 | V-09
 | Generator is not overloaded (S up to Sn, P up to Sn x PF)
+|
 |
 | G1, G2, G11, G42, G53
 | V-10
 | Generator feeds both active and reactive power into the network
 |
+|
 | G1, G2, G11, G42, G51
 | V-11
 | Voltage at the load is from 90 % to 110 % of the nominal voltage
+|
 |
 | X3, X4, X6, X7, X8, X13, X44, X45, X52, X54
 | E-02
 | Sources of a zone have the same earthing system
 | IEC 60364-1 312.2
+|
 | G1, G2, G11, G41, G42, G51, G53, T11
 | E-03
 | TN-S zone fed by a single source at a time
 | IEC 60364-4-44 444.4.7
+|
 | G11, G41, G42, G51, G53, T11
 | E-13
 | Socket outlet circuit up to 32 A protected by a 30 mA RCD
 | IEC 60364-4-41 411.3.3
+|
 | X9
 | E-20
 | Neutral earthing matches the earthing system
 | IEC 60364-1 312.2
+|
 | G1, G2, G11, G41, G42, G51, G53, T11
 | E-27
 | Changeover or open switch between two TN sources that each bond their neutral to PE: neutral switched (four-pole). Otherwise the neutral joins both bonds, neutral current flows in the protective conductors and the earth fault current near the sources may be higher than calculated
 | IEC 60364-4-44 444.4.7
+|
 | K41
 Basis of calculation
 Methods
@@ -6412,7 +6445,7 @@ Lines
 |
 |
 | 5.00
-| L-06, P-01
+| E-25
 | W3
 | 3.5x300 A2XFY
 | 4 → 5
@@ -6511,28 +6544,28 @@ Lines
 | E-25
 | W21
 | 4x16 Y
-| 23 → 24
+| 23 - 24
 | 1
 | 30.0
 |
 |
 |
-| –
-| –
+|
+|
 | 5.00
 | L-02, L-03, L-04 +4
 | W43
 | 3.5x70 A2XFY
-| 27 - 45
+| 27 → 45
 | 1
 | 30.0
 | 35.2
-|
+| 0.30
 | 0.44
-|
-|
+| 1.07
+| 0.83
 | 5.00
-| L-06, P-01
+| P-01
 | W44
 | 4x10 Y
 | 29 → 30
@@ -6581,7 +6614,6 @@ Lines
 | 0.94
 | 5.00
 | L-06, L-09, P-01
-– : the calculation gave no result.
 Transformers
 | Reference
 | Name
@@ -7080,19 +7112,19 @@ Protection devices
 | FP
 | 1600.0
 | 42.0
-| 25.67
+| 18.54
 | 14.48
-| Not selective
-| P-03, P-04
+|
+| Passed
 | Q2
 | Schneider MasterPact ACB
 | FP
 | 800.0
 | 42.0
-| 25.20
+| 17.91
 | 14.48
-| Not selective
-| P-03, P-04
+|
+| Passed
 | Q3
 | Schneider Compact NSX MCCB
 | FP
@@ -7208,8 +7240,8 @@ Protection devices
 | 25.0
 | 1.08
 | 0.80
-| Not selective
-| P-03, P-04
+|
+| Passed
 | Q44
 | Schneider iC60a MCB
 | FP
@@ -7217,8 +7249,8 @@ Protection devices
 | 10.0
 | 1.05
 | 0.66
-| Not selective
-| P-04
+| Partial
+| P-05
 | Q45
 | Schneider iC60a MCB
 | FP
@@ -7226,8 +7258,8 @@ Protection devices
 | 10.0
 | 1.05
 | 0.73
-| Not selective
-| P-04
+| Partial
+| P-05
 | Q46
 | Schneider iC60a MCB
 | FP
@@ -7236,7 +7268,7 @@ Protection devices
 | 1.05
 | 0.80
 | Partial
-| P-03
+| P-05
 | Q51
 | Schneider Compact NSX MCCB
 | FP
@@ -7262,8 +7294,8 @@ Protection devices
 | 25.0
 | 1.23
 | 0.89
-| Not selective
-| P-03, P-04
+|
+| Passed
 | Q54
 | Schneider iC60a MCB
 | FP
@@ -7271,8 +7303,8 @@ Protection devices
 | 10.0
 | 1.23
 | 0.84
-| Not selective
-| P-04
+| Partial
+| P-05
 | Q55
 | Schneider C120 MCB
 | FP
@@ -7281,7 +7313,7 @@ Protection devices
 | 1.23
 | 0.89
 | Not selective
-| P-03, P-04
+| P-04
 Selectivity
 | Device
 | Upstream device
@@ -7301,24 +7333,6 @@ Selectivity
 | kA
 |
 |
-| Q1
-| Q2
-| 25.67
-| 14.48
-| 76.23
-| 6,587,815
-| 1.51
-| Curves
-| Not selective
-| Q2
-| Q1
-| 25.20
-| 14.48
-| 74.83
-| 6,348,781
-| 3.89
-| Curves
-| Not selective
 | Q3
 | Q2
 | 25.20
@@ -7400,33 +7414,24 @@ Selectivity
 | 31.87
 | Curves
 | Total
-| Q42
-| Q46
-| 1.08
-| 0.80
-| 2.15
-| 11,589
-| 0.10
-| Curves
-| Not selective
 | Q44
-| Q46
+| Q42
 | 1.05
 | 0.66
 | 2.09
 | 10,948
-| 0.04
+| 0.64
 | Curves
-| Not selective
+| Partial
 | Q45
-| Q46
+| Q42
 | 1.05
 | 0.73
 | 2.09
 | 10,948
-| 0.07
+| 0.64
 | Curves
-| Not selective
+| Partial
 | Q46
 | Q42
 | 1.05
@@ -7445,24 +7450,15 @@ Selectivity
 | 0.07
 | Curves
 | Not selective
-| Q53
-| Q55
-| 1.23
-| 0.89
-| 2.45
-| 15,155
-| 0.13
-| Curves
-| Not selective
 | Q54
-| Q55
+| Q53
 | 1.23
 | 0.84
 | 2.45
 | 15,155
-| 0.23
+| 1.00
 | Curves
-| Not selective
+| Partial
 | Q55
 | Q53
 | 1.23
@@ -7613,7 +7609,7 @@ Loads
 |
 | –
 | 5.00
-| P-02, V-01, V-11
+| P-02, V-01, V-04 +1
 | X44
 | Load 3ph
 | LIGHTING
@@ -7687,91 +7683,8 @@ Loads
 – : the calculation gave no result.
 Protection coordination
 Each figure shows one protection device with the devices, lines, transformers and motors below it. A bar shows the result of a check over the fault current: a tick where it is met, a cross where it is not, a question mark where it is not proven. The black mark on a bar is the selectivity limit Is.
-Not shown, as they protect only lines and no check fails: Q13, Q21, Q52, Q3, Q4, Q6, Q7, Q8, Q9, Q44, Q45, Q54.
-Of these, a line could not be checked below: Q13, Q21, Q52, Q3, Q4, Q6, Q7, Q8, Q9, Q44, Q45, Q54.
-Q11
-[img]
-| Check
-| With
-| Result
-| Ik min
-| Ik max
-| Is
-| Reason
-|
-|
-|
-| kA
-| kA
-| kA
-|
-| Selectivity
-| Q12
-| Total selectivity
-| 9.61
-| 15.88
-| 21.38
-|
-| Protection
-| T11
-| Not protected
-|
-| 15.88
-|
-| T-02 Transformer protection by upstream breaker
-| Inrush and starting
-| T11
-| Passed
-|
-|
-|
-|
-Q12
-[img]
-| Check
-| With
-| Result
-| Ik min
-| Ik max
-| Is
-| Reason
-|
-|
-|
-| kA
-| kA
-| kA
-|
-| Selectivity
-| Q13
-| Total selectivity
-| 9.24
-| 15.88
-| 31.87
-|
-Q51
-[img]
-| Check
-| With
-| Result
-| Ik min
-| Ik max
-| Is
-| Reason
-|
-|
-|
-| kA
-| kA
-| kA
-|
-| Selectivity
-| Q52
-| Not selective
-| 0.36
-| 0.57
-| 0.0712
-|
+Not shown, as they protect only lines and no check fails: Q3, Q4, Q6, Q7, Q8, Q9, Q13, Q44, Q45, Q52, Q54.
+Of these, a line could not be checked below: Q3, Q4, Q6, Q7, Q8, Q9, Q13, Q44, Q45, Q52, Q54.
 Q1
 [img]
 | Check
@@ -7787,13 +7700,6 @@ Q1
 | kA
 | kA
 | kA
-|
-| Selectivity
-| Q2
-| Not selective
-| 14.48
-| 25.20
-| 3.89
 |
 | Selectivity
 | Q3
@@ -7819,61 +7725,10 @@ Q1
 | Protection
 | W1
 | Not checked
+| 8.18
+| 18.54
 |
-|
-|
-| L-04 Line protection by upstream breaker. Missing data: far end of the line, as the direction of supply is not clear. The overload protection is sufficient, the short circuit protection is not known; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: far end of the line, as the direction of supply is not clear
-Q2
-[img]
-| Check
-| With
-| Result
-| Ik min
-| Ik max
-| Is
-| Reason
-|
-|
-|
-| kA
-| kA
-| kA
-|
-| Selectivity
-| Q1
-| Not selective
-| 14.48
-| 25.67
-| 1.51
-|
-| Selectivity
-| Q3
-| Not selective
-| 5.14
-| 25.20
-| 10.20
-|
-| Selectivity
-| Q4
-| Not selective
-| 5.14
-| 25.20
-| 10.20
-|
-| Selectivity
-| Q5
-| Partial selectivity
-| 1.94
-| 25.20
-| 10.44
-|
-| Protection
-| W1
-| Not checked
-|
-|
-|
-| L-04 Line protection by upstream breaker. Missing data: far end of the line, as the direction of supply is not clear. The overload protection is sufficient, the short circuit protection is not known; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: far end of the line, as the direction of supply is not clear
+| L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: lowest current of G1 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 Q5
 [img]
 | Check
@@ -7948,6 +7803,110 @@ Q5 - Earth faults
 | 3.18
 |
 |
+Q2
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q3
+| Not selective
+| 5.14
+| 25.20
+| 10.20
+|
+| Selectivity
+| Q4
+| Not selective
+| 5.14
+| 25.20
+| 10.20
+|
+| Selectivity
+| Q5
+| Partial selectivity
+| 1.94
+| 25.20
+| 10.44
+|
+| Protection
+| W1
+| Not checked
+| 6.09
+| 15.69
+|
+| L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: lowest current of G1 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+Q11
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q12
+| Total selectivity
+| 9.61
+| 15.88
+| 21.38
+|
+| Protection
+| T11
+| Not protected
+|
+| 15.88
+|
+| T-02 Transformer protection by upstream breaker
+| Inrush and starting
+| T11
+| Passed
+|
+|
+|
+|
+Q12
+[img]
+| Check
+| With
+| Result
+| Ik min
+| Ik max
+| Is
+| Reason
+|
+|
+|
+| kA
+| kA
+| kA
+|
+| Selectivity
+| Q13
+| Total selectivity
+| 9.24
+| 15.88
+| 31.87
+|
 Q42
 [img]
 | Check
@@ -7988,11 +7947,11 @@ Q42
 | Protection
 | W43
 | Not checked
+| 0.80
+| 1.08
 |
-|
-|
-| L-04 Line protection by upstream breaker. Missing data: far end of the line, as the direction of supply is not clear. The overload protection is sufficient, the short circuit protection is not known; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: far end of the line, as the direction of supply is not clear
-Q46
+| L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
+Q51
 [img]
 | Check
 | With
@@ -8009,33 +7968,12 @@ Q46
 | kA
 |
 | Selectivity
-| Q42
+| Q52
 | Not selective
-| 0.80
-| 1.08
-| 0.10
-|
-| Selectivity
-| Q44
-| Not selective
-| 0.66
-| 1.05
-| 0.0362
-|
-| Selectivity
-| Q45
-| Not selective
-| 0.73
-| 1.05
+| 0.36
+| 0.57
 | 0.0712
 |
-| Protection
-| W43
-| Not checked
-|
-|
-|
-| L-04 Line protection by upstream breaker. Missing data: far end of the line, as the direction of supply is not clear. The overload protection is sufficient, the short circuit protection is not known; L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat. Missing data: far end of the line, as the direction of supply is not clear
 Q53
 [img]
 | Check
@@ -8065,36 +8003,6 @@ Q53
 | 0.84
 | 1.23
 | 1.00
-|
-Q55
-[img]
-| Check
-| With
-| Result
-| Ik min
-| Ik max
-| Is
-| Reason
-|
-|
-|
-| kA
-| kA
-| kA
-|
-| Selectivity
-| Q53
-| Not selective
-| 0.89
-| 1.23
-| 0.13
-|
-| Selectivity
-| Q54
-| Not selective
-| 0.84
-| 1.23
-| 0.23
 |
 Detailed results
 1 - Network Node
@@ -10426,19 +10334,10 @@ Q1 - Circuit Breaker
 | TN-S (from G1)
 | 3
 | Ik max
-| 25.67 kA
+| 18.54 kA
 | 4
 | Ik min
 | 14.48 kA
-| 5
-| Is
-| 1.51 kA
-| 6
-| Is from
-| Curves
-| 7
-| Selectivity
-| Not selective
 Q2 - Circuit Breaker
 | Sl.No.
 | Description
@@ -10451,19 +10350,10 @@ Q2 - Circuit Breaker
 | TN-S (from G1)
 | 3
 | Ik max
-| 25.2 kA
+| 17.91 kA
 | 4
 | Ik min
 | 14.48 kA
-| 5
-| Is
-| 3.89 kA
-| 6
-| Is from
-| Curves
-| 7
-| Selectivity
-| Not selective
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -10753,15 +10643,6 @@ Q42 - Circuit Breaker
 | 4
 | Ik min
 | 0.8 kA
-| 5
-| Is
-| 0.1 kA
-| 6
-| Is from
-| Curves
-| 7
-| Selectivity
-| Not selective
 Q44 - Circuit Breaker
 | Sl.No.
 | Description
@@ -10780,13 +10661,13 @@ Q44 - Circuit Breaker
 | 0.66 kA
 | 5
 | Is
-| 0.04 kA
+| 0.64 kA
 | 6
 | Is from
 | Curves
 | 7
 | Selectivity
-| Not selective
+| Partial
 Q45 - Circuit Breaker
 | Sl.No.
 | Description
@@ -10805,13 +10686,13 @@ Q45 - Circuit Breaker
 | 0.73 kA
 | 5
 | Is
-| 0.07 kA
+| 0.64 kA
 | 6
 | Is from
 | Curves
 | 7
 | Selectivity
-| Not selective
+| Partial
 Q46 - Circuit Breaker
 | Sl.No.
 | Description
@@ -10894,15 +10775,6 @@ Q53 - Circuit Breaker
 | 4
 | Ik min
 | 0.89 kA
-| 5
-| Is
-| 0.13 kA
-| 6
-| Is from
-| Curves
-| 7
-| Selectivity
-| Not selective
 Q54 - Circuit Breaker
 | Sl.No.
 | Description
@@ -10921,13 +10793,13 @@ Q54 - Circuit Breaker
 | 0.84 kA
 | 5
 | Is
-| 0.23 kA
+| 1.0 kA
 | 6
 | Is from
 | Curves
 | 7
 | Selectivity
-| Not selective
+| Partial
 Q55 - Circuit Breaker
 | Sl.No.
 | Description
@@ -11017,7 +10889,7 @@ W1 - LV Cable (IEC)
 | TN, distribution circuit, In 800 A: distribution time
 | 12
 | Disconnection time from
-| No fault current found for the check
+| Not known. Missing data: lowest current of G1 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -11395,7 +11267,7 @@ W21 - LV Cable (IEC)
 | nominal voltage unknown: maximum disconnection time
 | 5
 | Disconnection time from
-| No fault current found for the check
+| No protective device upstream
 W43 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -11432,10 +11304,10 @@ W43 - LV Cable (IEC)
 | 5 s
 | 11
 | Disconnection time limit basis
-| TN, distribution circuit, In 20 A: distribution time
+| TN, distribution circuit, In 100 A: distribution time
 | 12
 | Disconnection time from
-| No fault current found for the check
+| Not known. Missing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
 W44 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -11783,7 +11655,7 @@ X21 - Load 3ph
 | nominal voltage unknown: maximum disconnection time
 | 5
 | Disconnection time from
-| No fault current found for the check
+| No protective device upstream
 X44 - Load 3ph
 | Sl.No.
 | Description

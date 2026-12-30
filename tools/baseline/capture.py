@@ -66,6 +66,9 @@ FIELD_SKIP_KEYS = ('validation_func', 'tooltip')
 DRAWING_DPI = 150
 
 _HEX_RE = re.compile(r'0x[0-9a-fA-F]+')
+# The measure of an almost singular matrix in a scipy warning. It is rounding noise, which differs
+# from one processor to another
+_RCOND_RE = re.compile(r'rcond = [0-9.e+-]*\d')
 
 
 # ---------------------------------------------------------------------------
@@ -104,7 +107,7 @@ def normalize_message(text):
     for path, token in ((ROOT, '<ROOT>'), (tempfile.gettempdir(), '<TMP>')):
         for form in _path_forms(path):
             text = text.replace(form, token)
-    return _HEX_RE.sub('0x?', text)
+    return _RCOND_RE.sub('rcond = ?', _HEX_RE.sub('0x?', text))
 
 
 # ---------------------------------------------------------------------------

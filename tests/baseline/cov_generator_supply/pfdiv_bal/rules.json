@@ -2,7 +2,7 @@
  "Electrical Rules Check - Failed": [
   [
    {
-    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nElements: W43, W1",
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W43",
     "type": "warning"
    },
    [
@@ -12,10 +12,6 @@
       [
        3,
        7
-      ],
-      [
-       0,
-       2
       ]
      ]
     ]
@@ -23,7 +19,7 @@
   ],
   [
    {
-    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W43, W1",
+    "message": "P-04 Selectivity with upstream device\nStandard: IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A\nElements: Q55, Q3, Q4, Q52",
     "type": "warning"
    },
    [
@@ -31,106 +27,20 @@
      "element",
      [
       [
-       3,
-       7
-      ],
-      [
-       0,
-       2
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "P-03 Device breaking capacity > Maximum fault current\nStandard: IEC 60364-4-43 434.5.1\nElements: Q1, Q2, Q55, Q42, Q46, Q53",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       1
-      ],
-      [
-       0,
-       4
-      ],
-      [
        4,
        9
-      ],
-      [
-       3,
-       3
-      ],
-      [
-       3,
-       9
-      ],
-      [
-       4,
-       7
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "P-04 Selectivity with upstream device\nStandard: IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A\nElements: Q1, Q2, Q54, Q52, Q55, Q45, Q44, Q42, Q3, Q53, Q4",
-    "type": "warning"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       1
-      ],
-      [
-       0,
-       4
-      ],
-      [
-       4,
-       13
-      ],
-      [
-       4,
-       3
-      ],
-      [
-       4,
-       9
-      ],
-      [
-       3,
-       16
-      ],
-      [
-       3,
-       13
-      ],
-      [
-       3,
-       3
       ],
       [
        0,
        8
       ],
       [
-       4,
-       7
-      ],
-      [
        0,
        11
+      ],
+      [
+       4,
+       3
       ]
      ]
     ]
@@ -242,28 +152,7 @@
   ],
   [
    {
-    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: far end of the line, as the direction of supply is not clear. The overload protection is sufficient, the short circuit protection is not known\nElements: W1, W43",
-    "type": "info"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       2
-      ],
-      [
-       3,
-       7
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
-    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated. The overload protection is sufficient, the short circuit protection is not known\nElements: W21",
+    "message": "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nMissing data: protective device above, as there is no supply from a grid or generator in the present switch position\nElements: W21",
     "type": "info"
    },
    [
@@ -306,6 +195,23 @@
      [
       [
        2,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nMissing data: lowest current of G1 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W1",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
        2
       ]
      ]
@@ -372,13 +278,17 @@
   ],
   [
    {
-    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nMissing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W44, W45",
+    "message": "L-06 Protective conductor withstands the minimum earth fault at the far end (longest clearing time)\nStandard: IEC 60364-5-54 543.1.2\nMissing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W43, W44, W45",
     "type": "info"
    },
    [
     [
      "element",
      [
+      [
+       3,
+       7
+      ],
       [
        3,
        14
@@ -444,27 +354,6 @@
   ],
   [
    {
-    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: far end of the line, as the direction of supply is not clear\nElements: W1, W43",
-    "type": "info"
-   },
-   [
-    [
-     "element",
-     [
-      [
-       0,
-       2
-      ],
-      [
-       3,
-       7
-      ]
-     ]
-    ]
-   ]
-  ],
-  [
-   {
     "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: fault current, as only solar inverters supply this part of the network in the present switch position, and the fault current of a solar inverter is not calculated\nElements: W21",
     "type": "info"
    },
@@ -474,6 +363,23 @@
      [
       [
        2,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: lowest current of G1 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W1",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
        2
       ]
      ]
@@ -540,13 +446,17 @@
   ],
   [
    {
-    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W44, W45",
+    "message": "L-09 Short circuits (L-L, L-N) are cleared before the line conductors overheat\nStandard: IEC 60364-4-43 434.5.2, 431.2\nMissing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W43, W44, W45",
     "type": "info"
    },
    [
     [
      "element",
      [
+      [
+       3,
+       7
+      ],
       [
        3,
        14
@@ -604,6 +514,23 @@
      [
       [
        2,
+       2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nMissing data: lowest current of G1 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it\nElements: W1",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
        2
       ]
      ]
@@ -895,6 +822,23 @@
       [
        0,
        28
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "V-04 Three phase load connected to three phase line\nMissing data: protective device above, as there is no supply from a grid or generator in the present switch position\nElements: X21",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       2,
+       3
       ]
      ]
     ]
@@ -1277,7 +1221,7 @@
    ]
   ],
   [
-   "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W52, W44, W45, W3, W4, W5, W7, W54, W6, W8, W13, W9",
+   "L-04 Line protection by upstream breaker\nStandard: IEC 60364-4-43 433.1, 434.5.2\nElements: W52, W44, W45, W43, W3, W4, W1, W5, W7, W54, W6, W8, W13, W9",
    [
     [
      "element",
@@ -1295,12 +1239,20 @@
        17
       ],
       [
+       3,
+       7
+      ],
+      [
        0,
        9
       ],
       [
        0,
        12
+      ],
+      [
+       0,
+       2
       ],
       [
        0,
@@ -1401,54 +1353,18 @@
    ]
   ],
   [
-   "P-03 Device breaking capacity > Maximum fault current\nStandard: IEC 60364-4-43 434.5.1\nElements: Q8, Q7, Q9, Q54, Q13, Q41, Q51, Q11, Q52, Q45, Q44, Q3, Q5, Q12, Q4, Q6",
+   "P-03 Device breaking capacity > Maximum fault current\nStandard: IEC 60364-4-43 434.5.1\nElements: Q52, Q41, Q3, Q5, Q12, Q4, Q6, Q8, Q7, Q9, Q1, Q2, Q13, Q51, Q11",
    [
     [
      "element",
      [
-      [
-       0,
-       23
-      ],
-      [
-       0,
-       20
-      ],
-      [
-       0,
-       26
-      ],
-      [
-       4,
-       13
-      ],
-      [
-       1,
-       5
-      ],
-      [
-       3,
-       1
-      ],
-      [
-       4,
-       1
-      ],
-      [
-       1,
-       1
-      ],
       [
        4,
        3
       ],
       [
        3,
-       16
-      ],
-      [
-       3,
-       13
+       1
       ],
       [
        0,
@@ -1469,13 +1385,93 @@
       [
        0,
        17
+      ],
+      [
+       0,
+       23
+      ],
+      [
+       0,
+       20
+      ],
+      [
+       0,
+       26
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       4
+      ],
+      [
+       1,
+       5
+      ],
+      [
+       4,
+       1
+      ],
+      [
+       1,
+       1
       ]
      ]
     ]
    ]
   ],
   [
-   "P-04 Selectivity with upstream device\nStandard: IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A\nElements: Q8, Q7, Q9, Q13, Q46, Q5, Q12, Q6",
+   "P-03 Device breaking capacity > Maximum fault current\nStandard: IEC 60364-4-43 434.5.1\nFound: The fault current of solar inverters is not included here: G46\nElements: Q42, Q46, Q44, Q45",
+   [
+    [
+     "element",
+     [
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       9
+      ],
+      [
+       3,
+       13
+      ],
+      [
+       3,
+       16
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "P-03 Device breaking capacity > Maximum fault current\nStandard: IEC 60364-4-43 434.5.1\nFound: The fault current of solar inverters is not included here: G55\nElements: Q53, Q55, Q54",
+   [
+    [
+     "element",
+     [
+      [
+       4,
+       7
+      ],
+      [
+       4,
+       9
+      ],
+      [
+       4,
+       13
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "P-04 Selectivity with upstream device\nStandard: IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A\nElements: Q8, Q7, Q9, Q54, Q13, Q45, Q44, Q46, Q5, Q12, Q6",
    [
     [
      "element",
@@ -1493,8 +1489,20 @@
        26
       ],
       [
+       4,
+       13
+      ],
+      [
        1,
        5
+      ],
+      [
+       3,
+       16
+      ],
+      [
+       3,
+       13
       ],
       [
        3,
@@ -1613,7 +1621,7 @@
    ]
   ],
   [
-   "V-04 Three phase load connected to three phase line\nElements: X3, X4, X6, X7, X21, X54, X8, X13, X52, X45, X44",
+   "V-04 Three phase load connected to three phase line\nElements: X3, X4, X6, X7, X54, X8, X13, X52, X45, X44",
    [
     [
      "element",
@@ -1633,10 +1641,6 @@
       [
        0,
        22
-      ],
-      [
-       2,
-       3
       ],
       [
        4,
@@ -1890,7 +1894,7 @@
   ],
   [
    {
-    "message": "P-05 Partial selectivity with upstream device\nStandard: IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A\nElements: Q8, Q7, Q9, Q46, Q5, Q6",
+    "message": "P-05 Partial selectivity with upstream device\nStandard: IEC 60364-5-53 536.4.1; IEC 60947-2 Annex A\nElements: Q8, Q7, Q9, Q54, Q45, Q44, Q46, Q5, Q6",
     "type": "warning"
    },
    [
@@ -1908,6 +1912,18 @@
       [
        0,
        26
+      ],
+      [
+       4,
+       13
+      ],
+      [
+       3,
+       16
+      ],
+      [
+       3,
+       13
       ],
       [
        3,

@@ -130,7 +130,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 25.66673838294667
+   "value": 18.53899749020885
   },
   "ik_min_ka": {
    "alter_structure": false,
@@ -147,54 +147,6 @@
    "type": "float",
    "unit": "kA",
    "value": 14.479002816070986
-  },
-  "sel_is_ka": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Is",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kA",
-   "value": 1.512
-  },
-  "sel_method": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Is from",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Curves"
-  },
-  "sel_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Not selective"
   },
   "vn_kv": {
    "alter_structure": false,
@@ -1923,7 +1875,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "No fault current found for the check"
+   "value": "Not known. Missing data: lowest current of G1 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -3460,7 +3412,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 25.196787863214688
+   "value": 17.91087164292539
   },
   "ik_min_ka": {
    "alter_structure": false,
@@ -3477,54 +3429,6 @@
    "type": "float",
    "unit": "kA",
    "value": 14.479002816070986
-  },
-  "sel_is_ka": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Is",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kA",
-   "value": 3.8879785272728724
-  },
-  "sel_method": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Is from",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Curves"
-  },
-  "sel_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Not selective"
   },
   "vn_kv": {
    "alter_structure": false,
@@ -5278,7 +5182,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "No fault current found for the check"
+   "value": "No protective device upstream"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -5361,7 +5265,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "No fault current found for the check"
+   "value": "No protective device upstream"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -5821,7 +5725,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.03616
+   "value": 0.639996763222922
   },
   "sel_method": {
    "alter_structure": false,
@@ -5853,7 +5757,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Not selective"
+   "value": "Partial"
   },
   "vn_kv": {
    "alter_structure": false,
@@ -6246,7 +6150,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.07119
+   "value": 0.6399932843875659
   },
   "sel_method": {
    "alter_structure": false,
@@ -6278,7 +6182,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Not selective"
+   "value": "Partial"
   },
   "vn_kv": {
    "alter_structure": false,
@@ -6756,54 +6660,6 @@
    "unit": "kA",
    "value": 0.7984424457399112
   },
-  "sel_is_ka": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Is",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kA",
-   "value": 0.105
-  },
-  "sel_method": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Is from",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Curves"
-  },
-  "sel_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Not selective"
-  },
   "vn_kv": {
    "alter_structure": false,
    "alter_values_dict": {},
@@ -6872,7 +6728,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN, distribution circuit, In 20 A: distribution time"
+   "value": "TN, distribution circuit, In 100 A: distribution time"
   },
   "disc_time_from": {
    "alter_structure": false,
@@ -6888,7 +6744,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "No fault current found for the check"
+   "value": "Not known. Missing data: lowest current of G42 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it"
   },
   "disc_time_limit": {
    "alter_structure": false,
@@ -7658,7 +7514,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.2295589310528444
+   "value": 0.999994942535815
   },
   "sel_method": {
    "alter_structure": false,
@@ -7690,7 +7546,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Not selective"
+   "value": "Partial"
   },
   "vn_kv": {
    "alter_structure": false,
@@ -8803,54 +8659,6 @@
    "type": "float",
    "unit": "kA",
    "value": 0.8861050988474313
-  },
-  "sel_is_ka": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Is",
-   "click_to_edit_message": null,
-   "decimal": 2,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "float",
-   "unit": "kA",
-   "value": 0.13125
-  },
-  "sel_method": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Is from",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Curves"
-  },
-  "sel_result": {
-   "alter_structure": false,
-   "alter_values_dict": {},
-   "caption": "Selectivity",
-   "click_to_edit_message": null,
-   "decimal": 6,
-   "max_chars": null,
-   "selection_image_list": null,
-   "selection_list": null,
-   "status_enable": true,
-   "status_floating": false,
-   "status_inactivate": true,
-   "type": "str",
-   "unit": "",
-   "value": "Not selective"
   },
   "vn_kv": {
    "alter_structure": false,

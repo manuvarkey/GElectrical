@@ -6627,7 +6627,7 @@ All results, verdicts, reasons and messages of 26 projects in the six kinds of l
 
 No network with one supply moves. The lines and transformers in the rings of `neutral_faults` and `cov_neutral_currents` (W1, W10, T1 to T3, T5) are checked from each side now and keep their verdicts: there is no breaker above them.
 
-### Moves in `cov_generator_supply` (approval of the owner is open)
+### Moves in `cov_generator_supply` (approved by the owner 2026-12-30)
 
 | Rule or result | Elements | Before | After | Judgement |
 | --- | --- | --- | --- | --- |
@@ -6664,7 +6664,7 @@ The three phase currents agree to 1e-5 (1e-4 with a line, the rounding of the te
 ### Tests
 
 * `pixi run -e test test`, in five parallel parts. Without `tests/test_baseline.py`: 3929 passed, 24 expected failures, 2 skipped, 1 failed (`test_analysis_baseline.py`, `cov_generator_supply`, the moves above).
-* `tests/test_baseline.py`: 70 passed, 6 failed. `tests/baseline/` is not changed, the owner approves the moves first:
+* `tests/test_baseline.py`: 70 passed, 6 failed. The owner approved the moves on 2026-12-30, and `tests/baseline/` was updated with them. The number in the matrix warning is left out of the stored text, as it is rounding noise:
 
 | Project | What moves in the baseline | Judgement |
 | --- | --- | --- |
