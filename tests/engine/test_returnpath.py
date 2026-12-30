@@ -781,12 +781,12 @@ def _line_library():
 
 
 def test_library_single_core_screen_is_the_return_conductor():
-    # Single-core cables with a copper wire screen (RM/25, RM/35): the three
+    # Single-core cables with a copper wire screen (RM/25): the three
     # screens in parallel return the earth fault current, so
     # R0g = R1 + 3*(Rs/3) = R1 + Rs, Rs per IEC 60228 class 2 copper at 20 degC
-    screen = {'25': 0.727, '35': 0.524}
+    screen = {'25': 0.727}
     rows = {name: row for name, row in _line_library().items() if ' RM/' in name}
-    assert len(rows) == 16
+    assert len(rows) == 12
     for name, row in rows.items():
         r_s = screen[name.split(' RM/')[1].split(' ')[0]]
         assert float(row['r0g_ohm_per_km']) == pytest.approx(float(row['r_ohm_per_km']) + r_s, abs=1e-4), name

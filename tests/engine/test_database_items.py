@@ -29,7 +29,7 @@ def test_some_elements_have_libraries():
 @pytest.mark.parametrize('code, element', ELEMENTS, ids=[code for code, _ in ELEMENTS])
 def test_library_items_validate(code, element):
     data = load_database(element.database_path)
-    assert data
+    assert data or code == 'element_transformer3w'  # its items were of 110 kV (C162)
     for category, items in data.items():
         for name, item in items.items():
             values = validate_database_item(element.fields, item, element.database_path)
