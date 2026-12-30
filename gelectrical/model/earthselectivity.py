@@ -132,17 +132,25 @@ def earth_intervals(pair, i_lo, i_hi):
     * Only its line releases can: as in the line check
       (:func:`selectivity.line_status`)."""
     up, line = pair.up, pair.line
-    # Step 1: where the line releases of the upper device start to overlap, and
+    # Step 1: the currents at which a curve has a point
+    breaks = []
+    for model in (pair.down.ground, pair.down.model):
+        breaks += curve_currents(model.linestring_upper) if model else []
+    for model, factor in ((up.ground, pair.ground_ratio), (up.model, pair.line_ratio)):
+        if model and factor > 0:
+            breaks += [i/factor for i in curve_currents(model.linestring_lower)]
+
+    # Step 2: where the line releases of the upper device start to overlap, and
     # the method for higher currents (ADR 0059)
     def line_apart(current):
         t_up = pair.line_trip(current)
         t_down = pair.clears(current)
         return t_up is None or (t_down is not None and t_down < t_up)
 
-    i_line = first_failure(line_apart, i_lo, i_hi) if up.model else None
+    i_line = first_failure(line_apart, i_lo, i_hi, breaks) if up.model else None
     method = short_circuit_method(line, i_line) if up.model and pair.down.model else None
 
-    # Step 2: the status at one current
+    # Step 3: the status at one current
     def status_at(current):
         t_down, t_ground, t_line = pair.clears(current), pair.ground_trip(current), pair.line_trip(current)
         if t_down is None and t_ground is None and t_line is None:
@@ -151,14 +159,8 @@ def earth_intervals(pair, i_lo, i_hi):
             return NOT_SELECTIVE, METHOD_CURVES
         return line_status(current, t_down, line_apart(current), method, line.icw_limit)
 
-    # Step 3: follow it over the range
-    breaks = break_currents(i_line, method, line.icw_limit)
-    for model in (pair.down.ground, pair.down.model):
-        breaks += curve_currents(model.linestring_upper) if model else []
-    for model, factor in ((up.ground, pair.ground_ratio), (up.model, pair.line_ratio)):
-        if model and factor > 0:
-            breaks += [i/factor for i in curve_currents(model.linestring_lower)]
-    return split_range(status_at, i_lo, i_hi, breaks)
+    # Step 4: follow it over the range
+    return split_range(status_at, i_lo, i_hi, breaks + break_currents(i_line, method, line.icw_limit))
 
 
 def _slow_overlap(pair, part):

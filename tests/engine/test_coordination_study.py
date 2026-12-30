@@ -119,14 +119,27 @@ def test_intervals_agree_with_the_selectivity_limit(devices, ik_a, ratio):
             assert parts[-1].i_hi == result.ik_max_a
             assert (result.result == 'Total') == (not bad)
             assert (result.result == 'Not selective') == bool(overlap)
-            if result.result == 'Partial' and result.is_a > parts[0].i_lo:
+            if bad and result.is_a > parts[0].i_lo:
                 assert bad[0].i_lo == pytest.approx(result.is_a, rel=2e-3)
-            elif bad and bad[0].i_lo < result.is_a*(1 - 2e-3):
-                # Only an overlap narrower than the search step of Is, which
-                # passes over it (backlog C96); the verdict still counts it
-                assert result.result == 'Not selective' and bad[0].i_hi < bad[0].i_lo*selectivity.GRID_FACTOR
             checked += 1
     assert checked > 30
+
+
+def test_the_limit_is_found_in_a_narrow_overlap(devices):
+    """C curve MCB 40 A below a gG fuse 125 A: the clearing curve of the MCB crosses the pre-arcing curve of the fuse
+    just before its drop at 10 In = 400 A. The overlap is narrower than one step of the search (C96)"""
+    result = selectivity_limit(devices['mcb', 40], devices['fuse', 125], 9000)
+
+    # By hand: the crossing of the two straight parts, on log scales. MCB (384.6 A, 5.818 s) to (400 A, 5.369 s), fuse
+    # (394.7 A, 5.623 s) to (404 A, 5.012 s)
+    def straight(i_1, t_1, i_2, t_2):
+        slope = math.log(t_2/t_1)/math.log(i_2/i_1)
+        return slope, math.log(t_1) - slope*math.log(i_1)
+    (slope_1, start_1), (slope_2, start_2) = (straight(384.6, 5.818, 400, 5.3691), straight(394.7, 5.6234, 404.0, 5.0119))
+    crossing = math.exp((start_2 - start_1)/(slope_1 - slope_2))
+    assert crossing == pytest.approx(397.3, abs=0.2)
+    assert result.is_a == pytest.approx(crossing, rel=5e-4)
+    assert (result.result, result.method) == ('Not selective', 'Curves')
 
 
 # The study of a network

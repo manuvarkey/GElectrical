@@ -40,8 +40,8 @@ INSTANTANEOUS_TIME = 0.05
 # overlap that starts up to this fraction below the instantaneous trip current is
 # still taken as being in the instantaneous zone.
 INSTANTANEOUS_MARGIN = 0.02
-# Search over the current: go up in steps of this factor until the check fails,
-# then halve the last step this many times to find the limit
+# Search over the current: look at steps of this factor and at each point of the
+# curves, then halve the step with the change this many times to find the limit
 GRID_FACTOR = 1.05
 REFINE_STEPS = 12
 
@@ -117,34 +117,21 @@ def curve_currents(line):
     return [] if line is None or line.is_empty else list(line.xy[0])
 
 
-def first_failure(holds, i_lo, i_hi):
+def first_failure(holds, i_lo, i_hi, breaks=()):
     """The current up to which the condition ``holds(current)`` is true,
     searched from ``i_lo`` to ``i_hi``.
 
-    Returns the last current for which it was true, which is on the safe side
-    of the real limit. Returns ``i_lo`` if the condition is false from the
-    start, and None if it is true up to ``i_hi``."""
+    ``breaks`` are the currents of the points of the curves, so that no narrow
+    overlap is passed over (:func:`split_range`, C96). Returns the last current
+    for which the condition was true, which is on the safe side of the real limit.
+    Returns ``i_lo`` if it is false from the start, and None if it is true up to
+    ``i_hi``."""
     if i_lo <= 0 or i_hi <= 0:
         return None
     if not holds(i_lo):
         return i_lo
-    # Step 1: go up in equal steps on a log scale until the condition fails
-    good = i_lo
-    current = i_lo
-    while current < i_hi:
-        current = min(current*GRID_FACTOR, i_hi)
-        if not holds(current):
-            # Step 2: halve this last step until the limit is found
-            bad = current
-            for _step in range(REFINE_STEPS):
-                middle = math.sqrt(good*bad)
-                if holds(middle):
-                    good = middle
-                else:
-                    bad = middle
-            return good
-        good = current
-    return None
+    parts = split_range(lambda current: (holds(current), ''), i_lo, i_hi, breaks)
+    return parts[0].i_hi if len(parts) > 1 else None
 
 
 def instantaneous_pickup(device):
@@ -208,6 +195,13 @@ class Pair:
             return False
         # It must lie to the left of the tripping (lower) curve of ``up``
         return not self.up.model.contains(part, curve='lower', direction='left', scale=1/self.ratio)
+
+    @property
+    def curve_points(self):
+        """The currents at which the clearing curve of ``down`` or the tripping
+        curve of ``up`` has a point"""
+        return (curve_currents(self.down.model.linestring_upper)
+                + [i/self.ratio for i in curve_currents(self.up.model.linestring_lower)])
 
     @property
     def icw_limit(self):
@@ -386,7 +380,7 @@ class PairCheck:
         self.ik = min(ik_max_a, self.i_max)
         self.i_lo = max(pair.down.model.polygon.bounds[0], 1e-3)
         # Where the curves start to overlap, None if they stay apart
-        self.i_curve = first_failure(pair.curves_apart, self.i_lo, self.i_max)
+        self.i_curve = first_failure(pair.curves_apart, self.i_lo, self.i_max, pair.curve_points)
         self.method = short_circuit_method(pair, self.i_curve)
 
     @classmethod
@@ -436,9 +430,7 @@ class PairCheck:
         def status_at(current):
             return line_status(current, pair.clears(current), pair.curves_apart(current), self.method, pair.icw_limit)
 
-        breaks = curve_currents(pair.down.model.linestring_upper)
-        breaks += [i/pair.ratio for i in curve_currents(pair.up.model.linestring_lower)]
-        breaks += break_currents(self.i_curve, self.method, pair.icw_limit)
+        breaks = pair.curve_points + break_currents(self.i_curve, self.method, pair.icw_limit)
         return split_range(status_at, self.i_lo, self.ik, breaks)
 
     def _chart_note(self):
