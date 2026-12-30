@@ -6471,3 +6471,67 @@ The owner approved the new values on 2026-12-30, and the baseline is updated.
 - Not run: Storybook and Sphinx build, sidecar build, `cargo check`, Windows, the app by hand. The comparison of drawings with the baseline was skipped, as the fonts of this container differ. Against `03e906f9` in the same container, no drawing moves.
 - In the merge with C152: E-13 was *Not checked* in two variants (`cov_earth_topology` X4 without G4, `circuit_phases` X5 with Q5 open), as a breaker on the way that is not selected gave the rated current. With C156 no breaker is known there, and E-13 is not in the list, as in all parts without a supply. The tests are changed.
 - Trials without a change of the code: an earth fault cleared by the earliest release that is on (C163), and *In service* for all elements (C160).
+
+## 2026-12-30: one answer for C160, C161, C164 and C163 (branch `claude/c160-c164-one-answer`)
+
+All values, verdicts, reasons and messages at full precision, 26 projects, six runs each, before and after each item. The baseline is not updated: the owner approves the moves first.
+27 of the 156 runs stop before and after in the same way, as in the baseline (`cov_xward`, `cov_trafo3w`, `cov_impedance`, `edge__empty`, and `cov_advanced` unbalanced).
+
+### Moves
+
+| Item | Project | Move | Judgement |
+| --- | --- | --- | --- |
+| C160, out of service | `cov_generation` | The network checks of the report list *Out of service: X4.*, and the graph shows it. No value, verdict or reason moves | Right. *In service* of X4 is off |
+| C161, laying method | None | Stored cables stay as they are | See the table of ratings below |
+| C164, changeover switch | `cov_earth_topology` (node 12), `circuit_phases` (node 10) | The node at the common terminal of the changeover switch now shows U1 = 239.6 V, limit 1439.6 V. No verdict moves | Right. The switch is in the substation. By hand U0 = 415/√3 = 239.6 V and the limit U0 + 1200 V. The HV side gives no voltage to add |
+| C163, first release | `cov_earth_cases` X3, `cov_earth_faults` W1 and X1, `cov_earthing` W2 and X1, `cov_generator_supply` W9 and X9 | Disconnection time 0.04 to 0.01 s. No verdict moves | Right. All have an RCBO C16 or C20 and a fault above 10 In, for example 523 A above 160 A ([ADR 0097](../decisions/0097-first-release-clears-an-earth-fault.md)) |
+
+No verdict moves in any project, so none goes from failed or *Not checked* to passed.
+
+### C160 by a small network
+
+A load behind an impedance or inductance that is out of service has no supply: no phases, no device above, no load flow result, and the rules say so. A load out of service is checked at its place as before (V-01, V-11, P-02).
+
+### C161: laying methods of the library
+
+A cable keeps its method if the library names it, else it gets the first one. So the method that the user chose stays wherever it suits the cable. If it does not suit, its rating would be wrong, and the new method is in the properties.
+Before, every cable of the library kept the method that was there, D2 for a new cable.
+
+| Category | Before | Now | Other methods that are kept | Example, three loaded | Rating before | Rating now |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cu PVC - In conduit | D2 | B1 | A1 | 2.5 mm² | 24 A | 21 A |
+| Cu XLPE - Unarmoured, Wire armoured, Strip armoured | D2 | D2 | D1, C, E, B2, A2 | 70 mm² | 188 A | 188 A |
+| Al XLPE - Unarmoured, Wire armoured, Strip armoured | D2 | D2 | D1, C, E, B2, A2 | 70 mm² | 144 A | 144 A |
+| Cu XLPE - Single core | D2 | F, trefoil | G | 400 mm² | None | 823 A |
+| Al XLPE - Single core | D2 | F, trefoil | G | 400 mm² | None | 663 A |
+
+- F: trefoil has a lower rating than flat for all sizes, so it is the default. Copper 400, 500, 630 mm²: 823, 946, 1088 A in trefoil and 868, 998, 1151 A flat. Aluminium: 663, 770, 899 A and 694, 806, 942 A. With the factor of 0.98 of one flat circuit on a tray, 851 A is still above 823 A.
+- B1 has a rating for all sizes from 1.5 to 25 mm², with two and three loaded conductors. F has one for all single-core cables.
+- **D2 has none for five small aluminium sizes** (unarmoured 4, 6, 10 mm², wire armoured 6, 10 mm²). This was so before, and L-01 says it (C167).
+- Other library items: the ACSR conductor keeps the type of the line (C168). The fuses, breakers, motors and transformers set all fields that their values depend on, apart from the vector group of three transformer types, which is known (C162).
+
+### C164: E-15 and E-22 by hand
+
+Grid 11 kV (500 MVA, R/X = 0.1, neutral earth 1 Ω), transformer with RE = 2 Ω, a board behind a changeover switch, and a cable to a second board. `tests/engine/test_board_behind_a_changeover_switch.py`.
+
+- Z1 = Z2 = Z0 = 1.1 × 11²/500 = 0.266 Ω. The two earths beside each other have 2 × 1/3 = 0.667 Ω. Ik1 = √3 × 1.1 × 11000/|3 Z1 + 3 × 0.667| = 9.41 kA, and UE = 9.41 kA × 0.667 Ω = 6276 V.
+
+| LV neutral | Value of the board | Before | Now | Behind a breaker |
+| --- | --- | --- | --- | --- |
+| On RE | U1 = U0 = 240 V, limit 1440 V | E-22 passed (as U2), and E-15 failed with 6276 V | E-22 passed, no E-15 | The same as now |
+| On its own earth | U1 = UE + U0 = 6516 V, limit 1440 V | E-22 passed with 240 V | E-22 failed | The same as now |
+
+The second line was on the wrong side. E-19 uses the same nodes, so it now also counts the electrodes on both sides of a closed changeover switch. An impedance or inductance ends the substation now, as a line does.
+
+### Tests
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 3125 pass, 25 expected failures. `test_registry.py` cannot run as the only file (circular import, the same on `25a870f`), so it ran together with another one |
+| Services | 535 pass, 2 skipped, 5 fail: the comparison of `cov_earth_cases`, `cov_earth_faults`, `cov_earth_topology`, `cov_earthing`, `cov_generator_supply` with the baseline, with the moves above only |
+| Baseline | 71 pass, 5 fail: the same five projects, with the moves above only. Wording passes |
+| `pixi run headless sample_files/sample.gepro` | Runs to the end |
+| Frontend checks | Format, boundaries, licences, types and build pass. App 100 tests, EngineeringUI 327 tests, the latter with the Chromium of the container and Node 22 in place of 24. One of the EngineeringUI unit tests failed once while other suites filled the computer, and not in seven repeats. No frontend code is changed |
+| End to end tests, same Chromium | 48 pass, 2 fail: labels wider than their boxes in `labels.spec.ts` (`sample.gepro`, `cov_earthing`). The entry above has the same two, probably from the fonts of the container |
+
+- Not run: Storybook and Sphinx build, sidecar build, `cargo check`, Windows, the app by hand. The baseline does not hold the network checks of the report, so the move of C160 is seen only in the comparison above.
