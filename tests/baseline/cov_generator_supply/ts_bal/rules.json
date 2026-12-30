@@ -549,6 +549,40 @@
      ]
     ]
    ]
+  ],
+  [
+   {
+    "message": "V-11 Voltage at the load is from 90 % to 110 % of the nominal voltage\nMissing data: load flow result, as no grid or generator holds the voltage here at the source end\nElements: X21",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       2,
+       3
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "V-11 Voltage at the load is from 90 % to 110 % of the nominal voltage\nMissing data: unbalanced load flow, which a circuit with one or two phases needs\nElements: X9",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       28
+      ]
+     ]
+    ]
+   ]
   ]
  ],
  "Electrical Rules Check - Passed": [
@@ -1557,6 +1591,56 @@
       [
        3,
        2
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "V-11 Voltage at the load is from 90 % to 110 % of the nominal voltage\nElements: X3, X4, X6, X7, X54, X8, X13, X52, X45, X44",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       10
+      ],
+      [
+       0,
+       13
+      ],
+      [
+       0,
+       19
+      ],
+      [
+       0,
+       22
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       0,
+       25
+      ],
+      [
+       1,
+       7
+      ],
+      [
+       4,
+       5
+      ],
+      [
+       3,
+       18
+      ],
+      [
+       3,
+       15
       ]
      ]
     ]

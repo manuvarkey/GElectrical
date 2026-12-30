@@ -97,16 +97,18 @@ class LoadFlowResult:
     ``nodes`` is ``{gnode: {quantity: value}}`` with the voltage (``vm_pu``,
     ``va_degree``) and the voltage drop from the source of the voltage zone in
     percent (``drop``). An unbalanced run has them for each phase (``vm_a_pu``,
-    ``va_a_degree``, ``drop_a``, ...), and between two phases (``vm_ab_pu``, ...)
-    if there are circuits between them. It also has the voltages of N and PE in V
+    ``va_a_degree``, ``drop_a``, ...), and between two phases (``vm_ab_pu``, ...).
+    It also has the voltages of N and PE in V
     (``u_n_pe_v``, ``u_pe_v``) where they exist. ``elements`` is ``{ekey:
     ElementFlow}``. A line has ``i_n_ka`` and ``i_pe_ka`` for the conductors that it
     has, None where the value is not known. ``unsolved`` holds the :class:`UnsolvedZones`: their nodes and
-    elements are not in the result."""
+    elements are not in the result. ``taps`` is ``{ekey: TapPosition}``
+    (powerengine/loadflow.py) of the on-load tap changers that the run controlled."""
     three_phase: bool
     nodes: dict
     elements: dict
     unsolved: tuple = ()
+    taps: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -731,6 +733,9 @@ class StudyResults:
         for ekey, (kind, values) in result.elements.items():
             self._put_values(self.element_results[ekey], self._entries(
                 ekey, kind, result.three_phase, (_BALANCED, _UNBALANCED), _line_of_circuit), values)
+        for ekey, tap in result.taps.items():
+            self.element_results[ekey]['tap_result'] = get_field_dict('str', 'Tap position', '', '%d (limits %d to %d)' % (
+                tap.position, tap.lowest, tap.highest))
         self._add_notes(result)
 
     @staticmethod

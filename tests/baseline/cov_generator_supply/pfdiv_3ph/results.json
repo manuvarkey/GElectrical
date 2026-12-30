@@ -4663,6 +4663,22 @@
    "type": "float",
    "unit": "MVAr",
    "value": 0.6042
+  },
+  "tap_result": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "Tap position",
+   "click_to_edit_message": null,
+   "decimal": 6,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "str",
+   "unit": "",
+   "value": "1 (limits -12 to 4)"
   }
  },
  "1,3": {

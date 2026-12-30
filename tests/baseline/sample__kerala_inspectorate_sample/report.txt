@@ -323,22 +323,28 @@ Limits and rule groups
 | 3
 | Maximum voltage drop at loads
 | 5 %
+| 4
+| Lowest voltage at loads
+| 90 %
+| 5
+| Highest voltage at loads
+| 110 %
 |
 | Rule Groups
 |
-| 4
+| 6
 | Lines (L)
 | Yes
-| 5
+| 7
 | Transformers (T)
 | Yes
-| 6
+| 8
 | Protection and selectivity (P)
 | Yes
-| 7
+| 9
 | Voltage and loads (V)
 | Yes
-| 8
+| 10
 | Earthing (E)
 | Yes
 Earthing and disconnection times

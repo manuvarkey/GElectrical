@@ -13,6 +13,8 @@
   "/proj_fields/Rules Check/check_protection",
   "/proj_fields/Rules Check/check_transformers",
   "/proj_fields/Rules Check/check_voltage_loads",
+  "/proj_fields/Rules Check/max_load_voltage",
+  "/proj_fields/Rules Check/min_load_voltage",
   "/proj_fields/Rules Check/sub_head_rule_groups"
  ],
  "changed": [
@@ -63,7 +65,7 @@
   }
  ],
  "counts": {
-  "added": 14,
+  "added": 16,
   "changed": 9,
   "removed": 15
  },

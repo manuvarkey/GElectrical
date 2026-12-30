@@ -139,13 +139,13 @@ Rules check
 | 9
 | 7
 | Warnings
-| 4
 | 5
+| 6
 | Not checked
 | 0
 | 0
 | Passed
-| 12
+| 13
 | 11
 Rules check
 Overview
@@ -156,13 +156,13 @@ Overview
 | 9
 | 7
 | Warnings
-| 4
 | 5
+| 6
 | Not checked
 | 0
 | 0
 | Passed
-| 12
+| 13
 | 11
 Failed
 These checks are not met.
@@ -221,21 +221,31 @@ These checks are not met. Please review them.
 | Rule
 | Check
 | Standard
+| Found
 | Elements
+| V-11
+| Voltage at the load is from 90 % to 110 % of the nominal voltage
+|
+| 87.36 % of the nominal voltage, below the limit of 90 %
+| X3
 | E-13
 | Socket outlet circuit up to 32 A protected by a 30 mA RCD
 | IEC 60364-4-41 411.3.3
+|
 | X4
 | E-21
 | Line with a PEN conductor feeds a TN-C or TN-C-S system
 | IEC 60364-5-54 543.4
+|
 | W1, W2, W3
 | E-24
 | Supply grid at the transformer HV terminal with no cable or overhead line data between them: the grid neutral counts as earthed inside the substation, so the earth potential rise here is too low. Draw the supply cable or line
 |
+|
 | T1
 | E-25
 | Spacing between parallel circuits not given: their coupling through the earth they share is left out, so the earth fault current may be too high and the earth potential rise wrong
+|
 |
 | W2
 Passed
@@ -275,6 +285,10 @@ Passed
 | Three phase load connected to three phase line
 |
 | X1, X2, X3, X4
+| V-11
+| Voltage at the load is from 90 % to 110 % of the nominal voltage
+|
+| X1, X2, X4
 | E-02
 | Sources of a zone have the same earthing system
 | IEC 60364-1 312.2
@@ -370,22 +384,28 @@ Limits and rule groups
 | 3
 | Maximum voltage drop at loads
 | 5 %
+| 4
+| Lowest voltage at loads
+| 90 %
+| 5
+| Highest voltage at loads
+| 110 %
 |
 | Rule Groups
 |
-| 4
+| 6
 | Lines (L)
 | Yes
-| 5
+| 7
 | Transformers (T)
 | Yes
-| 6
+| 8
 | Protection and selectivity (P)
 | Yes
-| 7
+| 9
 | Voltage and loads (V)
 | Yes
-| 8
+| 10
 | Earthing (E)
 | Yes
 Earthing and disconnection times

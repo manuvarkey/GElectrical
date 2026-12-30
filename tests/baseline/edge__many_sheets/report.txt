@@ -183,7 +183,7 @@ Rules check
 | 0
 | 0
 | Passed
-| 8
+| 9
 | 13
 Rules check
 Overview
@@ -200,7 +200,7 @@ Overview
 | 0
 | 0
 | Passed
-| 8
+| 9
 | 13
 Failed
 These checks are not met.
@@ -267,6 +267,10 @@ Passed
 | X1, X2, X3, X4, X5, X6
 | V-04
 | Three phase load connected to three phase line
+|
+| X1, X2, X3, X4, X5, X6
+| V-11
+| Voltage at the load is from 90 % to 110 % of the nominal voltage
 |
 | X1, X2, X3, X4, X5, X6
 | E-02
@@ -360,22 +364,28 @@ Limits and rule groups
 | 3
 | Maximum voltage drop at loads
 | 5 %
+| 4
+| Lowest voltage at loads
+| 90 %
+| 5
+| Highest voltage at loads
+| 110 %
 |
 | Rule Groups
 |
-| 4
+| 6
 | Lines (L)
 | Yes
-| 5
+| 7
 | Transformers (T)
 | Yes
-| 6
+| 8
 | Protection and selectivity (P)
 | Yes
-| 7
+| 9
 | Voltage and loads (V)
 | Yes
-| 8
+| 10
 | Earthing (E)
 | Yes
 Earthing and disconnection times

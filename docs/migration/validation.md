@@ -6305,3 +6305,38 @@ V-09 fails and V-10 warns for no other set. The part with solar only has no load
 - pixi was not in the container and was installed from its official release, with the locked environment.
 - Not run: frontend checks, end to end tests, Storybook and Sphinx build, sidecar build, `cargo check`, Windows, the app by hand.
 - C153 is older than ADR 0094: `edge/islanded` stops for the same reason. In a trial without its busbars, its diagnostics report no critical error.
+
+## 2026-12-30: voltage limits at loads, C149, and final tap position, C148 (branch `claude/c149-c148-voltage-limits-tap-position`)
+
+Rule V-11 warns when the voltage at a load is outside two project settings, 90 and 110 % of the nominal voltage. The results of an on-load tap changer show the tap position it ends at
+([ADR 0096](../decisions/0096-voltage-limits-at-loads-and-final-tap-position.md)).
+
+### 25 projects, power flow, with diversity and time series, balanced and unbalanced (150 runs), against `e2f52412`
+
+All results, texts, rule verdicts with their reasons and messages compared at full precision. Nothing that was there before moves. New are only the two settings and the verdicts of V-11: 492 passed, 102 *Not checked*
+and 6 warnings. It is *Not checked* for the same loads as V-01, with the same reason.
+
+| Project | Load | Voltage | Limit | Runs | Right? |
+| --- | --- | --- | --- | --- | --- |
+| `edge/unusual_values` | X3 | 87.36 % | 90 % | All 6 | Yes. The tap 4 x 2.5 % on HV gives 90.9 % at the transformer, and the cable takes the rest |
+
+No test project has an on-load tap changer, so *Tap position* and its messages are checked by tests only. `cov_impedance`, `cov_trafo3w` and `cov_xward`, and `cov_advanced` unbalanced, stop with an error in this
+comparison before and after; they were compared once more with the short circuit off, and nothing moves. `cov_advanced` unbalanced has no load flow solution, before and after.
+
+### How often the tap changer needs more than 30 steps
+
+105 runs of a transformer with a wide spread of set positions and voltages. With limits of 8, 9 or 10 steps: 0 of 63. With 17 steps of 1 %: 1 of 21. With 16 steps of 0.625 %: 3 of 21. None that
+starts at position 0. Two tap changers in series: 0 of 56. So the engine only replaces the message of pandapower with one in plain words.
+
+### Tests
+
+| Check | Result |
+| --- | --- |
+| Engine tests | 2987 pass, 24 expected failures |
+| Services, earthing validation | 721 pass, 2 skipped, 21 fail, which all compare with the baseline |
+| Baseline and baseline wording | 58 pass, 23 fail, one for each project. With V-11 and the two settings taken out, all files but `report.txt` agree with the baseline. The differences of `report.txt` in 15 projects are only V-11, the two settings and the counts |
+| End to end tests | 48 pass. The 2 tests of label widths (`labels.spec.ts`) fail, as recorded for C147 |
+| `npm run check` | All pass. The browser tests of EngineeringUI and the end to end tests ran with the Chromium of the machine in place of the pinned one |
+| Storybook build | Passes |
+
+The owner approved the new rule on 2026-12-30, and the baseline is updated. Not run then: Sphinx build, sidecar build, `cargo check`, checks on Windows, the app by hand.

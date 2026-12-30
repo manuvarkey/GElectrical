@@ -248,6 +248,35 @@
      ]
     ]
    ]
+  ],
+  [
+   {
+    "message": "V-11 Voltage at the load is from 90 % to 110 % of the nominal voltage\nMissing data: load flow result, as an unbalanced load flow is not possible with a generator in service at the source end\nElements: X1, X2, X3, X4",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       7
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       0,
+       13
+      ],
+      [
+       0,
+       16
+      ]
+     ]
+    ]
+   ]
   ]
  ],
  "Electrical Rules Check - Passed": [

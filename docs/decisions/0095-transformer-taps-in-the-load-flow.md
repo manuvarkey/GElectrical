@@ -53,7 +53,7 @@ different: a balanced time series with a single-phase transformer in the network
 - **Short circuit** does not change. IEC 60909-0 takes the transformer at its main tap position with the correction factor K_T, and pandapower leaves the position out there.
 - **Voltage drop** counts from the secondary of the transformer in % of the nominal voltage (ADR 0036). A tap is not part of the drop itself. A lower voltage raises the current of the loads, whose power is
   constant, and so the drop.
-- **Known limits.** The tap position that an OLTC ends at is not in the results, and its set point is always the nominal voltage (C148). No rule says that a voltage is too low or too high (C149).
+- **Known limits.** The tap position that an OLTC ends at is not in the results, and its set point is always the nominal voltage (C148). No rule says that a voltage is too low or too high (C149). The final position and the rule are built since then ([ADR 0096](0096-voltage-limits-at-loads-and-final-tap-position.md)).
   A generator beside a grid holds its own voltage. If that is not the nominal one, an OLTC at the same busbar runs to its limit.
 
 ## Verification

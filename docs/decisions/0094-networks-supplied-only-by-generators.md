@@ -324,6 +324,18 @@ No stage needs a later one:
 - Until stage 4 a verdict holds for the switches as drawn, and the caution of L-04 for *grid lost* stays where the data is missing. **With a grid in service the present guess decides which lines a set can feed alone**, and stage 2 uses it for L-04 only.
 - In stage 4 a case with sets has the same limit for unbalanced runs as stage 1, until stage 5.
 
+### Stage 4: supply configurations for any sources (proposed)
+
+*Proposed. The owner asked on 2026-12-30 for one general way to handle several sources, not one for each kind.*
+
+- **Now.** The rules hold for the circuits that are closed and in service as drawn. There is one configuration, the present one.
+- **What a configuration is.** A name, the positions of the switches, and the sources in service. Examples: *grid*, *grid with solar*, *sets in parallel*, *one set alone*, *set with solar*. It has no values of its own.
+- **Finding them.** The program can propose configurations from the changeover switches, the sources and their switches. The user confirms, changes or adds them. It does not guess which switches may be closed together.
+- **Checks.** Each configuration is calculated like a project drawn that way. A rule takes the worst result of all configurations and names the one it comes from.
+- **Several sources at the same time.** Within one configuration a fault is fed from both sides of some devices (C83, C155). The current of each side is then needed, not only the sum at the fault. This is the same question for grid and solar, for sets
+  in parallel and for two transformers, so it gets one answer: the part of the fault current that each device carries, from each side.
+- **Open.** The fault current of inverters (C151), the time that many configurations take, and which rules need all of them.
+
 ### Stage 1 as built
 
 *Current.*

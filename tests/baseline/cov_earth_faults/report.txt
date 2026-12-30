@@ -301,7 +301,7 @@ Rules check
 | 2
 | 10
 | Passed
-| 25
+| 26
 | 53
 Rules check
 Overview
@@ -318,7 +318,7 @@ Overview
 | 2
 | 10
 | Passed
-| 25
+| 26
 | 53
 Failed
 These checks are not met.
@@ -593,6 +593,10 @@ Passed
 | Generator feeds both active and reactive power into the network
 |
 | G21, G22, G23
+| V-11
+| Voltage at the load is from 90 % to 110 % of the nominal voltage
+|
+| X1, X2, X3, X4, X5, X6, X7, X8, X9, X10
 | E-02
 | Sources of a zone have the same earthing system
 | IEC 60364-1 312.2
@@ -716,22 +720,28 @@ Limits and rule groups
 | 3
 | Maximum voltage drop at loads
 | 5 %
+| 4
+| Lowest voltage at loads
+| 90 %
+| 5
+| Highest voltage at loads
+| 110 %
 |
 | Rule Groups
 |
-| 4
+| 6
 | Lines (L)
 | Yes
-| 5
+| 7
 | Transformers (T)
 | Yes
-| 6
+| 8
 | Protection and selectivity (P)
 | Yes
-| 7
+| 9
 | Voltage and loads (V)
 | Yes
-| 8
+| 10
 | Earthing (E)
 | Yes
 Earthing and disconnection times

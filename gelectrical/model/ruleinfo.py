@@ -89,6 +89,11 @@ class GeneratorNotAsRated(FailsRule):
     and is shown with the rule."""
 
 
+class VoltageOutsideLimits(FailsRule):
+    """The voltage at a load is below or above the limits of the project. The message says by which
+    values, and is shown with the rule."""
+
+
 class NoLoadEnd(FailsRule):
     """The line has nodes on its source side only, so no fault at its load end
     can be found: the direction of supply is not clear, for example on a line
@@ -147,9 +152,9 @@ class Rule:
     * ``id``: ``<group letter>-<number>``; the letter is the group.
     * ``caption``: the check in words, shown with the ID. Only text.
     * ``clause``: the clause of the standard, or None.
-    * ``limit``: ``(code, unit)`` of the project setting (*Rules Check* page)
-      that is the limit; its value takes the place of "X" in the caption (see
-      :func:`shown_caption`).
+    * ``limits``: ``(code, unit)`` of each project setting (*Rules Check* page)
+      that is a limit; the value of the first takes the place of "X" in the caption,
+      that of the second the place of "Y" (see :func:`shown_caption`).
     * ``level``: :data:`FAIL` or :data:`WARNING`, how a failed rule is listed.
     * ``codes``: the element codes the rule applies to.
     * ``when``: condition on the element (an expression); the rule applies
@@ -178,7 +183,7 @@ class Rule:
     level: str = FAIL
     if_none_found: str = FAIL
     none_found: str = ''
-    limit: Optional[tuple] = None
+    limits: tuple = ()
     fault_currents: bool = False
 
     def __post_init__(self):
@@ -237,15 +242,14 @@ GROUP_SETTING = {letter: code for letter, code, _title in GROUPS}
 
 
 def shown_caption(rule, rules_settings):
-    """Caption of a rule with the limit of the project settings in place of
-    "X". The caption itself never changes, as the results are kept by it."""
-    if rule.limit is None:
-        return rule.caption
-    code, unit = rule.limit
-    setting = (rules_settings or {}).get(code)
-    if setting is None:
-        return rule.caption
-    return rule.caption.replace('X ' + unit, '%g %s' % (setting['value'], unit))
+    """Caption of a rule with the limits of the project settings in place of
+    "X" and "Y". The caption itself never changes, as the results are kept by it."""
+    caption = rule.caption
+    for letter, (code, unit) in zip('XY', rule.limits):
+        setting = (rules_settings or {}).get(code)
+        if setting is not None:
+            caption = caption.replace('%s %s' % (letter, unit), '%g %s' % (setting['value'], unit))
+    return caption
 
 
 def rule_title(caption, rule):

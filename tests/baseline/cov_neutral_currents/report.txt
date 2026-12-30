@@ -316,10 +316,10 @@ Rules check
 | 3
 | 5
 | Not checked
-| 7
+| 8
 | 13
 | Passed
-| 25
+| 26
 | 67
 Rules check
 Overview
@@ -333,10 +333,10 @@ Overview
 | 3
 | 5
 | Not checked
-| 7
+| 8
 | 13
 | Passed
-| 25
+| 26
 | 67
 Failed
 These checks are not met.
@@ -520,6 +520,11 @@ These checks could not be made because data is missing. They are neither met nor
 | IEC 60364-5-52 525
 | load flow result, as no neutral conductor reaches some of the loads at the source end
 | X32, X33, X34, X35
+| V-11
+| Voltage at the load is from 90 % to 110 % of the nominal voltage
+|
+| load flow result, as no neutral conductor reaches some of the loads at the source end
+| X32, X33, X34, X35
 Passed
 | Rule
 | Check
@@ -597,6 +602,10 @@ Passed
 | A single-phase cable or overhead line, or a device with one or two poles, needs its circuit phases set
 |
 | Q3, Q4, Q6, Q12, Q13, Q22, Q25, Q26, Q32, Q33, Q34, Q35, W3, W4, W6, W12, W13, W22, W25, W26, W32, W33, W34, W35
+| V-11
+| Voltage at the load is from 90 % to 110 % of the nominal voltage
+|
+| M5, X3, X4, X6, X12, X13, X22, X25, X26
 | E-02
 | Sources of a zone have the same earthing system
 | IEC 60364-1 312.2
@@ -710,22 +719,28 @@ Limits and rule groups
 | 3
 | Maximum voltage drop at loads
 | 5 %
+| 4
+| Lowest voltage at loads
+| 90 %
+| 5
+| Highest voltage at loads
+| 110 %
 |
 | Rule Groups
 |
-| 4
+| 6
 | Lines (L)
 | Yes
-| 5
+| 7
 | Transformers (T)
 | Yes
-| 6
+| 8
 | Protection and selectivity (P)
 | Yes
-| 7
+| 9
 | Voltage and loads (V)
 | Yes
-| 8
+| 10
 | Earthing (E)
 | Yes
 Earthing and disconnection times
@@ -7849,7 +7864,7 @@ Loads
 | 0.66
 | 0.01
 | 0.40
-| V-01
+| V-01, V-11
 | X33
 | Load 1ph
 | 29
@@ -7863,7 +7878,7 @@ Loads
 | 0.66
 | 0.01
 | 0.40
-| V-01
+| V-01, V-11
 | X34
 | Load 1ph
 | 31
@@ -7877,7 +7892,7 @@ Loads
 | 0.66
 | 0.01
 | 0.40
-| V-01
+| V-01, V-11
 | X35
 | Load 1ph
 | 33
@@ -7891,7 +7906,7 @@ Loads
 | 1.15
 | 0.01
 | 0.40
-| V-01
+| V-01, V-11
 | Σ
 |
 |

@@ -127,6 +127,23 @@
      ]
     ]
    ]
+  ],
+  [
+   {
+    "message": "V-11 Voltage at the load is from 90 % to 110 % of the nominal voltage\nMissing data: load flow result, as there is no supply from a grid or generator at the source end\nElements: X10",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       24
+      ]
+     ]
+    ]
+   ]
   ]
  ],
  "Electrical Rules Check - Passed": [
@@ -463,6 +480,36 @@
       [
        0,
        7
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "V-11 Voltage at the load is from 90 % to 110 % of the nominal voltage\nElements: X2, X1, M9, X6, X7",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       7
+      ],
+      [
+       0,
+       4
+      ],
+      [
+       0,
+       22
+      ],
+      [
+       0,
+       15
+      ],
+      [
+       0,
+       18
       ]
      ]
     ]

@@ -126,9 +126,19 @@ changing display-node handling) requires:
 ### 6.1 Pending baseline update (current)
 
 The project `cov_generator_supply` (networks supplied only by generators) is new since 2026-12-30. No file of another project changes.
-Its values move again with C151 and C153 to C157 ([backlog](../backlog.md)) and with C149. No update is pending.
+Its values move again with C151 and C153 to C157 ([backlog](../backlog.md)). No update is pending.
 
-The last applied one, C150 (rules that need a fault current are *Not checked* without a supply), was approved by the owner and applied on 2026-12-30. No
+The last applied one, rule V-11 (C149, [ADR 0096](../decisions/0096-voltage-limits-at-loads-and-final-tap-position.md)), was approved by the owner and applied on 2026-12-30:
+
+| File | Change |
+| --- | --- |
+| `rules.json`, `report.txt` | New rule V-11 for each load. A warning for X3 of `edge__unusual_values` (87.36 %), else passed or *Not checked* |
+| Balanced `results.json` of `cov_generator_supply` | New result *Tap position* of T11: 1 (limits -12 to 4), as in the hand calculation |
+| `model.json`, `d8.json`, `report.txt` of all projects | New project settings *Lowest voltage at loads* and *Highest voltage at loads* |
+
+No value or verdict that was there before moves.
+
+The one before, C150 (rules that need a fault current are *Not checked* without a supply), was approved by the owner and applied on 2026-12-30. No
 calculated value moves. The verdicts before and after are in the [validation log](validation.md):
 
 | File | Change |

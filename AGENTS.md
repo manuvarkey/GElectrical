@@ -87,6 +87,10 @@ A06 and A07. Do not start migration milestone work unless the user asks.
     Judge complexity by how easily a reader can follow the code, not by its
     length: clear steps in order with plain comments are fine, deep nesting
     and dense expressions are not.
+    Prefer a general solution in one place to a special case: find the common
+    cause, and answer each question (is it in service, which device is above,
+    which value applies) in one place that all code uses. Make a special case
+    only where it cannot be avoided, and say why in the code.
 
 ## Environment
 

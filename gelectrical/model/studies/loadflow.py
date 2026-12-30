@@ -28,7 +28,6 @@ import math
 
 import numpy as np
 
-from ..circuitphases import letters
 from ..powerengine import loadflow
 from ..studyresults import ElementFlow, LoadFlowResult
 from .balanced import BalancedLoadFlow
@@ -40,10 +39,8 @@ from .unbalanced import UnbalancedLoadFlow
 DROPS = {False: {'drop': 'vm_pu'}, True: {'drop_a': 'vm_a_pu', 'drop_b': 'vm_b_pu', 'drop_c': 'vm_c_pu'}}
 
 
-def circuit_pairs(power_network):
-    """``['ab', ...]``: the pairs of phases that have a circuit between them"""
-    circuits = power_network.network.circuit_phases
-    return sorted({letters(phases) for phases in circuits.reduced_nodes().values() if '-' in phases})
+# The voltages between two phases, for circuits and loads that are connected there
+PAIRS = ('ab', 'bc', 'ca')
 
 
 def pair_voltage(vm_1, va_1, vm_2, va_2):
@@ -77,6 +74,7 @@ class LoadFlowStudy:
     def run(self):
         """The :class:`LoadFlowResult`"""
         # Step 1: the voltages and power flows, with the two-wire circuits
+        taps = {}
         if self.three_phase:
             with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
                 circuits, repeated = self._two_wire_load_flow(run.run)
@@ -85,14 +83,16 @@ class LoadFlowStudy:
         else:
             run = BalancedLoadFlow(self.power_network)
             circuits, repeated = self._two_wire_load_flow(run.run)
-            loadflow.add_tap_controllers(self.power_network)
+            changers = loadflow.add_tap_controllers(self.power_network)
             nodes, elements, circuit_nodes = circuits.run(*repeated(), repeated)
             unsolved = run.unsolved()
+            # Without those in a part of the network that has no result
+            taps = {ekey: tap for ekey, tap in loadflow.tap_positions(self.power_network, changers).items() if ekey in elements}
 
-        # Step 2: the voltage between two phases, for the pairs that have a circuit
+        # Step 2: the voltages between two phases
         drops = dict(DROPS[self.three_phase])
         if self.three_phase:
-            for pair in circuit_pairs(self.power_network):
+            for pair in PAIRS:
                 for values in nodes.values():
                     values['vm_%s_pu' % pair], values['va_%s_degree' % pair] = pair_voltage(
                         *(values[name % phase] for phase in pair for name in ('vm_%s_pu', 'va_%s_degree')))
@@ -106,7 +106,7 @@ class LoadFlowStudy:
         # The nodes behind single-phase transformers have their voltage drop already
         nodes.update(circuit_nodes)
         return LoadFlowResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()},
-                              circuits.all_unsolved(unsolved))
+                              circuits.all_unsolved(unsolved), taps)
 
     def _two_wire_load_flow(self, run):
         """``(TwoWireLoadFlow, run)``, with the diversity put into the network. The second is

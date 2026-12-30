@@ -4,24 +4,31 @@ calculations and OpenDSS"""
 
 import inspect
 import math
+import os
 
 import numpy as np
 import pytest
 from dss import DSS
 
-from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
+from gelectrical.model.project import ProjectModel
+from gelectrical.analysis import pipeline
 from gelectrical.core import constants
 from gelectrical.core.fields import new_project_settings
 from gelectrical.elementmodel import load, transformer
 from gelectrical.elementmodel.registry import ELEMENT_MODELS
+from gelectrical.elementmodel.resultcategories import LOAD_FLOW, result_category
 from gelectrical.model.powerengine import loadflow
 from gelectrical.model.powerengine.network import CREATE
 from gelectrical.model.powerengine.translation import translate
+from gelectrical.model.powerengine.diagnostics import run_diagnostics
 from gelectrical.model.studies import LoadFlowStudy, PowerNetworks, TimeSeriesStudy
+from gelectrical.model.studies.choice import tap_messages
 from gelectrical.model.zonesolver import ReturnPathModel
+from gelectrical.persistence import gepro
 
-from .test_circuit_phases import breaker, load_1ph, make, network, source, wire
+from .test_circuit_phases import ROOT, breaker, key, load_1ph, make, network, source, wire
 from .test_transformers_opendss import grid, phase_load, unit
+from .test_unsupplied_parts import analyse
 
 U_LV = 0.415                            # kV
 Z_PU = complex(1, math.sqrt(4**2 - 1))/100     # of ``unit``: 0.5 MVA, 4 %, 1 % resistive
@@ -193,6 +200,114 @@ def test_unbalanced_and_over_a_day_a_tap_changer_stays_at_the_set_position(one_p
     assert voltage(result, 2, True) == pytest.approx(voltage(run(net(tap_pos=2, oltc=False), True)[0], 2, True), abs=1e-9)
 
 
+# The tap position in the results (backlog C148)
+
+def shown(net, **options):
+    """``({ref: tap position in the results}, [message])``. No text for a transformer without one"""
+    results, _rules = analyse(net, **options)
+    texts = {element.fields['ref']['value']: results.element_results[ekey].get('tap_result', {}).get('value')
+             for ekey, element in net.base_elements.items() if element.code == 'element_transformer'}
+    return texts, [(message.text, message.kind, message.ekeys) for message in tap_messages(net, results.load_flow.taps)]
+
+
+def end_position(grid_pu, step=1.25, band=BAND):
+    """The first position on the way from 0 that brings the voltage into the band, without load"""
+    direction = 1 if grid_pu > 1 else -1
+    return next(n for n in range(0, 20*direction, direction) if abs(grid_pu/(1 + n*step/100) - 1) < band)
+
+
+@pytest.mark.parametrize('method', ['Power flow', 'Power flow with diversity'])
+@pytest.mark.parametrize('grid_pu', [0.95, 1, 1.05])
+def test_the_position_that_a_tap_changer_ends_at(grid_pu, method):
+    net = network((grid(vm_pu=grid_pu), 1), (unit('T1', **OLTC), 1, 2), (unit('T2'), 1, 3), (building(0.001), 2))
+    assert shown(net, method=method) == ({'T1': '%d (limits -8 to 8)' % end_position(grid_pu), 'T2': None}, [])
+
+
+@pytest.mark.parametrize('side, sign', [('hv', 1), ('lv', -1)])
+def test_a_message_at_a_limit(side, sign):
+    """Without load, position -8 x 1.25 % gives 0.8/0.9 = 0.8889 pu, and on the LV side 0.8 x 1.1 = 0.88 pu"""
+    net = network((grid(vm_pu=0.8), 1), (unit('T1', tap_side=side, **OLTC), 1, 2), (building(0.001), 2))
+    texts, messages = shown(net)
+    assert texts == {'T1': '%d (limits -8 to 8)' % (-8*sign)}
+    assert messages == [('The on-load tap changer of T1 is at its limit (tap position %d), but the voltage on the LV side is still '
+                         '%s %% of the nominal voltage.' % (-8*sign, '88.89' if side == 'hv' else '88'), 'warning', (key(net, 'T1'),))]
+
+
+def test_no_message_at_a_limit_that_is_enough():
+    position = end_position(0.95)
+    net = network((grid(vm_pu=0.95), 1), (unit('T1', **{**OLTC, 'tap_min': position}), 1, 2), (building(0.001), 2))
+    assert shown(net) == ({'T1': '%d (limits %d to 8)' % (position, position)}, [])
+
+
+def test_the_position_of_two_in_parallel():
+    net = network((grid(vm_pu=0.95), 1), (unit('T1', **OLTC), 1, 2), (unit('T2', **OLTC), 1, 2), (building(0.001), 2))
+    text = '%d (limits -8 to 8)' % end_position(0.95)
+    assert shown(net) == ({'T1': text, 'T2': text}, [])
+
+
+@pytest.mark.parametrize('to_grid', [None, wire('W1', r=1e-6, x=1e-6)])
+def test_the_position_with_the_source_on_the_secondary(to_grid):
+    """The primary is controlled: a position above 0 on HV raises it"""
+    parts = [(to_grid, 1, 2)] if to_grid else []
+    net = network((source(vm_pu=0.95), 1), *parts, (unit('T1', **OLTC), 3, 2 if to_grid else 1), (building(0.001), 3))
+    texts, messages = shown(net)
+    # E = 0.95 (1 + n x 1.25 %)
+    position = next(n for n in range(20) if abs(0.95*(1 + n*0.0125) - 1) < BAND)
+    assert texts == {'T1': '%d (limits -8 to 8)' % position} and not messages
+    # At the limit the message names the primary
+    net = network((source(vm_pu=0.8), 1), (unit('T1', **OLTC), 3, 1), (building(0.001), 3))
+    assert 'voltage on the HV side is still 88 %' in shown(net)[1][0][0]
+
+
+@pytest.mark.parametrize('method, three_phase', [('Power flow', True), ('Power flow with diversity', True), ('Time series', False),
+                                                 ('Time series', True)])
+def test_no_position_where_the_tap_stays_as_set(method, three_phase):
+    net = network((grid(vm_pu=0.8), 1), (unit('T1', **OLTC), 1, 2), (building(0.001), 2))
+    assert shown(net, method=method, three_phase=three_phase) == ({'T1': None}, [])
+
+
+def test_no_position_without_control_or_supply():
+    """With a grid at both sides, with steps of 0, and in a part of the network that nothing feeds"""
+    for parts in ([(grid(), 1), (source(), 2), (unit('T1', **OLTC), 1, 2)], [(grid(), 1), (unit('T1', **{**OLTC, 'tap_step_percent': 0}), 1, 2)],
+                  [(grid(), 1), (building(1), 1), (unit('T1', **OLTC), 3, 2), (building(1), 2)]):
+        assert shown(network(*parts)) == ({'T1': None}, [])
+
+
+# Positions outside the limits
+
+def tap_diagnostics(**values):
+    net = network((grid(), 1), (unit('T1', **values), 1, 2), (unit('T2'), 1, 2), (building(200), 2))
+    messages, _code = run_diagnostics(PowerNetworks(net, 50, 'load_flow').load_flow)
+    return [(message['message'], message['type'], model) for message, model in messages
+            if 'tap position' in message['message']], key(net, 'T1')
+
+
+@pytest.mark.parametrize('oltc', [False, True])
+@pytest.mark.parametrize('position, lowest, highest, text', [
+    (-8, -8, 8, None), (8, -8, 8, None),
+    (9, -8, 8, 'The current tap position of the transformer (9) is outside its limits (-8 to 8).'),
+    (-9, -8, 8, 'The current tap position of the transformer (-9) is outside its limits (-8 to 8).'),
+    (0, 8, -8, 'The minimum tap position of the transformer (8) is above the maximum (-8).')])
+def test_diagnostics_of_the_set_position(position, lowest, highest, text, oltc):
+    messages, ekey = tap_diagnostics(tap_pos=position, tap_min=lowest, tap_max=highest, oltc=oltc)
+    assert messages == ([(text + ' Check these values. \nElements: T1', 'warning', [['element', [ekey]]])] if text else [])
+
+
+@pytest.mark.parametrize('values', [{'tap_pos': -10}, {'tap_min': 8, 'tap_max': -8}])
+def test_a_run_that_finds_no_position_says_so_in_plain_words(values):
+    """The tap would have to go further away from its limits"""
+    net = network((grid(vm_pu=0.8), 1), (unit('T1', **{**OLTC, **values}), 1, 2), (unit('T2', **OLTC), 1, 3), (building(200), 2))
+    with pytest.raises(loadflow.NoTapPosition, match='^The load flow found no tap position for the on-load tap changer of: T1. Check '
+                                                     'the current tap position and its limits.$'):
+        run(net)
+
+
+def test_a_position_outside_the_limits_can_move_back():
+    net = network((grid(vm_pu=1.05), 1), (unit('T1', **{**OLTC, 'tap_pos': -10}), 1, 2), (building(0.001), 2))
+    (tap,) = run(net)[1]
+    assert -8 < tap < 8
+
+
 # Values that pandapower does not use
 
 CHANGED = {'vn_hv_kv': 11.5, 'vn_lv_kv': 0.4, 'vk_percent': 5, 'vkr_percent': 1.5, 'pfe_kw': 2, 'i0_percent': 2, 'tap_pos': 1,
@@ -225,3 +340,22 @@ def test_pandapower_knows_the_name_of_every_value():
                     known = {*inspect.signature(CREATE[table][0]).parameters, *ALSO_KNOWN.get(table, ())}
                     unknown |= {(table, name) for name in values if name not in known}
     assert not unknown
+
+
+# In a project
+
+def test_position_and_message_in_a_project():
+    model = ProjectModel()
+    gepro.load_project(model, os.path.join(ROOT, 'tests', 'projects', 'edge', 'unusual_values.gepro'))
+    (unit_1,) = [element for drawing in model.drawing_models for element in drawing.elements if element.code == 'element_transformer']
+    for code, value in {'oltc': True, 'tap_min': 2, 'tap_max': 6}.items():
+        unit_1.fields[code]['value'] = value
+    result = pipeline.run_analysis(model)
+    (results,) = [element.res_fields for element in model.networkmodel.base_elements.values() if element.code == 'element_transformer']
+    # From 4 it moves to 2, as 0 would hold the voltage
+    assert results['tap_result']['value'] == '2 (limits 2 to 6)' and results['tap_result']['caption'] == 'Tap position'
+    assert results['tap_result']['tooltip'] == 'Tap position that the on-load tap changer of the transformer ends at, and its limits.'
+    assert result_category('tap_result') == LOAD_FLOW
+    (message,) = [entry[0] for entry in result.diagnostics['Load Flow'] if 'tap changer' in entry[0]['message']]
+    assert message['type'] == 'warning'
+    assert message['message'].startswith('The on-load tap changer of T1 is at its limit (tap position 2), but the voltage on the LV side is')

@@ -513,6 +513,22 @@
     "unit": "s",
     "value": 5
    },
+   "max_load_voltage": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Highest voltage at loads",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "%",
+    "value": 110
+   },
    "max_voltage_drop": {
     "alter_structure": false,
     "alter_values_dict": {},
@@ -528,6 +544,22 @@
     "type": "float",
     "unit": "%",
     "value": 5
+   },
+   "min_load_voltage": {
+    "alter_structure": false,
+    "alter_values_dict": {},
+    "caption": "Lowest voltage at loads",
+    "click_to_edit_message": null,
+    "decimal": 6,
+    "max_chars": null,
+    "selection_image_list": null,
+    "selection_list": null,
+    "status_enable": true,
+    "status_floating": false,
+    "status_inactivate": false,
+    "type": "float",
+    "unit": "%",
+    "value": 90
    },
    "sub_head_rule_groups": {
     "alter_structure": false,

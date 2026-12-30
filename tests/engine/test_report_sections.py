@@ -344,4 +344,4 @@ def test_limits_in_the_captions_are_those_of_the_project(sample):
     assert ruleinfo.shown_caption(rules['V-01'], settings) == 'Voltage drop % < 2.5 %'
     assert ruleinfo.shown_caption(rules['L-03'], settings) == 'Line loss % < 3 %'
     # Every other caption is printed as it is
-    assert all(ruleinfo.shown_caption(rule, settings) == rule.caption for rule in rules.values() if not rule.limit)
+    assert all(ruleinfo.shown_caption(rule, settings) == rule.caption for rule in rules.values() if not rule.limits)

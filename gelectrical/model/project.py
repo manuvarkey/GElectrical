@@ -569,10 +569,10 @@ class ProjectModel:
         self.results.load_flow_choice = choose_load_flow(self.power_networks.load_flow, setting)
         return self.results.load_flow_choice.three_phase
 
-    def _add_unsolved(self, result):
+    def _add_load_flow_messages(self, result):
         """Say which parts of the network the load flow could not solve"""
         choice = self.results.load_flow_choice
-        self.results.load_flow_choice = choice.with_unsolved(self.networkmodel, result.unsolved)
+        self.results.load_flow_choice = choice.with_result(self.networkmodel, result)
 
     def _return_path(self):
         """The :class:`ReturnPathModel` of the network with the present settings. The load
@@ -590,7 +590,7 @@ class ProjectModel:
                                   pf_type == 'Power flow with diversity')
             result = study.run()
             self.results.add_load_flow(result)
-            self._add_unsolved(result)
+            self._add_load_flow_messages(result)
             log.info('ProjectModel - run_powerflow%s - calculation run', ' (3ph)' if three_phase else '')
             self.status['power_analysis'] = True
         else:
@@ -604,7 +604,7 @@ class ProjectModel:
             study = TimeSeriesStudy(self.power_networks.load_flow, self._return_path(), self.loadprofiles, three_phase)
             result = study.run()
             self.results.add_time_series(result)
-            self._add_unsolved(result)
+            self._add_load_flow_messages(result)
             log.info('ProjectModel - run_powerflow_timeseries%s - calculation run', ' (3ph)' if three_phase else '')
             self.status['power_analysis'] = True
         else:

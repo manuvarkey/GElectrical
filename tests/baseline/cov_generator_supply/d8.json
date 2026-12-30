@@ -1,8 +1,11 @@
 {
- "added": [],
+ "added": [
+  "/proj_fields/Rules Check/max_load_voltage",
+  "/proj_fields/Rules Check/min_load_voltage"
+ ],
  "changed": [],
  "counts": {
-  "added": 0,
+  "added": 2,
   "changed": 0,
   "removed": 81
  },

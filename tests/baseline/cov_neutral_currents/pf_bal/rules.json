@@ -667,6 +667,35 @@
      ]
     ]
    ]
+  ],
+  [
+   {
+    "message": "V-11 Voltage at the load is from 90 % to 110 % of the nominal voltage\nMissing data: load flow result, as no neutral conductor reaches some of the loads at the source end\nElements: X32, X33, X34, X35",
+    "type": "info"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       61
+      ],
+      [
+       0,
+       64
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       0,
+       70
+      ]
+     ]
+    ]
+   ]
   ]
  ],
  "Electrical Rules Check - Passed": [
@@ -2007,6 +2036,52 @@
       [
        0,
        27
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "V-11 Voltage at the load is from 90 % to 110 % of the nominal voltage\nElements: X26, X25, X12, X13, X22, X3, M5, X4, X6",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       52
+      ],
+      [
+       0,
+       49
+      ],
+      [
+       0,
+       29
+      ],
+      [
+       0,
+       32
+      ],
+      [
+       0,
+       41
+      ],
+      [
+       0,
+       8
+      ],
+      [
+       0,
+       14
+      ],
+      [
+       0,
+       11
+      ],
+      [
+       0,
+       17
       ]
      ]
     ]

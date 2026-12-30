@@ -83,7 +83,7 @@ _PREFIXES = (
     # Power flow
     ('vm_', LOAD_FLOW), ('va_', LOAD_FLOW), ('vn_', LOAD_FLOW), ('delv', LOAD_FLOW), ('i_ka', LOAD_FLOW),
     ('i_n_', LOAD_FLOW), ('i_pe_', LOAD_FLOW), ('u_n_pe_', LOAD_FLOW), ('u_pe_', LOAD_FLOW), ('p_', LOAD_FLOW), ('q_', LOAD_FLOW), ('pf', LOAD_FLOW), ('pl_', LOAD_FLOW),
-    ('ql_', LOAD_FLOW), ('loading', LOAD_FLOW),
+    ('ql_', LOAD_FLOW), ('loading', LOAD_FLOW), ('tap_', LOAD_FLOW),
 )
 
 

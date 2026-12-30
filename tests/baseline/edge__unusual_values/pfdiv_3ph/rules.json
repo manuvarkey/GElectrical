@@ -436,6 +436,28 @@
      ]
     ]
    ]
+  ],
+  [
+   "V-11 Voltage at the load is from 90 % to 110 % of the nominal voltage\nElements: X1, X4, X2",
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       4
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       0,
+       6
+      ]
+     ]
+    ]
+   ]
   ]
  ],
  "Electrical Rules Check - Warnings": [
@@ -510,6 +532,23 @@
       [
        0,
        5
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
+    "message": "V-11 Voltage at the load is from 90 % to 110 % of the nominal voltage\nFound: 87.36 % of the nominal voltage, below the limit of 90 %\nElements: X3",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       8
       ]
      ]
     ]

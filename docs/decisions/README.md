@@ -107,6 +107,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0093](0093-cable-damage-curve-beyond-5-s.md) | Study: damage curve of cables beyond 5 s stays (1 h at 1.45 Iz); L-04 checks overload by the two numbers of IEC 60364-4-43 433.1 and short circuits between the smallest and the largest fault | Accepted (owner, 2026-12-28), built |
 | [0094](0094-networks-supplied-only-by-generators.md) | Networks supplied only by generators: reference and load sharing, sustained fault current, trip time, supply cases | Accepted in direction (owner, 2026-12-29), stage 1 built |
 | [0095](0095-transformer-taps-in-the-load-flow.md) | Transformer taps have an effect in the load flow again; an on-load tap changer controls the supplied side | Accepted |
+| [0096](0096-voltage-limits-at-loads-and-final-tap-position.md) | Rule V-11 with voltage limits at loads (project settings); the results show the tap position that an on-load tap changer ends at | Accepted |
 
 ## Template
 

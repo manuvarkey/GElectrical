@@ -29,16 +29,23 @@ rounded with their ``round``, which differs from that of Python floats."""
 
 import math
 from contextlib import contextmanager
+from typing import NamedTuple
 
 import networkx as nx
 import numpy as np
 import pandapower as pp
 from networkx.utils import UnionFind
 from pandapower import control, topology
+from pandapower.auxiliary import ControllerNotConverged
 
 from .translation import phase_parts
 
 NotConverged = pp.LoadflowNotConverged
+
+
+class NoTapPosition(RuntimeError):
+    """The on-load tap changers did not come to rest"""
+
 
 # Tables with the power of loads and static generators -> their columns, P then Q
 POWER_COLUMNS = {
@@ -189,9 +196,29 @@ def _transformers_to_source(net):
     return nx.multi_source_dijkstra_path_length(topology.create_nxgraph(net), sources, weight=weight)
 
 
+class TapChanger(NamedTuple):
+    """An on-load tap changer that the load flow controls. ``side``: 'hv' or 'lv', whose voltage
+    it holds within ``band`` (pu) of the nominal one"""
+    row: int
+    side: str
+    band: float
+
+
+class TapPosition(NamedTuple):
+    """The tap position that an on-load tap changer ended at, with its limits. ``vm_pu`` is the voltage on
+    the ``side`` ('hv' or 'lv') that it controls. ``holds``: this voltage is near the nominal one"""
+    position: int
+    lowest: int
+    highest: int
+    side: str
+    vm_pu: float
+    holds: bool
+
+
 def add_tap_controllers(power_network):
     """Transformers with an on-load tap changer get a controller for the balanced load
     flow. It holds the nominal voltage within ``TAP_BAND``. Do this once, also if the load flow is repeated.
+    Returns the :class:`TapChanger` of each.
 
     It controls the side that the transformer supplies. That is the secondary, unless the source is on
     that side, as with a step-up transformer. On the side of the source a tap hardly changes the voltage,
@@ -200,15 +227,41 @@ def add_tap_controllers(power_network):
     # The table has the column of the tap changers only with a transformer in it
     rows = [row for row in net.trafo.index if net.trafo.at[row, 'oltc'] and net.trafo.at[row, 'tap_step_percent']]
     distance = _transformers_to_source(net) if rows else {}
+    grids = set(net.ext_grid.bus[net.ext_grid.in_service.astype(bool)])
+    changers = []
     for row in rows:
         hv, lv = (distance.get(net.trafo.at[row, side], math.inf) for side in ('hv_bus', 'lv_bus'))
-        band = TAP_BAND*abs(net.trafo.at[row, 'tap_step_percent'])/100
-        control.DiscreteTapControl(net, row, 1 - band, 1 + band, side='hv' if lv < hv else 'lv', order=1)
+        changer = TapChanger(row, 'hv' if lv < hv else 'lv', TAP_BAND*abs(net.trafo.at[row, 'tap_step_percent'])/100)
+        # With a grid at the controlled side there is nothing to control, and pandapower leaves the tap as set
+        if net.trafo.at[row, changer.side + '_bus'] not in grids:
+            control.DiscreteTapControl(net, row, 1 - changer.band, 1 + changer.band, side=changer.side, order=1)
+            changers.append(changer)
+    return changers
+
+
+def tap_positions(power_network, changers):
+    """``{ekey: TapPosition}`` of the ``changers`` (:func:`add_tap_controllers`) after the last run"""
+    net, found = power_network.net, {}
+    for changer in changers:
+        trafo = net.trafo.loc[changer.row]
+        vm_pu = net.res_bus.vm_pu[trafo[changer.side + '_bus']]
+        found[power_network.ekeys['trafo', changer.row]] = TapPosition(
+            int(trafo.tap_pos), int(trafo.tap_min), int(trafo.tap_max), changer.side, vm_pu, abs(vm_pu - 1) < changer.band)
+    return found
 
 
 def run_balanced(power_network):
     """One run of the balanced load flow of pandapower"""
-    pp.runpp(power_network.net, run_control=True, calculate_voltage_angles=True)
+    net = power_network.net
+    try:
+        pp.runpp(net, run_control=True, calculate_voltage_angles=True)
+    except ControllerNotConverged:
+        # Mostly a set position beyond the limits, from which the tap cannot move back. pandapower also stops after 30 steps
+        elements = power_network.network.base_elements
+        names = [elements[power_network.ekeys['trafo', int(controller.element_index)]].fields['ref']['value']
+                 for controller in net.controller.object if not controller.is_converged(net)]
+        raise NoTapPosition('The load flow found no tap position for the on-load tap changer of: %s. Check the current tap '
+                            'position and its limits.' % ', '.join(names)) from None
 
 
 def run_unbalanced(power_network):
