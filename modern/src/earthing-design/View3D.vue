@@ -118,6 +118,7 @@ const lowest = computed(() =>
     ...props.layout.electrodes.flatMap((e) => [
       ...e.shape.lines.map((l) => Math.min(l[2], l[5])),
       ...e.shape.plates.flat().map((corner) => corner[2]),
+      -(e.shape.backfill?.bottom ?? 0),
     ]),
   ),
 );
@@ -213,12 +214,12 @@ const found = computed(() => {
     if (total !== undefined) lines.push(`Current into the soil: ${short(total)} A`);
     if (element !== null) {
       const current = drawnMesh.value!.current?.[element];
-      const { loc, along, across, radius, kind, density } = drawnMesh.value!;
+      const { loc, along, across, radius, kind, density, backfill } = drawnMesh.value!;
       const cm = (length: number) => `${Number((100 * length).toFixed(1))} cm`;
       const second = kind[element] === "round" ? 2 * radius[element]! : Math.hypot(...across[element]!);
       const size = `${cm(Math.hypot(...along[element]!))} × ${kind[element] === "round" ? "⌀ " : ""}${cm(second)}`;
       const depth = `${(-loc[element]![2]).toFixed(2)} m deep`;
-      lines.push(`This element: ${size}, ${depth}`);
+      lines.push(`${backfill[element] ? "This piece of the edge of the backfill" : "This element"}: ${size}, ${depth}`);
       if (density && current !== undefined) lines.push(`${short(density[element])} A/m², ${short(current)} A`);
     }
   } else if (outline) lines.push(network(outline.network) ?? "Not connected to an earth network");

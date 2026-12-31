@@ -67,6 +67,14 @@
         >
           {{ component.verdict.text }}
         </EuiVerdict>
+        <EuiVerdict
+          v-if="component.concrete"
+          class="inspector__note"
+          :status="component.concrete.ok === null ? 'info' : component.concrete.ok ? 'pass' : 'warning'"
+          data-testid="concrete-verdict"
+        >
+          {{ component.concrete.text }}
+        </EuiVerdict>
         <QBtn
           v-if="component.showTouch"
           class="eui-compact inspector__button"
@@ -236,6 +244,8 @@ interface ComponentResults {
   note: string;
   rows: ResultRow[];
   verdict?: { ok: boolean; text: string };
+  /** Can the concrete around the electrode split? Null if it cannot be checked. */
+  concrete?: { ok: boolean | null; text: string };
   /** Offer the touch voltage map, to see where the value is. */
   showTouch?: boolean;
 }
@@ -318,10 +328,13 @@ const component = computed((): ComponentResults => {
     const limit = density?.limits?.[electrode.uid];
     const ok = !density?.over.includes(electrode.uid);
     const layered = props.design.layout?.soil.layer_depth != null;
-    const where = layered && density ? ` in the ${density.layers[electrode.uid]} layer` : "";
+    const where =
+      (density?.metal[electrode.uid] === undefined ? "" : " at the edge of the backfill") +
+      (layered && density ? ` in the ${density.layers[electrode.uid]} layer` : "");
     return {
       title: title.value,
       rows,
+      concrete: value === undefined ? undefined : result?.concrete?.[electrode.uid],
       verdict:
         value === undefined || !limit
           ? undefined

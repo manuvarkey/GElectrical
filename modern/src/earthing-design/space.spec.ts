@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
 import { projectPoint, type EuiCamera, type EuiPoint3 } from "@kavilgroup/engineering-ui/drawing";
-import { elementAt, elementShape, itemAt, partAtHeight, slices, surface, surfaceAt } from "./space";
+import { bodyOutline, elementAt, elementShape, itemAt, partAtHeight, slices, surface, surfaceAt } from "./space";
 import type { ElementMesh, LayoutDetail, VoltageMap } from "./types";
 
 const top: EuiCamera = { yaw: 0, pitch: Math.PI / 2, scale: 10, tx: 0, ty: 0 };
@@ -57,6 +57,39 @@ describe("surface of a map", () => {
     const first = (yaw: number) => surface(map, values, 1, { ...top, yaw })[0]!.corners[0]![0];
     expect(first(0.5)).toBe(1);
     expect(first(-0.5)).toBe(0);
+  });
+});
+
+describe("bodyOutline", () => {
+  const square: [number, number][] = [
+    [0, 0],
+    [2, 0],
+    [2, 2],
+    [0, 2],
+  ];
+  const size = (camera: EuiCamera) => {
+    const points = bodyOutline(square, -3, -1, camera);
+    const area = points.reduce((sum, a, k) => {
+      const b = points[(k + 1) % points.length]!;
+      return sum + (a.x * b.y - b.x * a.y) / 2;
+    }, 0);
+    return { corners: points.length, area };
+  };
+
+  it("is the plan from above and the side from the front", () => {
+    expect(size(top)).toEqual({ corners: 4, area: expect.closeTo(400) });
+    expect(size({ ...top, pitch: 0 })).toEqual({ corners: 4, area: expect.closeTo(400) });
+  });
+
+  it("has six corners seen from an edge, always in the same direction", () => {
+    for (const yaw of [-2.5, -0.5, 0.4, 2])
+      expect(size({ ...top, yaw, pitch: 0.6 })).toEqual({
+        corners: 6,
+        // The top, and the two sides that are seen
+        area: expect.closeTo(
+          400 * Math.sin(0.6) + 400 * Math.cos(0.6) * (Math.abs(Math.sin(yaw)) + Math.abs(Math.cos(yaw))),
+        ),
+      });
   });
 });
 
@@ -123,7 +156,7 @@ describe("what is under the pointer", () => {
   it("finds electrodes, outlines and elements", () => {
     const layout = {
       electrodes: [
-        { uid: "rod", shape: { lines: [[0, 0, -0.5, 0, 0, -3.5]], plates: [] } },
+        { uid: "rod", shape: { lines: [[0, 0, -0.5, 0, 0, -3.5]], plates: [], backfill: null } },
         {
           uid: "plate",
           shape: {
@@ -136,6 +169,7 @@ describe("what is under the pointer", () => {
                 [5, 8, -1],
               ],
             ],
+            backfill: null,
           },
         },
       ],

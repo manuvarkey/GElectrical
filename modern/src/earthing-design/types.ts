@@ -11,6 +11,16 @@ export type FieldValues = Record<string, EuiFieldValue>;
 export interface ElectrodeShape {
   lines: [x1: number, y1: number, z1: number, x2: number, y2: number, z2: number][];
   plates: [x: number, y: number, z: number][][];
+  /** Space of the backfill around the metal; null without backfill. */
+  backfill: BackfillShape | null;
+}
+
+export interface BackfillShape {
+  /** Pieces seen from above, without corners that point inwards; their points all go in the same direction. */
+  plan: PlanPoint[][];
+  /** Depths below the ground (m). */
+  top: number;
+  bottom: number;
 }
 
 export interface ElectrodeType {
@@ -120,6 +130,8 @@ export interface LayoutResult {
   electrode_results: Record<string, ResultRow[]>;
   /** Current density of the electrodes for the earth currents of the layout; null without currents. */
   density: Density | null;
+  /** Can the concrete around an electrode split? By electrode in concrete; `ok` is null where it cannot be checked. */
+  concrete: Record<string, { current: number; limit: number | null; ok: boolean | null; text: string }> | null;
 }
 
 export type SoilLayer = "upper" | "lower";
@@ -127,6 +139,8 @@ export type SoilLayer = "upper" | "lower";
 /** Average current density of each electrode (A/m²) against the limit. With two soil layers that of its worst part. */
 export interface Density {
   electrodes: Record<string, number>;
+  /** At the metal inside a backfill, for information only: the values above are at the edge of the soil. */
+  metal: Record<string, number>;
   /** Limit of each electrode, which depends on the soil layer; null if there is none. */
   limits: Record<string, number> | null;
   /** Layer of the worst part of each electrode. Uniform soil counts as the upper layer. */
@@ -326,6 +340,8 @@ export interface ElementMesh {
   across: [x: number, y: number, z: number][];
   /** Radius of a round piece (m), otherwise 0. */
   radius: number[];
+  /** Pieces of the edge of a backfill, where the current enters the soil. They are not metal. */
+  backfill: boolean[];
   network: string[];
   /** Electrode (uid) of each element. */
   electrode: string[];

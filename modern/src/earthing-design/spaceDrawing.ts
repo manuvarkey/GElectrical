@@ -7,7 +7,7 @@ import type { EuiCamera, EuiPoint3, EuiSpaceLayer } from "@kavilgroup/engineerin
 import { projectPoint } from "@kavilgroup/engineering-ui/drawing";
 import type { ColoredBand, MapPicture } from "./mapPicture";
 import { bandIndex, fenceTicks, networkColor, outlineLineColor } from "./plan";
-import { elementShape, partAtHeight, slices, type SurfacePiece } from "./space";
+import { bodyOutline, elementShape, partAtHeight, slices, type SurfacePiece } from "./space";
 import type { ElementMesh, LayoutDetail, Outline, OutlineStyle } from "./types";
 
 export interface SpaceScene {
@@ -52,11 +52,13 @@ export function spaceLayers(scene: SpaceScene): EuiSpaceLayer[] {
   return [
     ...(scene.soil
       ? [
+          layer("backfill-lower", "below", "lowerBackfill"),
           layer("electrodes-lower", "below", "lowerElectrodes"),
           layer("elements-lower", "below", "lowerElements"),
           layer("soil", "below", "soil"),
         ]
       : []),
+    layer("backfill", "below", "backfill"),
     layer("electrodes", "below", "electrodes"),
     layer("elements", "below", "elements"),
     layer("outlines", "above", "outlines"),
@@ -79,6 +81,8 @@ function painter(context: CanvasRenderingContext2D, view: EuiCamera, scene: Spac
     if (close) context.closePath();
   };
   return {
+    backfill: () => backfill("above"),
+    lowerBackfill: () => backfill("below"),
     electrodes: () => electrodes("above"),
     elements: () => elements("above"),
     lowerElectrodes: () => electrodes("below"),
@@ -122,12 +126,36 @@ function painter(context: CanvasRenderingContext2D, view: EuiCamera, scene: Spac
     context.globalAlpha = 1;
   }
 
+  /** Backfill around the electrodes, so that these are seen in it. The elements of the calculation show its edge
+   *  themselves. */
+  function backfill(side: "above" | "below") {
+    if (scene.mesh) return;
+    context.beginPath();
+    for (const { shape } of layout.electrodes) {
+      if (!shape.backfill) continue;
+      let [low, high] = [-shape.backfill.bottom, -shape.backfill.top];
+      if (scene.soil && side === "above") low = Math.max(low, scene.soil.z);
+      if (scene.soil && side === "below") high = Math.min(high, scene.soil.z);
+      if (low >= high) continue;
+      for (const piece of shape.backfill.plan) {
+        bodyOutline(piece, low, high, view).forEach(({ x, y }, k) => (k ? context.lineTo(x, y) : context.moveTo(x, y)));
+        context.closePath();
+      }
+    }
+    context.fillStyle = color(style, "--eui-area-3");
+    context.globalAlpha = 0.9;
+    context.fill();
+    context.globalAlpha = 1;
+    if (side === "below") darken(() => context.fill());
+  }
+
   /** Electrodes, or the part of them on one side of the place where the lower soil layer starts. */
   function electrodes(side: "above" | "below") {
-    // The elements stand for the electrodes: a line of the electrode would hide their colours
-    if (scene.mesh) return;
     context.lineWidth = 2.5;
     for (const item of layout.electrodes) {
+      // The elements stand for the electrodes: a line of the electrode would hide their colours. Those of a backfill are
+      // only its edge, so the metal is drawn too
+      if (scene.mesh && !item.shape.backfill) continue;
       const own = color(style, networkColor(layout, item.network));
       const part = (points: EuiPoint3[]) => (scene.soil ? partAtHeight(points, scene.soil.z, side) : points);
       for (const [x1, y1, z1, x2, y2, z2] of item.shape.lines) {
@@ -158,7 +186,8 @@ function painter(context: CanvasRenderingContext2D, view: EuiCamera, scene: Spac
   /** Elements of the calculation in the colours of their current density, or of their earth network without currents. */
   function elements(side: "above" | "below") {
     if (!scene.mesh) return;
-    const { density, network, loc } = scene.mesh;
+    const { density, network, loc, backfill: edges } = scene.mesh;
+    const filling = color(style, "--eui-area-3");
     const bands = density && scene.densityBands;
     const hues = new Map(layout.networks.map(({ uid }) => [uid, color(style, networkColor(layout, uid))]));
     // The thin edge shows the division, and keeps light colours apart from the background
@@ -168,13 +197,17 @@ function painter(context: CanvasRenderingContext2D, view: EuiCamera, scene: Spac
       // Each element is in one layer: the calculation divides the electrodes there
       if (scene.soil && loc[index]![2] < scene.soil.z !== (side === "below")) return;
       const points = elementShape(scene.mesh!, index, view);
-      context.fillStyle = bands ? bands[bandIndex(bands, density[index]!)]!.color : hues.get(uid)!;
+      // The edge of a backfill is not metal: it does not have the colour of the earth network, and the metal is seen in it
+      const isEdge = edges[index]!;
+      context.fillStyle = bands ? bands[bandIndex(bands, density[index]!)]!.color : isEdge ? filling : hues.get(uid)!;
+      context.globalAlpha = isEdge && !bands ? 0.35 : 1;
       context.beginPath();
       points.forEach(({ x, y }, k) => (k ? context.lineTo(x, y) : context.moveTo(x, y)));
       context.closePath();
       context.fill();
+      context.globalAlpha = 1;
       // The colours of the current density must stay as they are in the legend
-      if (side === "below" && !bands) darken(() => context.fill());
+      if (side === "below" && !bands && !isEdge) darken(() => context.fill());
       context.strokeStyle = edge;
       context.stroke();
     });

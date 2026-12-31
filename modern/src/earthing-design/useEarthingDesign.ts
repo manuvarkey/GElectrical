@@ -547,7 +547,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       kind,
       item.currents,
       item.fault,
-      item.electrodes.map((e) => [e.network, e.shape]),
+      item.result.hash,
       item.outlines.map((o) => [o.kind, o.network, o.isolated, o.points]),
       kind === "touch" ? network.value : null,
       [item.soil, item.values.element_size, item.values.limit, item.limits, item.duration],

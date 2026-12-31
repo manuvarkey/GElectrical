@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
 import {
+  backfillPath,
   bandColors,
   bandIndex,
   fenceTicks,
@@ -60,8 +61,21 @@ describe("grid and snapping", () => {
 });
 
 describe("shapes", () => {
+  it("draws the backfill as closed pieces, and nothing without it", () => {
+    const shape = { lines: [], plates: [], backfill: null };
+    expect(backfillPath(shape)).toBe("");
+    const plan: [number, number][] = [
+      [0, 0],
+      [1, 0],
+      [1, 2],
+    ];
+    expect(backfillPath({ ...shape, backfill: { plan: [plan], top: 0.5, bottom: 1 } })).toBe(
+      "M 0 0 L 1000 0 L 1000 -2000 Z",
+    );
+  });
+
   it("draws a vertical rod as a point and y upwards", () => {
-    const shape = planShape({ lines: [[1, 2, -0.5, 1, 2, -3.5]], plates: [] });
+    const shape = planShape({ lines: [[1, 2, -0.5, 1, 2, -3.5]], plates: [], backfill: null });
     expect(shape).toEqual({ lines: [], dots: [{ x: 1000, y: -2000 }], polygons: [] });
   });
 

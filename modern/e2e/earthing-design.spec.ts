@@ -565,6 +565,72 @@ test("soil in two layers: the section among the fields, the results and the 3D v
   await expect(badge).toBeVisible();
 });
 
+test("backfill: its fields by keyboard, the plan, the 3D view, the results and the check of concrete", async ({
+  page,
+}) => {
+  await startApp(page);
+  const session = await activeSession(page.request);
+  const call = <T>(method: string, params: Record<string, unknown>) =>
+    backend<T>(page.request, method, params, session);
+  await call("earthnetworks.set", { networks: [{ name: "Site earth", r_earth: 10, notes: "" }], links: [] });
+  const [network] = await call<{ uid: string }[]>("earthnetworks.get", {});
+  const { value: layout } = await call<{ value: string }>("earthing_design.add_layout", { name: "Site" });
+  await call("earthing_design.add_network", { layout, network: network!.uid });
+  await call("earthing_design.add", {
+    layout,
+    electrodes: [
+      { type: "rod", network: network!.uid, values: { x: 0, y: 0 } },
+      { type: "plate", network: network!.uid, values: { x: 3, y: 0, backfill: "Bentonite" } },
+    ],
+  });
+  await call("earthing_design.set_layout", { layout, currents: { [network!.uid]: 60 } });
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+  const drawn = page.getByTestId("backfill").locator("path");
+  await expect(drawn).toHaveCount(1);
+
+  // Chosen with the keyboard; only the fields of the material and the shape are shown
+  await click(page, 0, 0);
+  const fields = page.getByTestId("design-properties");
+  await expect(fields.getByRole("textbox", { name: "Hole diameter (mm)" })).toHaveCount(0);
+  await fields.getByRole("combobox", { name: /^Backfill/ }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const hole = fields.getByRole("textbox", { name: "Hole diameter (mm)" });
+  await expect(hole).toHaveValue("150");
+  await expect(drawn).toHaveCount(2);
+  await expect(fields).toContainText(
+    /This rod alone: .* without backfill\. The effect on the whole layout is smaller\./,
+  );
+  // A hole that does not enclose the rod is explained at the field and among the warnings
+  await hole.fill("5");
+  await hole.press("Enter");
+  await expect(fields).toContainText("hole must be wider");
+  await hole.fill("200");
+  await hole.press("Enter");
+  await expect(fields).not.toContainText("hole must be wider");
+
+  await command(page, "design-solve").click();
+  await expect.poll(async () => (await layoutOf(page)).result?.current ?? false).toBe(true);
+  const panel = page.getByTestId("map-panel");
+  await expect(panel).toContainText("the concrete can split");
+  await page.getByRole("tab", { name: "Results", exact: true }).last().click();
+  const results = page.getByTestId("design-results");
+  await expect(results.getByTestId("component-results")).toContainText("Current density, metal");
+  await expect(results.getByTestId("component-verdict")).toContainText("at the edge of the backfill");
+  await expect(results.getByTestId("concrete-verdict")).toContainText("The concrete can split");
+
+  // In 3D the pieces with a current density are those of the edge of the backfill, not of the metal
+  await command(page, "design-3d").click();
+  await expect(page.getByTestId("earthing-3d")).toBeVisible();
+  await command(page, "design-density").click();
+  await expect(panel).toContainText("Current density of each piece");
+  const middle = await spaceAt(page, 0, 0, -2);
+  await page.mouse.move(middle.x, middle.y);
+  await expect(page.getByTestId("space-readout")).toContainText("This piece of the edge of the backfill");
+});
+
 test("the checks name the worst outline, the highest value of the map is no check, and the view fits beside the results", async ({
   page,
 }) => {
