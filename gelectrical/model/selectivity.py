@@ -153,8 +153,8 @@ class Pair:
 
     ``ratio``: current at ``up`` divided by the current at ``down``. It is 1 if
     there is no transformer between them.
-    ``kappa``: peak factor of the fault. If None, the factor n of IEC 60947-2 is
-    used."""
+    ``kappa``: peak factor of the fault. If None, the peak is found with the factor n of
+    IEC 60947-2, and the energy with the largest DC part there can be."""
     down: Device
     up: Device
     ratio: float = 1.0
@@ -166,7 +166,7 @@ class Pair:
 
     def down_i2t(self, current):
         """I²t (A²s) that ``down`` lets through, or None where its data does not hold"""
-        return self.down.sc.i2t_limited(current/1000) if limits_current(self.down.model, current) else None
+        return self.down.sc.i2t_limited(current/1000, self.kappa) if limits_current(self.down.model, current) else None
 
     def down_peak(self, current):
         """Cut-off peak (A) of ``down``, or None where its data does not hold"""

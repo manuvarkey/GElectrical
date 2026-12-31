@@ -34,9 +34,9 @@ fault energy reaches the line. Two values describe this:
 Both are read from the maker's data (``model/shortcircuitdata.py``) for the
 largest fault at the start of the line. The data holds only if the device clears
 this fault within half a cycle (:func:`protectionduty.limits_current`). A slower
-device does not limit the current, and its trip curve describes it. A device cannot let through more than
-the fault itself carries, so I²t is limited to Ik² × 0.01 s and the peak to
-kappa × sqrt 2 × Ik (ADR 0059 addendum A1). kappa is the peak factor of the
+device does not limit the current, and its trip curve describes it. A device cannot
+let through more than the fault itself carries in half a cycle, its DC part included, so
+I²t is limited to that (``prospective_i2t``) and the peak to kappa × sqrt 2 × Ik (ADR 0059 addendum A1). kappa is the peak factor of the
 fault at the node.
 
 The let-through must come from the device that really clears the fault. This
@@ -120,13 +120,14 @@ class LetThrough:
 
         # Step 3: the phase conductors. The trip curve is still checked for smaller faults that
         # take longer than half a cycle to clear.
-        energy = _limited_energy(sc, model, ik)
+        kappa = self._kappa(ekey)
+        energy = _limited_energy(sc, model, ik, kappa)
         if energy is not None:
             out['i2t_phase'] = energy
-            out['i2t_3ph'] = _limited_energy(sc, model, ik3)
-            out['i2t_1ph'] = _limited_energy(sc, model, ik1)
+            out['i2t_3ph'] = _limited_energy(sc, model, ik3, kappa)
+            out['i2t_1ph'] = _limited_energy(sc, model, ik1, kappa)
             # Shown where this fault decides
-            out['i2t_ln'] = _limited_energy(sc, model, ikn) if ikn == ik > max(ik3, ik1) else None
+            out['i2t_ln'] = _limited_energy(sc, model, ikn, kappa) if ikn == ik > max(ik3, ik1) else None
             rating = element.fields['phase_sc_current_rating']['value']*1000*parallel
             out['k2s2_phase'] = rating**2
             out['curve_i_max'] = limits_current_from(model)
@@ -136,7 +137,7 @@ class LetThrough:
         # fast, L-05 takes its time instead. Below an RCCB this value is left out as well: the
         # RCCB clears the fault, and L-05 takes its time.
         clears = device_key in topology.devices_above(ekey, CLEARING)
-        energy = _limited_energy(sc, model, ik1) if clears else None
+        energy = _limited_energy(sc, model, ik1, kappa) if clears else None
         if energy is not None:
             out['i2t_pe'] = out['i2t_1ph'] = energy
             rating = element.fields['cpe_sc_current_rating']['value']*1000*parallel
@@ -172,15 +173,19 @@ class LetThrough:
         """Let-through energy (A²s) of a device for the fault ``i_ka`` (kA) on a line it feeds.
         None where there is no value to use (:meth:`_makers_data`), or the device does not limit this current"""
         found = self._makers_data(ekey, device_key)
-        return None if found is None else _limited_energy(*found, i_ka)
+        return None if found is None else _limited_energy(*found, i_ka, self._kappa(ekey))
 
     def heating(self, ekey, virtual_times=False):
         """The :class:`faultheating.FaultHeating` of the faults on a line, for a device that does not
         limit the current. ``virtual_times``: see :func:`protectionduty.has_virtual_times`"""
+        return FaultHeating(self._kappa(ekey), self.frequency_hz, virtual_times)
+
+    def _kappa(self, ekey):
+        """Peak factor of the faults on a line, or None: the larger one of its two ends (:mod:`faultheating`)"""
         sides = self.network.topology.sides(ekey)
         element = self.network.base_elements[ekey]
         nodes = node_faults(self.node_results, set(sides.source) | set(sides.load), element)
-        return FaultHeating(largest(node.kappa for node in nodes), self.frequency_hz, virtual_times)
+        return largest(node.kappa for node in nodes)
 
     def missing_energy(self, ekey):
         """What is missing to show that a line withstands its largest fault, in
@@ -195,7 +200,7 @@ class LetThrough:
         ik = largest_fault(node_faults(self.node_results, topology.sides(ekey).source, element)) or 0
         parallel = element.fields.get('parallel', {}).get('value') or 1
         withstand = (element.fields['phase_sc_current_rating']['value']*1000*parallel)**2
-        if prospective_i2t(ik) <= withstand*(1 + 1e-9) or (self.values(ekey) or {}).get('i2t_phase') is not None:
+        if prospective_i2t(ik, 1, 50) <= withstand*(1 + 1e-9) or (self.values(ekey) or {}).get('i2t_phase') is not None:
             return None
         devices = topology.devices_above(ekey, OVERCURRENT)
         refs = ', '.join(sorted(device.fields['ref']['value'] for device in devices.values()))
@@ -225,10 +230,11 @@ class LetThrough:
         return LetThroughView(self, ekey)
 
 
-def _limited_energy(sc, model, i_ka):
-    """Let-through energy (A²s) of a device for the fault ``i_ka`` (kA). None if the device does not limit
+def _limited_energy(sc, model, i_ka, kappa):
+    """Let-through energy (A²s) of a device for the fault ``i_ka`` (kA) of the peak factor
+    ``kappa``, or None if that is not known. None if the device does not limit
     this current, as the maker's data does not hold then, or without a value in the data"""
-    return sc.i2t_limited(i_ka) if i_ka > 0 and sc.has_i2t and limits_current(model, i_ka*1000) else None
+    return sc.i2t_limited(i_ka, kappa) if i_ka > 0 and sc.has_i2t and limits_current(model, i_ka*1000) else None
 
 
 # Rule expressions (``p``)

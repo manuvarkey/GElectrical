@@ -503,7 +503,7 @@ export interface CoordinationItem {
     | "withstand-pe"
     | "pre-arcing"
     | "peak-threshold"
-    /** Prospective (non-limiting) reference line of the let-through graphs: Ik² × 0.01 s, n × √2 × Ik. */
+    /** Prospective (non-limiting) reference line of the let-through graphs: Ik² × 0.03 s, n × √2 × Ik. */
     | "prospective";
   uid: string | null;
   curve: string | null;

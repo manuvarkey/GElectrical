@@ -41,7 +41,6 @@ from .protectionduty import (LINE_EARTH, LINE_NEUTRAL, NO_TRIP_TIME, curve_clear
 from .networkselectivity import FAULT_3PH, FAULT_ANY, FAULT_LG
 from .selectivity import (METHOD_CURVES, METHOD_ENERGY, METHOD_PEAK, NOT_PROVEN, RESULT_NONE, RESULT_PARTIAL,
                           RESULT_TOTAL, SEVERITY, combine, curve_currents, instantaneous_pickup, split_range)
-from .shortcircuitdata import device_sc_data
 from .topology import CLEARING, OVERCURRENT
 
 GROUP_SELECTIVITY = 'selectivity'
@@ -524,10 +523,10 @@ def _line_strips(context, ekey, device_key):
     # Step 2: the let-through data, used only as the rule uses it (ADR 0059 §4):
     # from the current that the device clears within half a cycle
     values = context.let_through.values(ekey) or {}
-    sc = device_sc_data(device, vn_device, context.let_through.frequency_hz) if values else None
     energy = None
-    if sc is not None and values.get('i2t_phase') is not None:
-        energy = (values['curve_i_max'], sc, values['k2s2_phase'])
+    if values.get('i2t_phase') is not None:
+        energy = (values['curve_i_max'], lambda i_a: context.let_through.energy(ekey, device_key, i_a/1000),
+                  values['k2s2_phase'])
         panels.append(PANEL_ENERGY)
     # The peak withstand of bus trunking is checked with the cut-off peak of the
     # device, or with the peak of the fault if there is no data (rule L-08)
@@ -619,7 +618,7 @@ def _damage_strip(clears, damage, fault, ik_a, ratio, share, voltage, breaks, en
     The device protects the element at a current if it clears it before the
     damage curve. Where it clears within half a cycle its let-through energy is compared with
     what the line withstands, if ``energy`` is given: ``(current from which it is used,
-    ShortCircuitData, withstand A²s)``. Beyond the end of the damage curve there
+    function of the current (A) that gives the let-through energy, withstand A²s)``. Beyond the end of the damage curve there
     is nothing to compare the curves with, so the status is *not proven*."""
     line = damage.linestring_upper
     i_lo, i_end = max(line.bounds[0], i_min), line.bounds[2]
@@ -632,7 +631,7 @@ def _damage_strip(clears, damage, fault, ik_a, ratio, share, voltage, breaks, en
     def status_at(current):
         """``(status, method)`` at a current, the method is what decides it"""
         if energy is not None and current > energy[0]:
-            value = energy[1].i2t_limited(current/1000)
+            value = energy[1](current)
             if value is not None:
                 return (PROTECTED if value <= energy[2] else NOT_PROTECTED), METHOD_ENERGY
         limit = withstand(current)
@@ -651,5 +650,5 @@ def _damage_strip(clears, damage, fault, ik_a, ratio, share, voltage, breaks, en
         readout = _times_readout(currents, [_time(clears(i*ratio)) for i in currents],
                                  [withstand(i) for i in currents], 'withstand_s')
         if energy is not None:
-            readout.update(_margins('i2t', [energy[1].i2t_limited(i/1000) if i > energy[0] else None for i in currents], energy[2]))
+            readout.update(_margins('i2t', [energy[1](i) if i > energy[0] else None for i in currents], energy[2]))
     return _strip(fault, share, voltage, ik_a, intervals, readout)

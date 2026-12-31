@@ -241,7 +241,7 @@ class ConductorHeating:
             energy = self.let_through.energy(ekey, device_key, fault.i_ka)
             if energy is not None:
                 return Times(energy/i_a**2, withstand_s, clearing_s, i_a)
-            if prospective_i2t(fault.i_ka) > withstand_s*i_a**2*(1 + 1e-9):
+            if prospective_i2t(fault.i_ka, 1, 50) > withstand_s*i_a**2*(1 + 1e-9):
                 raise MissingData('let-through energy (I²t) of %s for the %s fault' % (ref, which))
         # Step 4: a slower device lets the DC part of the current through too. This raises
         # MissingData if the result depends on a DC part that is not known

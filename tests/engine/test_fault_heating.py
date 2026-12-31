@@ -112,6 +112,13 @@ def test_the_cut_off_peak_of_bus_trunking_needs_a_fast_device():
     assert LetThrough(net.model, nodes, 50).values(k['W3']) is None
 
 
+def test_the_chart_of_the_maker_counts_with_the_dc_part_in_it():
+    """NSX250 Micrologic: 11.6 ms at 5 kA by the chart. The symmetrical current alone would give 10 ms"""
+    data = device_sc_data(_library_pick('element_circuitbreaker', 'MCCB - Schneider NSX', '250A, Micrologic'), 0.415, 50)
+    assert data.i2t_limited(5, 1.5) == data.i2t(5) == pytest.approx(5000**2*0.0116, rel=5e-3)
+    assert data.i2t_limited(5, 1) == pytest.approx(5000**2*0.01)
+
+
 # The rules
 
 def line_below(device, i_z, i_sc, i_ka, kappa):
@@ -197,8 +204,8 @@ def test_no_dc_part_known():
 
 
 def test_a_sloping_curve_is_bent_by_the_dc_part():
-    """The worst current can lie between two points of the curve. Compared with a fine search"""
-    heating = FaultHeating(1.8, 50)
+    """The DC part starts to count between two points of the curve. Compared with a fine search"""
+    heating = FaultHeating(1.5, 50)
     trip = Trip([[Curve(model([(1000, 0.3), (5000, 0.012), (9000, 0.012)], [(900, 0.2), (4000, 0.001), (9000, 0.001)]), 1, heating)]])
     currents = np.geomspace(1001, 9000, 20001)
     worst = max(trip.heating_time(i)*i**2 for i in currents)

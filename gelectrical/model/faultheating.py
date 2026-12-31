@@ -32,7 +32,7 @@ clearing time t (ADR 0059 B2)::
     I²t of the whole current = I² x (t + t_dc)
     t_dc = (exp(4 f t ln(kappa - 1)) - 1) / (2 f ln(kappa - 1))
 
-* Below half a cycle the maker's let-through data counts, and from 0.1 s on the DC part is
+* Up to half a cycle the maker's let-through data counts, and from 0.1 s on the DC part is
   left out, as the standard permits.
 * kappa is that of the largest three phase fault, the larger one of the two ends of the line.
   IEC 60909-0 permits it for the other types of fault too. Smaller faults are further away,
@@ -43,25 +43,9 @@ clearing time t (ADR 0059 B2)::
   times or selectivity.
 """
 
-import math
-
 from .protectionduty import within_half_cycle
 from .ruleinfo import MissingData
-from .shortcircuitdata import CURVE_TIME_LIMIT
-
-# The largest kappa there can be: a fault without any resistance
-KAPPA_MAX = 2
-
-
-def dc_time(t_s, kappa, frequency_hz):
-    """t_dc (s): the DC part of a fault of ``t_s`` seconds heats a conductor like the
-    symmetrical current does in this time"""
-    if kappa <= 1:
-        return 0.0          # no DC part
-    if kappa >= KAPPA_MAX:
-        return 2*t_s        # the DC part does not die away
-    log = math.log(kappa - 1)
-    return math.expm1(4*frequency_hz*t_s*log)/(2*frequency_hz*log)
+from .shortcircuitdata import CURVE_TIME_LIMIT, KAPPA_MAX, dc_time
 
 
 class FaultHeating:

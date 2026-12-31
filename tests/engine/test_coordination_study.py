@@ -14,7 +14,7 @@ from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.coordination import voltage_bases
 from gelectrical.model.coordinationstudy import protection_path, study, with_curves
 from gelectrical.model.selectivity import Device, selectivity_limit, split_range, status_intervals
-from gelectrical.model.shortcircuitdata import ShortCircuitData
+from gelectrical.model.shortcircuitdata import ShortCircuitData, dc_time
 
 from .test_earthing import new
 from .test_selectivity import MCB_C16, MCCB_250, _Node, _radial_mcbs, block, model
@@ -207,9 +207,9 @@ def test_line_check_uses_the_let_through_and_the_rule():
     last = check['strips'][0]['intervals'][-1]
     assert (last['status'], last['method']) == ('not_protected', 'Energy')
     # It fails from where the let-through reaches k2S2: 30 A2s for each A, and
-    # not more than the prospective Ik2 x 0.01 s
+    # not more than the prospective Ik2 x 0.01 s with the DC part
     limit = check['strips'][0]['readout']['i2t_limit']
-    assert last['i_lo'] == pytest.approx(max(limit/30, math.sqrt(limit/0.01)), rel=0.01)
+    assert last['i_lo'] == pytest.approx(max(limit/30, math.sqrt(limit/(0.01 + dc_time(0.01, math.sqrt(2), 50)))), rel=0.01)
 
 
 def test_beyond_the_damage_curve_nothing_is_proven():

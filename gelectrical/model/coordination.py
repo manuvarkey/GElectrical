@@ -309,13 +309,13 @@ def let_through_items(element, voltage, scale, frequency_hz):
 
 def prospective_items():
     """Prospective reference lines of the let-through graphs, drawn across
-    the current range: ``{'energy': model, 'peak': model}``. I²t = Ik² x
-    0.01 s; peak = n x sqrt 2 x Ik with the IEC 60947-2 n factor."""
-    from .shortcircuitdata import HALF_CYCLE, prospective_peak_points
+    the current range: ``{'energy': model, 'peak': model}``. I²t of half
+    a cycle with the largest DC part there can be, Ik² x 0.03 s; peak = n x sqrt 2 x Ik with the IEC 60947-2 n factor."""
+    from .shortcircuitdata import prospective_i2t, prospective_peak_points
     low, high = LT_CURRENT_LIMITS
     xval, yval = prospective_peak_points(low, high)
-    return {'energy': _curve('Prospective I²t (Ik² × 0.01 s)', [low, high],
-                             [low**2*HALF_CYCLE, high**2*HALF_CYCLE]),
+    return {'energy': _curve('Largest I²t of the fault in half a cycle, with its DC part (Ik² × 0.03 s)', [low, high],
+                             [prospective_i2t(i_a/1000, None, 50) for i_a in (low, high)]),
             'peak': _curve('Prospective peak (n × √2 × Ik)', xval, yval)}
 
 
@@ -596,7 +596,7 @@ def _let_through_rows(block, in_a, un_kv, chart, note, sc):
                    None: 'None: the curves are used'}
         rows.append({'label': 'Let-through I²t', 'value': sources[sc.i2t_source],
                      'tooltip': 'Where the let-through I²t used in the checks comes from. '
-                                'It is never taken above the prospective I²t (Ik² × 0.01 s).'})
+                                'It is never taken above what the fault carries in half a cycle, with its DC part.'})
         if sc.i2t_prearc:
             prearc = {'chart': 'from the data file',
                       'derived': 'derived from the cut-off chart (IEC 60269-1 Annex C)'}[sc.prearc_source]

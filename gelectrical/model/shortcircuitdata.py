@@ -74,6 +74,9 @@ MATCH_TOLERANCE = 1e-6
 _BLOCK_KEYS = {'version', 'source', 'limiting', 'icw', 'ii_min', 'charts'}
 _CHART_KEYS = {'in_a', 'un_kv', 'i2t', 'ipk', 'i2t_prearc', 'i2t_operating', 'i2t_max_by_icn'}
 
+# The largest kappa there can be: a fault without any resistance
+KAPPA_MAX = 2
+
 # Prospective peak factor n by the rms current (kA, upper bound): IEC
 # 60947-2 Table 2 from 4.5 kA; below it IEC 60947-1 Table 16 (addendum A8)
 N_FACTOR = ((1.5, 1.41), (3, 1.42), (4.5, 1.47), (6, 1.5), (10, 1.7), (20, 2.0), (50, 2.1),
@@ -281,9 +284,21 @@ def prospective_peak_ka(i_ka, kappa=None):
     return factor*math.sqrt(2)*i_ka
 
 
-def prospective_i2t(i_ka):
-    """Prospective I²t (A²s) of a fault of ``i_ka`` rms: Ik² over half a cycle, 0.01 s"""
-    return (i_ka*1000)**2*HALF_CYCLE
+def dc_time(t_s, kappa, frequency_hz):
+    """t_dc (s): the DC part of a fault of ``t_s`` seconds heats a conductor like the
+    symmetrical current does in this time"""
+    if kappa <= 1:
+        return 0.0          # no DC part
+    if kappa >= KAPPA_MAX:
+        return 2*t_s        # the DC part does not die away
+    log = math.log(kappa - 1)
+    return math.expm1(4*frequency_hz*t_s*log)/(2*frequency_hz*log)
+
+
+def prospective_i2t(i_ka, kappa, frequency_hz):
+    """The largest I²t (A²s) that a fault of ``i_ka`` rms can carry in half a cycle, with its DC
+    part. If ``kappa`` is None (not known), with the largest DC part there can be: Ik² x 0.03 s"""
+    return (i_ka*1000)**2*(HALF_CYCLE + dc_time(HALF_CYCLE, kappa or KAPPA_MAX, frequency_hz))
 
 
 def prospective_peak_points(i_lo_a, i_hi_a):
@@ -486,10 +501,10 @@ class ShortCircuitData:
             return None
         return log_interpolate(self.chart['ipk'], i_ka)
 
-    def i2t_limited(self, i_ka):
+    def i2t_limited(self, i_ka, kappa=None):
         """:meth:`i2t` limited to the prospective I²t, or None"""
         value = self.i2t(i_ka)
-        return None if value is None else min(value, prospective_i2t(i_ka))
+        return None if value is None else min(value, prospective_i2t(i_ka, kappa, self.frequency_hz))
 
     def ipk_limited(self, i_ka, kappa=None):
         """:meth:`ipk` limited to the prospective peak, or None"""

@@ -644,8 +644,8 @@ def test_mcb_energy_class_3_uses_the_row_of_its_own_icn(curve, in_a, icn_ka, val
     # Flat up to Icn, nothing above it
     assert sc.i2t(icn_ka/2) == value and sc.i2t(icn_ka) == value
     assert sc.i2t(icn_ka*1.01) is None
-    # Limited to the prospective I2t (Ik2 x 0.01 s) where that is lower
-    assert sc.i2t_limited(1) == pytest.approx(min(value, 1e4))
+    # Limited to the prospective I2t (Ik2 x 0.01 s without a DC part) where that is lower
+    assert sc.i2t_limited(1, kappa=1) == pytest.approx(min(value, 1e4))
 
 
 def test_mcb_energy_class_has_no_value_between_rows_or_for_class_1():
@@ -898,8 +898,12 @@ def test_let_through_is_limited_to_the_prospective_values():
     sc = ShortCircuitData(block(charts=[{'in_a': [16], 'un_kv': None, 'i2t': [[1, 1e5], [10, 1e6]],
                                          'ipk': [[1, 5], [10, 50]]}]), 16, 0.415)
     # I2t at 1 kA: Ik2 x 0.01 s = 10,000 A2s, below the chart's 100,000
-    assert prospective_i2t(1) == pytest.approx(1e4)
-    assert sc.i2t(1) == pytest.approx(1e5) and sc.i2t_limited(1) == pytest.approx(1e4)
+    assert prospective_i2t(1, 1, 50) == pytest.approx(1e4)
+    assert sc.i2t(1) == pytest.approx(1e5) and sc.i2t_limited(1, kappa=1) == pytest.approx(1e4)
+    # With a DC part more, by hand for kappa 1.5: 1 - 0.5^2 = 0.75, 0.75/(100 x ln 2) = 0.01082 s.
+    # Without a known kappa the largest DC part there can be, 0.02 s
+    assert sc.i2t_limited(1, kappa=1.5) == pytest.approx(1e6*0.02082, rel=1e-3)
+    assert sc.i2t_limited(1) == pytest.approx(3e4)
     # Peak at 1 kA: n x sqrt 2 x Ik = 1.994 kA, or kappa x sqrt 2 x Ik
     assert sc.ipk_limited(1) == pytest.approx(1.41*math.sqrt(2))
     assert sc.ipk_limited(1, kappa=1.8) == pytest.approx(1.8*math.sqrt(2))
@@ -924,8 +928,8 @@ def test_prospective_reference_lines_on_the_let_through_graphs():
     from gelectrical.model import coordination
     items = coordination.prospective_items()
     energy, peak = items['energy'], items['peak']
-    assert energy['yval'][0] == pytest.approx(energy['xval'][0]**2*0.01)
-    assert energy['yval'][-1] == pytest.approx(energy['xval'][-1]**2*0.01)
+    assert energy['yval'][0] == pytest.approx(energy['xval'][0]**2*0.03)
+    assert energy['yval'][-1] == pytest.approx(energy['xval'][-1]**2*0.03)
     # A step at each change of n, rising throughout
     assert all(b >= a for a, b in zip(peak['xval'], peak['xval'][1:]))
     assert all(b > a for a, b in zip(peak['yval'], peak['yval'][1:]))
