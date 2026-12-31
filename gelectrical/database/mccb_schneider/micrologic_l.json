@@ -148,8 +148,18 @@
       ],
       [
         "point",
-        "1000*f.Isc",
+        "min(30*f.In, 1000*f.Isc)",
         0.055
+      ],
+      [
+        "point",
+        "min(30*f.In, 1000*f.Isc)",
+        "0.01 if 1000*f.Isc > 30*f.In else 0.055"
+      ],
+      [
+        "point",
+        "1000*f.Isc",
+        "0.01 if 1000*f.Isc > 30*f.In else 0.055"
       ]
     ],
     "curve_l1": [
@@ -238,8 +248,18 @@
       ],
       [
         "point",
-        "1000*f.Isc",
+        "min(30*f.In, 1000*f.Isc)",
         0.055
+      ],
+      [
+        "point",
+        "min(30*f.In, 1000*f.Isc)",
+        "0.01 if 1000*f.Isc > 30*f.In else 0.055"
+      ],
+      [
+        "point",
+        "1000*f.Isc",
+        "0.01 if 1000*f.Isc > 30*f.In else 0.055"
       ]
     ],
     "curve_l2": [
