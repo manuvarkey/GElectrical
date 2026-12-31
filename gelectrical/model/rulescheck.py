@@ -43,8 +43,8 @@ from . import letthrough
 from . import loadvoltage
 from .topology import CLEARING, OVERCURRENT, SECOND_EARTH_FAULT
 from . import ruleinfo
-from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, OVERCURRENT_DEVICE, SECOND_FAULT_DEVICE, SELF, UPSTREAM, UPSTREAM_NODE, WARNING,
-                       Each, FailsRule, GeneratorNotAsRated, LineNotProtected, MissingData, Rule, RuleResult, TooSmallToTrip, VoltageOutsideLimits,
+from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, OVERCURRENT_DEVICE, SECOND_FAULT_DEVICE, SELF,
+                       UPSTREAM, UPSTREAM_NODE, WARNING, Each, FailsRule, MissingData, Rule, RuleResult,
                        group_enabled, rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
@@ -304,12 +304,6 @@ DISC_LOAD = 'Automatic disconnection of load within the permitted time'
 # Heading for elements that could not be checked because of an error in the code
 PROGRAM_ERROR = 'Not checked because of a program error: %s'
 
-# Outcome of one rule for one element. NOT_CHECKED: a value the check needs
-# is missing (ADR 0065 D3); it comes with a reason that names the data.
-PASSED = 'passed'
-FAILED = 'failed'
-NOT_CHECKED = 'not checked'
-
 
 class Missing:
     """An input of a rule that could not be read. ``reason`` names the
@@ -376,11 +370,7 @@ def missing_reason(expression, element, over):
             if not element.res_fields:
                 return 'analysis results' + whose
             if code in LOAD_FLOW_RESULTS and 'load_flow_note' in element.res_fields:
-                note = element.res_fields['load_flow_note']['value']
-                if note in NOT_CALCULATED:
-                    return NOT_CALCULATED[note] + whose
-                # The problem of a circuit behind a single-phase transformer
-                return 'load flow result, as ' + note.removeprefix(NOTE_NOT_POSSIBLE)
+                return _why_not_calculated(element.res_fields['load_flow_note']['value'], whose)
             if code in LOAD_FLOW_RESULTS and 'circuit_phases' in element.res_fields:
                 return NO_UNBALANCED_RUN
             return RESULT_NAMES.get(code, code) + whose
@@ -399,6 +389,14 @@ def missing_reason(expression, element, over):
         if name + index in EARTHING_NAMES:
             return EARTHING_NAMES[name + index]
     return NO_DATA
+
+
+def _why_not_calculated(note, whose):
+    """Why there is no load flow result, from the note of the load flow"""
+    if note in NOT_CALCULATED:
+        return NOT_CALCULATED[note] + whose
+    # The problem of a circuit behind a single-phase transformer
+    return 'load flow result, as ' + note.removeprefix(NOTE_NOT_POSSIBLE)
 
 
 def absent_field(expression, element):
@@ -716,254 +714,224 @@ def rules_check(context, sim_settings, rules_settings, rules):
 
 def check_rules(context, sim_settings, rules_settings, rules, ekeys=None):
     """Run the ``rules`` (``{caption: Rule}``, see :class:`ruleinfo.Rule`) on
-    every element of the network.
+    every element of the network, or only on those with the keys ``ekeys``.
 
-    INPUT:
-    context        : AnalysisContext (network and what the analysis worked out)
-    sim_settings   : Simulation settings
-    rules_settings : Rules check settings
-    ekeys          : keys of the elements to check, or None for all
-
-    OUTPUT:
-    List of :class:`ruleinfo.RuleResult`, one for each rule and element it
+    Returns a list of :class:`ruleinfo.RuleResult`, one for each rule and element it
     applies to, in the order of the elements. A failed rule of the warning
     level has the status *warning*. An error in the code while a rule is
-    checked is a status of its own.
-
-    Every expression can read ``sr`` and ``ss`` (rules and simulation
-    settings), ``g``, the earthing values of the element being checked (see
-    ``earthingrules.EarthingView``), ``p``, its let-through values (see
-    ``letthrough.LetThroughView``), ``c``, the phases of its circuit (see
-    ``circuitphases.CircuitView``), and ``l``, its load flow
-    (:class:`LoadFlowView`).
-    """
-
+    checked is a status of its own."""
     # Rule expressions are code defined: an expression the policy rejects is
     # a programming error and is reported, not skipped silently
     for expression in rule_expressions(rules):
         compile_expression(expression, RULES_POLICY)
-
-    def eval_(expression_, dict_file):
-        """Evaluate a condition. Returns None if data for it is missing, for
-        example a result that is not available (``ExpressionError``): the rule
-        then does not apply. Any other exception is an error in the code. It is
-        not caught here, but reported by the loop at the end."""
-        try:
-            return evaluate(expression_, dict_file, RULES_POLICY)
-        except ExpressionError:
-            return None
-
-    def read_value(expression, variables, each, element):
-        """One value of an input, or :class:`Missing` if it cannot be read or
-        is None"""
-        try:
-            value = evaluate(expression, variables, RULES_POLICY)
-        except FailsRule as error:
-            return Missing(str(error), fails=True, shown=isinstance(
-                error, (GeneratorNotAsRated, LineNotProtected, TooSmallToTrip, VoltageOutsideLimits)))
-        except MissingData as error:
-            return Missing(error.reason)
-        except ExpressionError:
-            value = None
-        if value is None:
-            # A field the element type does not have cannot be entered: the
-            # value is None and the check runs on it, as before D3. Otherwise
-            # the value is missing data.
-            absent = absent_field(expression, element)
-            if absent is not None:
-                return Missing('%s has no %s' % (element.fields['ref']['value'], absent), as_none=True)
-            return Missing(missing_reason(expression, element, each.over))
-        return value
-
-    def read_values(values, variables, each, element):
-        """Values of one input for one element: one value, or
-        :class:`InputValues`. With several values the whole input is missing
-        if one of them is, as the input cannot be used without it."""
-        if not isinstance(values, dict):
-            return read_value(values, variables, each, element)
-        result = dict()
-        for name, expression in values.items():
-            value = read_value(expression, variables, each, element)
-            if isinstance(value, Missing):
-                return value
-            result[name] = value
-        return InputValues(result)
-
-    network = context.network
+    checker = RuleChecker(context, sim_settings, rules_settings)
     results = []
-    ss = FieldDict(sim_settings)
-    sr = FieldDict(rules_settings)
+    for ekey in context.network.base_elements:
+        if ekeys is None or ekey in ekeys:
+            results += checker.results(ekey, rules)
+    return results
 
-    # Earthing values of each element (``g`` in the expressions)
-    earthing_data = earthingrules.RuleData(context)
 
-    def input_elements(each, eid):
-        """``{ekey: element}`` that one input runs over"""
-        if each.over == SELF:
-            return {eid: network.base_elements[eid]}
-        if each.over == UPSTREAM:
-            return network.topology.nearest_above(eid, tuple(each.codes))
-        if each.over == DOWNSTREAM:
-            return network.topology.nearest_below(eid, tuple(each.codes))
-        if each.over == CLEARING_DEVICE:
-            return network.topology.devices_above(eid, CLEARING)
-        if each.over == OVERCURRENT_DEVICE:
-            return network.topology.devices_above(eid, OVERCURRENT)
-        if each.over == SECOND_FAULT_DEVICE:
-            return network.topology.devices_above(eid, SECOND_EARTH_FAULT)
-        if each.over == UPSTREAM_NODE:
-            return network.get_upstream_node_of_element(eid)
-        if each.over == DOWNSTREAM_NODE:
-            return network.get_downstream_node_of_element(eid)
-        raise ValueError('Unknown kind of rule input %r' % (each.over,))
+# Where the input of a rule finds the elements it runs over
+ELEMENTS_OF_INPUT = {
+    SELF: lambda network, ekey, codes: {ekey: network.base_elements[ekey]},
+    UPSTREAM: lambda network, ekey, codes: network.topology.nearest_above(ekey, codes),
+    DOWNSTREAM: lambda network, ekey, codes: network.topology.nearest_below(ekey, codes),
+    CLEARING_DEVICE: lambda network, ekey, codes: network.topology.devices_above(ekey, CLEARING),
+    OVERCURRENT_DEVICE: lambda network, ekey, codes: network.topology.devices_above(ekey, OVERCURRENT),
+    SECOND_FAULT_DEVICE: lambda network, ekey, codes: network.topology.devices_above(ekey, SECOND_EARTH_FAULT),
+    UPSTREAM_NODE: lambda network, ekey, codes: network.get_upstream_node_of_element(ekey),
+    DOWNSTREAM_NODE: lambda network, ekey, codes: network.get_downstream_node_of_element(ekey)}
 
-    def check_rule(rule, eid, element, g, p, c):
-        """Result of one rule for one element: ``(PASSED, note or None)``, ``(FAILED, what is wrong
-        or None)``, ``(NOT_CHECKED, reason)`` or None where the rule does not apply"""
-        base = {'sr': sr, 'ss': ss, 'g': g, 'p': p, 'c': c, 'l': LoadFlowView(context, eid, sr)}
 
-        # Step 1: does the rule apply to the element? Missing data here means
-        # that it does not (for example L-07 without an unbalanced power flow).
-        if element.code not in rule.codes or not eval_(rule.when, dict(base, e=Element(element))):
-            return None
-        # Without a supply from a grid or generator no fault current is known, so nothing to pass or fail
-        if rule.fault_currents and without_supply(element):
-            return NOT_CHECKED, missing_fault_current(element)
+class RuleChecker:
+    """Checks rules on the elements of one analysis (``context``, :class:`AnalysisContext`).
 
-        # Step 2: the values of each input, for each element it runs over. An
-        # input that finds no element decides the rule at once (fails, or
-        # passes or does not apply, by if_none_found); later inputs are not
-        # read. No element is not missing data (owner, 2026-12-23): a line
-        # with no protective device above fails.
-        names, value_lists = [], []
-        for name, each in rule.inputs.items():
-            found = input_elements(each, eid)
-            if not found:
-                if rule.if_none_found == 'skip':
-                    return None
-                if each.over in (UPSTREAM, *ruleinfo.DEVICE_KINDS) and without_supply(element):
-                    # Which device is above follows from the supply, and there is none
-                    return NOT_CHECKED, ruleinfo.NO_DEVICE_ABOVE
-                if rule.if_none_found == 'pass':
-                    return PASSED, None
-                return FAILED, rule.none_found or None
-            values = []
-            for key, found_element in found.items():
-                variables = dict(base, e=Element(found_element))
-                if each.over in (CLEARING_DEVICE, SECOND_FAULT_DEVICE):
-                    variables['d'] = disconnection.DeviceView(context.disconnection, eid, key)
-                elif each.over == OVERCURRENT_DEVICE:
-                    variables['d'] = conductorheating.OvercurrentView(context.conductor_heating, context.disconnection,
-                                                                      eid, key, context.line_protection)
-                elif each.over in (UPSTREAM_NODE, DOWNSTREAM_NODE):
-                    variables['n'] = NodeFaultView(found_element, each.over)
-                value = read_values(each.values, variables, each, found_element)
-                if (isinstance(value, Missing) and not value.fails and rule.fault_currents
-                        and without_supply(found_element)):
-                    # The load side of an open device whose other side has a supply
-                    value = Missing(missing_fault_current(found_element))
-                values.append(value)
-            names.append(name)
-            value_lists.append(values)
+    An outcome is ``(status, text)``. The text says what is wrong, what is missing, or is a
+    note on a rule that has passed. It is None if there is nothing to say."""
 
-        # Step 3: the check must hold for every combination of the values. A
-        # missing input is left out of the names, so a check that reads it
-        # stops there. That gives Not checked, unless the input is a device
-        # without a trip curve, which fails the rule (D1). A check that does not
-        # read the missing input is decided as usual. Failed wins over Not
-        # checked.
-        reasons = []
-        for combination in itertools.product(*value_lists):
-            namespace = dict(base)
-            missing = dict()
-            as_none = False
-            for name, value in zip(names, combination):
-                if isinstance(value, Missing) and value.as_none:
-                    # Old behaviour: None in the check, and a check that
-                    # cannot use it fails
-                    namespace[name] = None
-                    as_none = True
-                elif isinstance(value, Missing):
-                    missing[name] = value
-                else:
-                    namespace[name] = value
+    def __init__(self, context, sim_settings, rules_settings):
+        self.context = context
+        self.network = context.network
+        self.settings = (sim_settings, rules_settings)
+        self.earthing_data = earthingrules.RuleData(context)
+
+    def results(self, ekey, rules):
+        """The :class:`ruleinfo.RuleResult` of each rule that applies to an element"""
+        element = self.network.base_elements[ekey]
+        sim_settings, rules_settings = self.settings
+        # What every expression can read
+        names = {'ss': FieldDict(sim_settings), 'sr': FieldDict(rules_settings),
+                 'g': self.earthing_data.view(ekey), 'p': self.context.let_through.view(ekey),
+                 'c': CircuitView(self.network, ekey), 'l': LoadFlowView(self.context, ekey, FieldDict(rules_settings))}
+        results = []
+        for caption, rule in rules.items():
+            if element.code not in rule.codes:
+                continue
             try:
-                passed = evaluate(rule.check, namespace, RULES_POLICY)
-            except UndefinedName as error:
-                if error.name not in missing:
-                    raise  # a name no input gives: an error in the rule
-                if missing[error.name].fails:
-                    return FAILED, missing[error.name].reason if missing[error.name].shown else None
-                reasons.append(missing[error.name].reason)
-                continue
-            except MissingData as error:
-                # The check itself says what it lacks
-                reasons.append(error.reason)
-                continue
-            except ExpressionError:
-                if as_none:
-                    return FAILED, None
-                # A value in the check itself cannot be used (for example a
-                # let-through value that is not there)
-                reasons.append(next(iter(missing.values())).reason if missing else NO_DATA)
-                continue
-            if not passed:
-                return FAILED, None
-        if reasons:
-            return NOT_CHECKED, '; '.join(dict.fromkeys(reasons))
-        # A pass with a smallest fault that is calculated too high says nothing
-        missing = context.fault_zones.smallest_fault_missing(eid) if rule.smallest_fault else None
-        # Neither does one with the whole current, if each device above carries only a part of it
-        missing = missing or (context.fault_zones.parts_missing(eid) if rule.reads_devices else None)
-        if missing is not None:
-            return NOT_CHECKED, missing
-        return passed_with_note(rule, eid)
-
-    def check_each_side(rule_caption, rule, eid, sides):
-        """The worst outcome of a rule for the two sides of an element that is fed from both: each
-        side with its own fault current and the devices that lie there (:mod:`supplysides`)"""
-        found = [result for side in sides
-                 for result in check_rules(side.context, sim_settings, rules_settings, {rule_caption: rule}, {side.ekey})]
-        if not found:
-            return None
-        order = (ruleinfo.PASSED, ruleinfo.NOT_CHECKED, ruleinfo.PROGRAM_ERROR, ruleinfo.WARNED, ruleinfo.FAILED)
-        worst = max(found, key=lambda result: order.index(result.status))
-        if worst.status == ruleinfo.PROGRAM_ERROR:
-            raise RuntimeError('Rule %s could not be checked for one side of %s' % (rule.id, eid))
-        if worst.status == ruleinfo.PASSED:
-            return passed_with_note(rule, eid)
-        return (NOT_CHECKED if worst.status == ruleinfo.NOT_CHECKED else FAILED), worst.reason
-
-    def passed_with_note(rule, eid):
-        """The outcome of a rule that has passed"""
-        return PASSED, inverters_left_out(network, eid) if rule.largest_fault else None
-
-    for eid, element in network.base_elements.items():
-        if ekeys is not None and eid not in ekeys:
-            continue
-        g = earthing_data.view(eid)
-        p = context.let_through.view(eid)
-        c = CircuitView(network, eid)
-        for rule_caption, rule in rules.items():
-            try:
-                sides = context.supply_sides.of(eid) if rule.per_side and element.code in rule.codes else ()
-                outcome = (check_each_side(rule_caption, rule, eid, sides) if sides
-                           else check_rule(rule, eid, element, g, p, c))
+                sides = self.context.supply_sides.of(ekey) if rule.per_side else ()
+                outcome = self._worst_side(caption, rule, ekey, sides) if sides else self._outcome(rule, ekey, names)
             except Exception:
                 # An error in the code, not missing data. List the element under
                 # a separate heading, so that the user sees that this check was
                 # not made and does not take it for a real result.
-                log.exception('Rule %r could not be checked for element %s', rule_caption, eid)
-                results.append(RuleResult(rule, eid, ruleinfo.PROGRAM_ERROR))
-                continue
-            if outcome is None:
-                continue
-            verdict, reason = outcome
-            status = {PASSED: ruleinfo.PASSED, NOT_CHECKED: ruleinfo.NOT_CHECKED,
-                      FAILED: ruleinfo.WARNED if rule.level == WARNING else ruleinfo.FAILED}[verdict]
-            results.append(RuleResult(rule, eid, status, reason or ''))
+                log.exception('Rule %r could not be checked for element %s', caption, ekey)
+                outcome = ruleinfo.PROGRAM_ERROR, None
+            if outcome is not None:
+                status, text = outcome
+                if status == ruleinfo.FAILED and rule.level == WARNING:
+                    status = ruleinfo.WARNED
+                results.append(RuleResult(rule, ekey, status, text or ''))
+        return results
 
-    return results
+    def _worst_side(self, caption, rule, ekey, sides):
+        """The worst outcome of a rule for the two sides of an element that is fed from both: each
+        side with its own fault current and the devices that lie there (:mod:`supplysides`)"""
+        found = [result for side in sides
+                 for result in RuleChecker(side.context, *self.settings).results(side.ekey, {caption: rule})]
+        if not found:
+            return None
+        order = (ruleinfo.PASSED, ruleinfo.NOT_CHECKED, ruleinfo.PROGRAM_ERROR, ruleinfo.WARNED, ruleinfo.FAILED)
+        worst = max(found, key=lambda result: order.index(result.status))
+        if worst.status == ruleinfo.PASSED:
+            return self._passed(rule, ekey)
+        return worst.status, worst.reason
+
+    def _outcome(self, rule, ekey, names):
+        """Outcome of a rule for an element, None where it does not apply"""
+        element = self.network.base_elements[ekey]
+        # Step 1: does the rule apply to the element? Missing data here means
+        # that it does not (for example L-07 without an unbalanced power flow).
+        try:
+            if not evaluate(rule.when, dict(names, e=Element(element)), RULES_POLICY):
+                return None
+        except ExpressionError:
+            return None
+        # Without a supply from a grid or generator no fault current is known, so nothing to pass or fail
+        if rule.fault_currents and without_supply(element):
+            return ruleinfo.NOT_CHECKED, missing_fault_current(element)
+
+        # Step 2: the values of each input, one for each element it runs over
+        inputs = {}
+        for name, each in rule.inputs.items():
+            found = ELEMENTS_OF_INPUT[each.over](self.network, ekey, tuple(each.codes))
+            if not found:
+                return self._nothing_found(rule, each, element)
+            inputs[name] = [self._input_value(rule, each, ekey, key, names) for key in found.items()]
+
+        # Step 3: the check must hold for every combination of the values. Failed wins
+        # over Not checked.
+        reasons = []
+        for values in itertools.product(*inputs.values()):
+            status, text = self._check(rule, names, dict(zip(inputs, values)))
+            if status == ruleinfo.FAILED:
+                return status, text
+            if status == ruleinfo.NOT_CHECKED:
+                reasons.append(text)
+        if reasons:
+            return ruleinfo.NOT_CHECKED, '; '.join(dict.fromkeys(reasons))
+
+        # Step 4: a pass with a smallest fault that is calculated too high says nothing. Neither
+        # does one with the whole current, if each device above carries only a part of it
+        zones = self.context.fault_zones
+        missing = zones.smallest_fault_missing(ekey) if rule.smallest_fault else None
+        missing = missing or (zones.parts_missing(ekey) if rule.reads_devices else None)
+        return self._passed(rule, ekey) if missing is None else (ruleinfo.NOT_CHECKED, missing)
+
+    def _passed(self, rule, ekey):
+        """The outcome of a rule that has passed"""
+        return ruleinfo.PASSED, inverters_left_out(self.network, ekey) if rule.largest_fault else None
+
+    def _nothing_found(self, rule, each, element):
+        """The outcome where an input finds no element. This is not missing data (owner,
+        2026-12-23): a line with no protective device above fails."""
+        if rule.if_none_found == 'skip':
+            return None
+        if each.over in (UPSTREAM, *ruleinfo.DEVICE_KINDS) and without_supply(element):
+            # Which device is above follows from the supply, and there is none
+            return ruleinfo.NOT_CHECKED, ruleinfo.NO_DEVICE_ABOVE
+        if rule.if_none_found == 'pass':
+            return ruleinfo.PASSED, None
+        return ruleinfo.FAILED, rule.none_found or None
+
+    def _input_value(self, rule, each, ekey, found, names):
+        """What an input of a rule for the element ``ekey`` reads from ``found`` ``(key, element)``:
+        one value, :class:`InputValues` if it has several, or :class:`Missing` if one of them is"""
+        key, element = found
+        context = self.context
+        # Step 1: what its expressions can read
+        names = dict(names, e=Element(element))
+        if each.over in (CLEARING_DEVICE, SECOND_FAULT_DEVICE):
+            names['d'] = disconnection.DeviceView(context.disconnection, ekey, key)
+        elif each.over == OVERCURRENT_DEVICE:
+            names['d'] = conductorheating.OvercurrentView(context.conductor_heating, context.disconnection,
+                                                          ekey, key, context.line_protection)
+        elif each.over in (UPSTREAM_NODE, DOWNSTREAM_NODE):
+            names['n'] = NodeFaultView(element, each.over)
+        # Step 2: read them
+        several = isinstance(each.values, dict)
+        values = {}
+        for name, expression in (each.values if several else {None: each.values}).items():
+            value = read_value(expression, names, each, element)
+            if isinstance(value, Missing):
+                if not value.fails and rule.fault_currents and without_supply(element):
+                    # The load side of an open device whose other side has a supply
+                    return Missing(missing_fault_current(element))
+                return value
+            values[name] = value
+        return InputValues(values) if several else values[None]
+
+    @staticmethod
+    def _check(rule, names, inputs):
+        """The outcome of the check of a rule with one value for each input ``{name: value}``.
+
+        A missing input is left out of the names, so a check that reads it stops there. That
+        gives Not checked, unless the input is a device without a trip curve, which fails the
+        rule (D1). A check that does not read the missing input is decided as usual."""
+        absent = [name for name, value in inputs.items() if isinstance(value, Missing) and value.as_none]
+        missing = {name: value for name, value in inputs.items() if isinstance(value, Missing) and not value.as_none}
+        namespace = {**names, **{name: value for name, value in inputs.items() if name not in missing},
+                     **dict.fromkeys(absent)}
+        try:
+            return (ruleinfo.PASSED if evaluate(rule.check, namespace, RULES_POLICY) else ruleinfo.FAILED), None
+        except UndefinedName as error:
+            if error.name not in missing:
+                raise  # a name no input gives: an error in the rule
+            value = missing[error.name]
+            if value.fails:
+                return ruleinfo.FAILED, value.reason if value.shown else None
+            return ruleinfo.NOT_CHECKED, value.reason
+        except MissingData as error:
+            # The check itself says what it lacks
+            return ruleinfo.NOT_CHECKED, error.reason
+        except ExpressionError:
+            if absent:
+                # A check that cannot use a field that the element type does not have fails
+                return ruleinfo.FAILED, None
+            # A value in the check itself cannot be used (for example a
+            # let-through value that is not there)
+            return ruleinfo.NOT_CHECKED, next(iter(missing.values())).reason if missing else NO_DATA
+
+
+def read_value(expression, names, each, element):
+    """One value of an input, or :class:`Missing` if it cannot be read or is None"""
+    try:
+        value = evaluate(expression, names, RULES_POLICY)
+    except FailsRule as error:
+        return Missing(str(error), fails=True, shown=error.shown)
+    except MissingData as error:
+        return Missing(error.reason)
+    except ExpressionError:
+        value = None
+    if value is not None:
+        return value
+    # A field the element type does not have cannot be entered: the
+    # value is None and the check runs on it, as before D3. Otherwise
+    # the value is missing data.
+    absent = absent_field(expression, element)
+    if absent is not None:
+        return Missing('%s has no %s' % (element.fields['ref']['value'], absent), as_none=True)
+    return Missing(missing_reason(expression, element, each.over))
 
 
 def inverters_left_out(network, ekey):

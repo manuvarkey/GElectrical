@@ -65,7 +65,10 @@ class MissingData(ExpressionError):
 
 class FailsRule(ExpressionError):
     """A value a rule needs cannot be had, for a reason that fails the rule
-    instead of leaving it Not checked (owner, 2026-12-23)."""
+    instead of leaving it Not checked (owner, 2026-12-23). ``shown``: the message of the
+    error is shown with the rule (:attr:`RuleResult.reason`)."""
+
+    shown = True
 
 
 class NoCurve(FailsRule):
@@ -73,25 +76,25 @@ class NoCurve(FailsRule):
     decided (2026-12-23, D1) that this fails the rule: it is not listed as Not
     checked."""
 
+    shown = False
+
 
 class TooSmallToTrip(FailsRule):
-    """A fault current with which the breaker or fuse is not sure to trip. This fails the
-    rule, and the message is shown with the rule (:attr:`RuleResult.reason`)."""
+    """A fault current with which the breaker or fuse is not sure to trip."""
 
 
 class LineNotProtected(FailsRule):
     """The device above a line does not protect it against overload or short circuit. The
-    message says which of the two, with the values, and is shown with the rule."""
+    message says which of the two, with the values."""
 
 
 class GeneratorNotAsRated(FailsRule):
-    """The load of a generator does not fit to its rating. The message says how, with the values,
-    and is shown with the rule."""
+    """The load of a generator does not fit to its rating. The message says how, with the values."""
 
 
 class VoltageOutsideLimits(FailsRule):
     """The voltage at a load is below or above the limits of the project. The message says by which
-    values, and is shown with the rule."""
+    values."""
 
 
 # The elements that one input of a rule runs over (ADR 0065 P5)
