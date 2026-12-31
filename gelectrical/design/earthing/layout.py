@@ -194,15 +194,15 @@ LAYOUT_FIELDS = (
     Value('soil', 'str', 'Soil resistivity from', '', SOIL_PROJECT, 'The project value is on the Earthing page of the '
           'project settings.\nTwo layers: the resistivity changes at a depth, as soil measurements often show.',
           choices=(SOIL_PROJECT, SOIL_OWN, SOIL_TWO_LAYERS)),
-    Value('rho', 'float', 'Soil resistivity', 'Ohm.m', 100.0, 'Resistivity of the soil at the depth of the electrodes. '
+    Value('rho', 'float', 'Soil resistivity', 'Ω·m', 100.0, 'Resistivity of the soil at the depth of the electrodes. '
           'The soil is taken as uniform.', 0.1, 1e5, used=_own_soil),
     # Both layers start with the same value, so that no difference is assumed that nobody has measured
-    Value('rho_upper', 'float', 'Resistivity of the upper layer', 'Ohm.m', 100.0, 'Resistivity of the soil from the '
+    Value('rho_upper', 'float', 'Upper layer', 'Ω·m', 100.0, 'Resistivity of the soil from the '
           'ground surface down to the depth below. The limits of IEEE 80 use it, because people stand on this layer.',
           0.1, 1e5, used=_two_layers),
-    Value('rho_lower', 'float', 'Resistivity of the lower layer', 'Ohm.m', 100.0, 'Resistivity of all the soil below the '
+    Value('rho_lower', 'float', 'Lower layer', 'Ω·m', 100.0, 'Resistivity of all the soil below the '
           'upper layer.', 0.1, 1e5, used=_two_layers),
-    Value('layer_depth', 'float', 'Depth of the upper layer', 'm', 3.0, 'Depth below the ground surface at which the '
+    Value('layer_depth', 'float', 'Upper layer depth', 'm', 3.0, 'Depth below the ground surface at which the '
           'lower layer starts.', 0.1, 1000.0, used=_two_layers),
     Value('element_size', 'float', 'Element size', 'm', 0.5, 'Length of the pieces the electrodes are divided into for '
           'the calculation. A short electrode gets smaller ones, about 10 along it.', 0.05, 10.0),
@@ -215,7 +215,7 @@ LAYOUT_FIELDS = (
           used=_own_time),
     Value('surface_layer', 'bool', 'Surface layer', '', False, 'Layer of crushed rock or similar on the ground.',
           used=_ieee80),
-    Value('surface_rho', 'float', 'Surface layer resistivity', 'Ohm.m', 2500.0, 'Resistivity of the wet surface layer.',
+    Value('surface_rho', 'float', 'Surface layer resistivity', 'Ω·m', 2500.0, 'Resistivity of the wet surface layer.',
           1.0, 1e6, used=lambda v: _ieee80(v) and v['surface_layer']),
     Value('surface_thickness', 'float', 'Surface layer thickness', 'm', 0.1, '', 0.01, 1.0,
           used=lambda v: _ieee80(v) and v['surface_layer']),

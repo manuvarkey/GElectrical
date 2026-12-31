@@ -258,7 +258,8 @@ test("draws a layout, calculates it and shows the touch voltage", async ({ page 
   await current.press("Tab");
   await expect(page.getByTestId("earthing-map")).toBeVisible();
   await expect(page.getByTestId("map-panel")).toContainText("Highest");
-  await expect(page.getByTestId("map-panel")).toContainText("the limit of 199 V");
+  await expect(page.getByTestId("map-highest")).toContainText("limit 199 V");
+  await expect(page.getByTestId("map-highest")).not.toContainText("above");
   // The current density of the electrodes, for 100 Ohm.m and 0.5 s
   await expect(panel.getByTestId("density")).toContainText("within the limit of 1071 A/m²");
   // Results of one part of the layout
@@ -530,13 +531,13 @@ test("soil in two layers: the section among the fields, the results and the 3D v
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  const depth = data.getByRole("textbox", { name: "Depth of the upper layer (m)" });
+  const depth = data.getByRole("textbox", { name: "Upper layer depth (m)" });
   await expect(depth).toBeVisible();
   await expect(data).toContainText("Both layers have the same resistivity");
   for (const [name, value] of [
-    ["Resistivity of the upper layer (Ohm.m)", "103"],
-    ["Resistivity of the lower layer (Ohm.m)", "462"],
-    ["Depth of the upper layer (m)", "3.14"],
+    ["Upper layer (Ω·m)", "103"],
+    ["Lower layer (Ω·m)", "462"],
+    ["Upper layer depth (m)", "3.14"],
   ] as const) {
     const box = data.getByRole("textbox", { name });
     await box.fill(value);
@@ -562,6 +563,74 @@ test("soil in two layers: the section among the fields, the results and the 3D v
   await expect(badge).toHaveCount(0);
   await soil.click();
   await expect(badge).toBeVisible();
+});
+
+test("the checks name the worst outline, the highest value of the map is no check, and the view fits beside the results", async ({
+  page,
+}) => {
+  await startApp(page);
+  const session = await activeSession(page.request);
+  const call = <T>(method: string, params: Record<string, unknown>) =>
+    backend<T>(page.request, method, params, session);
+  await call("earthnetworks.set", { networks: [{ name: "Site earth", r_earth: 10, notes: "" }], links: [] });
+  const [network] = await call<{ uid: string }[]>("earthnetworks.get", {});
+  const { value: layout } = await call<{ value: string }>("earthing_design.add_layout", { name: "Site" });
+  await call("earthing_design.add_network", { layout, network: network!.uid });
+  await call("earthing_design.add", {
+    layout,
+    electrodes: [
+      { type: "mesh", network: network!.uid, values: { length_x: 20, length_y: 20, n_x: 5, n_y: 5, element_size: 1 } },
+    ],
+  });
+  await call("earthing_design.set_layout", {
+    layout,
+    values: { limit: "IEEE 80, 50 kg" },
+    currents: { [network!.uid]: 500 },
+  });
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+  await expect(page.getByTestId("earthing-plan")).toBeVisible();
+
+  // The results open beside the drawing: it is fitted again, as nobody has moved it
+  await command(page, "design-solve").click();
+  const panel = page.getByTestId("map-panel");
+  await expect(page.getByTestId("density")).toBeVisible();
+  const mesh = page.getByTestId("earthing-plan").locator("[data-id]").first();
+  const right = async () => {
+    const [drawn, results] = [await mesh.boundingBox(), await panel.boundingBox()];
+    return results!.x - (drawn!.x + drawn!.width);
+  };
+  await expect.poll(right).toBeGreaterThan(0);
+
+  // Without outlines nothing is checked, and the value of the map is not judged
+  await command(page, "design-map-touch").click();
+  const highest = page.getByTestId("map-highest");
+  await expect(highest).toContainText(/Highest on the map [\d.]+ V, limit [\d.]+ V/);
+  const check = page.getByTestId("outlines-check");
+  await expect(check).toContainText("Touch voltage not checked");
+
+  // The worst of two outlines is named with its value
+  const square = (a: number, b: number) => [
+    [a, a],
+    [b, a],
+    [b, b],
+    [a, b],
+  ];
+  await call("earthing_design.add", {
+    layout,
+    outlines: [
+      { kind: "fence", name: "North fence", network: network!.uid, points: [...square(-6, 26), [-6, -6]] },
+      { kind: "fence", network: network!.uid, points: [...square(-2, 22), [-2, -2]] },
+    ],
+  });
+  await expect(check).toContainText(
+    /North fence: touch voltage [\d.]+ V, above the limit of [\d.]+ V\. 1 more outline is above it/,
+    { timeout: 30000 },
+  );
+  await expect(check.getByRole("button", { name: "Select" })).toBeVisible();
+
+  // The step voltage can occur anywhere, so its highest value is a check
+  await command(page, "design-map-step").click();
+  await expect(page.getByTestId("step-check")).toContainText(/Step voltage [\d.]+ V at X .*(within|above) the limit/);
 });
 
 test.describe("soil measurements", () => {
@@ -633,7 +702,7 @@ test.describe("soil measurements", () => {
     await take.click();
     await expect(window).toBeHidden();
     await expect(data).toContainText("The soil values are from the soil measurements.");
-    const lower = data.getByRole("textbox", { name: "Resistivity of the lower layer (Ohm.m)" });
+    const lower = data.getByRole("textbox", { name: "Lower layer (Ω·m)" });
     await expect(lower).toHaveValue("450.5");
     expect((await detail()).values.soil).toBe("Two layers");
     await lower.fill("400");

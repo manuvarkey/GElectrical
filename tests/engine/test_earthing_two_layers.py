@@ -343,8 +343,8 @@ def _texts(drawing):
 def test_section_through_the_soil():
     project, layout = _site(GRID, 103.0, 462.0, 3.14)
     drawing = soilsection.drawing(layout, layouts.soil(project, layout))
-    assert _texts(drawing) == ['103 Ω·m', '462 Ω·m', '3.14 m']
-    assert [layer['tone'] for layer in drawing['layers']] == ['area-1', 'area-2', 'normal', 'series-1', 'normal']
+    assert _texts(drawing) == ['103 Ω·m', '462 Ω·m', '3.14 m', 'not to scale']
+    assert [layer['tone'] for layer in drawing['layers']] == ['area-1', 'area-2', 'normal', 'series-1', 'normal', 'inactive']
     assert drawing['description'] == ('Section through the soil. Soil in two layers: 103 Ω·m down to 3.14 m, 462 Ω·m '
                                       'below. 4 of 5 electrodes reach the lower layer.')
     # Two rods behind the other two are drawn once; the mesh is a line with a dot for each conductor across
@@ -354,7 +354,7 @@ def test_section_through_the_soil():
 def test_section_of_uniform_soil_and_without_electrodes():
     project, layout = _site()
     drawing = soilsection.drawing(layout, layouts.soil(project, layout))
-    assert _texts(drawing) == ['100 Ω·m']
+    assert _texts(drawing) == ['100 Ω·m', 'not to scale']
     assert drawing['description'] == 'Section through the soil. Uniform soil of 100 Ω·m.'
 
 
@@ -364,7 +364,7 @@ def test_texts_of_the_section_are_inside_it(depth):
     drawing = soilsection.drawing(layout, layouts.soil(project, layout))
     boxes = [(line['x'], line['y'], line['width'], line['size']) for layer in drawing['layers'] if layer['kind'] == 'text'
              for line in layer['lines']]
-    assert len(boxes) == 3
+    assert len(boxes) == 4
     for x, y, width, size in boxes:
         assert x >= 0 and x + width <= drawing['width'] and size <= y + 1 and y <= drawing['height']
 

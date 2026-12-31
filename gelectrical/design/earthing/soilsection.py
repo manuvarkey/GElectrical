@@ -116,7 +116,8 @@ def drawing(layout, ground):
 
     # Step 3: the electrodes in the colours of their earth networks
     models += _electrodes(layout, scale, surface)
-    models.append(('text', texts, 'normal'))
+    models += [('text', texts, 'normal'),
+               ('text', [_text(WIDTH - MARGIN, HEIGHT - TEXT_HEIGHT, 'not to scale', 'right')], 'inactive')]
     description = 'Section through the soil. %s.' % soil_text(ground)
     if is_layered(ground):
         description += ' ' + reach_text(layout, ground)

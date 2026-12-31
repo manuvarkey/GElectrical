@@ -511,6 +511,8 @@ function zoomStep(direction: 1 | -1) {
   zoomTo(steppedScale(view.value.scale, direction), { x: size.value.width / 2, y: size.value.height / 2 });
 }
 
+/** The view of the last fit. */
+let fittedView: EuiViewport | null = null;
 /** Everything that is drawn, or the first ten metres of an empty plan. */
 function fit() {
   const { extent } = props.layout;
@@ -523,7 +525,13 @@ function fit() {
   const width = size.value.width - SCALE - (size.value.width > 2 * props.inset ? props.inset : 0);
   const fitted = fitRect(wide, width, size.value.height - SCALE, 16, ZOOM_LIMITS);
   setView({ ...fitted, tx: fitted.tx + SCALE, ty: fitted.ty + SCALE });
+  fittedView = view.value;
 }
+// The results panel was opened or closed: a drawing that the user has not moved since is fitted again beside it
+watch(
+  () => props.inset,
+  () => view.value === fittedView && fit(),
+);
 
 function onWheel(event: WheelEvent) {
   if (event.ctrlKey || event.metaKey) {

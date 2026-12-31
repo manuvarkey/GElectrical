@@ -867,7 +867,7 @@ def test_soil_fields_and_their_section(runtime, site):
     section = fields['soil_section']
     assert section['type'] == 'drawing' and section['message']['text'] == '1 of 2 electrodes reach the lower layer.'
     assert [layer['tone'] for layer in section['drawing']['layers']] == [
-        'area-1', 'area-2', 'normal', 'series-1', 'series-2', 'normal']
+        'area-1', 'area-2', 'normal', 'series-1', 'series-2', 'normal', 'inactive']
     # The other fields have neither
     assert not {'message', 'drawing'} & set(fields['map_steps'])
 

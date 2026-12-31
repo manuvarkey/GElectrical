@@ -1,14 +1,18 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Checks of a calculated layout against the limits: the touch voltage of
-     the outlines and the current density of the electrodes. -->
+     the outlines, the step voltage while its map is shown, and the current
+     density of the electrodes. -->
 <template>
-  <section v-if="outlineCheck || density" class="dr-section" aria-label="Checks">
+  <section v-if="outlineCheck || stepCheck || density" class="dr-section" aria-label="Checks">
     <h3 class="dr-heading">Checks</h3>
     <EuiVerdict v-if="outlineCheck" :status="outlineCheck.status" :data-tooltip="OUTLINES" data-testid="outlines-check">
       {{ outlineCheck.text }}
       <template v-if="overTouch.length" #actions>
         <button type="button" class="dr-link" @click="design.selection = overTouch">Select</button>
       </template>
+    </EuiVerdict>
+    <EuiVerdict v-if="stepCheck" :status="stepCheck.status" :data-tooltip="STEP" data-testid="step-check">
+      {{ stepCheck.text }}
     </EuiVerdict>
     <template v-if="density">
       <EuiVerdict
@@ -46,6 +50,7 @@ import type { EarthingDesign } from "../useEarthingDesign";
 
 const props = defineProps<{ design: EarthingDesign; layout: LayoutDetail }>();
 
+const STEP = "Highest voltage between two points of the ground 1 m apart, anywhere on the map.";
 const OUTLINES = "Highest voltage between metal and the ground within reach of it.";
 
 /** Highest average current density of an electrode. */
@@ -88,19 +93,47 @@ const overTouch = computed(() =>
     .filter(([, item]) => item.ok === false)
     .map(([uid]) => uid),
 );
+function outlineName(uid: string): string {
+  const outline = props.layout.outlines.find((item) => item.uid === uid);
+  return outline?.name || props.design.types?.outlines.find((item) => item.kind === outline?.kind)?.name || "";
+}
+
+/** The step voltage against the limit. People can walk anywhere, so its highest value on the map counts. */
+const stepCheck = computed((): { status: EuiVerdictStatus; text: string } | null => {
+  const map = props.design.map;
+  if (map?.kind !== "step" || map.max === null || map.limit === null || !map.at) return null;
+  const place = `X ${map.at[0].toFixed(1)} m, Y ${map.at[1].toFixed(1)} m`;
+  return {
+    status: map.within_limit ? "pass" : "fail",
+    text: `Step voltage ${short(map.max, 4)} V at ${place}, ${map.within_limit ? "within" : "above"} the limit of ${short(map.limit)} V`,
+  };
+});
+
 /** The touch voltage of the outlines that are checked, against the limit. */
 const outlineCheck = computed((): { status: EuiVerdictStatus; text: string } | null => {
   const found = props.design.outlineResults;
   const items = Object.values(found?.outlines ?? {});
-  if (!props.layout.result?.current || !found || !items.length) return null;
+  if (!props.layout.result?.current) return null;
+  // Without a place to check, no fault of the layout is shown either: this must not look like a passed check
+  if (density.value && !props.layout.outlines.some((item) => item.network || item.isolated))
+    return {
+      status: "info",
+      text: "Touch voltage not checked: draw the metal parts or an area to check, and connect them to an earth network",
+    };
+  if (!found || !items.length) return null;
   const highest = short(Math.max(...items.map((item) => item.value)), 4);
   const count = items.length === 1 ? "one outline" : `${items.length} outlines`;
   if (found.limit === null) return { status: "info", text: `Touch voltage up to ${highest} V (${count}), no limit` };
-  const over = overTouch.value.length;
-  return over
+  // The worst outline by its name and value, and how many more there are
+  const [worstUid] = [...overTouch.value].sort((a, b) => found.outlines[b]!.value - found.outlines[a]!.value);
+  const more = overTouch.value.length - 1;
+  return worstUid
     ? {
         status: "fail",
-        text: `Touch voltage of ${over === 1 ? "one outline" : `${over} outlines`} above the limit of ${short(found.limit)} V`,
+        text:
+          `${outlineName(worstUid)}: touch voltage ${short(found.outlines[worstUid]!.value, 4)} V, ` +
+          `above the limit of ${short(found.limit)} V` +
+          (more ? `. ${more} more ${more === 1 ? "outline is" : "outlines are"} above it` : ""),
       }
     : {
         status: "pass",

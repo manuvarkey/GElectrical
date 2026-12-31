@@ -420,7 +420,9 @@ class EarthingDesignSection(SectionKind):
             item, limit = maps[kind], limits.get(kind)
             if item['max'] is None:
                 continue
-            status = '' if limit is None else 'passed' if item['max'] <= limit else 'failed'
+            # The touch voltage everywhere is no check: nothing need be there to touch, and it grows with the map
+            checked = limit is not None and not (kind == 'touch' and item['everywhere'])
+            status = '' if not checked else 'passed' if item['max'] <= limit else 'failed'
             rows.append((Cell(title), Cell(item['max'], decimals=0, fixed=True, status=status),
                          Cell('' if limit is None else limit, decimals=0, fixed=True),
                          Cell('(%.1f, %.1f)' % tuple(item['at']))))
@@ -430,7 +432,8 @@ class EarthingDesignSection(SectionKind):
         found = maps['touch']['outlines']
         notes = []
         if maps['touch']['everywhere']:
-            notes.append('No outline is connected to an earth network, so the touch voltage is that of %s at every place%s.'
+            notes.append('No outline is connected to an earth network, so the touch voltage is that of %s at every place%s. '
+                         'It is not compared with the limit, as nothing need be there to touch.'
                          % (names[profile['network']],
                             ', and that of the isolated metal within %g m of it' % voltagemaps.TOUCH_REACH if found else ''))
         else:
