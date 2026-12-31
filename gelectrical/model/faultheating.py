@@ -27,7 +27,7 @@ A fault current starts with a DC part that dies away within some cycles. It heat
 conductors, but a trip curve gives the time for the symmetrical current only. For a fault
 that lasts less than 0.1 s, IEC 60364-4-43 434.5.2 asks to take the DC part into account.
 IEC 60909-0 does this with the factor m. Here m is written as a time, which is added to the
-clearing time t (ADR 0059 §12)::
+clearing time t (ADR 0059 B2)::
 
     I²t of the whole current = I² x (t + t_dc)
     t_dc = (exp(4 f t ln(kappa - 1)) - 1) / (2 f ln(kappa - 1))

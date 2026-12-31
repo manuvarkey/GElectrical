@@ -2,7 +2,8 @@
 
 - Status: Accepted (2026-12-21; owner design decisions of 2026-12-18 and
   the addendum of 2026-12-21; baseline update approved by the owner
-  2026-12-21 and applied)
+  2026-12-21 and applied). Addendum B of 2026-12-31 changes the time limits
+  of §3 and §4; its result changes wait for the owner
 - Date: 2026-12-18
 - Related: backlog C03, [ADR 0044](0044-transformer-protection-and-core-return-x0.md)
   (HV side share of an LV earth fault),
@@ -89,8 +90,8 @@ result, so that maker tables can later be looked up in front of it.
 3. Is from the curves is the current at which they first meet. Above it,
    the method of the upstream device:
    - fuse, **energy**: downstream operating I²t < upstream pre-arcing I²t;
-   - breaker with an instantaneous trip (lower curve at 0.05 s or less),
-     **peak**: downstream cut-off peak < √2 × upstream Ii min, with Ii min
+   - breaker with an instantaneous trip (lower curve at half a
+     cycle or less, B3), **peak**: downstream cut-off peak < √2 × upstream Ii min, with Ii min
      from the data or read from the lower curve (Im − 20 %);
    - breaker with `icw`, **short-time delay**: Is is at most Icw.
    Is is the largest current up to which the method holds, found by log
@@ -129,15 +130,15 @@ two graphs for every chart that covers the rating.
 
 For a line whose one upstream device (at the same voltage) limits the
 current, has I²t points and clears the largest fault at the start of the
-line in under 0.1 s:
+line within half a cycle (B1; until 2026-12-31 in under 0.1 s):
 
 - *Line protection by upstream breaker*: the curve check up to the current
-  where the device's clearing curve reaches 0.1 s, and below that the
+  where the device's clearing curve reaches half a cycle, and below that the
   let-through I²t at the largest fault ≤ k²S² of the phase conductors
   (`phase_sc_current_rating`, which is Icw for bus trunking, so Icw² × 1 s).
 - *CPE conductor sized for fault current*: let-through I²t at the largest
   L-G fault ≤ k²S² of the CPE, when the device's earth-fault curve clears it
-  in under 0.1 s, in place of the clearing time.
+  within half a cycle, in place of the clearing time.
 - *Bus trunking peak withstand current > Peak fault current*: the cut-off
   peak (never above the prospective peak) when the device has cut-off
   points.
@@ -375,6 +376,93 @@ fields only, no special fields or special-cased device types.
 - MCB class files are written by `tools/standards/let_through_mcb_class.py`;
   the Legrand DX3 80-125 A file (`params_c_2.json`) is outside the table
   (up to 63 A) and has no class data.
+
+## Addendum 2026-12-31: half a cycle, and the DC part of the fault current
+
+*Current on the branch of backlog C182.* A breaker with a short delay, such as
+the electronic Legrand DPX3 with delay 0 (up to 0.084 s), passed the cable
+check with its let-through chart, although the chart holds only for a trip
+without delay.
+
+### B1. Which data describes a device
+
+A device limits the current only if it clears the fault within half a cycle.
+The longest time of its trip curve at the fault current decides:
+
+| Longest clearing time t | Heating of the conductors |
+| --- | --- |
+| up to 0.01 s | the maker's let-through I²t (as before) |
+| above 0.01 s, below 0.1 s | I² × (t + t_dc), see B2 |
+| 0.1 s and above | I² × t (as before) |
+
+0.1 s is the limit of IEC 60364-4-43 434.5.2. Half a cycle is one constant,
+`HALF_CYCLE` in `shortcircuitdata.py`: 0.01 s, where the curves of the makers
+end. `protectionduty.limits_current` is the one place that says if a device
+limits a current. The cable checks, the peak check of bus trunking, the
+selectivity check and the coordination view ask it. Where it is false, bus
+trunking is checked with the peak of the fault itself, and the selectivity
+limit is that of the trip curves.
+
+A limit of 0.06 s was proposed first and dropped by the owner: it was fitted
+to the library data.
+
+### B2. The DC part of the fault current
+
+IEC 60909-0 takes the DC part into the heating with the factor m. Written as
+a time that is added to the clearing time:
+
+    t_dc = (exp(4 f t ln(κ − 1)) − 1) / (2 f ln(κ − 1))
+
+- It counts only for the heating of the phase, neutral and protective
+  conductors of lines (rules L-04, L-05, L-06, L-09), not for trip curves,
+  settings, disconnection times or selectivity. Bus trunking is a line too.
+- κ is that of the largest three phase fault (ip / (√2 Ik3)), the larger of
+  the two ends of the line. IEC 60909-0 permits it for the other types of
+  fault. Smaller faults lie behind more resistance, where κ is smaller, so
+  this is the safe side.
+- κ of 1: no DC part. κ of 2, the largest there can be: 2 t.
+- κ not known (behind a single-phase transformer there is no three phase
+  fault): the largest DC part is tried. If the line withstands this too, it
+  passes, else the rule is *Not checked*.
+- Up to half a cycle nothing is added. A breaker without a chart is then
+  checked with I² × 0.01 s, as before.
+
+**Fuses.** Nothing is added to the time of a fuse. The short times of a fuse
+curve are virtual times, I²t / I² (IEC 60050-441-18-37), so they have the DC
+part in them. Also, a fuse melts by the same heat as the conductor. The
+catalogues of the library fuses do not state how their times are defined
+(ABB CEF: *pre-arcing times*; the editions of the L&T and Schneider ones are
+not recorded). ABB (MV fuses technical guide) uses such a time, I²t / I², from 1 to
+100 ms, and Siemens states it for its own curves. It is a property of a fuse
+curve (`protectionduty.has_virtual_times`), for all makes.
+
+### B3. Selectivity
+
+A breaker has an instantaneous trip if its lower curve comes down to half a
+cycle. Before, the limit was 0.05 s, which has no basis in a standard. The
+margin of 2 % below the instantaneous trip current is gone: the search finds
+the points of the curves themselves (backlog C96). Only the 10⁻⁶ by which it
+looks beside a point is left.
+
+Known limit (backlog C185): just below its instantaneous trip current, the DC
+peak of a fault can trip the upper breaker, although the curves show
+selectivity.
+
+### B4. Trip curve of the Schneider NSX Micrologic
+
+The library curve stayed at 0.055 s up to the breaking capacity, so the chart
+would never be used. The user guide DOCA0188EN-03 (pages 173 and 175, all
+ratings) shows the reflex tripping from 30 × In on: *t < 10 ms*. The upper
+curve now drops to 0.01 s there. The 0.055 s below it are kept; the guide
+gives 50 ms as the longest breaking time (page 67). Existing projects keep
+their copy of the curve until the device is chosen from the library again.
+
+The same guide has a chart of the reflex tripping (page 177) with longer
+times: 10 ms is reached at about 10 kA (NSX100 and 160), 12 kA (NSX250),
+33 kA (NSX400) and 43 kA (NSX630). The trip curve is followed, as the
+energy chart of the maker holds for these currents too (backlog C186).
+
+All other library breakers with a chart come down to 0.01 s.
 
 ## Alternatives considered
 

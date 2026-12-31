@@ -22,7 +22,7 @@ evidence in the [validation log](migration/validation.md).
 | 1 | **Built and merged 2026-12-30.** Devices and lines with a supply on both sides, with one list of the parts of the network and their sources ([ADR 0098](decisions/0098-supply-configurations.md) parts 1 and 2) | C155, C83, C165 |
 | 2 | **Built 2026-12-30, merged 2026-12-31** ([ADR 0099](decisions/0099-results-that-could-be-wrong.md)). Other results that can be wrong | C169, C40, C101, C96. A message in place of an unreliable result: C36, C37, C38, C99, C125. Library items of 110 kV and above are taken out: C86, C108, C162 |
 | 3 | **Built and merged 2026-12-31.** Simplify the code. No result moves ([validation log](migration/validation.md)) | C166, C159 and other tools without a use, functions that are hard to read, this page reduced to what is open |
-| 3a | **Built 2026-12-31** ([ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md)). Instantaneous trip current of the Legrand DPX3 1600 with electronic release, wrong in the library, and a check of the other electronic Legrand breakers | C177 (found to be no error), library data. Open from the check: C180, C182 to C184 |
+| 3a | **Built 2026-12-31** ([ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md)). Instantaneous trip current of the Legrand DPX3 1600 with electronic release, wrong in the library, and a check of the other electronic Legrand breakers | C177 (found to be no error), library data. Open from the check: C180, C183 to C187 |
 | 3b | New earthing inputs: two-layer soil, soil measurements, backfill. The owner reviews each part before the next. **Two-layer soil merged 2026-12-31**, soil measurements started ([ADR 0102](decisions/0102-earthing-soil-in-two-layers.md)) | E08 |
 | 4 | Release close-out. **On hold: starts only when the owner says so**, as the owner first reviews and adds items | R01 to R03. Signing and stores (R04) wait until the owner calls the application stable |
 
@@ -121,7 +121,9 @@ Mostly waits for data sheets of the makers.
 | C104 | AAAC conductors: need an aluminium alloy with a source for its data, then IS 398 (Part 4). | [ADR 0088](decisions/0088-equipment-library-sources-and-user-items.md) |
 | C109 | Library rows with *edition not recorded* or *origin not recorded*: compare them with the catalogues. | [ADR 0088](decisions/0088-equipment-library-sources-and-user-items.md) |
 | C180 | Fixed instantaneous trip of the electronic Legrand DPX3 250: the library has 4 kA. Sheet F01362EN/07 gives 3 kA (S2) and 5 kA (Sg) in the text, and its curve drops between 3 and 4 kA. Ask Legrand. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
-| C182 | Cable check of a breaker with a short delay below 0.1 s, such as the electronic Legrand DPX3 with delay 0 (up to 0.084 s). Below 0.1 s the rule takes the let-through chart of the maker, but the chart holds only for a trip without delay, so a cable can pass wrongly. Example: DPX3 250 of 100 A, 6 mm² copper cable, 3 kA. Proposal, waits for the owner: for breakers, use the chart only where the longest clearing time is 0.06 s or less. A limit of 0.05 s would take the charts from the six Schneider NSX Micrologic breakers, whose instantaneous trip takes up to 0.055 s, and would wrongly fail L-05 of one line in `cov_generator_supply`. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
+| C185 | Selectivity just below the instantaneous trip current of the upper breaker: the DC peak of the fault can trip it, although the trip curves show selectivity. The curves are tested without asymmetry (IEC 60947-2 8.3.3.1.2). Known limit, not built. | [ADR 0059 B3](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
+| C186 | Schneider ComPacT NSX with Micrologic: the user guide DOCA0188EN-03 contradicts itself. The trip curves show less than 10 ms from 30 x In on, the chart of the reflex tripping up to about 15 ms there. The library follows the trip curves. Ask Schneider. | [ADR 0059 B4](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
+| C187 | Let-through I²t of a device that clears within half a cycle is limited to I² x 0.01 s. This leaves out the DC part, so at small currents, where the chart of the maker is above this value, the check can be on the unsafe side (Schneider NSX at 5 kA: 11.6 ms by the chart). | [ADR 0059 A1](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C183 | Electronic Legrand DPX3 set to the *High* selectivity position: the sheets show about 0.06 s above the instantaneous trip current. The library has only the *Low* position (0.01 s), so the cable check of a breaker set to *High* is on the unsafe side. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C184 | Long-time delay settings of the electronic Legrand DPX3: the sheets of the DPX3 630 and 1600 also have 25 s; the sheet of the DPX3 250 has only 3 to 15 s, the library offers 20 and 30 s too. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 
@@ -158,7 +160,7 @@ Step 4 of the current order, on hold until the owner says so.
 | C02 | X0 of a return in the neutral or a core | [ADR 0044](decisions/0044-transformer-protection-and-core-return-x0.md) |
 | C05 | Cable methods F and G, sizes 400 to 630 mm² | [ADR 0041](decisions/0041-cable-current-ratings-from-published-tables.md) |
 | C06 | AC resistance of cables: not required (owner) | 2026-12-11 |
-| C08 | Thermal equivalent current I_th and the DC component | Dropped by the owner, 2026-12-31 |
+| C08 | Thermal equivalent current I_th and the DC component | Dropped by the owner, 2026-12-31. Only the DC part in the heating of conductors below 0.1 s came back with C182 ([ADR 0059 B2](decisions/0059-let-through-data-and-short-circuit-selectivity.md)) |
 | C09 | Ratings of busbars: joined with Q03 | 2026-12-31 |
 | C10 | Transformer protection with the Dyn earth fault share | [ADR 0044](decisions/0044-transformer-protection-and-core-return-x0.md) |
 | C14 | Current ratings of methods B1 and B2 | [ADR 0041](decisions/0041-cable-current-ratings-from-published-tables.md) |
@@ -275,6 +277,7 @@ Step 4 of the current order, on hold until the owner says so.
 | C170 | Times above the last current of a trip curve | 2026-12-30 |
 | C177 | Icw time against the short-time delay of the breaker: no error, as the Icw test covers the longest delay setting | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C181 | Electronic Legrand DPX3 with short-time delay 0: 0.07 s as in the sheets, used as the longest time | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
+| C182 | Cable check of a breaker with a short delay: let-through data only within half a cycle, and the DC part of the fault current below 0.1 s | [ADR 0059 B1 to B4](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | Q01 | Data tables with their sources | 2026-12-09 |
 | Q02 | Tests against worked examples of the standards | 2026-12-09 |
 | R05 | Milestone table of the roadmap | 2026-12-14 |

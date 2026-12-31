@@ -462,7 +462,7 @@ ELECTRICAL_RULES = (
          none_found='There is no breaker or fuse with overcurrent protection above the line'),
     # L-05, L-06: the protective conductor withstands the earth fault for the
     # time the device takes to clear it: k·S / sqrt(t) > I, for t below 0.1 s with the
-    # DC part of the current (ADR 0059 §12, p.pe_withstands). L-05 at the largest
+    # DC part of the current (ADR 0059 B2, p.pe_withstands). L-05 at the largest
     # earth fault, at the line origin; with let-through data and clearing
     # within half a cycle (ADR 0059) the let-through I²t is tested against k²S² of the
     # protective conductor instead of the clearing time. L-06 at the smallest

@@ -390,7 +390,7 @@ def curve_clearing_time(model, current):
     return None if t is None or t >= NO_TRIP_TIME else t
 
 
-# Whether a device limits the current (ADR 0059 §11). All code that asks if the maker's let-through
+# Whether a device limits the current (ADR 0059 B1). All code that asks if the maker's let-through
 # data holds asks it here. A curve that ends at half a cycle can be a little above it by rounding.
 _HALF_CYCLE_END = HALF_CYCLE*(1 + 1e-6)
 
