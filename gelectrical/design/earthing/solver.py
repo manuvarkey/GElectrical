@@ -39,7 +39,7 @@ import numpy as np
 from . import geometry
 from .layout import CONDUCTOR_ROUND, ELECTRODE_TYPES, LayoutError, element_size, geometry_hash, is_layered, phasors, soil
 
-LIBRARY_VERSION = '3.1.0'     # as in pixi.toml
+LIBRARY_VERSION = '3.2.0'     # as in pixi.toml
 
 MAX_ELEMENTS = 12000    # memory of the equations: 8 n^2 bytes, twice
 # The library adds up images of each element for the ground surface and the soil layers (Soil.images): 2 in uniform
