@@ -33,13 +33,13 @@ import math
 import threading
 from dataclasses import dataclass
 
+import earthing as library
 import numpy as np
 
-from ...vendor import earthing as library
 from . import geometry
-from .layout import ELECTRODE_TYPES, LayoutError, element_size, geometry_hash, phasors, soil_resistivity
+from .layout import CONDUCTOR_ROUND, ELECTRODE_TYPES, LayoutError, element_size, geometry_hash, phasors, soil_resistivity
 
-LIBRARY_VERSION = '2.0.3+gelectrical.1'
+LIBRARY_VERSION = '3.0.0'     # as in pixi.toml
 
 MAX_ELEMENTS = 12000    # memory of the equations: 8 n^2 bytes, twice
 # Difference between the element size and twice that size above which the
@@ -112,7 +112,8 @@ def build(layout, rho, scale=1.0):
                     model.add_rod(part.start, part.radius, part.start[2] - part.end[2], size=size,
                                   id=electrode['uid'])
                 else:
-                    model.add_strip(part.start, part.end, part.width, size=size, id=electrode['uid'])
+                    model.add_strip(part.start, part.end, part.width, size=size, id=electrode['uid'],
+                                    is_round=electrode['values']['conductor'] == CONDUCTOR_ROUND)
     return model, networks
 
 
@@ -133,7 +134,7 @@ def _estimate(layout, scale):
 def _solve(layout, rho, scale, progress=None):
     model, networks = build(layout, rho, scale)
     try:
-        model.generate_model_fast(layout['values']['element_size']*scale, progress=progress, lines=True)
+        model.generate_model(progress=progress)     # build() gave each electrode its element size
     except library.ElectrodesTouchError as exc:
         names = {item['uid']: electrode_name(item) for item in layout['electrodes']}
         raise LayoutError('Electrodes of two earth networks touch at x = %.2f m, y = %.2f m, %.2f m deep: %s and %s. '

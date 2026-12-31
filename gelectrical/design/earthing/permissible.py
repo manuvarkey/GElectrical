@@ -24,8 +24,9 @@ chosen in the layout, its soil and the fault duration."""
 
 import math
 
+import earthing as library
+
 from ...core import constants, standards
-from ...vendor import earthing as library
 from .layout import LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, fault_time, soil_resistivity
 
 # Fault durations (s) that the body current formula of IEEE 80 is for

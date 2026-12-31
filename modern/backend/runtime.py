@@ -77,6 +77,9 @@ class Job:
         (cooperative cancellation between stages)"""
         if self.cancel_event.is_set():
             raise JobCancelled()
+        # A calculation may report each of thousands of small steps. Only whole percents are sent
+        if (stage, message, int(100*fraction)) == (self.stage, self.message, int(100*self.fraction)):
+            return
         self.fraction = float(fraction)
         self.message = message
         self.stage = stage

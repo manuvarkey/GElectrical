@@ -95,9 +95,7 @@ def elements(layout, solved):
         across = np.array([(0, 0, 0) if curved or sides[1] is None else sides[1]
                            for curved, sides in zip(is_round, data['sides'])], dtype=float)
         radius = np.array([line if curved else 0 for curved, line in zip(is_round, data['line_radius'])], dtype=float)
-        length = np.linalg.norm(along, axis=1)
-        surface = np.where(is_round, 2*np.pi*radius*length, 2*length*np.linalg.norm(across, axis=1))
-        solved.pieces = {'kind': kinds, 'along': along, 'across': across, 'radius': radius, 'surface': surface,
+        solved.pieces = {'kind': kinds, 'along': along, 'across': across, 'radius': radius, 'surface': data['surface'],
                          'electrode': data['id']}
     return solved.pieces
 

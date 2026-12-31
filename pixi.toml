@@ -51,6 +51,9 @@ appdirs = "*"
 mcp = ">=2.3,<3"
 uvicorn = ">=0.55.0,<0.56"
 contourpy = ">=1.4.0,<2"
+# Required by the earthing library for its plots, which GElectrical does not
+# use. The spec of the sidecar leaves it out of the application (ADR 0100).
+matplotlib-base = ">=3.5"
 
 # Pure-Python packages taken from PyPI through pixi (locked in pixi.lock),
 # ADR 0015 and ADR 0016. Return them to conda-forge once the feedstocks
@@ -59,6 +62,8 @@ contourpy = ">=1.4.0,<2"
 pandapower = "==3.5.6"
 # Same version as the official weasyprint-windows-onedir executable (ADR 0016).
 weasyprint = "==70.0"
+# Earthing design (ADR 0100), the owner's library
+earthing = "==3.0.0"
 
 [tasks]
 headless = "python tools/headless_run.py"

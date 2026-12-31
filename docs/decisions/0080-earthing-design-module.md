@@ -57,6 +57,8 @@ analysis does not read it. A new earth resistance does make them out of date.
 
 ### D4. Library
 
+*Replaced by [ADR 0100](0100-earthing-library-as-a-dependency.md) (2026-12-31): the package `earthing` 3.0.0 from PyPI.*
+
 A local copy of `earthing` 2.0.3 in `gelectrical/vendor/earthing/`, changed
 there and upstreamed later (owner, 2026-12-24). This replaces the package from
 PyPI of ADR 0047 section 10. Its README lists the changes. Its validation
@@ -90,6 +92,8 @@ cases run with the test suite (`tests/earthing_validation/`).
   4 to 8 widths. That holds for discs only; line sources do not need it. For plates, which
   stay discs, they ask for a fifth of the side or less, and the rule keeps to that. For a mesh,
   touch and step voltages change by about 1 % or less from 0.5 m to 0.1 m.
+  A piece of a thick rod or conductor is at least 1.5 times its radius long
+  ([ADR 0100](0100-earthing-library-as-a-dependency.md)).
 - Every solve is repeated with elements twice as long. A change of more than
   3 % gives a warning.
 - Maps are for earth currents of one fault, by superposition. The currents
@@ -230,5 +234,5 @@ existing reports do not change. Results that are out of date are not printed.
 
 `tests/engine/test_earthing_library.py`, `tests/engine/test_returnpath_model.py`
 (currents of each earth network), `tests/services/test_earthing_design_service.py`,
-`modern/e2e/earthing-design.spec.ts`,
-`tests/earthing_validation/` (231 cases: 217 passed, 14 informational).
+`modern/e2e/earthing-design.spec.ts`. Until ADR 0100 also the validation cases of
+the library (231 cases: 217 passed, 14 informational).

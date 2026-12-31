@@ -85,25 +85,14 @@ def _map(x, y, spacing, values, everywhere=False):
     return result
 
 
-def _metal_line(outline):
-    """The metal of an outline as a line: a fence as drawn, the others closed"""
-    points = outline['points']
-    return shapely.LineString(points if outline['kind'] == 'fence' else points + points[:1])
-
-
-def _isolated_voltage(outline, x, y, potential):
+def _isolated_voltage(outline, model):
     """Voltage of metal without a connection to earth: the average of the
-    surface potential along its outline, with a point for every step of the
-    map. The posts of a fence or the feet of equipment lead no current away in
-    total, so the metal is between the highest and the lowest potential under
-    it. Against models with each post as an electrode the touch voltage was
-    4 % low to 14 % high (ADR 0080 D6)."""
-    from scipy.ndimage import map_coordinates
-    line, step = _metal_line(outline), x[1] - x[0]
-    places = shapely.get_coordinates(shapely.line_interpolate_point(
-        line, np.linspace(0, line.length, int(line.length/step) + 2)))
-    rows, columns = (places[:, 1] - y[0])/step, (places[:, 0] - x[0])/step
-    return np.mean(map_coordinates(potential, [rows, columns], order=1, mode='nearest'))
+    surface potential along its outline. The posts of a fence or the feet of
+    equipment lead no current away in total, so the metal is between the
+    highest and the lowest potential under it. Against models with each post
+    as an electrode the touch voltage was 4 % low to 14 % high (ADR 0080 D6)."""
+    points = outline['points']
+    return model.isolated_metal_voltage(points if outline['kind'] == 'fence' else points + points[:1])
 
 
 def _checked_outlines(layout, solved):
@@ -122,13 +111,13 @@ def _outline_touch(outlines, solved, model, x, y, potential, touch):
     of the metal)`` or None if no point is within reach. ``touch`` ``{key:
     values on the map}`` is filled in on the way, so that metal of one network
     is worked out once. The surface potential is needed only at the points
-    within reach, and around the line of isolated metal."""
+    within reach."""
     xx, yy = np.meshgrid(x, y)
     found = []
     for outline in outlines:
         key, zone = outline['network'] or outline['uid'], _touch_zone(outline)
         metal = (model.V[solved.networks.index(key)] if outline['network']
-                 else _isolated_voltage(outline, x, y, potential))
+                 else _isolated_voltage(outline, model))
         if key not in touch:
             touch[key] = np.abs(metal - potential)
         inside = shapely.intersects_xy(zone, xx, yy)
@@ -235,9 +224,8 @@ def outline_touch(project, layout, solved, currents, progress=None):
     for the touch voltage, but without the map. The surface potential is
     worked out only at the points of the map that the results need, so the
     values are those of the map, and they take a fraction of its time."""
-    # Step 1: the points of the map within reach of the metal, and those
-    # around isolated metal, whose voltage is interpolated between them
-    x, y, spacing = _axes(layout)
+    # Step 1: the points of the map within reach of the metal
+    x, y, _spacing = _axes(layout)
     model = _with_currents(solved, currents)
     limit = permissible.voltages(project, layout).get('touch')
     outlines, isolated = _checked_outlines(layout, solved)
@@ -245,8 +233,6 @@ def outline_touch(project, layout, solved, currents, progress=None):
     needed = np.zeros(xx.shape, dtype=bool)
     for outline in outlines + isolated:
         needed |= shapely.intersects_xy(_touch_zone(outline), xx, yy)
-        if outline in isolated:
-            needed |= shapely.intersects_xy(_metal_line(outline).buffer(2*spacing), xx, yy)
 
     # Step 2: the surface potential there; elsewhere it is not used
     potential = np.full(xx.shape, np.nan, dtype=np.result_type(model.I, float))
@@ -262,8 +248,6 @@ def outline_touch(project, layout, solved, currents, progress=None):
 
 # Points along a line of :func:`profile`: about every 0.1 m, at most this many
 MAX_PROFILE_POINTS = 801
-# Directions of the step voltage of :func:`profile`, as for the map: every 22.5 degrees
-STEP_DIRECTIONS = 16
 
 
 def profile(project, layout, solved, currents, start, end, progress=None):
@@ -281,27 +265,13 @@ def profile(project, layout, solved, currents, start, end, progress=None):
     largest voltage to a point 1 m away in 16 directions."""
     model = _with_currents(solved, currents)
     network = solved.networks[int(np.argmax(np.abs(model.V)))]
-    # Step 1: the points of the line
-    start, end = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
-    length = float(np.hypot(*(end - start)))
+    length = math.dist(start, end)
     if length <= 0:
         raise LayoutError('The line needs two different points', 'end')
-    count = int(min(MAX_PROFILE_POINTS, max(2, math.ceil(length/0.1) + 1)))
-    distance = np.linspace(0, length, count)
-    x = start[0] + (end[0] - start[0])*distance/length
-    y = start[1] + (end[1] - start[1])*distance/length
-
-    # Step 2: the surface potential at the points and at those one step away
-    angles = 2*np.pi*np.arange(STEP_DIRECTIONS)/STEP_DIRECTIONS
-    px = np.concatenate([x] + [x + STEP*np.cos(angle) for angle in angles])
-    py = np.concatenate([y] + [y + STEP*np.sin(angle) for angle in angles])
-    values = model.surface_potential_points(px, py, progress).reshape(STEP_DIRECTIONS + 1, count)
-    potential = values[0]
-    return {'distance': distance, 'x': x, 'y': y, 'potential': np.abs(potential),
-            'touch': np.abs(model.V[solved.networks.index(network)] - potential),
-            'step': np.max(np.abs(values[1:] - potential), axis=0), 'network': network,
-            'limits': _line_limits(project, layout),
-            'crossings': geometry.crossings(layout, start.tolist(), end.tolist())}
+    line = model.voltages_along_line(start, end, solved.networks.index(network), STEP,
+                                     max(0.1, length/(MAX_PROFILE_POINTS - 1)), progress)
+    return dict(line, potential=np.abs(line['potential']), network=network, limits=_line_limits(project, layout),
+                crossings=geometry.crossings(layout, start, end))
 
 
 def _line_limits(project, layout):

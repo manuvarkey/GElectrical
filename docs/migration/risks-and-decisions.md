@@ -95,7 +95,8 @@ dependencies (`npm ls --all --json` and `pixi list` in CI with a licence check).
 | pandapower | BSD-3-Clause | Yes |
 | NumPy, SciPy, pandas, NetworkX, Shapely, Numba, llvmlite | BSD-style | Yes |
 | GEOS | LGPL-2.1 | Yes (dynamic linking) |
-| Matplotlib | Matplotlib licence (PSF-style) | Yes |
+| Matplotlib | Matplotlib licence (PSF-style) | Yes (not distributed, ADR 0100) |
+| `earthing` (PyPI) | GPL-3.0 | Yes |
 | Jinja2 | BSD-3-Clause | Yes |
 | Mako (removed in M3) | MIT | Yes |
 | WeasyPrint | BSD-3-Clause | Yes |
