@@ -25,7 +25,7 @@ import copy
 from ..core import constants, standards
 from ..core import equipment
 from ..core.equipment import EARTH, PHASE, LineData, Section, earth_coupling_per_km, section_from_loop, section_from_split
-from ..core.fields import circuit_phases_field, set_field_selection_list
+from ..core.fields import circuit_phases_field, curve_graph_options, return_conductor_field, set_field_selection_list
 from ..core.paths import abs_path, open_library
 from .element import ElementModel
 from ..model.protection import ProtectionModel
@@ -81,6 +81,13 @@ BUS_TRUNKING_DEFAULTS = {
     'height_mm': 100,
 }
 
+# Where the protective conductor of a cable (LTCableIEC) is: positions in its list of choices
+NO_CPE, CPE_NEUTRAL, CPE_CORE, CPE_ARMOUR, CPE_EXTERNAL, CPE_ARMOUR_AND_EXTERNAL = range(6)
+
+MU_0 = 4*math.pi*10**-7
+EPS_0 = 8.8541878128e-12
+OPEN_OHM = 10000  # resistance (Ohm/km) of a conductor that is not there
+
 
 class Line(ElementModel):
     
@@ -101,8 +108,6 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
         self.database_path = open_library('line.csv')
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[2, 0], [2, 8]]
         
         self.conductor_materials = ['Copper','Aluminium','Steel']
@@ -177,10 +182,7 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
                        'dcurve': self.get_field_dict('data', 'Damage curve', '', None,
                                                                     alter_structure=True,
                                                                     status_inactivate=True)}
-        self.fields['dcurve']['graph_options'] = (constants.GRAPH_PROT_CURRENT_LIMITS, 
-                                                    constants.GRAPH_PROT_TIME_LIMITS, 
-                                                    'CURRENT IN AMPERES', 
-                                                    'TIME IN SECONDS', {})
+        self.fields['dcurve']['graph_options'] = curve_graph_options()
         self.text_model = [[(3.5,1), "${ref}", True],
                            [(3.5,None), "${parallel}#${designation}", True],
                            [(3.5,None), "${length_km}km", True],
@@ -218,9 +220,7 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         self.fields['return_distance_mm'] = self.get_field_dict('float', 'Return conductor distance D', 'mm', 0,
                                                                 alter_structure=True)
         # Offered once D is known and R0g gives a return conductor (R0g > R)
-        self.fields['return_conductor'] = self.get_field_dict('str', 'Return conductor', '', constants.RETURN_CONNECTED,
-                                                              selection_list=list(constants.RETURN_VALUES),
-                                                              alter_structure=True, status_enable=False)
+        self.fields['return_conductor'] = return_conductor_field()
         # Earth return zero sequence worked out from D, shown (read only)
         # where it is used: return conductor not connected at both ends
         self.fields['r0e_ohm_per_km'] = self.get_field_dict('float', 'R0 earth return (calculated)', 'Ohm/km', 0,
@@ -383,17 +383,6 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         if self.fields['symbol']['value'] in ['N', 'PE+N']:
             self.schem_model += SYMBOL_N
 
-    def symbol_active(self):
-        return bool(self.fields['in_service']['value'])
-        
-    def get_nodes(self, code):
-        """Return nodes for analysis"""
-        ports = tuple(tuple(x) for x in self.get_ports_global())
-        p0 = code + ':0'
-        p1 = code + ':1'
-        nodes = ((p0, (ports[0],)),(p1, (ports[1],)))
-        return nodes
-        
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         r_20 = self.sc_resistances()
@@ -669,6 +658,26 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         if 'return_distance_mm' in self.fields:
             self.update_return_fields()
 
+    def choice(self, code):
+        """The position of the value of a field in its list of choices"""
+        return self.fields[code]['selection_list'].index(self.fields[code]['value'])
+
+    def enable(self, codes, enabled):
+        """Show the fields ``codes`` as in use or not"""
+        for code in codes:
+            self.fields[code]['status_enable'] = enabled
+
+    def read_only(self, codes):
+        """Show the fields ``codes`` as results, which cannot be edited"""
+        for code in codes:
+            self.fields[code]['status_inactivate'] = True
+
+    def resistivity(self, material, temperature):
+        """Resistivity (Ohm·mm) of a conductor at a temperature (degC). For steel, as armour, a
+        factor for its magnetic effect is not included."""
+        B = self.conductor_B_dict[material]
+        return self.conductor_delta20_dict[material]*(B + temperature)/(B + 20)
+
     def insulation_final_temp(self, insulation, cross_section):
         """Final short-circuit temperature (degC) of an insulated conductor;
         PVC above 300 mm2: 140 degC (IEC 60364-4-43 Table 43A)"""
@@ -722,22 +731,16 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         return min(self.damage_model.get_time(i_phase, 'damage'), default=t_s)
 
     def calculate_damage_curve(self):
-        # Damage curve
-        title = (self.fields['ref']['value'])
-        i_n = self.fields['max_i_ka']['value']*1000 * self.fields['df']['value'] * self.fields['parallel']['value']
-        i_z = i_n*1.45
+        i_z = 1.45*self.rated_current()
         i_sc = self.fields['phase_sc_current_rating']['value']*1000 * self.fields['parallel']['value']
-        curve_u = [('point', i_z, 3600),
-                    ('point', i_sc/math.sqrt(10), 10),
-                    ('point', i_sc/math.sqrt(0.01), 0.01)]
-        if i_z <= 0:
-            # No current rating (size and method not in the tables): only the
-            # adiabatic short circuit part is known
-            curve_u = curve_u[1:]
-        curve_l = []
-        curves = {'curve_u': curve_u, 'curve_l': curve_l}
-        param = {}
-        self.damage_model = ProtectionModel(title, param, curves, element_type='damage')
+        # Without a current rating (size and method not in the tables) only the adiabatic
+        # short circuit part is known
+        overload = [('point', i_z, 3600)] if i_z > 0 else []
+        self._set_damage_curve([*overload, ('point', i_sc/math.sqrt(10), 10), ('point', i_sc/math.sqrt(0.01), 0.01)])
+
+    def _set_damage_curve(self, points):
+        self.damage_model = ProtectionModel(self.fields['ref']['value'], {}, {'curve_u': points, 'curve_l': []},
+                                            element_type='damage')
         self.fields['dcurve']['value'] = self.damage_model.get_evaluated_model(self.fields)
 
 
@@ -954,23 +957,11 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         self.fields['insulation_material'] = self.get_field_dict('str', 'Insulation', '', self.insulation_materials[0], 
                                                                  selection_list=self.insulation_materials,
                                                                  alter_structure=True)
-        self.fields['r_ohm_per_km']['status_inactivate'] = True
-        self.fields['g_us_per_km']['status_enable'] = False
-        self.fields['r0g_ohm_per_km']['status_inactivate'] = True
-        self.fields['x0g_ohm_per_km']['status_inactivate'] = True
-        self.fields['r0n_ohm_per_km']['status_inactivate'] = True
-        self.fields['x0n_ohm_per_km']['status_inactivate'] = True
-        self.fields['c0g_nf_per_km']['status_enable'] = False
-        self.fields['c0n_nf_per_km']['status_enable'] = False
-        self.fields['working_temp_degree']['status_inactivate'] = True
-        self.fields['endtemp_degree']['status_inactivate'] = True
-        self.fields['max_i_ka']['status_inactivate'] = True
-        self.fields['type']['status_enable'] = False
+        self.read_only(('r_ohm_per_km', 'r0g_ohm_per_km', 'x0g_ohm_per_km', 'r0n_ohm_per_km', 'x0n_ohm_per_km',
+                        'working_temp_degree', 'endtemp_degree', 'max_i_ka', 'phase_sc_current_rating',
+                        'cpe_sc_current_rating', 'df'))
+        self.enable(('g_us_per_km', 'c0g_nf_per_km', 'c0n_nf_per_km', 'type', 'symbol'), False)
         self.fields['type']['value'] = 'Under Ground'
-        self.fields['symbol']['status_enable'] = False
-        self.fields['phase_sc_current_rating']['status_inactivate'] = True
-        self.fields['cpe_sc_current_rating']['status_inactivate'] = True
-        self.fields['df']['status_inactivate'] = True
         self.fields['length_km']['alter_structure'] = True
         
         # Add new fields
@@ -991,9 +982,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                                  alter_structure=True,)
         # Return conductor (ADR 0043): a CPE connected at both ends carries
         # the earth fault current back; otherwise the return is through earth
-        self.fields['return_conductor'] = self.get_field_dict('str', 'Return conductor', '', constants.RETURN_CONNECTED,
-                                                              selection_list=list(constants.RETURN_VALUES),
-                                                              alter_structure=True)
+        self.fields['return_conductor'] = return_conductor_field(shown=True)
         # Armour of the default 4-core 25 sq.mm copper cable: steel wire,
         # 77 sq.mm, as the '4x25 2XWY' entry of the cable library
         self.fields['armour_material'] = self.get_field_dict('str', 'Armour material', '', self.cpe_materials[2],
@@ -1074,9 +1063,6 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         if self.fields['neutral_xsec']['value'] != 0 and self.fields['cpe']['value'] != 'Neutral':
             self.schem_model += SYMBOL_N
 
-    def symbol_active(self):
-        return bool(self.fields['in_service']['value'])
-        
     def set_text_field_value(self, code, value):
         if self.fields and code in self.fields:
             if code == 'soil_thermal_resistivity' and value == 0.8:
@@ -1102,62 +1088,21 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             elif code == 'laying_type':
                 set_field_selection_list(self.fields, 'laying_type_sub', 
                                               self.laying_arrangements_dict[value], modified)
-                if value in self.laying_types[5:7]:
-                    self.fields['ground_temp']['status_enable'] = True
-                    self.fields['ambient_temp']['status_enable'] = False
-                    self.fields['soil_thermal_resistivity']['status_enable'] = True
-                else:
-                    self.fields['ground_temp']['status_enable'] = False
-                    self.fields['ambient_temp']['status_enable'] = True
-                    self.fields['soil_thermal_resistivity']['status_enable'] = False
-                code1 = self.fields['laying_type']['selection_list'].index(value)
-                code2 = 0
-                set_field_selection_list(self.fields, 'no_in_group', 
-                                              self.no_groups_dict[code1, code2], modified)
-                set_field_selection_list(self.fields, 'no_of_layers', 
-                                              self.no_layers_dict[code1, code2], modified)
-            elif code == 'laying_type_sub':
-                code1 = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
-                code2 = self.fields['laying_type_sub']['selection_list'].index(value)
-                set_field_selection_list(self.fields, 'no_in_group', 
-                                              self.no_groups_dict[code1, code2], modified)
-                set_field_selection_list(self.fields, 'no_of_layers', 
-                                              self.no_layers_dict[code1, code2], modified)
+                in_ground = value in self.laying_types[5:7]
+                self.enable(('ground_temp', 'soil_thermal_resistivity'), in_ground)
+                self.enable(('ambient_temp',), not in_ground)
+            if code in ('laying_type', 'laying_type_sub'):
+                arrangement = self.choice('laying_type'), self.choice('laying_type_sub') if code == 'laying_type_sub' else 0
+                set_field_selection_list(self.fields, 'no_in_group', self.no_groups_dict[arrangement], modified)
+                set_field_selection_list(self.fields, 'no_of_layers', self.no_layers_dict[arrangement], modified)
             elif code == 'cpe':
-                code_cpe = self.fields['cpe']['selection_list'].index(value)
-                self.fields['return_conductor']['status_enable'] = code_cpe != 0
-                if code_cpe in (0,1):
-                    self.fields['armour_material']['status_enable'] = False
-                    self.fields['armour_cross_section']['status_enable'] = False
-                    self.fields['cpe_material']['status_enable'] = False
-                    self.fields['cpe_insulation']['status_enable'] = False
-                    self.fields['cpe_cross_section']['status_enable'] = False
-                    self.fields['armour_sc_current_rating']['status_enable'] = False
-                    self.fields['ext_cpe_sc_current_rating']['status_enable'] = False
-                elif code_cpe in (2, 4):
-                    self.fields['armour_material']['status_enable'] = False
-                    self.fields['armour_cross_section']['status_enable'] = False
-                    self.fields['cpe_material']['status_enable'] = True
-                    self.fields['cpe_insulation']['status_enable'] = True
-                    self.fields['cpe_cross_section']['status_enable'] = True
-                    self.fields['armour_sc_current_rating']['status_enable'] = False
-                    self.fields['ext_cpe_sc_current_rating']['status_enable'] = False
-                elif code_cpe == 3:
-                    self.fields['armour_material']['status_enable'] = True
-                    self.fields['armour_cross_section']['status_enable'] = True
-                    self.fields['cpe_material']['status_enable'] = False
-                    self.fields['cpe_insulation']['status_enable'] = False
-                    self.fields['cpe_cross_section']['status_enable'] = False
-                    self.fields['armour_sc_current_rating']['status_enable'] = True
-                    self.fields['ext_cpe_sc_current_rating']['status_enable'] = False
-                elif code_cpe == 5:
-                    self.fields['armour_material']['status_enable'] = True
-                    self.fields['armour_cross_section']['status_enable'] = True
-                    self.fields['cpe_material']['status_enable'] = True
-                    self.fields['cpe_insulation']['status_enable'] = True
-                    self.fields['cpe_cross_section']['status_enable'] = True
-                    self.fields['armour_sc_current_rating']['status_enable'] = True
-                    self.fields['ext_cpe_sc_current_rating']['status_enable'] = True
+                cpe = self.choice('cpe')
+                armour = cpe in (CPE_ARMOUR, CPE_ARMOUR_AND_EXTERNAL)
+                conductor = cpe in (CPE_CORE, CPE_EXTERNAL, CPE_ARMOUR_AND_EXTERNAL)
+                self.enable(('return_conductor',), cpe != NO_CPE)
+                self.enable(('armour_material', 'armour_cross_section', 'armour_sc_current_rating'), armour)
+                self.enable(('cpe_material', 'cpe_insulation', 'cpe_cross_section'), conductor)
+                self.enable(('ext_cpe_sc_current_rating',), cpe == CPE_ARMOUR_AND_EXTERNAL)
             if not self.model_loading:
                 self.calculate_parameters()
             return modified
@@ -1217,7 +1162,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         With ``connected`` a CPE connected at one end only gives its COUPLED
         section as if it were connected at both ends, from its metallic loop
         (``metallic_values``), for the open-end fault place (ADR 0066)."""
-        code_cpe = self.fields['cpe']['selection_list'].index(self.fields['cpe']['value'])
+        code_cpe = self.choice('cpe')
         one_end = (connected and self.return_bonding() in ('source', 'load')
                    and getattr(self, 'metallic_values', None) is not None)
         if self.earth_return() and not one_end:
@@ -1282,39 +1227,38 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
     def calculate_parameters(self):
         self.update_soil_resistivity_field()
         self.update_circuit_spacing_field()
-        Sph = self.fields['conductor_cross_section']['value']
-        x_1 = self.fields['x_ohm_per_km']['value']
-        open_imp_value = 10000
-        
-        phase_material = self.fields['conductor_material']['value']
-        phase_insulation = self.fields['insulation_material']['value']
-        armour_material = self.fields['armour_material']['value']
-        armour_cross_section = self.fields['armour_cross_section']['value']
-        cpe_material = self.fields['cpe_material']['value']
-        cpe_insulation = self.fields['cpe_insulation']['value']
-        cpe_cross_section = self.fields['cpe_cross_section']['value']
-        phase_working_temp = self.insulation_max_working_temp_dict[phase_insulation]
-        ambient_temp = self.fields['ambient_temp']['value']
-        neutral_xsec_times = self.fields['neutral_xsec']['value']
-        i_nuetral_frac = self.fields['perc_3rd_harm']['value']*3/100
-        
-        code_laying_type = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
-        code_laying_sub_type = self.fields['laying_type_sub']['selection_list'].index(self.fields['laying_type_sub']['value'])
-        code_no_in_group = self.fields['no_in_group']['selection_list'].index(self.fields['no_in_group']['value'])
-        code_no_of_layers = self.fields['no_of_layers']['selection_list'].index(self.fields['no_of_layers']['value'])
-        code_soil_thermal_resistivity = self.fields['soil_thermal_resistivity']['selection_list'].index(self.fields['soil_thermal_resistivity']['value'])
-        code_ambient_temp = self.fields['ambient_temp']['selection_list'].index(self.fields['ambient_temp']['value'])
-        code_ground_temp = self.fields['ground_temp']['selection_list'].index(self.fields['ground_temp']['value'])
-        code_cpe = self.fields['cpe']['selection_list'].index(self.fields['cpe']['value'])
-        
-        B_ph = self.conductor_B_dict[phase_material]
-        resistivity_20_ph = self.conductor_delta20_dict[phase_material]
+        self._update_text()
+        self._calculate_impedances()
+        self._calculate_rating()
+        self._calculate_short_circuit_ratings()
+        self.calculate_damage_curve()
 
-        f_hz = self.kwargs['project_settings']['Simulation']['grid_frequency']['value']
-        mu_0 = 4*math.pi*10**-7
-        omega = 2*math.pi*f_hz
-        
-        # Impedence
+    def _update_text(self):
+        """The text at the symbol, with the protective conductor"""
+        fields = self.fields
+        choice = self.choice('cpe')
+        conductor = ("PE:${int(cpe_cross_section)} " + self.material_code[fields['cpe_material']['value']]
+                     + "/" + self.insulation_code[fields['cpe_insulation']['value']])
+        armour = "Ar/" + self.material_code[fields['armour_material']['value']]
+        texts = {NO_CPE: [], CPE_NEUTRAL: ["PEN"], CPE_CORE: [conductor], CPE_ARMOUR: ["PE:" + armour],
+                 CPE_EXTERNAL: [conductor], CPE_ARMOUR_AND_EXTERNAL: [conductor + ", " + armour]}
+        self.text_model = [[(3.5,1), "${ref}", True]]
+        self.text_model += [[(3.5,None), text, True] for text in (
+            "${parallel}#${designation}", *texts[choice], "${int(length_km*1000)}m", "${name}")]
+
+    def _impedances(self, t_w, t_a, earth_return):
+        """``(R1, R0n, X0n, R0g, X0g)`` (Ohm/km) with the phase, core CPE and armour at ``t_w`` and an
+        external CPE at ``t_a``. ``earth_return``: the earth fault current returns through earth only,
+        else through the CPE."""
+        fields = self.fields
+        s_ph, s_cpe, s_ar = (fields[code]['value'] for code in (
+            'conductor_cross_section', 'cpe_cross_section', 'armour_cross_section'))
+        x_1 = fields['x_ohm_per_km']['value']
+        neutral_size = fields['neutral_xsec']['value']  # times that of a phase
+        armour_material, cpe_material = fields['armour_material']['value'], fields['cpe_material']['value']
+        steel = armour_material == 'Steel'
+        choice = self.choice('cpe')
+        omega = 2*math.pi*self.kwargs['project_settings']['Simulation']['grid_frequency']['value']
 
         def x_0_core(a_return):
             """Zero sequence reactance (Ohm/km) with the whole return in one
@@ -1328,268 +1272,154 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             3*(omega*mu_0/(4*pi))*ln(Ap/An) (about 0.065 Ohm/km at 50 Hz for
             a half size core). Owner derivation, 2026-12-11 (backlog C02)."""
             x_0 = 4*x_1
-            if Sph > 0 and a_return and a_return > 0:
-                x_0 += 3*omega*mu_0/(4*math.pi)*1000*math.log(Sph/a_return)
+            if s_ph > 0 and a_return and a_return > 0:
+                x_0 += 3*omega*MU_0/(4*math.pi)*1000*math.log(s_ph/a_return)
             return x_0
 
-        def impedances(t_w, t_a, earth_return=None):
-            """Resistances and zero sequence reactances (Ohm/km) with the
-            phase, core CPE and armour at t_w and an external CPE at t_a.
-            ``earth_return`` False gives the metallic zero sequence even when
-            the CPE is not connected at both ends (default: as entered)."""
-            r_ph = open_imp_value if Sph == 0 else resistivity_20_ph*(B_ph+t_w)/(B_ph+20)*10**6/Sph
-            r_n = open_imp_value if neutral_xsec_times == 0 else r_ph/neutral_xsec_times
-            # Positive sequence
-            r_1 = r_ph
-            # Zero sequence for neutral return: R0 = R1 + 3*Rn, X0 from the
-            # core geometry (neutral of neutral_xsec times the phase size)
-            r_0n = r_ph + 3*r_n
-            x_0n = x_0_core(Sph*neutral_xsec_times)
-            # Zero sequence for ground return
-            if code_cpe == 0:
-                # As per IEC 60909-2 eq.(1 & 3) following equation for earth return path can be derived
-                # omega*mu_0/(2*math.pi)*(math.log(delta/(d_e)))
-                # Value of this equation evaluats to around 0.7 for normal values of delta (930-10,000)
-                # and seperation distance (0.01-0.05) applicable to cables.
-                # This approxiate value is assumed here for simplified analysis.
-                r_0 = r_1 + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
-                x_0 = x_1 + 3*0.7
-                self.text_model = [[(3.5,1), "${ref}", True],
-                               [(3.5,None), "${parallel}#${designation}", True],
-                               [(3.5,None), "${int(length_km*1000)}m", True],
-                               [(3.5,None), "${name}", True]]
-            elif code_cpe == 1:
-                # PEN: the neutral core carries the return
-                r_0 = r_ph + 3*r_n
-                x_0 = x_0n
-                self.text_model = [[(3.5,1), "${ref}", True],
-                               [(3.5,None), "${parallel}#${designation}", True],
-                               [(3.5,None), "PEN", True],
-                               [(3.5,None), "${int(length_km*1000)}m", True],
-                               [(3.5,None), "${name}", True]]
-            elif code_cpe == 2:
-                B_cpe = self.conductor_B_dict[cpe_material]
-                resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
-                resistivity_working_cpe = resistivity_20_cpe*(B_cpe+t_w)/(B_cpe+20)
-                r_0 = open_imp_value if cpe_cross_section == 0 else r_ph + 3*resistivity_working_cpe*10**6/cpe_cross_section
-                # Additional core in the cable: the CPE core carries the return
-                x_0 = x_0_core(cpe_cross_section)
-                mat_code = self.material_code[cpe_material]
-                ins_code = self.insulation_code[cpe_insulation]
-                self.text_model = [[(3.5,1), "${ref}", True],
-                               [(3.5,None), "${parallel}#${designation}", True],
-                               [(3.5,None), "PE:${int(cpe_cross_section)} " + mat_code + "/" + ins_code, True],
-                               [(3.5,None), "${int(length_km*1000)}m", True],
-                               [(3.5,None), "${name}", True]]
-            elif code_cpe == 3:
-                B_ar = self.conductor_B_dict[armour_material]
-                resistivity_20_ar = self.conductor_delta20_dict[armour_material]
-                resistivity_working_ar = resistivity_20_ar*(B_ar+t_w)/(B_ar+20)
-                magnetic_effect = 1.1 if armour_material == 'Steel' else 1
-                r_0 = open_imp_value if armour_cross_section == 0 else r_ph + 3*magnetic_effect*resistivity_working_ar*10**6/armour_cross_section  # IEE Guidance notes 6, 6.3.1, 6.3.3
-                x_0 = x_1 + 3*(0.3 - x_1) if armour_material == 'Steel' else x_1  # IEE Guidance notes 6, 6.3.1, 6.3.3
-                mat_code = self.material_code[armour_material]
-                self.text_model = [[(3.5,1), "${ref}", True],
-                               [(3.5,None), "${parallel}#${designation}", True],
-                               [(3.5,None), "PE:Ar/" + mat_code, True],
-                               [(3.5,None), "${int(length_km*1000)}m", True],
-                               [(3.5,None), "${name}", True]]
-            elif code_cpe == 4:
-                B_cpe = self.conductor_B_dict[cpe_material]
-                resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
-                resistivity_working_cpe = resistivity_20_cpe*(B_cpe+t_a)/(B_cpe+20)
-                r_0 = open_imp_value if cpe_cross_section == 0 else r_ph + 3*resistivity_working_cpe*10**6/cpe_cross_section
-                x_0 = x_1 + 3*0.08  # IS 732 Annex Y
-                mat_code = self.material_code[cpe_material]
-                ins_code = self.insulation_code[cpe_insulation]
-                self.text_model = [[(3.5,1), "${ref}", True],
-                               [(3.5,None), "${parallel}#${designation}", True],
-                               [(3.5,None), "PE:${int(cpe_cross_section)} " + mat_code + "/" + ins_code, True],
-                               [(3.5,None), "${int(length_km*1000)}m", True],
-                               [(3.5,None), "${name}", True]]
-            elif code_cpe == 5:
-                B_cpe = self.conductor_B_dict[cpe_material]
-                resistivity_20_cpe = self.conductor_delta20_dict[cpe_material]
-                resistivity_working_cpe = resistivity_20_cpe*(B_cpe+t_a)/(B_cpe+20)
-                B_ar = self.conductor_B_dict[armour_material]
-                resistivity_20_ar = self.conductor_delta20_dict[armour_material]
-                resistivity_working_ar = resistivity_20_ar*(B_ar+t_w)/(B_ar+20)
-                magnetic_effect = 1.1 if armour_material == 'Steel' else 1
-                r_ar = open_imp_value if armour_cross_section == 0 else magnetic_effect*resistivity_working_ar*10**6/armour_cross_section
-                r_cpe = open_imp_value if cpe_cross_section == 0 else resistivity_working_cpe*10**6/cpe_cross_section
-                r_0 = r_ph + 3*(1/(1/r_ar + 1/r_cpe))  # Appendix 16 – Electrical Research Association Report (ERA) report on armoured cables with external CPCs
-                x_0 = x_1 + 3*(0.4 - x_1) if armour_material == 'Steel' else x_1 # Appendix 16 – Electrical Research Association Report (ERA) report on armoured cables with external CPCs
-                ar_mat_code = self.material_code[armour_material]
-                mat_code = self.material_code[cpe_material]
-                ins_code = self.insulation_code[cpe_insulation]
-                self.text_model = [[(3.5,1), "${ref}", True],
-                               [(3.5,None), "${parallel}#${designation}", True],
-                               [(3.5,None), "PE:${int(cpe_cross_section)} " + mat_code + "/" + ins_code + ", Ar/" + ar_mat_code, True],
-                               [(3.5,None), "${int(length_km*1000)}m", True],
-                               [(3.5,None), "${name}", True]]
-            if code_cpe != 0 and (self.earth_return() if earth_return is None else earth_return):
-                # CPE not connected at both ends: zero sequence with earth
-                # return, as for a cable without CPE (ADR 0043)
-                r_0 = r_1 + 3*omega*mu_0/8*1000
-                x_0 = x_1 + 3*0.7
-            return r_1, r_0n, x_0n, r_0, x_0
+        # Step 1: the phases, and the return through the neutral: R0 = R1 + 3*Rn
+        r_ph = OPEN_OHM if s_ph == 0 else self.resistivity(fields['conductor_material']['value'], t_w)*10**6/s_ph
+        r_n = OPEN_OHM if neutral_size == 0 else r_ph/neutral_size
+        r_0n, x_0n = r_ph + 3*r_n, x_0_core(s_ph*neutral_size)
 
+        # Step 2: the return through earth or the CPE
+        if earth_return:
+            # The reactance of the earth return is omega*mu_0/(2*pi)*ln(delta/d_e) (IEC 60909-2
+            # eq. 1 and 3). This is about 0.7 for the usual delta (930 to 10,000) and distances
+            # (0.01 to 0.05) of cables, which is used here
+            r_0 = r_ph + 3*omega*MU_0/8*1000  # As per IEC 60909-2 eq.(3)
+            x_0 = x_1 + 3*0.7
+        elif choice == CPE_NEUTRAL:
+            r_0, x_0 = r_0n, x_0n
+        elif choice == CPE_CORE:
+            r_0 = OPEN_OHM if s_cpe == 0 else r_ph + 3*self.resistivity(cpe_material, t_w)*10**6/s_cpe
+            x_0 = x_0_core(s_cpe)
+        elif choice == CPE_EXTERNAL:
+            r_0 = OPEN_OHM if s_cpe == 0 else r_ph + 3*self.resistivity(cpe_material, t_a)*10**6/s_cpe
+            x_0 = x_1 + 3*0.08  # IS 732 Annex Y
+        elif choice == CPE_ARMOUR:
+            # IEE Guidance notes 6, 6.3.1, 6.3.3
+            magnetic_effect = 1.1 if steel else 1
+            r_0 = OPEN_OHM if s_ar == 0 else r_ph + 3*magnetic_effect*self.resistivity(armour_material, t_w)*10**6/s_ar
+            x_0 = x_1 + 3*(0.3 - x_1) if steel else x_1
+        else:
+            # Armour and external CPE in parallel: Appendix 16 – Electrical Research Association
+            # (ERA) report on armoured cables with external CPCs
+            magnetic_effect = 1.1 if steel else 1
+            r_ar = OPEN_OHM if s_ar == 0 else magnetic_effect*self.resistivity(armour_material, t_w)*10**6/s_ar
+            r_cpe = OPEN_OHM if s_cpe == 0 else self.resistivity(cpe_material, t_a)*10**6/s_cpe
+            r_0 = r_ph + 3*(1/(1/r_ar + 1/r_cpe))
+            x_0 = x_1 + 3*(0.4 - x_1) if steel else x_1
+        return r_ph, r_0n, x_0n, r_0, x_0
+
+    def _calculate_impedances(self):
+        fields = self.fields
         # Power flow: conductors at operating temperature
-        r_1, r_0n, x_0n, r_0, x_0 = impedances(phase_working_temp, ambient_temp)
+        phase_working_temp = self.insulation_max_working_temp_dict[fields['insulation_material']['value']]
+        fields['working_temp_degree']['value'] = phase_working_temp
+        values = self._impedances(phase_working_temp, fields['ambient_temp']['value'], self.earth_return())
+        for code, value in zip(('r_ohm_per_km', 'r0n_ohm_per_km', 'x0n_ohm_per_km', 'r0g_ohm_per_km', 'x0g_ohm_per_km'), values):
+            fields[code]['value'] = round(value, 3)
         # Short circuit: all conductors at 20 degC (IEC 60909-0 eq. 14, ADR 0034)
-        r_1_sc, r_0n_sc, _, r_0_sc, _ = impedances(20, 20)
+        r_1_sc, r_0n_sc, _, r_0_sc, _ = self._impedances(20, 20, self.earth_return())
         self.sc_resistance_values = {'r': r_1_sc, 'r0n': r_0n_sc, 'r0g': r_0_sc}
         # Metallic loop of a CPE connected at one end only, at 20 degC:
         # (R1, X1, R0, X0) per km (ADR 0046)
+        self.metallic_values = None
         if self.return_bonding() in ('source', 'load'):
-            _, _, _, r_0_m, x_0_m = impedances(20, 20, earth_return=False)
-            self.metallic_values = (r_1_sc, x_1, r_0_m, x_0_m)
-        else:
-            self.metallic_values = None
-        
-        # Current carrying capacity
-        
-        # Current-carrying capacity of one circuit: the published cell of
-        # IS 732:2019 (ADR 0041). Step 1: the column (method, loaded
-        # conductors, and for single-core cables the formation)
-        method = standards.METHODS[code_laying_type]
-        loaded = 2 if self.fields['type_of_cable']['value'] == '1ph' else 3
+            _, _, _, r_0_m, x_0_m = self._impedances(20, 20, earth_return=False)
+            self.metallic_values = (r_1_sc, fields['x_ohm_per_km']['value'], r_0_m, x_0_m)
+
+    def _calculate_rating(self):
+        """Current rating of the phases and of the neutral of one circuit"""
+        fields = self.fields
+        three_phase = fields['type_of_cable']['value'] != '1ph'
+        neutral_size = fields['neutral_xsec']['value']  # times that of a phase
+        neutral_part = fields['perc_3rd_harm']['value']*3/100  # neutral current / phase current
+
+        # Step 1: the published cell of IS 732:2019 (ADR 0041): its column (method, loaded
+        # conductors, and for single-core cables the formation). A combination the tables do
+        # not give (for example a size above 300 sq.mm in a multi-core method) has no rating
+        method = standards.METHODS[self.choice('laying_type')]
         formation = None
         if method == 'F':
-            formation = 'flat' if code_laying_sub_type < 3 else 'trefoil'
+            formation = 'flat' if self.choice('laying_type_sub') < 3 else 'trefoil'
         elif method == 'G':
-            formation = 'horizontal' if code_laying_sub_type == 0 else 'vertical'
-        # Step 2: the cell; a combination the tables do not give (for example
-        # a size above 300 sq.mm in a multi-core method) has no rating
-        Imax = standards.tabulated_capacity(phase_material, phase_insulation, loaded, method, Sph, formation)
-        self.rating_covered = Imax is not None
-        Imax = Imax or 0
-        Imax_phase = Imax  # Table rating of the phase conductor
-        if (self.fields['type_of_cable']['value'] != '1ph'
-                and i_nuetral_frac >= neutral_xsec_times):  # Case when current rating based on neutral conductor
-            Imax = Imax if i_nuetral_frac == 0 else Imax*neutral_xsec_times/i_nuetral_frac
-        Imax = round(Imax) if Imax >= 20 else round(Imax*2)/2
-        
-        # Reduction factors
-        
-        Cg = self.df_dict[code_laying_type, code_laying_sub_type][code_no_of_layers][code_no_in_group]
-        
-        if code_laying_type == 5:
-            Ci = self.soil_resistivity_duct_df[code_soil_thermal_resistivity]
-        elif code_laying_type == 6:
-            Ci = self.soil_resistivity_direct_df[code_soil_thermal_resistivity]
-        else:
-            Ci = 1
-        
-        # In ground
-        if code_laying_type in (5,6):
-            # PVC
-            if self.fields['insulation_material']['value'] == self.insulation_materials[0]:
-                Ca = self.ground_temp_pvc_df[code_ground_temp]
-            # XLPE
-            elif self.fields['insulation_material']['value'] == self.insulation_materials[1]:
-                Ca = self.ground_temp_xlpe_df[code_ground_temp]
-            else:
-                Ca = 1
-        # Other laying methods
-        else:
-            # PVC
-            if self.fields['insulation_material']['value'] == self.insulation_materials[0]:
-                Ca = self.ambient_temp_pvc_df[code_ambient_temp]
-            # XLPE
-            elif self.fields['insulation_material']['value'] == self.insulation_materials[1]:
-                Ca = self.ambient_temp_xlpe_df[code_ambient_temp]
-            else:
-                Ca = 1
-        
-        # Effect of harmonic current (IEC 60364-5-52 Annex E: 4 and 5 core
-        # cables with balanced three-phase loads only)
-        if self.fields['type_of_cable']['value'] == '1ph':
-            Ch = 1
-        # Case when current rating based on phase conductor
-        elif i_nuetral_frac < neutral_xsec_times:
-            if i_nuetral_frac < 0.45*neutral_xsec_times:
-                Ch = 1
-            else:
-                Ch = 0.86
-        # Case when current rating based on neutral conductor
-        else:
-            if i_nuetral_frac < 1.35*neutral_xsec_times:
-                Ch = 0.86
-            else:
-                Ch = 1
-                
-        # Short circuit ratings
-        
-        # Phase
-        phase_ultimate_temp = self.insulation_final_temp(phase_insulation, Sph)
-        k_ph = self.conductor_k_value(phase_material, phase_working_temp, phase_ultimate_temp)
-        phase_sc_current_rating = k_ph*Sph
-        
-        # CPE
-        if code_cpe == 0:
-            armour_sc_current_rating = 0
-            ext_cpe_sc_current_rating = 0
-            cpe_sc_current_rating = 0
-        elif code_cpe == 1:
-            armour_sc_current_rating = 0
-            ext_cpe_sc_current_rating = 0
-            cpe_sc_current_rating = phase_sc_current_rating*neutral_xsec_times
-        elif code_cpe == 2:
-            cpe_ultimate_temp = self.insulation_final_temp(cpe_insulation, cpe_cross_section)
-            k_cpe = self.conductor_k_value(cpe_material, phase_working_temp, cpe_ultimate_temp)
-            armour_sc_current_rating = 0
-            ext_cpe_sc_current_rating = 0
-            cpe_sc_current_rating = k_cpe*cpe_cross_section
-        elif code_cpe == 3:
-            k_ar = self.conductor_k_value(armour_material, *self.armour_temp_dict[phase_insulation])
-            armour_sc_current_rating = k_ar*armour_cross_section
-            ext_cpe_sc_current_rating = 0
-            cpe_sc_current_rating = armour_sc_current_rating
-        elif code_cpe == 4:
-            cpe_ultimate_temp = self.insulation_final_temp(cpe_insulation, cpe_cross_section)
-            k_cpe = self.conductor_k_value(cpe_material, ambient_temp, cpe_ultimate_temp)
-            armour_sc_current_rating = 0
-            ext_cpe_sc_current_rating = 0
-            cpe_sc_current_rating = k_cpe*cpe_cross_section
-        elif code_cpe == 5:
-            k_ar = self.conductor_k_value(armour_material, *self.armour_temp_dict[phase_insulation])
-            cpe_ultimate_temp = self.insulation_final_temp(cpe_insulation, cpe_cross_section)
-            k_cpe = self.conductor_k_value(cpe_material, ambient_temp, cpe_ultimate_temp)
-            armour_sc_current_rating = k_ar*armour_cross_section
-            ext_cpe_sc_current_rating = k_cpe*cpe_cross_section
-            cpe_sc_current_rating = min(armour_sc_current_rating, ext_cpe_sc_current_rating)
-                
-        # Update fields
-        
-        self.fields['r_ohm_per_km']['value'] = round(r_1, 3)
-        self.fields['r0n_ohm_per_km']['value'] = round(r_0n, 3)
-        self.fields['x0n_ohm_per_km']['value'] = round(x_0n, 3)
-        self.fields['r0g_ohm_per_km']['value'] = round(r_0, 3)
-        self.fields['x0g_ohm_per_km']['value'] = round(x_0, 3)
+            formation = 'horizontal' if self.choice('laying_type_sub') == 0 else 'vertical'
+        i_table = standards.tabulated_capacity(
+            fields['conductor_material']['value'], fields['insulation_material']['value'], 3 if three_phase else 2,
+            method, fields['conductor_cross_section']['value'], formation)
+        self.rating_covered = i_table is not None
+        i_table = i_table or 0
 
-        self.fields['working_temp_degree']['value'] = phase_working_temp
-        self.fields['endtemp_degree']['value'] = phase_ultimate_temp
-        self.fields['max_i_ka']['value'] = Imax/1000
-        self.fields['df']['value'] = round(self.fields['user_df']['value']*Ci*Cg*Ca*Ch, 3)
-        self.fields['dfs']['value'] = 'Ca={}, Cg={}, Ci={}, Ch={}'.format(Ca, Cg, Ci, Ch)
+        # Step 2: a neutral with more current than a phase can be the limit
+        i_max = i_table
+        if three_phase and neutral_part >= neutral_size and neutral_part != 0:
+            i_max = i_table*neutral_size/neutral_part
+        i_max = round(i_max) if i_max >= 20 else round(i_max*2)/2
+        fields['max_i_ka']['value'] = i_max/1000
+
+        # Step 3: the reduction factors: temperature, grouping, soil and harmonics
+        in_ground = method in ('D1', 'D2')
+        pvc = fields['insulation_material']['value'] == 'PVC'
+        if in_ground:
+            factors = self.ground_temp_pvc_df if pvc else self.ground_temp_xlpe_df
+            Ca = factors[self.choice('ground_temp')]
+        else:
+            factors = self.ambient_temp_pvc_df if pvc else self.ambient_temp_xlpe_df
+            Ca = factors[self.choice('ambient_temp')]
+        Cg = self.df_dict[self.choice('laying_type'), self.choice('laying_type_sub')][
+            self.choice('no_of_layers')][self.choice('no_in_group')]
+        Ci = 1
+        if in_ground:
+            factors = self.soil_resistivity_duct_df if method == 'D1' else self.soil_resistivity_direct_df
+            Ci = factors[self.choice('soil_thermal_resistivity')]
+        # IEC 60364-5-52 Annex E: 4 and 5 core cables with balanced three-phase loads only.
+        # From 1.35 on (a third harmonic above 45 %) the rating is that of the neutral, without a factor
+        Ch = 0.86 if three_phase and 0.45*neutral_size <= neutral_part < 1.35*neutral_size else 1
+        fields['df']['value'] = round(fields['user_df']['value']*Ci*Cg*Ca*Ch, 3)
+        fields['dfs']['value'] = 'Ca={}, Cg={}, Ci={}, Ch={}'.format(Ca, Cg, Ci, Ch)
         if not self.rating_covered:
-            self.fields['dfs']['value'] += '; no rating in IS 732 for this size and method'
-        # Neutral rating of one circuit (ADR 0040): the phase table rating
-        # scaled by the neutral size and derated like the cable. This matches
-        # the sizing above, which caps the phase rating at
-        # Imax*neutral_xsec/(3*h) when the neutral is the limit.
-        if neutral_xsec_times > 0:
-            self.neutral_rating_ka = Imax_phase*neutral_xsec_times*self.fields['df']['value']/1000
-        else:
-            self.neutral_rating_ka = 0
-        
-        self.fields['phase_sc_current_rating']['value'] = round(phase_sc_current_rating/1000, 3)
-        self.fields['armour_sc_current_rating']['value'] = round(armour_sc_current_rating/1000, 3)
-        self.fields['ext_cpe_sc_current_rating']['value'] = round(ext_cpe_sc_current_rating/1000, 3)
-        self.fields['cpe_sc_current_rating']['value'] = round(cpe_sc_current_rating/1000,3)
+            fields['dfs']['value'] += '; no rating in IS 732 for this size and method'
 
-        self.calculate_damage_curve()
+        # Step 4: the neutral of one circuit (ADR 0040): the phase table rating scaled by the
+        # neutral size and derated like the cable. This matches step 2, which caps the phase
+        # rating at i_table*neutral_size/(3*h) when the neutral is the limit
+        self.neutral_rating_ka = i_table*neutral_size*fields['df']['value']/1000 if neutral_size > 0 else 0
+
+    def _calculate_short_circuit_ratings(self):
+        """What the conductors withstand for 1 s"""
+        fields = self.fields
+        choice = self.choice('cpe')
+        phase_insulation, s_ph = fields['insulation_material']['value'], fields['conductor_cross_section']['value']
+        cpe_insulation, s_cpe = fields['cpe_insulation']['value'], fields['cpe_cross_section']['value']
+        t_phase, t_ambient = fields['working_temp_degree']['value'], fields['ambient_temp']['value']
+
+        def conductor_rating(t_start):
+            """That of a CPE that is a conductor of its own"""
+            t_end = self.insulation_final_temp(cpe_insulation, s_cpe)
+            return self.conductor_k_value(fields['cpe_material']['value'], t_start, t_end)*s_cpe
+
+        t_end = self.insulation_final_temp(phase_insulation, s_ph)
+        fields['endtemp_degree']['value'] = t_end
+        phase = self.conductor_k_value(fields['conductor_material']['value'], t_phase, t_end)*s_ph
+        armour = external = 0
+        if choice in (CPE_ARMOUR, CPE_ARMOUR_AND_EXTERNAL):
+            armour = self.conductor_k_value(fields['armour_material']['value'], *self.armour_temp_dict[phase_insulation]
+                                            )*fields['armour_cross_section']['value']
+        if choice == CPE_ARMOUR_AND_EXTERNAL:
+            external = conductor_rating(t_ambient)
+        if choice == NO_CPE:
+            cpe = 0
+        elif choice == CPE_NEUTRAL:
+            cpe = phase*fields['neutral_xsec']['value']
+        elif choice == CPE_CORE:
+            cpe = conductor_rating(t_phase)
+        elif choice == CPE_EXTERNAL:
+            cpe = conductor_rating(t_ambient)
+        else:
+            cpe = armour if choice == CPE_ARMOUR else min(armour, external)
+        for code, rating in (('phase', phase), ('armour', armour), ('ext_cpe', external), ('cpe', cpe)):
+            fields[code + '_sc_current_rating']['value'] = round(rating/1000, 3)
 
     def neutral_size(self):
         """Size of the neutral, an input of this cable"""
@@ -1661,19 +1491,10 @@ Use this element for overhead lines where parameters of the line are not known b
         self.fields['insulation_material']['status_enable'] = False
         self.fields['insulation_material']['selection_list'] = ['PVC', 'XLPE/EPR']
         self.fields['insulation_material']['value'] = 'XLPE/EPR'
-        self.fields['r_ohm_per_km']['status_inactivate'] = True
-        self.fields['x_ohm_per_km']['status_inactivate'] = True
-        self.fields['c_nf_per_km']['status_inactivate'] = True
-        self.fields['g_us_per_km']['status_enable'] = False
-        self.fields['r0g_ohm_per_km']['status_inactivate'] = True
-        self.fields['x0g_ohm_per_km']['status_inactivate'] = True
-        self.fields['r0n_ohm_per_km']['status_inactivate'] = True
-        self.fields['x0n_ohm_per_km']['status_inactivate'] = True
-        self.fields['c0g_nf_per_km']['status_enable'] = False
-        self.fields['c0n_nf_per_km']['status_enable'] = False
-        self.fields['type']['status_enable'] = False
+        self.read_only(('r_ohm_per_km', 'x_ohm_per_km', 'c_nf_per_km', 'r0g_ohm_per_km', 'x0g_ohm_per_km',
+                        'r0n_ohm_per_km', 'x0n_ohm_per_km'))
+        self.enable(('g_us_per_km', 'c0g_nf_per_km', 'c0n_nf_per_km', 'type', 'symbol'), False)
         self.fields['type']['value'] = 'Over Head'
-        self.fields['symbol']['status_enable'] = False
         # A new line is an overhead line. For a cable see default_temperatures()
         self.fields['working_temp_degree']['value'], self.fields['endtemp_degree']['value'] = self.BARE_TEMPERATURES
         self.fields['phase_sc_current_rating']['status_inactivate'] = True
@@ -1699,9 +1520,7 @@ Use this element for overhead lines where parameters of the line are not known b
         # Return conductor of the cables: armour (type 6) or screens (types
         # 7, 8). Only a conductor connected at both ends carries fault
         # current back; cross-bonded screens count as connected (ADR 0043).
-        self.fields['return_conductor'] = self.get_field_dict('str', 'Return conductor', '', constants.RETURN_CONNECTED,
-                                                              selection_list=list(constants.RETURN_VALUES),
-                                                              alter_structure=True, status_enable=False)
+        self.fields['return_conductor'] = return_conductor_field()
         self.fields['armour_material'] = self.get_field_dict('str', 'Armour material', '', self.cpe_materials[2], 
                                                                 selection_list=self.cpe_materials,
                                                                 alter_structure=True,
@@ -1745,70 +1564,32 @@ Use this element for overhead lines where parameters of the line are not known b
                         modified[temp_code] = self.fields[temp_code]['value']
                         self.fields[temp_code]['value'] = temp
             if code == 'laying_type':
-                self.fields['dims_d']['status_enable'] = False
-                self.fields['dims_d1']['status_enable'] = False
-                self.fields['dims_d2']['status_enable'] = False
-                self.fields['dims_d3']['status_enable'] = False
-                self.fields['cpe']['status_enable'] = False
-                self.fields['armour_material']['status_enable'] = False
-                self.fields['armour_cross_section']['status_enable'] = False
-                self.fields['return_conductor']['status_enable'] = value in self.laying_types[6:9]
-                for screen_code in ('screen_material', 'screen_cross_section', 'screen_dia'):
-                    if screen_code in self.fields:
-                        self.fields[screen_code]['status_enable'] = value in self.laying_types[7:9]
-                # The multicore cable needs the screen diameter of its cores
-                # and its insulation for the capacitance (ADR 0056)
-                if value == self.laying_types[6]:
-                    self.fields['screen_dia']['status_enable'] = True
-                self.fields['insulation_material']['status_enable'] = value == self.laying_types[6]
-                if value == self.laying_types[0]:
-                    self.fields['dims_d1']['status_enable'] = True
-                    self.fields['dims_d2']['status_enable'] = True
-                    self.fields['dims_d3']['status_enable'] = True
-                    self.fields['type']['value'] = 'Over Head'
-                    self.fields['symbol']['value'] = 'None'
-                elif value in self.laying_types[1]:
-                    self.fields['dims_d1']['status_enable'] = True
-                    self.fields['dims_d2']['status_enable'] = True
-                    self.fields['type']['value'] = 'Over Head'
-                    self.fields['symbol']['value'] = 'None'
-                elif value == self.laying_types[2]:
-                    self.fields['dims_d']['status_enable'] = True
-                    self.fields['type']['value'] = 'Over Head'
-                    self.fields['symbol']['value'] = 'None'
-                elif value in self.laying_types[3]:
-                    self.fields['dims_d1']['status_enable'] = True
-                    self.fields['dims_d2']['status_enable'] = True
-                    self.fields['cpe']['status_enable'] = True
-                    set_field_selection_list(self.fields, 'cpe', self.cpe_list, modified)
-                    self.fields['type']['value'] = 'Over Head'
-                    self.fields['symbol']['value'] = 'PEN'
-                elif value in self.laying_types[4:6]:
-                    self.fields['dims_d']['status_enable'] = True
-                    self.fields['cpe']['status_enable'] = True
-                    set_field_selection_list(self.fields, 'cpe', self.cpe_list, modified)
-                    self.fields['type']['value'] = 'Over Head'
-                    self.fields['symbol']['value'] = 'N'
-                elif value in self.laying_types[7:9]:
-                    self.fields['dims_d']['status_enable'] = True
-                    self.fields['type']['value'] = 'Under Ground'
-                    self.fields['symbol']['value'] = 'None'
-                elif value == self.laying_types[6]:
-                    self.fields['dims_d1']['status_enable'] = True
-                    self.fields['dims_d2']['status_enable'] = True
-                    self.fields['armour_material']['status_enable'] = True
-                    self.fields['armour_cross_section']['status_enable'] = True
-                    self.fields['type']['value'] = 'Under Ground'
-                    self.fields['symbol']['value'] = 'None'
+                self._use_laying_type(self.choice('laying_type'), modified)
             if code == 'cpe':
                 if self.fields['laying_type']['value'] in self.laying_types[3:6]:
-                    if value == self.cpe_list[0]:
-                        self.fields['symbol']['value'] = 'PEN'
-                    else:
-                        self.fields['symbol']['value'] = 'N'
+                    self.fields['symbol']['value'] = 'PEN' if value == self.cpe_list[0] else 'N'
             if not self.model_loading:
                 self.calculate_parameters()
             return modified
+
+    def _use_laying_type(self, laying_type, modified):
+        """Show the fields that a line type (its number) uses, and set what follows from it"""
+        overhead, screened = laying_type <= 5, laying_type in (7, 8)
+        # Step 1: the inputs
+        self.enable(('dims_d',), laying_type in (2, 4, 5, 7, 8))
+        self.enable(('dims_d1', 'dims_d2'), laying_type in (0, 1, 3, 6))
+        self.enable(('dims_d3',), laying_type == 0)
+        self.enable(('cpe',), laying_type in (3, 4, 5))
+        self.enable(('armour_material', 'armour_cross_section', 'insulation_material'), laying_type == 6)
+        self.enable(('screen_material', 'screen_cross_section'), screened)
+        # The multicore cable needs the screen diameter of its cores for the capacitance (ADR 0056)
+        self.enable(('screen_dia',), screened or laying_type == 6)
+        self.enable(('return_conductor',), not overhead)
+        # Step 2: the values
+        if laying_type in (3, 4, 5):
+            set_field_selection_list(self.fields, 'cpe', self.cpe_list, modified)
+        self.fields['type']['value'] = 'Over Head' if overhead else 'Under Ground'
+        self.fields['symbol']['value'] = {3: 'PEN', 4: 'N', 5: 'N'}.get(laying_type, 'None')
 
     def sc_resistances(self):
         """Resistances at 20 degC computed by calculate_parameters"""
@@ -1828,7 +1609,7 @@ Use this element for overhead lines where parameters of the line are not known b
         With ``connected`` armour or screens connected at one end only give
         their COUPLED section as if they were connected at both ends, from
         the metallic loop, for the open-end fault place (ADR 0066)."""
-        code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
+        code = self.choice('laying_type')
         one_end = connected and self.return_bonding() in ('source', 'load')
         z_m = self.metallic_loop_impedance(case) if one_end else self.loop_impedance(case)
 
@@ -1865,7 +1646,7 @@ Use this element for overhead lines where parameters of the line are not known b
     def return_bonding(self):
         """``'both'``, ``'source'``, ``'load'`` or None (no metallic
         return), see :meth:`Line.return_bonding`"""
-        code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
+        code = self.choice('laying_type')
         if code in (0, 1, 2):
             return None
         if code in (3, 4, 5):
@@ -1878,13 +1659,13 @@ Use this element for overhead lines where parameters of the line are not known b
     def has_pen(self):
         """True for an overhead line with a neutral whose CPE is *Neutral
         (PEN)* (rule E-21)"""
-        code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
+        code = self.choice('laying_type')
         return code in (3, 4, 5) and self.fields['cpe']['value'] == constants.OH_CPE_PEN
 
     def neutral_coupling(self, f_hz, rho_ohm_m):
         """Coupling (Ohm, whole line) of the neutral of an overhead line with a
         phase, from their distance"""
-        code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
+        code = self.choice('laying_type')
         if code not in (3, 4, 5):
             return None
         n = self.parallel_circuits()
@@ -1895,7 +1676,7 @@ Use this element for overhead lines where parameters of the line are not known b
     def neutral_distance(self):
         """Geometric mean distance (m) from the phases to the neutral of the
         overhead lines with a neutral (types 3 to 5)"""
-        code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
+        code = self.choice('laying_type')
         d1 = self.fields['dims_d1']['value']
         d2 = self.fields['dims_d2']['value']
         d = self.fields['dims_d']['value']
@@ -1907,7 +1688,7 @@ Use this element for overhead lines where parameters of the line are not known b
 
     def axial_gmd(self):
         """Geometric mean distance (m) of the single core cables"""
-        code = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
+        code = self.choice('laying_type')
         d = self.fields['dims_d']['value']
         return d if code == 7 else d*2**(1/3)
 
@@ -1928,206 +1709,130 @@ Use this element for overhead lines where parameters of the line are not known b
     def calculate_parameters(self):
         self.update_soil_resistivity_field()
         self.update_circuit_spacing_field()
-        # Get field values
-        f_hz = self.kwargs['project_settings']['Simulation']['grid_frequency']['value']
-        Sph = self.fields['conductor_cross_section']['value']
-        phase_material = self.fields['conductor_material']['value']
-        code_laying_type = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
-        phase_working_temp = self.fields['working_temp_degree']['value']
-        r = self.fields['dims_dia']['value']/1000/2
-        d1 = self.fields['dims_d1']['value']
-        d2 = self.fields['dims_d2']['value']
-        d3 = self.fields['dims_d3']['value']
-        d = self.fields['dims_d']['value']
-        neutral_return = self.fields['cpe']['value'] == constants.OH_CPE_PEN
-        return_connected = self.fields['return_conductor']['value'] == constants.RETURN_CONNECTED
-        # Armour or screens connected at one end only carry the current of a
-        # fault onto themselves (ADR 0046): their metallic loop is kept apart
-        one_end = self.fields['return_conductor']['value'] in (constants.RETURN_SOURCE_END,
-                                                                constants.RETURN_LOAD_END)
-        armour_material = self.fields['armour_material']['value']
-        armour_cross_section = self.fields['armour_cross_section']['value']
-        screen_material = self.fields['screen_material']['value']
-        screen_cross_section = self.fields['screen_cross_section']['value']
-        # Variables
-        open_imp_value = 10000
-        B_ph = self.conductor_B_dict[phase_material]
-        resistivity_20_ph = self.conductor_delta20_dict[phase_material]
-        def impedances(t_w, return_connected=return_connected):
-            """Line parameters (Ohm/km, nF/km) with conductors and armour at
-            t_w. ``return_connected`` gives the zero sequence of the
-            metallic return (armour, screens) instead of the earth return."""
-            r_ph = open_imp_value if Sph == 0 else resistivity_20_ph*(B_ph+t_w)/(B_ph+20)*10**6/Sph
-            mu_0 = 4*math.pi*10**-7
-            eps_0 = 8.8541878128e-12
-            omega = 2*math.pi*f_hz
-            rho = self.soil_resistivity(self.kwargs['project_settings']['Earthing']['soil_resistivity']['value'])
-            # Impedence Equations
-            delta = 1.85/math.sqrt(omega*mu_0/rho)  # As per IEC 60909-3 eq.(35)
-            def reactance_ll(r, d_e):
-                # Reactance line to line
-                return omega*mu_0/(2*math.pi)*(1/4+math.log(d_e/r))*1000  # As per IEC 60909-2 eq.(1)
-            def reactance_lg(r, d_e):
-                # Reactance line with ground return
-                return omega*mu_0/(2*math.pi)*(1/4+3*math.log(delta/(r*d_e**2)**(1/3)))*1000  # As per IEC 60909-2 eq.(3)
-            def reactance0_ln_3ph(r, d_e, d_en):
-                # Zero sequence reactance of 3 phase line with neutral return
-                # In same lines as 3 phase line in "Power System Stability and Control - Leonard L. Grigsby"
-                return 4*omega*mu_0/(2*math.pi)*( 1/4 + math.log((1/r) * math.sqrt(d_en**3/d_e)))*1000
-            def reactance0_ln_ar_3ph(r, d_e, d_en):
-                # Zero sequence reactance of 3 phase line with neutral return through armour
-                # In same lines as 3 phase line in "Power System Stability and Control - Leonard L. Grigsby"
-                return omega*mu_0/(2*math.pi)*( 1/4 + 3*math.log((d_en/2)/(r*d_e**2)**(1/3)) )*1000
-            def capacitance_ll(r, d_e):
-                # Capacitance line to line
-                # As per "Power System Stability and Control - Leonard L. Grigsby"
-                return (2*math.pi*eps_0)/math.log(d_e/r)*1e12
-            # 3ph Lines w/o neutral
-            if code_laying_type in (0,1,2):
-                if code_laying_type == 0:
-                    d_e = (d1*d2*d3)**(1/3)
-                elif code_laying_type == 1:
-                    d_e = (d1*(d2**2+d1**2/4))**(1/3)
-                elif code_laying_type == 2:
-                    d_e = (2*d**3)**(1/3)
-                # Positive sequence
-                r_1 = r_ph
-                x_1 = reactance_ll(r, d_e)
-                c_1 = capacitance_ll(r, d_e)
-                # Zero sequence
-                r_0n = x_0n = open_imp_value
-                r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
-                x_0 = reactance_lg(r, d_e)
-            # 3ph Lines with neutral
-            elif code_laying_type in (3,4):
-                if code_laying_type == 3:
-                    d_e = (d1*d2*(d1+d2))**(1/3)
-                    d_en = (d1*(d1+d2)*(2*d1+d2))**(1/3)
-                elif code_laying_type == 4:
-                    d_e = (2*d**3)**(1/3)
-                    d_en = (6*d**3)**(1/3)
-                # Positive sequence
-                r_1 = r_ph
-                x_1 = reactance_ll(r, d_e)
-                c_1 = capacitance_ll(r, d_e)
-                # Zero sequence
-                if neutral_return:
-                    r_0 = r_0n = 4*r_ph
-                    x_0 = x_0n = reactance0_ln_3ph(r, d_e, d_en)
-                else:  # Earth return
-                    r_0n = 4*r_ph
-                    x_0n = reactance0_ln_3ph(r, d_e, d_en)
-                    r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
-                    x_0 = reactance_lg(r, d_e)
-            # 1ph line
-            elif code_laying_type == 5:
-                d_e = d
-                d_en = d
-                # Positive sequence
-                r_1 = r_ph
-                x_1 = reactance_ll(r, d_e)
-                c_1 = 0
-                # Zero sequence
-                if neutral_return:
-                    r_0 = r_0n = 4*r_ph
-                    x_0 = x_0n = 4*reactance_ll(r, d_en)
-                else:  # Earth return
-                    r_0n = 4*r_ph
-                    x_0n = 4*reactance_ll(r, d_en)
-                    r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
-                    x_0 = reactance_lg(r, d_e)
-            # 3ph cable
-            elif code_laying_type == 6:
-                d_e = d1
-                d_en = d2
-                B_ar = self.conductor_B_dict[armour_material]
-                resistivity_20_ar = self.conductor_delta20_dict[armour_material]
-                resistivity_working_ar = resistivity_20_ar*(B_ar+t_w)/(B_ar+20)
-                magnetic_effect = 1.1 if armour_material == 'Steel' else 1
-                r_ar = open_imp_value if armour_cross_section == 0 else magnetic_effect*resistivity_working_ar*10**6/armour_cross_section  # IEE Guidance notes 6, 6.3.1, 6.3.3
-                # Positive sequence. Each core has its own screen, so the
-                # capacitance is that of a coaxial core between conductor
-                # and screen, with the permittivity of the insulation
-                # (ADR 0056); 0 when the screen is not outside the conductor.
-                r_1 = r_ph
-                x_1 = reactance_ll(r, d_e)
-                r_s = self.fields['screen_dia']['value']/1000/2
-                eps_r = self.insulation_permittivity[self.fields['insulation_material']['value']]
-                c_1 = eps_r*capacitance_ll(r, r_s) if r_s > r else 0
-                # Zero sequence
-                r_0n = x_0n = open_imp_value
-                if return_connected:  # Armour return
-                    r_0 = r_ph + 3*r_ar
-                    x_0 = reactance0_ln_ar_3ph(r, d_e, d_en)
-                else:  # Earth return
-                    r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
-                    x_0 = reactance_lg(r, d_e)
-            # Single core cables with screens, trefoil or flat (ADR 0038 §4)
-            elif code_laying_type in (7, 8):
-                d_e = self.axial_gmd()
-                r_s = self.fields['screen_dia']['value']/1000/2
-                B_s = self.conductor_B_dict[screen_material]
-                resistivity_s = self.conductor_delta20_dict[screen_material]*(B_s+t_w)/(B_s+20)
-                r_scr = open_imp_value if screen_cross_section == 0 else resistivity_s*10**6/screen_cross_section
-                # Positive sequence (screen circulating currents neglected)
-                r_1 = r_ph
-                x_1 = reactance_ll(r, d_e)
-                c_1 = self.screen_permittivity*capacitance_ll(r, r_s) if r_s > r else 0
-                r_0n = x_0n = open_imp_value
-                if return_connected:
-                    # Metallic loop of the faulted core and the three screens
-                    # in parallel: Z_m = (2*Z1 + Z0)/3
-                    r_m = r_ph + r_scr/3
-                    x_m = reactance_ll(r, self.screen_distance())
-                    r_0 = 3*r_m - 2*r_1
-                    x_0 = 3*x_m - 2*x_1
-                else:  # No screen return: earth return
-                    r_0 = r_ph + 3*omega*mu_0/8*1000  # As per IEC 60909-2 eq.(3)
-                    x_0 = reactance_lg(r, d_e)
-            return r_1, x_1, c_1, r_0n, x_0n, r_0, x_0
+        self._calculate_impedances()
+        self._calculate_short_circuit_ratings()
+        self.calculate_damage_curve()
 
-        # Power flow: conductors at operating temperature
-        r_1, x_1, c_1, r_0n, x_0n, r_0, x_0 = impedances(phase_working_temp)
-        # Short circuit: conductors at 20 degC (IEC 60909-0 eq. 14, ADR 0034)
-        r_1_sc, _, _, r_0n_sc, _, r_0_sc, _ = impedances(20)
-        self.sc_resistance_values = {'r': r_1_sc, 'r0n': r_0n_sc, 'r0g': r_0_sc}
-        # Metallic loop of armour or screens connected at one end only, at
-        # 20 degC: (R1, X1, R0, X0) per km (ADR 0046)
-        if one_end and code_laying_type in (6, 7, 8):
-            r_1_m, x_1_m, _, _, _, r_0_m, x_0_m = impedances(20, return_connected=True)
-            self.metallic_values = (r_1_m, x_1_m, r_0_m, x_0_m)
+    def _impedances(self, t_w, metallic_return):
+        """``(R1, X1, C1, R0n, X0n, R0g, X0g)`` (Ohm/km, nF/km) with the conductors, armour and screens
+        at ``t_w``. ``metallic_return``: the earth fault current returns through the PEN, armour or
+        screens, else through earth."""
+        fields = self.fields
+        laying_type = self.choice('laying_type')
+        settings = self.kwargs['project_settings']
+        omega = 2*math.pi*settings['Simulation']['grid_frequency']['value']
+        r = fields['dims_dia']['value']/1000/2          # radius of the conductor (m)
+        r_s = fields['screen_dia']['value']/1000/2      # and of its screen
+        d, d1, d2, d3 = (fields[code]['value'] for code in ('dims_d', 'dims_d1', 'dims_d2', 'dims_d3'))
+
+        def reactance_ll(d_e):
+            # Reactance line to line
+            return omega*MU_0/(2*math.pi)*(1/4+math.log(d_e/r))*1000  # As per IEC 60909-2 eq.(1)
+
+        def capacitance(d_e):
+            # As per "Power System Stability and Control - Leonard L. Grigsby"
+            return (2*math.pi*EPS_0)/math.log(d_e/r)*1e12
+
+        # Step 1: geometric mean distance d_e of the phases
+        if laying_type == 0:
+            d_e = (d1*d2*d3)**(1/3)
+        elif laying_type == 1:
+            d_e = (d1*(d2**2+d1**2/4))**(1/3)
+        elif laying_type in (2, 4):
+            d_e = (2*d**3)**(1/3)
+        elif laying_type == 3:
+            d_e = (d1*d2*(d1+d2))**(1/3)
+        elif laying_type == 5:
+            d_e = d
+        elif laying_type == 6:
+            d_e = d1
         else:
-            self.metallic_values = None
+            d_e = self.axial_gmd()
 
-        # Short circuit ratings
-        phase_ultimate_temp = self.fields['endtemp_degree']['value']
-        k_ph = self.conductor_k_value(phase_material, phase_working_temp, phase_ultimate_temp)
-        phase_sc_current_rating = k_ph*Sph
-        
-        if code_laying_type == 6:
+        # Step 2: positive sequence. The circulating currents of screens are neglected
+        s_ph = fields['conductor_cross_section']['value']
+        r_1 = OPEN_OHM if s_ph == 0 else self.resistivity(fields['conductor_material']['value'], t_w)*10**6/s_ph
+        x_1 = reactance_ll(d_e)
+        if laying_type <= 4:
+            c_1 = capacitance(d_e)
+        elif laying_type == 5 or r_s <= r:
+            c_1 = 0
+        else:
+            # Each core has its own screen, so the capacitance is that of a coaxial core between
+            # conductor and screen, with the permittivity of the insulation (ADR 0056)
+            permittivity = (self.insulation_permittivity[fields['insulation_material']['value']] if laying_type == 6
+                            else self.screen_permittivity)
+            c_1 = permittivity*capacitance(r_s)
+
+        # Step 3: zero sequence with return through the neutral
+        if laying_type in (3, 4):
+            # In same lines as 3 phase line in "Power System Stability and Control - Leonard L. Grigsby"
+            r_0n = 4*r_1
+            x_0n = 4*omega*MU_0/(2*math.pi)*( 1/4 + math.log((1/r) * math.sqrt(self.neutral_distance()**3/d_e)))*1000
+        elif laying_type == 5:
+            r_0n, x_0n = 4*r_1, 4*reactance_ll(d)
+        else:
+            r_0n = x_0n = OPEN_OHM
+
+        # Step 4: zero sequence with return through the protective conductor or earth
+        if not metallic_return:
+            rho = self.soil_resistivity(settings['Earthing']['soil_resistivity']['value'])
+            delta = 1.85/math.sqrt(omega*MU_0/rho)  # As per IEC 60909-3 eq.(35)
+            r_0 = r_1 + 3*omega*MU_0/8*1000  # As per IEC 60909-2 eq.(3)
+            x_0 = omega*MU_0/(2*math.pi)*(1/4+3*math.log(delta/(r*d_e**2)**(1/3)))*1000  # As per IEC 60909-2 eq.(3)
+        elif laying_type <= 5:
+            r_0, x_0 = r_0n, x_0n
+        elif laying_type == 6:
+            # Armour: IEE Guidance notes 6, 6.3.1, 6.3.3
+            material, s_ar = fields['armour_material']['value'], fields['armour_cross_section']['value']
+            magnetic_effect = 1.1 if material == 'Steel' else 1
+            r_ar = OPEN_OHM if s_ar == 0 else magnetic_effect*self.resistivity(material, t_w)*10**6/s_ar
+            r_0 = r_1 + 3*r_ar
+            # In same lines as 3 phase line in "Power System Stability and Control - Leonard L. Grigsby"
+            x_0 = omega*MU_0/(2*math.pi)*( 1/4 + 3*math.log((d2/2)/(r*d_e**2)**(1/3)) )*1000
+        else:
+            # Metallic loop of the faulted core and the three screens
+            # in parallel: Z_m = (2*Z1 + Z0)/3 (ADR 0038 §4)
+            s_scr = fields['screen_cross_section']['value']
+            r_scr = OPEN_OHM if s_scr == 0 else self.resistivity(fields['screen_material']['value'], t_w)*10**6/s_scr
+            r_0 = 3*(r_1 + r_scr/3) - 2*r_1
+            x_0 = 3*reactance_ll(self.screen_distance()) - 2*x_1
+        return r_1, x_1, c_1, r_0n, x_0n, r_0, x_0
+
+    def _calculate_impedances(self):
+        metallic_return = not self.earth_return()
+        # Power flow: conductors at operating temperature
+        values = self._impedances(self.fields['working_temp_degree']['value'], metallic_return)
+        for code, value in zip(('r_ohm_per_km', 'x_ohm_per_km', 'c_nf_per_km', 'r0n_ohm_per_km', 'x0n_ohm_per_km',
+                                'r0g_ohm_per_km', 'x0g_ohm_per_km'), values):
+            self.fields[code]['value'] = round(value, 3)
+        # Short circuit: conductors at 20 degC (IEC 60909-0 eq. 14, ADR 0034)
+        r_1_sc, _, _, r_0n_sc, _, r_0_sc, _ = self._impedances(20, metallic_return)
+        self.sc_resistance_values = {'r': r_1_sc, 'r0n': r_0n_sc, 'r0g': r_0_sc}
+        # Armour or screens connected at one end only carry the current of a fault onto
+        # themselves: their metallic loop at 20 degC, (R1, X1, R0, X0) per km (ADR 0046)
+        self.metallic_values = None
+        if self.return_bonding() in ('source', 'load'):
+            r_1, x_1, _, _, _, r_0, x_0 = self._impedances(20, metallic_return=True)
+            self.metallic_values = (r_1, x_1, r_0, x_0)
+
+    def _calculate_short_circuit_ratings(self):
+        """What the conductors withstand for 1 s"""
+        fields = self.fields
+        laying_type = self.choice('laying_type')
+        phase = self.conductor_k_value(fields['conductor_material']['value'], fields['working_temp_degree']['value'],
+                                       fields['endtemp_degree']['value'])*fields['conductor_cross_section']['value']
+        cpe = 0
+        if laying_type == 6:
             # Armour temperatures of the cable's insulation (IEC 60364-5-54
             # Table A.54.4), not always those of PVC (ADR 0056)
-            insulation = self.fields['insulation_material']['value']
-            k_ar = self.conductor_k_value(armour_material, *self.armour_temp_dict[insulation])
-            cpe_sc_current_rating = k_ar*armour_cross_section
-        elif code_laying_type in (7, 8) and (return_connected or one_end):
-            k_s = self.conductor_k_value(screen_material, *self.armour_temp_dict['XLPE/EPR'])
-            cpe_sc_current_rating = 3*k_s*screen_cross_section
-        else:
-            cpe_sc_current_rating = 0
-
-        # Update fields
-        self.fields['r_ohm_per_km']['value'] = round(r_1, 3)
-        self.fields['x_ohm_per_km']['value'] = round(x_1, 3)
-        self.fields['c_nf_per_km']['value'] = round(c_1, 3)
-        self.fields['r0n_ohm_per_km']['value'] = round(r_0n, 3)
-        self.fields['x0n_ohm_per_km']['value'] = round(x_0n, 3)
-        self.fields['r0g_ohm_per_km']['value'] = round(r_0, 3)
-        self.fields['x0g_ohm_per_km']['value'] = round(x_0, 3)
-        self.fields['phase_sc_current_rating']['value'] = round(phase_sc_current_rating/1000, 3)
-        self.fields['cpe_sc_current_rating']['value'] = round(cpe_sc_current_rating/1000, 3)
-
-        self.calculate_damage_curve()
+            temperatures = self.armour_temp_dict[fields['insulation_material']['value']]
+            cpe = self.conductor_k_value(fields['armour_material']['value'], *temperatures)*fields['armour_cross_section']['value']
+        elif laying_type in (7, 8) and self.return_bonding() is not None:
+            k_s = self.conductor_k_value(fields['screen_material']['value'], *self.armour_temp_dict['XLPE/EPR'])
+            cpe = 3*k_s*fields['screen_cross_section']['value']
+        fields['phase_sc_current_rating']['value'] = round(phase/1000, 3)
+        fields['cpe_sc_current_rating']['value'] = round(cpe/1000, 3)
 
 
 class BusTrunking(Line):
@@ -2149,23 +1854,10 @@ Creates a bus trunking element with known parameters.
         # Modify existing fields
         # Conductor material: it sets the temperature factor of R
         # (Temperature of R values), so it stays visible
-        self.fields['insulation_material']['status_enable'] = False
-        self.fields['c_nf_per_km']['status_enable'] = False
-        self.fields['g_us_per_km']['status_enable'] = False
-        self.fields['c0g_nf_per_km']['status_enable'] = False
-        self.fields['c0n_nf_per_km']['status_enable'] = False
-        self.fields['phase_sc_current_rating']['status_enable'] = False
-        self.fields['cpe_sc_current_rating']['status_enable'] = False
-        self.fields['parallel']['status_enable'] = False
-        self.fields['type']['status_enable'] = False
+        self.enable(('insulation_material', 'c_nf_per_km', 'g_us_per_km', 'c0g_nf_per_km', 'c0n_nf_per_km',
+                     'phase_sc_current_rating', 'cpe_sc_current_rating', 'parallel', 'type', 'symbol'), False)
+        self.read_only(('r0g_ohm_per_km', 'x0g_ohm_per_km', 'r0n_ohm_per_km', 'x0n_ohm_per_km'))
         self.fields['type']['value'] = 'Under Ground'
-        self.fields['symbol']['status_enable'] = False
-
-        self.fields['r0g_ohm_per_km']['status_inactivate'] = True
-        self.fields['x0g_ohm_per_km']['status_inactivate'] = True
-        self.fields['r0n_ohm_per_km']['status_inactivate'] = True
-        self.fields['x0n_ohm_per_km']['status_inactivate'] = True
-
         self.fields['endtemp_degree']['value'] = 155
         self.fields['r_ohm_per_km']['alter_structure'] = True
         self.fields['x_ohm_per_km']['alter_structure'] = True
@@ -2197,9 +1889,7 @@ Creates a bus trunking element with known parameters.
         self.fields['height_mm'] = self.get_field_dict('float', 'Height H', 'mm', 0,
                                                        alter_structure=True)
         # Return conductor (as on cables), offered once W and H are known
-        self.fields['return_conductor'] = self.get_field_dict('str', 'Return conductor', '', constants.RETURN_CONNECTED,
-                                                              selection_list=list(constants.RETURN_VALUES),
-                                                              alter_structure=True, status_enable=False)
+        self.fields['return_conductor'] = return_conductor_field()
         self.text_model = [[(4,1), "${ref}", True],
                            [(4,None), "${designation}", True],
                            [(4,None), "${int(length_km*1000)}m", True],
@@ -2375,21 +2065,9 @@ Creates a bus trunking element with known parameters.
         self.calculate_damage_curve()
 
     def calculate_damage_curve(self):
-        # Damage curve
-        title = (self.fields['ref']['value'])
-        i_n = self.fields['max_i_ka']['value']*1000 * self.fields['df']['value'] * self.fields['parallel']['value']
-        i_z = i_n*1.45
         i_cw = self.fields['i_cw']['value']*1000 * self.fields['parallel']['value']
-        curve_u = [('point', i_z, 3600),
-                    ('point', i_cw/math.sqrt(10), 10),
-                    ('point', i_cw, 1),
-                    ('point', i_cw, 0.01)]
-        curve_l = []
-        param = {}
-        curves = {'curve_u': curve_u, 'curve_l': curve_l}
-        self.damage_model = ProtectionModel(title, param, curves, element_type='damage')
-        self.fields['dcurve']['value'] = self.damage_model.get_evaluated_model(self.fields)
-
+        self._set_damage_curve([('point', 1.45*self.rated_current(), 3600), ('point', i_cw/math.sqrt(10), 10),
+                                ('point', i_cw, 1), ('point', i_cw, 0.01)])
 
     def update_symbol(self):
         """Update symbol data (schematic, text, ports) from fields"""
@@ -2408,6 +2086,3 @@ Creates a bus trunking element with known parameters.
             self.schem_model += [['LINE',(1.25,7.25),(2.75,6.75), [], 'thin'],
                                  ['LINE',(2.75,6.5),(2.75,7.25), [], 'thin'],
                                  ['CIRCLE', (2.375,6.875), 0.2, True, [], 'thin']]
-
-    def symbol_active(self):
-        return bool(self.fields['in_service']['value'])
