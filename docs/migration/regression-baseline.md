@@ -125,7 +125,15 @@ changing display-node handling) requires:
 
 ### 6.1 Pending baseline update (current)
 
-The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)). No update is pending.
+The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
+
+**Pending, waits for the approval of the owner:** units with their symbols (C186, [validation log](validation.md)). Only texts change, no value and no verdict:
+
+| File | Change | Route |
+| --- | --- | --- |
+| `model.json`, `results.json`, `node_results.json`, `rules.json`, `report.txt`, 226 files | Units, E-04 where it failed, report text | Section 6.2 |
+| `model.json`, `results.json`, `node_results.json` with load profiles or time series | Axis texts in `graph_options`: *Time (Hr)* to *Time (h)*, *V angle (degree)* to *V angle (°)* | This section, as the wording tool does not take them |
+| `rules.json` of `cov_earthing` | Title of E-04 in the *Passed* list: mm² | This section, as above |
 
 The last applied one, stage 2 of [ADR 0094](../decisions/0094-networks-supplied-only-by-generators.md), was approved by the owner and applied on
 2026-12-30 ([validation log](validation.md)):
