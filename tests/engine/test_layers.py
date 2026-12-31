@@ -12,9 +12,8 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CALCULATION = ('analysis', 'core', 'elementmodel', 'model', 'persistence')
 VIEW = ('gelectrical.reports', 'gelectrical.symbols')
-# Drawing methods of the drawing and the elements, from the GTK version. Do not add to them.
+# Drawing methods of the elements, from the GTK version. Do not add to them.
 KNOWN = {
-    ('model/drawing.py', 'gelectrical.symbols.render'),
     ('elementmodel/element.py', 'gelectrical.symbols.render'),
     ('elementmodel/element.py', 'gelectrical.symbols.geometry'),
     ('elementmodel/displayelements.py', 'gelectrical.symbols.geometry'),

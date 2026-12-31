@@ -25,7 +25,6 @@
 
 Replaces the dictionary built inside the GTK main window (D14). The order is
 the legacy registration order (palette and renumbering iterate it).
-``element_async_motor`` (``generator.Motor``) stays unregistered as before.
 """
 
 from ..core import constants
@@ -93,6 +92,3 @@ def palette_entries(advanced_mode=False):
         if model.group and model.name and model.icon:
             entries.append((code, model.name, model.group, model.icon, model.tooltip))
     return entries
-
-def is_advanced(code):
-    return code in constants.ADVANCED_ELEMENTS

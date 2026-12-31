@@ -6,12 +6,10 @@ still fails the rule (D1), and so does a rule input that finds no element
 at all, such as no protective device above a line. A check that passed only
 because a value was missing is Not checked too."""
 
-import pytest
 
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import rulescheck
 from gelectrical.model.analysiscontext import AnalysisContext
-from gelectrical.model.ruleinfo import split_message
 
 from .test_network_lookup import network
 from .test_selectivity import _Node, _radial_mcbs
@@ -87,7 +85,6 @@ def test_messages_have_a_not_checked_group():
     assert message == {'message': 'L-02 Line loading % < 100%\nStandard: IEC 60364-4-43 433.1\n'
                                   'Missing data: analysis results\nElements: W1, W2', 'type': 'info'}
     assert sorted(elements[0][1]) == sorted((k['W1'], k['W2']))
-    assert split_message(message['message']) == ('Line loading % < 100%', 'W1, W2')
 
 
 def test_one_message_for_each_reason():

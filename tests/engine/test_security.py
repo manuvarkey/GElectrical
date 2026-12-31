@@ -267,7 +267,7 @@ def test_clipboard_valid_payload():
 # -- reports (D10) ----------------------------------------------------------
 
 def test_report_template_autoescape():
-    from gelectrical.reports.export import report_environment
+    from gelectrical.reports.document import report_environment
     env = report_environment()
     template = env.from_string('{{ x }}')
     assert template.render(x='<b>') == '<b>'  # templates from strings: no autoescape

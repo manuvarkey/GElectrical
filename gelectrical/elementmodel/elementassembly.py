@@ -21,7 +21,6 @@
 # 
 
 import logging, copy
-from math import sin, cos, acos, asin, exp, log, log10
 
 # local files import
 from ..core import constants, style
@@ -45,8 +44,6 @@ class ElementAssembly(ElementModel):
     def __init__(self, children_codes=None, children=None, **kwargs):
         # Global
         ElementModel.__init__(self, (0,0), **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[0,0]]
         self.fields = {'ref':     self.get_field_dict('str', 'Reference', '', 'A?'),
                        'name':    self.get_field_dict('str', 'Name', '', 'ASSEMBLY'),
@@ -126,16 +123,9 @@ class ElementAssembly(ElementModel):
             self.element_rect_height = rheight + 20
             self.extents_stale = True
             
-    def delete_child(self, child_code):
-        """Setup model"""
-        if child_code in self.children_codes:
-            self.children_codes.remove(child_code)
-            
-    def add_child(self, child_code):
-        """Setup model"""
-        self.children_codes.append(child_code)
-        
     def get_children(self):
         return self.children_codes
-        
-        
+
+    def get_nodes(self, code):
+        """None: an assembly is a frame around elements and not a part of the network"""
+        return ()

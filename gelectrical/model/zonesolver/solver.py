@@ -34,7 +34,7 @@ import networkx as nx
 import numpy as np
 from networkx.utils import UnionFind
 
-from ...core.equipment import BOND, CONDUCTORS, L1, N, OWN_NEUTRAL, PE, PEN_NEUTRAL, PHASES, ZERO, ZoneLoad
+from ...core.equipment import BOND, CONDUCTORS, L1, N, OWN_NEUTRAL, PE, PEN_NEUTRAL, PHASES, ZERO
 
 log = logging.getLogger(__name__)
 
@@ -154,31 +154,6 @@ class ZoneEarth:
 def network_key(uid):
     """Point of an earth network"""
     return ('earth', uid)
-
-
-def zone_earth(nodes, electrodes, sources, unbonded=()):
-    """:class:`ZoneEarth` from earths given per node, one network each: a
-    short way to describe a simple zone.
-
-    ``electrodes`` is ``{node: R}``: an electrode on the PE at the
-    node. ``sources`` is ``{node: R}``: the neutral earth of an earthed
-    source node; it is on the PE as well unless the node is in
-    ``unbonded``. At a bonded source node ``R`` already includes the
-    electrode there, so the electrode is not added again."""
-    networks, body, neutral = {}, [], []
-    for node, r in sources.items():
-        uid = f'S:{node}'
-        networks[uid] = r
-        neutral.append((node, uid))
-        if node not in unbonded:
-            body.append((node, uid))
-    for node, r in electrodes.items():
-        if node in sources and node not in unbonded:
-            continue
-        uid = f'E:{node}'
-        networks[uid] = r
-        body.append((node, uid))
-    return ZoneEarth(frozenset(nodes), networks, tuple(body), tuple(neutral))
 
 
 def node_earths(earth):
@@ -928,14 +903,6 @@ class ZoneState:
         drop = np.array([self.voltage(N, node) - self.voltage(c, node) for c in phases])
         drop = drop + self.emfs.get((node, index), np.zeros(3))[[PHASES.index(c) for c in phases]]
         return dict(zip(phases, np.linalg.solve(source_matrix(source, phases), drop).tolist()))
-
-    def zone_load(self, node, index=0):
-        """:class:`ZoneLoad`: what the zone takes from the source ``index`` of a
-        node, at its terminals (phase to star point)"""
-        currents = self.source_currents(node, index)
-        power = [(self.voltage(c, node) - self.voltage(N, node))*currents[c].conjugate()/1e6 if c in currents else 0j
-                 for c in PHASES]
-        return ZoneLoad(p_mw=tuple(s.real for s in power), q_mvar=tuple(s.imag for s in power))
 
     def soil_currents(self):
         """``{uid: A}`` into the soil of each earth network with a resistance"""

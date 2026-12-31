@@ -20,15 +20,6 @@
 #  
 #  
 
-def print_model_field_dict(program_state):
-    print("tooltips = {")
-    for code, model in program_state['element_models'].items():
-        print("'{}': {}".format(code, "{"))
-        for fcode in model(project_settings=program_state['project_settings']).fields:
-            print("'{}': '',".format(fcode))
-        print('},')
-    print('}')
-
 # Earth resistivity of a line (overrides the project value when set)
 LINE_SOIL_RESISTIVITY = """Earth resistivity along the route of this line, for its earth return.
 0: project value"""

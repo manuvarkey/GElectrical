@@ -388,12 +388,8 @@ class NetworkModel:
 
     def element_in_service(self, ekey):
         """False for an element with *In service* or *Closed* set to off, whatever kind of
-        element it is (backlog C160). True for one without these inputs, as a transformer.
-
-        Read per element, so that it also serves views built from the
-        element list (the earth model)."""
-        fields = self.base_elements[ekey].fields
-        return all(fields.get(code, {}).get('value') is not False for code in ('in_service', 'closed'))
+        element it is (:meth:`ElementModel.is_in_service`)"""
+        return self.base_elements[ekey].is_in_service()
 
     def in_service_keys(self):
         """Keys of the elements in service (:meth:`element_in_service`)"""
@@ -418,9 +414,8 @@ class NetworkModel:
         if len(gnodes) < 2 or element.code in skip:
             return []
         if element.code == 'element_co_switch' and len(gnodes) == 3:
-            position = element.fields.get('position', {}).get('value')
-            selected, other = (gnodes[2], gnodes[1]) if position == 2 else (gnodes[1], gnodes[2])
-            return [(gnodes[0], selected, True), (gnodes[0], other, False)]
+            ways = sorted(element.equipment(), key=lambda way: not way.closed)   # the closed way first
+            return [tuple(gnodes[port] for port in way.terminals) + (way.closed,) for way in ways]
         if element.code in constants.SWITCH_ELEMENT_CODES:
             closed = self.element_in_service(ekey)
             return [(gnodes[0], node, closed) for node in gnodes[1:]]
@@ -436,7 +431,7 @@ class NetworkModel:
         results = []
         for ekey, element in sorted(self.base_elements.items()):
             gnodes = self.element_nodes(ekey)
-            if element.code in ('element_grid', 'element_generator') and gnodes:
+            if element.code in constants.SOURCE_ELEMENT_CODES and gnodes:
                 results.append((gnodes[0], ekey, ''))
             elif element.code in ('element_transformer', constants.TRAFO_1PH_CODE) and len(gnodes) == 2:
                 results.append((gnodes[1], ekey, ''))

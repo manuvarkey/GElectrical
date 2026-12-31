@@ -13,9 +13,6 @@ from gelectrical.reports import pdf
 @pytest.fixture(autouse=True)
 def reset_executable(monkeypatch):
     monkeypatch.delenv(pdf.ENV_EXECUTABLE, raising=False)
-    pdf.set_weasyprint_executable(None)
-    yield
-    pdf.set_weasyprint_executable(None)
 
 
 def fake_executable(tmp_path, exit_code=0, write_pdf=True):
@@ -60,9 +57,9 @@ def test_missing_executable_is_reported(tmp_path, monkeypatch):
         pdf.weasyprint_executable()
 
 
-def test_executable_renders_the_report_files(tmp_path):
+def test_executable_renders_the_report_files(tmp_path, monkeypatch):
     executable, args_file = fake_executable(tmp_path)
-    pdf.set_weasyprint_executable(executable)
+    monkeypatch.setenv(pdf.ENV_EXECUTABLE, executable)
     folder, html_file, css_file, pdf_file = report_files(tmp_path)
     used = pdf.render_report_pdf('<html/>', 'body {}', folder, html_file, css_file, pdf_file)
     assert used == 'executable'
@@ -74,9 +71,9 @@ def test_executable_renders_the_report_files(tmp_path):
                                  html_file, pdf_file]
 
 
-def test_executable_failure_raises(tmp_path):
+def test_executable_failure_raises(tmp_path, monkeypatch):
     executable, _ = fake_executable(tmp_path, exit_code=2, write_pdf=False)
-    pdf.set_weasyprint_executable(executable)
+    monkeypatch.setenv(pdf.ENV_EXECUTABLE, executable)
     folder, html_file, css_file, pdf_file = report_files(tmp_path)
     with pytest.raises(pdf.PdfRenderError, match='exit code 2'):
         pdf.render_report_pdf('<html/>', 'body {}', folder, html_file, css_file, pdf_file)

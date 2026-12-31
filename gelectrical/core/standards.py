@@ -43,7 +43,6 @@ STANDARDS_DIR = ('database', 'standards')
 
 # Installation methods of the LV cable, in the order of its laying types
 METHODS = ('A1', 'A2', 'B1', 'B2', 'C', 'D1', 'D2', 'E', 'F', 'G')
-INSULATIONS = ('PVC', 'XLPE/EPR')
 # IS 732:2019 tables of the current-carrying capacity (ADR 0041):
 # methods A1 to D2 by (insulation, loaded conductors); methods E to G by
 # (material, insulation)
@@ -62,36 +61,6 @@ def load(name):
     """Parsed data file ``name`` (without extension)"""
     with open(abs_path(*STANDARDS_DIR, name + '.json'), encoding='utf-8') as handle:
         return json.load(handle)
-
-
-@functools.lru_cache(maxsize=None)
-def current_capacity_tables():
-    """Current-carrying capacity formulae by (material, loaded conductors):
-    ``tables[('Copper', 3)][method_index][insulation_index]`` is a list of
-    segments ``[S above, S up to, a, m]`` of I = a*S^m, in the order of the
-    ``methods`` and ``insulations`` lists of the data file. Derived methods
-    (D2) are computed from their base method."""
-    data = load('current_capacity')
-    methods = data['methods']
-    insulations = data['insulations']
-    derived = data.get('derived', {})
-    tables = {}
-    for material, by_loaded in data['conductors'].items():
-        for loaded_key, by_insulation in by_loaded.items():
-            loaded = int(loaded_key.split()[0])
-            rows = []
-            for method in methods:
-                row = []
-                for insulation in insulations:
-                    if method in derived:
-                        base = by_insulation[insulation][derived[method]['from']]['segments']
-                        factor = derived[method]['factor']
-                        row.append([[s0, s1, factor*a, m] for s0, s1, a, m in base])
-                    else:
-                        row.append(by_insulation[insulation][method]['segments'])
-                rows.append(row)
-            tables[(material, loaded)] = rows
-    return tables
 
 
 @functools.lru_cache(maxsize=None)

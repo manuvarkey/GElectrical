@@ -118,5 +118,5 @@ from .model import (WORKED_TN, WORKED_TT, ReturnPathModel, _solidly_earthed, met
 from ...core.equipment import Load  # noqa: F401
 from .loadflow import LoadFlowZones, ZoneLoadFlow  # noqa: F401
 from .solver import (ZoneEarth, ZoneFaults, ZoneModel, ZoneSolution, ZoneState,  # noqa: F401
-                     node_earths, zone_earth)
+                     node_earths)
 from .zones import Zone, ZoneSet, analysis_earth_model, earth_zones, line_section, zone_groups  # noqa: F401

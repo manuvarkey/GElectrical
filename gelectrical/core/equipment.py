@@ -119,17 +119,6 @@ class MotorData(Equipment):
 
 
 @dataclass(frozen=True, kw_only=True)
-class CurrentSourceMotorData(Equipment):
-    """The older motor element: a power drawn from the network, and in a short
-    circuit a current of ``k`` times the rated current"""
-    sn_mva: float
-    p_mw: float
-    q_mvar: float
-    k: float
-    rx: float
-
-
-@dataclass(frozen=True, kw_only=True)
 class StaticGeneratorData(Equipment):
     """A source that feeds a fixed power, the same in each phase.
     ``k``: short circuit current / rated current."""

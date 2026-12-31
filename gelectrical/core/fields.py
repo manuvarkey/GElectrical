@@ -26,7 +26,6 @@ stored values, parameter tables and default settings. No GUI imports."""
 
 import copy
 from collections.abc import MutableMapping
-from uuid import uuid4 as uuid
 
 from . import constants, style
 from .expressions import ExpressionError, Policy, evaluate_numeric
@@ -95,10 +94,6 @@ def element_attribute(obj, name):
 
 FIELD_POLICY = Policy(attributes={FieldDict: field_dict_attribute})
 """Expressions over field dictionaries (``f.In * d.i_r``)"""
-
-def get_uid():
-    """Get unique id as identifier"""
-    return str(uuid())
 
 # Field handling functions
 
@@ -174,14 +169,6 @@ def earthing_source_fields(suffixes=('',), values=constants.EARTHING_OWN_SOURCE_
     fields['neutral_distributed'] = get_field_dict('bool', 'Neutral distributed (IT)', '', False,
                                                    status_inactivate=False, status_enable=False)
     return fields
-
-def positive_number(value):
-    """Validation of a value that must be above 0 (electrode resistances).
-    Text is evaluated like any numeric field entry."""
-    number = float(evaluate_numeric(value)) if isinstance(value, str) else float(value)
-    if not number > 0:
-        raise ValueError('must be greater than 0')
-    return number
 
 # Earthing inputs (ADR 0043, 0047). The field codes are permanent (project
 # format section 4); which ones are shown follows from the selections, see
@@ -311,6 +298,25 @@ def phase_field():
     return get_field_dict('str', 'Phase', '', constants.PHASE_AS_CIRCUIT,
                           selection_list=list(constants.PHASE_VALUES), status_inactivate=False)
 
+def curve_graph_options():
+    """Axes of the graph of a trip or damage curve"""
+    return (constants.GRAPH_PROT_CURRENT_LIMITS, constants.GRAPH_PROT_TIME_LIMITS, 'CURRENT IN AMPERES', 'TIME IN SECONDS', {})
+
+
+def return_conductor_field(shown=False):
+    """How the return conductor of a line is connected (ADR 0043). It carries the earth fault current back only if it
+    is connected at both ends; cross-bonded screens count as connected. ``shown``: False until the line has one"""
+    return get_field_dict('str', 'Return conductor', '', constants.RETURN_CONNECTED,
+                          selection_list=list(constants.RETURN_VALUES), alter_structure=True,
+                          status_enable=shown, status_inactivate=False)
+
+
+def load_profile_field(caption):
+    """Load profile of a load, or generation profile of an inverter"""
+    field = get_field_dict('graph', caption, '', 'load_prof_1', status_inactivate=True)
+    field['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
+    return field
+
 def supply_type_field(default=constants.SUPPLY_TYPE_SOCKETS):
     """Supply type of a load (socket outlets or fixed equipment); sets the
     disconnection time of its final circuit (ADR 0037)"""
@@ -382,7 +388,6 @@ def get_fields_from_params(parameters, modify_code=''):
                 default_values: parameter_key -> default value of parameter [if None, parameter is disabled]
     """
     fields = dict()
-    default_parameter_dict = dict()  # default_values_dict combined for all active parameters
     
     def get_validation_func(decimal, min, max):
         def validation_func(text):

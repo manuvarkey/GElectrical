@@ -7,7 +7,6 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
-import pytest
 
 from gelectrical.core import constants
 from gelectrical.reports.graph import Axis, GraphImage, format_tick
@@ -135,8 +134,6 @@ def test_places_along_x_with_labels_that_fit():
     assert len(root.findall('.//%srect[@fill-opacity="0.12"]' % SVG)) == 2
     dashed = [p for p in root.iter(SVG + 'path') if p.get('stroke-dasharray') == '2.5 1.5']
     assert dashed and dashed[0].get('d').count('M') == 3   # 10, 16 and 16.3
-    image.clear_plots()
-    assert not image.marks and not image.spans
 
 
 def test_legend_below_the_plot():

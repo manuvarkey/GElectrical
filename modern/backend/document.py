@@ -52,9 +52,6 @@ class RecordingStack:
         if self._receivers:
             self._receivers.pop()
 
-    def haschanged(self):
-        return True
-
     def reset(self):
         self.texts = []
         self._receivers = []
@@ -125,9 +122,7 @@ def refresh_derived(project):
     """Derived references that the GTK views set on selection, and the
     earth network choices of the network fields (ADR 0047)"""
     for drawing_model in project.drawing_models:
-        for element in drawing_model.elements:
-            if element.code in constants.LOADPROFILE_CODES:
-                element.fields['load_profile']['selection_list'] = project.loadprofiles
+        project.offer_load_profiles(drawing_model.elements)
     project.refresh_earth_networks()
 
 
@@ -405,7 +400,3 @@ def diff(before, after):
     if removed:
         changes.append({'kind': 'element_removed', 'uids': removed})
     return changes
-
-
-def same_state(before, after):
-    return not diff(before, after)

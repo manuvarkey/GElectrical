@@ -22,7 +22,6 @@ import argparse
 import concurrent.futures
 import glob
 import hashlib
-import io
 import json
 import logging
 import os
@@ -546,29 +545,21 @@ def render_drawings(session, folder):
     """Rasterize each sheet like ``reports.export.export_drawing`` (PNG)."""
     import cairo
     project = session.project
-    misc = session.misc
     files = []
-    dark_mode = misc.check_dark_mode()
-    if dark_mode:
-        misc.reset_dark_mode_drawing_values()
-    try:
-        scale = DRAWING_DPI / 72.0
-        for page, drawing_model in enumerate(project.drawing_models):
-            width = int(round(drawing_model.fields['page_width']['value'] * scale))
-            height = int(round(drawing_model.fields['page_height']['value'] * scale))
-            surface = cairo.ImageSurface(cairo.FORMAT_RGB24, width, height)
-            context = cairo.Context(surface)
-            context.set_source_rgb(1, 1, 1)
-            context.paint()
-            context.scale(scale, scale)
-            drawing_model.export_drawing(context)
-            surface.flush()
-            name = 'drawing_%d.png' % page
-            surface.write_to_png(os.path.join(folder, name))
-            files.append(name)
-    finally:
-        if dark_mode:
-            misc.set_dark_mode_drawing_values()
+    scale = DRAWING_DPI / 72.0
+    for page, drawing_model in enumerate(project.drawing_models):
+        width = int(round(drawing_model.fields['page_width']['value'] * scale))
+        height = int(round(drawing_model.fields['page_height']['value'] * scale))
+        surface = cairo.ImageSurface(cairo.FORMAT_RGB24, width, height)
+        context = cairo.Context(surface)
+        context.set_source_rgb(1, 1, 1)
+        context.paint()
+        context.scale(scale, scale)
+        drawing_model.export_drawing(context)
+        surface.flush()
+        name = 'drawing_%d.png' % page
+        surface.write_to_png(os.path.join(folder, name))
+        files.append(name)
     return files
 
 
@@ -682,11 +673,11 @@ def run_mode(session, pf_method, three_phase, extra=None):
         if ok and 'pp_input' in extra:
             extra['pp_input'] = pp_input_state(session, misc)
         if ok:
-            session.messages.clear()
-            ok, ret_code = step('run_diagnostics', project.run_diagnostics)
+            ok, value = step('run_diagnostics', project.run_diagnostics)
+            messages, ret_code = value or (None, None)
             status['diagnostics_ret_code'] = ret_code
-            if 'diagnostics' in extra and session.messages:
-                extra['diagnostics'] = messages_state(session.messages[-1])
+            if ok and 'diagnostics' in extra:
+                extra['diagnostics'] = messages_state(messages)
             if ok and ret_code == misc.ERROR:
                 status['stopped'] = 'Diagnostics returned critical errors'
                 ok = False
@@ -705,10 +696,9 @@ def run_mode(session, pf_method, three_phase, extra=None):
         if ok:
             extra['results'] = results_state(session)
             extra['node_results'] = node_results_state(session)
-            session.messages.clear()
-            ok = step('run_rulescheck', project.run_rulescheck)[0]
-            if ok and session.messages:
-                extra['rules'] = messages_state(session.messages[-1])
+            ok, messages = step('run_rulescheck', project.run_rulescheck)
+            if ok:
+                extra['rules'] = messages_state(messages)
         status['completed'] = ok
     finally:
         pp_logger.removeHandler(collector)
@@ -1062,7 +1052,6 @@ def main(argv):
         session = legacy.LegacySession()
         try:
             manifest['registered_element_codes'] = sorted(session.project.element_models)
-            manifest['dark_mode'] = misc.check_dark_mode()
             from gelectrical.symbols.text import get_text_backend
             manifest['text_backend'] = get_text_backend().name
         finally:

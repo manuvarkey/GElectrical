@@ -50,9 +50,6 @@ OVERLAP_OUT = 0
 OVERLAP_IN = 1
 OVERLAP_PART = 2
 
-def rect_is_empty(rect):
-    return rect[2] <= 0 or rect[3] <= 0
-
 def region_extents(rects):
     """Bounding rectangle of the union of ``rects`` (empty ones ignored);
     (0, 0, 0, 0) for an empty region. Replaces ``cairo.Region(rects).get_extents()``."""

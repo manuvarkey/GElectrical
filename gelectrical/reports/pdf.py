@@ -11,8 +11,7 @@ Two back ends render the same report files:
 * the official WeasyPrint **executable** (Windows packaged builds, where
   the sidecar does not bundle WeasyPrint's native libraries). It is used
   when the environment variable ``GELECTRICAL_WEASYPRINT`` names it (the
-  Tauri shell sets it from its resources) or after
-  :func:`set_weasyprint_executable`.
+  Tauri shell sets it from its resources).
 
 Both receive the report HTML file, the stylesheet and the report folder as
 base URL. No GUI imports.
@@ -27,24 +26,15 @@ log = logging.getLogger(__name__)
 ENV_EXECUTABLE = 'GELECTRICAL_WEASYPRINT'
 EXECUTABLE_TIMEOUT = 300  # seconds
 
-_executable = None
-
 
 class PdfRenderError(RuntimeError):
     """The report PDF could not be rendered"""
 
 
-def set_weasyprint_executable(path):
-    """Use the WeasyPrint executable at ``path`` (``None``: environment or
-    Python package)"""
-    global _executable
-    _executable = path
-
-
 def weasyprint_executable():
     """Path of the WeasyPrint executable in use, or ``None`` for the Python
     package"""
-    path = _executable or os.environ.get(ENV_EXECUTABLE) or None
+    path = os.environ.get(ENV_EXECUTABLE) or None
     if path and not os.path.isfile(path):
         raise PdfRenderError('WeasyPrint executable not found: ' + path)
     return path

@@ -37,8 +37,8 @@ through `gelectrical/__init__.py` and `misc.py`, element geometry came from
 Cairo rendering, `ProjectModel` owned GTK views; see the
 [existing application audit](docs/migration/existing-application-audit.md)).
 From M2: the engine (`core`, `elementmodel`, `symbols`, `model`,
-`analysis`, `persistence`, `reports`) imports no GTK; `ProjectModel` notifies
-subscribers instead of owning views. Until M15 the GTK UI (`gelectrical/gtk/`)
+`analysis`, `persistence`, `reports`) imports no GTK; `ProjectModel` has no
+views. Until M15 the GTK UI (`gelectrical/gtk/`)
 subclassed it as `GtkProjectModel`, opened the dialogs and kept PangoCairo
 text rendering; since M15 the engine has only the Cairo text backend.
 
@@ -63,7 +63,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | Engineering engine | `gelectrical/` (headless) | Element definitions, field semantics, calculations, connectivity, pandapower models, protection curves, rules | Import GTK, Tauri, Vue, MCP or transport code |
 | Persistence | `gelectrical/persistence/` | `.gepro` read/write, migrations, atomic save | Depend on services or UI |
-| Reports/exports | `gelectrical/reports/` | HTML/PDF report, drawing PDF, JSON, spreadsheets | Depend on GTK |
+| Reports/exports | `gelectrical/reports/` | HTML/PDF report, drawing PDF, JSON | Depend on GTK |
 | Application services | `modern/backend/services/` | Sessions, validated commands, transactions, undo/redo, revisions, change events, analysis jobs | Duplicate engine logic |
 | Desktop transport | `modern/backend/` + `modern/src-tauri/` | JSON Lines protocol, process lifecycle | Make domain decisions |
 | MCP adapter | `modern/backend/mcp/` | Tool schemas, permissions, resources/skills | Write project state except through services |
@@ -93,11 +93,11 @@ GElectrical/
 │   ├── symbols/                 # declarative symbol definitions and geometry
 │   ├── model/                   # project, drawing, network, powerengine (pandapower), zonesolver, studies, results, protection, rules
 │   ├── persistence/             # .gepro format and migrations
-│   ├── reports/                 # report, drawing PDF, spreadsheet exports
+│   ├── reports/                 # report, drawing PDF, graphs
 │   ├── analysis/                # analysis pipeline and rules check
 │   ├── design/                  # design modules: registry, earthing/
 │   ├── database/, templates/, fonts/, icons/
-│   └── undo.py                  # vendored undo library
+│   └── undo.py                  # undo stack (from a library, reduced)
 ├── modern/
 │   ├── backend/                 # runtime, services, JSON Lines, mcp/
 │   ├── src/                     # Vue application (views, composables, services, types)

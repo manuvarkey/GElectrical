@@ -25,7 +25,6 @@
 
 from types import SimpleNamespace
 
-from ....core import constants
 from ....design.registry import coupled_pairs
 from ....model import earthnetworkview
 from ..content import Cell, Heading, Table, TableColumn, Text

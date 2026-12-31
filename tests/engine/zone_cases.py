@@ -9,7 +9,7 @@ import math
 from dataclasses import replace
 
 from gelectrical.core.equipment import (COUPLED, NO_NEUTRAL, OWN_NEUTRAL, PEN_NEUTRAL, Section, SourceData)
-from gelectrical.model.zonesolver import ZoneLoadFlow, ZoneModel, zone_earth
+from gelectrical.model.zonesolver import ZoneEarth, ZoneLoadFlow, ZoneModel
 
 U_N = 415
 E = U_N/math.sqrt(3)
@@ -20,6 +20,31 @@ Z_SELF, Z_SELF_PE, Z_BETWEEN = 0.369+0.882j, 0.689+0.882j, 0.049+0.8j
 
 FEEDER_LOADS = ((20+6j)*1e3, (8+3j)*1e3, (2+0.5j)*1e3)
 SECOND_LOADS = ((50+20j)*1e3, (100+40j)*1e3, (150+60j)*1e3)
+
+
+def zone_earth(nodes, electrodes, sources, unbonded=()):
+    """:class:`ZoneEarth` from earths given per node, one network each: a
+    short way to describe a simple zone.
+
+    ``electrodes`` is ``{node: R}``: an electrode on the PE at the
+    node. ``sources`` is ``{node: R}``: the neutral earth of an earthed
+    source node; it is on the PE as well unless the node is in
+    ``unbonded``. At a bonded source node ``R`` already includes the
+    electrode there, so the electrode is not added again."""
+    networks, body, neutral = {}, [], []
+    for node, r in sources.items():
+        uid = f'S:{node}'
+        networks[uid] = r
+        neutral.append((node, uid))
+        if node not in unbonded:
+            body.append((node, uid))
+    for node, r in electrodes.items():
+        if node in sources and node not in unbonded:
+            continue
+        uid = f'E:{node}'
+        networks[uid] = r
+        body.append((node, uid))
+    return ZoneEarth(frozenset(nodes), networks, tuple(body), tuple(neutral))
 
 
 def line(length_km, neutral=OWN_NEUTRAL, **values):

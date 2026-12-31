@@ -18,7 +18,6 @@
 #  
 # 
 
-import os
 
 # local files import
 from ..core import constants
@@ -45,8 +44,6 @@ For powerflow with diversity analysis, the diversity factors are defined at bus 
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = []
         self.text_model = []
         self.schem_model = []

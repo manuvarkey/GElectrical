@@ -7,19 +7,20 @@ import os
 import pytest
 
 from gelectrical import persistence, undo
-from gelectrical.core import constants, fields
+from gelectrical.core import constants
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthingrules as er
 from gelectrical.model import hvfaultchecks as hv
 from gelectrical.model import earthvoltages, zonesolver
 from gelectrical.core.equipment import BOND, COUPLED, EARTH, ZERO, Section
-from gelectrical.model.zonesolver import ZoneModel, zone_earth
+from gelectrical.model.zonesolver import ZoneModel
 from gelectrical.persistence import migrations
 
 from gelectrical.model import earthnetworks
 
 from .helpers import pandapower_values
 from .test_earthing import Net, new, radial, rules, set_v1
+from .zone_cases import zone_earth
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

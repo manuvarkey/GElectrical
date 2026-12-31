@@ -211,6 +211,21 @@ def _level(title, value):
             'xval': list(MARKER_SPAN), 'yval': [value, value]}
 
 
+def _curve(title, xval, yval):
+    """A line through points"""
+    return {'mode': constants.GRAPH_DATATYPE_FREE, 'title': title, 'xval': xval, 'yval': yval}
+
+
+def _positive(value):
+    """True for a number above 0, and not for a text or a flag in its place"""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
+
+
+def _item(role, model, element=None, curve=None):
+    """An item of a graph (:func:`coordination_dataset`)"""
+    return {'role': role, 'element': element, 'curve': curve, 'model': model}
+
+
 _SUPERSCRIPT = str.maketrans('-0123456789', '⁻⁰¹²³⁴⁵⁶⁷⁸⁹')
 
 
@@ -246,14 +261,12 @@ def let_through_items(element, voltage, scale, frequency_hz):
         # meets the prospective I²t up to the breaking capacity)
         points = sc.i2t_points() if sc is not None else []
         if points:
-            out['energy'].append((ROLE_LET_THROUGH, {
-                'mode': constants.GRAPH_DATATYPE_FREE, 'title': 'I²t {}{}'.format(ref, note),
-                'xval': [i*1000*scale for i, _v in points], 'yval': [v*scale**2 for _i, v in points]}, None))
+            out['energy'].append((ROLE_LET_THROUGH, _curve('I²t {}{}'.format(ref, note), [i*1000*scale for i, _v in points],
+                                                           [v*scale**2 for _i, v in points]), None))
         if sc is not None and sc.has_ipk:
             points = [(i, v) for i, v in sc.chart['ipk'] if v is not None]
-            out['peak'].append((ROLE_LET_THROUGH, {
-                'mode': constants.GRAPH_DATATYPE_FREE, 'title': 'Cut-off peak {}{}'.format(ref, note),
-                'xval': [i*1000*scale for i, _v in points], 'yval': [v*1000*scale for _i, v in points]}, None))
+            out['peak'].append((ROLE_LET_THROUGH, _curve('Cut-off peak {}{}'.format(ref, note), [i*1000*scale for i, _v in points],
+                                                         [v*1000*scale for _i, v in points]), None))
         # Step 2: what an upstream device can stand: pre-arcing I²t of a
         # fuse, the peak at which a breaker's instantaneous release acts
         prearc = sc.i2t_prearc if sc is not None else None
@@ -279,7 +292,7 @@ def let_through_items(element, voltage, scale, frequency_hz):
                 (ROLE_WITHSTAND, 'phase_sc_current_rating', 'Icw² t' if bus else 'k²S² phase', 'Icw²t' if bus else 'k²S²'),
                 (ROLE_WITHSTAND_PE, 'cpe_sc_current_rating', 'k²S² PE', 'k²S² PE')):
             rating = fields.get(code, {}).get('value')
-            if isinstance(rating, (int, float)) and not isinstance(rating, bool) and rating > 0:
+            if _positive(rating):
                 value = (rating*1000*parallel)**2
                 out['energy'].append((role, _level(
                     '{} {} = {}'.format(caption, ref, _format_si(value, 'A²s')), value*scale**2),
@@ -287,7 +300,7 @@ def let_through_items(element, voltage, scale, frequency_hz):
             if bus:
                 break
         peak = fields.get('i_pk', {}).get('value') if bus else None
-        if isinstance(peak, (int, float)) and not isinstance(peak, bool) and peak > 0:
+        if _positive(peak):
             value = peak*1000*parallel
             out['peak'].append((ROLE_WITHSTAND, _level('Ipk {} = {:0.2f} kA'.format(ref, value/1000),
                                                        value*scale), 'Ipk {}'.format(ref)))
@@ -301,10 +314,9 @@ def prospective_items():
     from .shortcircuitdata import PROSPECTIVE_I2T_TIME, prospective_peak_points
     low, high = LT_CURRENT_LIMITS
     xval, yval = prospective_peak_points(low, high)
-    return {'energy': {'mode': constants.GRAPH_DATATYPE_FREE, 'title': 'Prospective I²t (Ik² × 0.01 s)',
-                       'xval': [low, high], 'yval': [low**2*PROSPECTIVE_I2T_TIME, high**2*PROSPECTIVE_I2T_TIME]},
-            'peak': {'mode': constants.GRAPH_DATATYPE_FREE, 'title': 'Prospective peak (n × √2 × Ik)',
-                     'xval': xval, 'yval': yval}}
+    return {'energy': _curve('Prospective I²t (Ik² × 0.01 s)', [low, high],
+                             [low**2*PROSPECTIVE_I2T_TIME, high**2*PROSPECTIVE_I2T_TIME]),
+            'peak': _curve('Prospective peak (n × √2 × Ik)', xval, yval)}
 
 
 def _prospective_peak_lines(bases):
@@ -324,8 +336,7 @@ def _prospective_peak_lines(bases):
         title = 'Prospective peak (n × √2 × Ik)'
         if len(bases) > 1:
             title += ' at {} kV'.format(' and '.join('{:g}'.format(round(v, 3)) for v in sorted(voltages, reverse=True)))
-        out.append({'mode': constants.GRAPH_DATATYPE_FREE, 'title': title,
-                    'xval': [x*scale for x in xval], 'yval': [y*scale for y in yval]})
+        out.append(_curve(title, [x*scale for x in xval], [y*scale for y in yval]))
     return out
 
 
@@ -391,6 +402,7 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
 
     base_curves = base_curves_voltage(elements, base_voltage, voltages, curves_voltages)
 
+    # Step 1: the curves and values of each element
     line, ground, damage, nodes, limits = [], [], [], [], []
     energy, peak = [], []
     peak_bases = {}   # scale -> voltages of the elements on the peak graph
@@ -401,7 +413,7 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
             scale = 1
 
         def item(role, curve, model, symbol=None):
-            out = {'role': role, 'element': index, 'curve': curve, 'model': model}
+            out = _item(role, model, index, curve)
             return dict(out, symbol=symbol) if symbol else out
 
         if element.code in constants.PROTECTION_ELEMENT_CODES:
@@ -432,68 +444,73 @@ def coordination_dataset(elements, max_disc_time, frequency_hz, voltages=None, r
             if extra['peak']:
                 peak_bases.setdefault(scale, set()).add(voltages[index])
 
+    # Step 2: the fault currents at the nodes of the analysis
     has_curves = any(e.code in codes and v for e, v in zip(elements, voltages))
     for index, node in enumerate(result_nodes):
         voltage = node.get('voltage') or 0
         scale = (node.get('curves_voltage') or voltage)/base_curves if has_curves and voltage and base_voltage else 1
-        markers = node_result_markers(node.get('ref', ''), node.get('results', {}), scale)
-        # The largest current sets the maximum short circuit duty and the
-        # smallest the disconnection check; the other markers start hidden
-        # The HV side markers are shown too: they are what the HV protection sees
-        hv_roles = (ROLE_FAULT_LG_HV_MIN, ROLE_FAULT_LG_HV_MAX)
-        currents = [model['xval'][0] for role, model in markers if role not in hv_roles]
-        shown = {currents.index(max(currents)), currents.index(min(currents))} if currents else set()
-        shown |= {position for position, (role, _model) in enumerate(markers) if role in hv_roles}
-        for position, (role, model) in enumerate(markers):
-            nodes.append({'role': role, 'element': None, 'node': index, 'curve': None, 'model': model,
-                          'hidden': position not in shown})
+        nodes += _result_node_items(index, node, scale)
 
-    by_value = {}
-    for ref, seconds in disc_limits:
-        if seconds:
-            by_value.setdefault(seconds, []).append(ref)
-    if by_value:
-        limit = [{'role': ROLE_LIMIT, 'element': None, 'curve': None,
-                  'model': {'mode': constants.GRAPH_DATATYPE_MARKER,
-                            'title': 'Disc. time limit {} = {:g} s'.format(', '.join(refs), seconds),
-                            'xval': list(MARKER_SPAN), 'yval': [seconds, seconds]}}
-                 for seconds, refs in sorted(by_value.items())]
-    else:
-        limit = [{'role': ROLE_LIMIT, 'element': None, 'curve': None,
-                  'model': {'mode': constants.GRAPH_DATATYPE_MARKER,
-                            'title': 'Max disc. time = {} s'.format(max_disc_time),
-                            'xval': list(MARKER_SPAN), 'yval': [max_disc_time, max_disc_time]}}]
+    # Step 3: the disconnection time limits
+    limit = [_item(ROLE_LIMIT, _level(title, seconds)) for title, seconds in _disconnection_limits(disc_limits, max_disc_time)]
 
-    def graph(title, devices, x_limits, extra=()):
+    # Step 4: the graphs that have something to show
+    def time_graph(title, devices, x_limits, extra=()):
         return {'title': title, 'x_limits': x_limits, 'y_limits': constants.GRAPH_PROT_TIME_LIMITS,
                 'x_label': 'CURRENT IN AMPERES', 'y_label': 'TIME IN SECONDS', 'axes': AXES_TIME,
                 'items': devices + damage + limit + nodes + list(extra)}
 
-    prospective = {'energy': [prospective_items()['energy']], 'peak': _prospective_peak_lines(peak_bases)}
-
-    def level_graph(title, kind, items, y_limits, y_label, axes):
-        # Fault current markers and Is show where on the chart the faults
-        # are; the prospective line shows what no limiting would let through
-        reference = [{'role': ROLE_PROSPECTIVE, 'element': None, 'curve': None, 'model': model}
-                     for model in prospective[kind]]
-        return {'title': title, 'x_limits': LT_CURRENT_LIMITS, 'y_limits': y_limits,
-                'x_label': 'PROSPECTIVE CURRENT IN AMPERES', 'y_label': y_label, 'axes': axes,
-                'items': items + reference + nodes + limits}
-
     out = {}
     if line or damage or nodes:
         # Is is a limit of the line protection, so only on its graph
-        out['line'] = graph('Line protection', line, constants.GRAPH_PROT_CURRENT_LIMITS, limits)
+        out['line'] = time_graph('Line protection', line, constants.GRAPH_PROT_CURRENT_LIMITS, limits)
     if ground or damage or nodes:
-        out['ground'] = graph('Ground protection', ground, constants.GRAPH_PROT_CURRENT_LIMITS_G)
-    # The let-through graphs only where a device or line has something to show
+        out['ground'] = time_graph('Ground protection', ground, constants.GRAPH_PROT_CURRENT_LIMITS_G)
+    # On the let-through graphs, the fault current markers and Is show where the faults
+    # are; the prospective line shows what no limiting would let through
     if energy:
-        out['energy'] = level_graph('Let-through energy', 'energy', energy, LT_ENERGY_LIMITS,
-                                    'I2t IN A2S', AXES_ENERGY)
+        energy.append(_item(ROLE_PROSPECTIVE, prospective_items()['energy']))
+        out['energy'] = _energy_graph(energy + nodes + limits)
     if peak:
-        out['peak'] = level_graph('Cut-off peak', 'peak', peak, LT_PEAK_LIMITS, 'PEAK CURRENT IN AMPERES',
-                                  AXES_PEAK)
+        peak += [_item(ROLE_PROSPECTIVE, model) for model in _prospective_peak_lines(peak_bases)]
+        out['peak'] = _peak_graph(peak + nodes + limits)
     return out
+
+
+def _result_node_items(index, node, scale):
+    """The fault current markers of a node of the analysis, number ``index``. The largest current sets
+    the maximum short circuit duty and the smallest the disconnection check. The HV side markers are what
+    the HV protection sees. The other markers start hidden."""
+    markers = node_result_markers(node.get('ref', ''), node.get('results', {}), scale)
+    hv_roles = (ROLE_FAULT_LG_HV_MIN, ROLE_FAULT_LG_HV_MAX)
+    currents = [model['xval'][0] for role, model in markers if role not in hv_roles]
+    shown = {currents.index(max(currents)), currents.index(min(currents))} if currents else set()
+    return [dict(_item(role, model), node=index, hidden=position not in shown and role not in hv_roles)
+            for position, (role, model) in enumerate(markers)]
+
+
+def _disconnection_limits(disc_limits, max_disc_time):
+    """``[(title, seconds)]`` of the time limits to draw: one for each different value of the
+    elements, or that of the project if they have none"""
+    refs = {}
+    for ref, seconds in disc_limits:
+        if seconds:
+            refs.setdefault(seconds, []).append(ref)
+    if not refs:
+        return [('Max disc. time = {} s'.format(max_disc_time), max_disc_time)]
+    return [('Disc. time limit {} = {:g} s'.format(', '.join(found), seconds), seconds)
+            for seconds, found in sorted(refs.items())]
+
+
+def _energy_graph(items):
+    return {'title': 'Let-through energy', 'x_limits': LT_CURRENT_LIMITS, 'y_limits': LT_ENERGY_LIMITS,
+            'x_label': 'PROSPECTIVE CURRENT IN AMPERES', 'y_label': 'I2t IN A2S', 'axes': AXES_ENERGY, 'items': items}
+
+
+def _peak_graph(items):
+    return {'title': 'Cut-off peak', 'x_limits': LT_CURRENT_LIMITS, 'y_limits': LT_PEAK_LIMITS,
+            'x_label': 'PROSPECTIVE CURRENT IN AMPERES', 'y_label': 'PEAK CURRENT IN AMPERES', 'axes': AXES_PEAK,
+            'items': items}
 
 
 def project_dataset(project, elements, voltages=None, result_nodes=(), disc_limits=(), element_results=None,
@@ -504,11 +521,6 @@ def project_dataset(project, elements, voltages=None, result_nodes=(), disc_limi
     frequency_hz = project.get_project_fields(page='Simulation')['grid_frequency']['value']
     return coordination_dataset(elements, max_disc_time, frequency_hz, voltages, result_nodes, disc_limits,
                                 element_results, base_kv, curves_voltages)
-
-
-def legacy_graph_models(graph):
-    """Graph models of a graph, in the order in which they are drawn"""
-    return [item['model'] for item in graph['items']]
 
 
 # Let-through data of one curve field (properties pane, ADR 0059)
@@ -532,8 +544,7 @@ def let_through_view(element, un_kv, frequency_hz):
     element's rating at ``un_kv`` (the analysis voltage, None before an
     analysis) and the grid frequency, and graphs in the coordination graph format of every chart
     for the rating. A chart for another voltage is drawn but marked."""
-    from .shortcircuitdata import (PROSPECTIVE_I2T_TIME, covers_rating, device_sc_data, let_through_block,
-                                   select_chart)
+    from .shortcircuitdata import covers_rating, device_sc_data, let_through_block, select_chart
     block = let_through_block(element)
     if block is None:
         return None
@@ -544,7 +555,16 @@ def let_through_view(element, un_kv, frequency_hz):
     charts = [c for c in block.get('charts') or [] if isinstance(c, dict)]
     chart, note = select_chart(charts, in_a, un_kv) if in_a else (None, None)
 
-    # Step 1: facts of the block, in plain words
+    sc = device_sc_data(element, un_kv, frequency_hz) if in_a and un_kv else None
+    # Every chart for the rating (all charts without a rating)
+    shown = [c for c in charts if in_a and covers_rating(c, in_a)] or ([] if in_a else charts)
+    return {'rows': _let_through_rows(block, in_a, un_kv, chart, note, sc),
+            'graphs': _let_through_graphs(shown, chart, sc)}
+
+
+def _let_through_rows(block, in_a, un_kv, chart, note, sc):
+    """The facts of a ``let_through`` block in plain words: the ``chart`` for the rated current
+    ``in_a`` at ``un_kv`` with the ``note`` on it, and where the values ``sc`` of the checks come from"""
     icw = block.get('icw') or {}
     rows = [
         {'label': 'Source', 'value': block.get('source') or '-', 'tooltip': 'Where the short-circuit data comes from.'},
@@ -570,7 +590,6 @@ def let_through_view(element, un_kv, frequency_hz):
                  'tooltip': 'Chart for the rated current at the system voltage: one covering the voltage, '
                             'else the next higher voltage, else a lower voltage within 5 %.'})
     # Where the I²t values used in the checks come from (after an analysis)
-    sc = device_sc_data(element, un_kv, frequency_hz) if in_a and un_kv else None
     if sc is not None:
         sources = {'chart': 'Maker chart', 'class': 'Energy class limit for Icn {:g} kA'.format(sc.icn_ka or 0),
                    'operating': 'Maximum operating I²t, constant over the current-limiting range',
@@ -584,60 +603,47 @@ def let_through_view(element, un_kv, frequency_hz):
             rows.append({'label': 'Pre-arcing I²t', 'value': '{} ({})'.format(_format_si(sc.i2t_prearc, 'A²s'), prearc),
                          'tooltip': 'Lowest I²t at which the fuse starts to melt, used when it is the upstream device.'})
 
-    # Step 2: graphs of every chart for the rating (all charts without a rating)
-    shown = [c for c in charts if in_a and covers_rating(c, in_a)] or ([] if in_a else charts)
+    return rows
+
+
+def _let_through_graphs(shown, used, sc):
+    """The graphs of the charts ``shown``, of which ``used`` is the one of the analysis, and of the
+    values that are worked out without a chart (``sc``)"""
+    from .shortcircuitdata import PROSPECTIVE_I2T_TIME
     energy, peak = [], []
-    for c in shown:
-        mark = ' (used)' if c is chart else ''
-        label = _voltage_text(c.get('un_kv')) + mark
+    # Step 1: the charts of the maker
+    for chart in shown:
+        label = _voltage_text(chart.get('un_kv')) + (' (used)' if chart is used else '')
         # Energy class rows: one flat line per Icn, up to that Icn
-        for icn, value in c.get('i2t_max_by_icn') or []:
-            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
-                start = (value/PROSPECTIVE_I2T_TIME)**0.5
-                if start < icn*1000:
-                    energy.append({'role': ROLE_LET_THROUGH, 'element': None, 'curve': None,
-                                   'model': {'mode': constants.GRAPH_DATATYPE_FREE,
-                                             'title': 'I²t max at Icn {:g} kA {}'.format(icn, label),
-                                             'xval': [start, icn*1000], 'yval': [value, value]}})
+        for icn, value in chart.get('i2t_max_by_icn') or []:
+            start = (value/PROSPECTIVE_I2T_TIME)**0.5 if _positive(value) else None
+            if start is not None and start < icn*1000:
+                energy.append(_item(ROLE_LET_THROUGH, _curve('I²t max at Icn {:g} kA {}'.format(icn, label),
+                                                             [start, icn*1000], [value, value])))
         for key, target, factor, name in (('i2t', energy, 1, 'I²t'), ('ipk', peak, 1000, 'Cut-off peak')):
-            points = [(i, v) for i, v in c.get(key) or [] if v is not None]
+            points = [(i, v) for i, v in chart.get(key) or [] if v is not None]
             if points:
-                target.append({'role': ROLE_LET_THROUGH, 'element': None, 'curve': None,
-                               'model': {'mode': constants.GRAPH_DATATYPE_FREE,
-                                         'title': '{} {}'.format(name, label),
-                                         'xval': [i*1000 for i, _v in points],
-                                         'yval': [v*factor for _i, v in points]}})
-        prearc = c.get('i2t_prearc')
-        if isinstance(prearc, (int, float)) and not isinstance(prearc, bool) and prearc > 0:
-            energy.append({'role': ROLE_PREARC, 'element': None, 'curve': None,
-                           'model': _level('Pre-arcing I²t {} = {}'.format(label, _format_si(prearc, 'A²s')),
-                                           prearc)})
-    # The maximum operating I²t over the current-limiting range (needs the
-    # breaking capacity), and a pre-arcing I²t derived from the cut-off
-    # chart (never stored)
-    if sc is not None and sc.i2t_source == 'operating':
-        points = sc.i2t_points()
-        if points:
-            energy.append({'role': ROLE_LET_THROUGH, 'element': None, 'curve': None,
-                           'model': {'mode': constants.GRAPH_DATATYPE_FREE,
-                                     'title': 'Maximum operating I²t = {}'.format(_format_si(points[0][1], 'A²s')),
-                                     'xval': [i*1000 for i, _v in points], 'yval': [v for _i, v in points]}})
+                target.append(_item(ROLE_LET_THROUGH, _curve('{} {}'.format(name, label), [i*1000 for i, _v in points],
+                                                             [v*factor for _i, v in points])))
+        prearc = chart.get('i2t_prearc')
+        if _positive(prearc):
+            energy.append(_item(ROLE_PREARC, _level('Pre-arcing I²t {} = {}'.format(label, _format_si(prearc, 'A²s')),
+                                                    prearc)))
+    # Step 2: the maximum operating I²t over the current-limiting range (needs the breaking
+    # capacity), and a pre-arcing I²t derived from the cut-off chart (never stored)
+    points = sc.i2t_points() if sc is not None and sc.i2t_source == 'operating' else None
+    if points:
+        energy.append(_item(ROLE_LET_THROUGH, _curve(
+            'Maximum operating I²t = {}'.format(_format_si(points[0][1], 'A²s')),
+            [i*1000 for i, _v in points], [v for _i, v in points])))
     if sc is not None and sc.prearc_source == 'derived':
-        energy.append({'role': ROLE_PREARC, 'element': None, 'curve': None,
-                       'model': _level('Pre-arcing I²t derived from the cut-off chart = {}'.format(
-                           _format_si(sc.i2t_prearc, 'A²s')), sc.i2t_prearc)})
+        energy.append(_item(ROLE_PREARC, _level('Pre-arcing I²t derived from the cut-off chart = {}'.format(
+            _format_si(sc.i2t_prearc, 'A²s')), sc.i2t_prearc)))
+    # Step 3: with the lines that no limiting would give
     reference = prospective_items()
-    if energy:
-        energy.append({'role': ROLE_PROSPECTIVE, 'element': None, 'curve': None, 'model': reference['energy']})
-    if peak:
-        peak.append({'role': ROLE_PROSPECTIVE, 'element': None, 'curve': None, 'model': reference['peak']})
     graphs = {}
     if energy:
-        graphs['energy'] = {'title': 'Let-through energy', 'x_limits': LT_CURRENT_LIMITS,
-                            'y_limits': LT_ENERGY_LIMITS, 'x_label': 'PROSPECTIVE CURRENT IN AMPERES',
-                            'y_label': 'I2t IN A2S', 'axes': AXES_ENERGY, 'items': energy}
+        graphs['energy'] = _energy_graph(energy + [_item(ROLE_PROSPECTIVE, reference['energy'])])
     if peak:
-        graphs['peak'] = {'title': 'Cut-off peak', 'x_limits': LT_CURRENT_LIMITS, 'y_limits': LT_PEAK_LIMITS,
-                          'x_label': 'PROSPECTIVE CURRENT IN AMPERES', 'y_label': 'PEAK CURRENT IN AMPERES',
-                          'axes': AXES_PEAK, 'items': peak}
-    return {'rows': rows, 'graphs': graphs}
+        graphs['peak'] = _peak_graph(peak + [_item(ROLE_PROSPECTIVE, reference['peak'])])
+    return graphs

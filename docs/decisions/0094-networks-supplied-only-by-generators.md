@@ -5,7 +5,7 @@
 - Related: issue #19; backlog C36, C98, C99, C100, C101, C125, C140 to C143; [ADR 0084](0084-generator-earth-faults-and-neutral-impedance.md),
   [ADR 0086](0086-multiphase-zone-solver.md), [ADR 0087](0087-analysis-layers.md), [ADR 0091](0091-each-fault-with-the-curve-that-detects-it.md),
   [ADR 0093](0093-cable-damage-curve-beyond-5-s.md) (*Generators*), [ADR 0064](0064-fault-durations-grid-clearing-time-and-disconnection-time.md).
-  Numbers: `tools/generator_supply_study.py`, and a prototype that is not kept (*Effect on projects*)
+  Numbers: `tools/generator_supply_study.py` (removed when the study was finished; it is in the git history up to commit `6915f5f`), and a prototype that is not kept (*Effect on projects*)
 
 *Set* is short for generating set, *sustained current* for the fault current that is left after the first fraction of a second. *x In* is a multiple of the rated current of the set.
 

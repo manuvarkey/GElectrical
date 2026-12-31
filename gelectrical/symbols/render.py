@@ -23,9 +23,8 @@
 
 """Cairo drawing primitives for schematic symbols (headless: pycairo only)."""
 
-import math
 
-from ..core.constants import STROKE_WIDTH_NORMAL, SCHEM_FONT_WEIGHT
+from ..core.constants import SCHEM_FONT_WEIGHT
 from ..core.style import COLOR_NORMAL, hex2rgb
 from .text import get_text_backend
 
@@ -33,42 +32,6 @@ from .text import get_text_backend
 def set_source_color(context, color):
     (r,g,b,a) = hex2rgb(color)
     context.set_source_rgba(r, g, b, a)
-
-def draw_rectangle(context, x, y, w, h, radius=0, color=COLOR_NORMAL, line_style='solid', dash_pattern=[10,10], stroke_width=STROKE_WIDTH_NORMAL, fill=False):
-    (r,g,b,a) = hex2rgb(color)
-    context.save()
-    context.set_source_rgba(r, g, b, a)
-    context.set_line_width(stroke_width)
-    if line_style == 'solid':
-        context.arc(x+radius, y+radius, radius, math.pi, 3*math.pi/2)
-        context.arc(x+w-radius, y+radius, radius, 3*math.pi/2, 0)
-        context.arc(x+w-radius, y+h-radius, radius, 0, math.pi/2)
-        context.arc(x+radius, y+h-radius, radius, math.pi/2, math.pi)
-        context.close_path()
-        if fill:
-            context.fill()
-        else:
-            context.stroke()
-    elif line_style == 'dashed':
-        context.set_dash(dash_pattern)
-        context.arc(x+radius, y+radius, radius, math.pi, 3*math.pi/2)
-        context.arc(x+w-radius, y+radius, radius, 3*math.pi/2, 0)
-        context.arc(x+w-radius, y+h-radius, radius, 0, math.pi/2)
-        context.arc(x+radius, y+h-radius, radius, math.pi/2, math.pi)
-        context.close_path()
-        context.stroke()
-    context.restore()
-    
-def draw_line(context, x0, y0, x1, y1, color=COLOR_NORMAL, dash_pattern=[], stroke_width=STROKE_WIDTH_NORMAL):
-    (r,g,b,a) = hex2rgb(color)
-    context.save()
-    context.set_source_rgba(r, g, b, a)
-    context.set_line_width(stroke_width)
-    context.set_dash(dash_pattern)
-    context.move_to(x0,y0)
-    context.line_to(x1,y1)
-    context.stroke()
-    context.restore()
 
 def draw_text(context, text, x, y, color=COLOR_NORMAL, fontname='Sans', fontsize=12, fontweight=SCHEM_FONT_WEIGHT, alignment='left'):
     """Draw text with the active text backend; return (x0, y0, width, height)"""
@@ -196,23 +159,10 @@ def render_element(context, element):
         set_model_box(element, schem_extends, text_extends)
     element.extents_stale = False
 
-def draw_element(context, element, select=False, override_color=None):
-    """Draw ``element``; with ``select``, outline it when selected"""
-    from ..core import constants
+def draw_element(context, element, override_color=None):
+    """Draw ``element``"""
     default_color = element.draw_schem_color
     if override_color:
         element.draw_schem_color = override_color
     render_element(context, element)
     element.draw_schem_color = default_color
-    if select == True and element.selected == True:
-        (x, y, width, height) = element.get_dimensions()
-        draw_rectangle(context,
-                       x-0.5*constants.M,
-                       y-0.5*constants.M,
-                       width+1*constants.M,
-                       height+1*constants.M,
-                       radius=constants.RECTANGLE_RADIUS,
-                       color=element.selected_color,
-                       stroke_width=constants.STROKE_WIDTH_SELECTED,
-                       line_style='dashed',
-                       dash_pattern=[20,5])

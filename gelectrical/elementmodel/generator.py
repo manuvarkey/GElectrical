@@ -18,15 +18,24 @@
 #  
 # 
 
-import os
 
 # local files import
-from ..core import constants, style
-from ..core.equipment import (CurrentSourceMotorData, GeneratorData, SinglePhaseStaticGeneratorData,
+from ..core.equipment import (GeneratorData, SinglePhaseStaticGeneratorData,
                               StaticGeneratorData)
 from ..core.paths import abs_path, open_library
-from ..core.fields import earthing_source_fields, neutral_impedance, phase_field, source_neutral_fields
+from ..core.fields import earthing_source_fields, load_profile_field, neutral_impedance, phase_field, source_neutral_fields
 from .element import PHASE_LABEL, ElementModel
+
+
+# A circle with a sine wave
+GENERATOR_SYMBOL = [
+    ['CIRCLE', (2,2), 2, False, []],
+    # Sine
+    ['ARC', (2.5,2), 0.5, 0, -180, [], 'thin'],
+    ['ARC', (1.5,2), 0.5, -180, -360, [], 'thin'],
+    # Connecting line
+    ['LINE',(2,4),(2,6), []],
+]
 
 
 class Generator(ElementModel):
@@ -47,8 +56,6 @@ If you want to model a generator as PQ load with fixed reactive power and variab
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
         self.database_path = open_library('generator.csv')
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[2, 6]]
         self.fields = {'ref':     self.get_field_dict('str', 'Reference', '', 'G?'),
                        'name':     self.get_field_dict('str', 'Name', '', 'GENERATOR'),
@@ -77,30 +84,13 @@ If you want to model a generator as PQ load with fixed reactive power and variab
         self.text_model = [[(5,0), "${name}, ${ref}", True],
                            [(5,None), "${sn_mva}MVA, ${cos_phi}pf", True],
                            [(5,None), "${'%g'%(vm_pu)}pu, ${'%g'%(vn_kv)}kV", True]]
-        self.schem_model = [ 
-                             ['CIRCLE', (2,2), 2, False, []],
-                             # Sine
-                             ['ARC', (2.5,2), 0.5, 0, -180, [], 'thin'],
-                             ['ARC', (1.5,2), 0.5, -180, -360, [], 'thin'],
-                             # Connecting line
-                             ['LINE',(2,4),(2,6), []],
-                           ]
+        self.schem_model = GENERATOR_SYMBOL
         self.assign_tootltips()
     
-    def symbol_active(self):
-        return bool(self.fields['in_service']['value'])
-        
     def update_symbol(self):
         """Update symbol data from fields: earthing system label (ADR 0037)"""
         self.update_earthing_label()
 
-    def get_nodes(self, code):
-        """Return nodes for analysis"""
-        ports = tuple(tuple(x) for x in self.get_ports_global())
-        p0 = code + ':0'
-        nodes = ((p0, (ports[0],)),)
-        return nodes
-        
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         return (GeneratorData(name=self.fields['ref']['value'], z_neutral_ohm=self.neutral_impedance(), **self.field_values(
@@ -128,8 +118,6 @@ If you want to model a voltage controlled generator, use the generator element i
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[2, 6]]
         self.fields = {'ref':     self.get_field_dict('str', 'Reference', '', 'G?'),
                        'name':     self.get_field_dict('str', 'Name', '', 'S.GENERATOR'),
@@ -137,30 +125,12 @@ If you want to model a voltage controlled generator, use the generator element i
                        'q_mvar':    self.get_field_dict('float', 'Q', 'MVAr', 0),
                        'k':    self.get_field_dict('float', 'Isc/In', '', 1.2),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
-                       'load_profile':  self.get_field_dict('graph', 'Generation Profile', '', 'load_prof_1', status_inactivate=True ) }
-        self.fields['load_profile']['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
+                       'load_profile':  load_profile_field('Generation Profile') }
         self.text_model = [[(5,0), "${name}, ${ref}", True],
                            [(5,None), "${p_mw}+j${q_mvar}MVA", True]]
-        self.schem_model = [ 
-                             ['CIRCLE', (2,2), 2, False, []],
-                             # Sine
-                             ['ARC', (2.5,2), 0.5, 0, -180, [], 'thin'],
-                             ['ARC', (1.5,2), 0.5, -180, -360, [], 'thin'],
-                             # Connecting line
-                             ['LINE',(2,4),(2,6), []],
-                           ]
+        self.schem_model = GENERATOR_SYMBOL
         self.assign_tootltips()
     
-    def symbol_active(self):
-        return bool(self.fields['in_service']['value'])
-        
-    def get_nodes(self, code):
-        """Return nodes for analysis"""
-        ports = tuple(tuple(x) for x in self.get_ports_global())
-        p0 = code + ':0'
-        nodes = ((p0, (ports[0],)),)
-        return nodes
-        
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         p_mw = self.fields['p_mw']['value']
@@ -183,8 +153,6 @@ Static generators are modelled as positive and constant PQ power. This element i
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[2, 6]]
         self.fields = {'ref':     self.get_field_dict('str', 'Reference', '', 'G?'),
                        'name':     self.get_field_dict('str', 'Name', '', 'S.GENERATOR'),
@@ -193,31 +161,13 @@ Static generators are modelled as positive and constant PQ power. This element i
                        'k':    self.get_field_dict('float', 'Isc/In', '', 1.2),
                        'phase':          phase_field(),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
-                       'load_profile':  self.get_field_dict('graph', 'Generation Profile', '', 'load_prof_1', status_inactivate=True ) }
-        self.fields['load_profile']['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
+                       'load_profile':  load_profile_field('Generation Profile') }
         self.text_model = [[(5,0), "${name}, ${ref}", True],
                            [(5,None), "${p_kw}+j${q_kvar}kVA", True],
                            [(4,3), PHASE_LABEL, True]]
-        self.schem_model = [ 
-                             ['CIRCLE', (2,2), 2, False, []],
-                             # Sine
-                             ['ARC', (2.5,2), 0.5, 0, -180, [], 'thin'],
-                             ['ARC', (1.5,2), 0.5, -180, -360, [], 'thin'],
-                             # Connecting line
-                             ['LINE',(2,4),(2,6), []],
-                           ]
+        self.schem_model = GENERATOR_SYMBOL
         self.assign_tootltips()
     
-    def symbol_active(self):
-        return bool(self.fields['in_service']['value'])
-        
-    def get_nodes(self, code):
-        """Return nodes for analysis"""
-        ports = tuple(tuple(x) for x in self.get_ports_global())
-        p0 = code + ':0'
-        nodes = ((p0, (ports[0],)),)
-        return nodes
-        
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         p_mw = self.fields['p_kw']['value']/1000
@@ -225,49 +175,3 @@ Static generators are modelled as positive and constant PQ power. This element i
         return (SinglePhaseStaticGeneratorData(name=self.fields['ref']['value'], sn_mva=(p_mw*p_mw+q_mvar*q_mvar)**0.5,
                                                p_mw=p_mw, q_mvar=q_mvar, phase=self.own_phase(),
                                                in_service=self.fields['in_service']['value']),)
-
-
-class Motor(StaticGenerator):
-    
-    code = 'element_async_motor'
-    name = 'Asynchronous Motor'
-    group = 'Loads'
-    icon = abs_path('icons', 'motor.svg')
-
-    def __init__(self, cordinates=(0,0), **kwargs):
-        # Global
-        StaticGenerator.__init__(self, cordinates, **kwargs)
-        self.database_path = open_library('motor.csv')
-        self.ports = [[2, 0]]
-        self.fields = {'ref':     self.get_field_dict('str', 'Reference', '', 'M?'),
-                       'name':     self.get_field_dict('str', 'Name', '', 'MOTOR'),
-                       'p_kw':    self.get_field_dict('float', 'P', 'kW', 25),
-                       'cos_phi':    self.get_field_dict('float', 'PF', '', 0.8),
-                       'k':    self.get_field_dict('float', 'Isc/In', '', 7),
-                       'rx':      self.get_field_dict('float', 'R/X', '', 0.42),
-                       'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
-                       'load_profile':  self.get_field_dict('graph', 'Load Profile', '', 'load_prof_1', status_inactivate=True ) }
-        self.fields['load_profile']['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
-        self.text_model = [[(5,2), "${name}, ${ref}", True],
-                           [(5,None), "${p_kw}kW, ${cos_phi}pf", True],]
-        self.schem_model = [ 
-                             ['CIRCLE', (2,4), 2, False, []],
-                             # M
-                             ['LINE',(1.5,4),(1.75,3), [], 'thin'],
-                             ['LINE',(1.75,3),(2,4), [], 'thin'],
-                             ['LINE',(2,4),(2.25,3), [], 'thin'],
-                             ['LINE',(2.25,3),(2.5,4), [], 'thin'],
-                             # Sine
-                             ['ARC', (2.25,5), 0.25, 0, -180, [], 'thin'],
-                             ['ARC', (1.75,5), 0.25, -180, -360, [], 'thin'],
-                             # Connecting line
-                             ['LINE',(2,0),(2,2), []],
-                           ]
-        self.assign_tootltips()
-        
-    def equipment(self):
-        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
-        p_mw = self.fields['p_kw']['value']/1000
-        pf = self.fields['cos_phi']['value']
-        return (CurrentSourceMotorData(name=self.fields['ref']['value'], sn_mva=p_mw/pf, p_mw=p_mw,
-                                       q_mvar=p_mw/pf*(1-pf**2)**0.5, **self.field_values('k', 'rx', 'in_service')),)

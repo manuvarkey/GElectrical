@@ -16,7 +16,6 @@ from gelectrical import persistence, undo
 from gelectrical.model.project import ProjectModel
 from gelectrical.core import constants
 from gelectrical.elementmodel import busbar, generator, load, shunt
-from gelectrical.elementmodel.registry import ELEMENT_MODELS
 from gelectrical.model.powerengine import loadflow, powerbalance, zoneexchange
 from gelectrical.model.powerengine.powerbalance import C_GRID, PowerLeftOut, check_power
 from gelectrical.model.studies import LoadFlowStudy, PowerNetworks, TimeSeriesStudy
@@ -30,7 +29,6 @@ Z_PHASE, Z_NEUTRAL = 0.1 + 0.02j, 0.15 + 0.03j
 
 # Element, its values and the power (kVA) that it takes from phase A, B and C, or from
 # A-B, B-C and C-A ('delta')
-MOTOR = 15*(1 + 0.75j)       # 15 kW at cos phi 0.8
 ELEMENTS = {
     'load': (load.Load, {'sn_kva': 20, 'cos_phi': 0.8}, 'wye', [20*(0.8 + 0.6j)/3]*3),
     'load with a demand factor': (load.Load, {'sn_kva': 20, 'cos_phi': 0.8, 'scaling': 0.5}, 'wye', [10*(0.8 + 0.6j)/3]*3),
@@ -42,7 +40,6 @@ ELEMENTS = {
                                              [0, 4 + 3j, 0]),
     'motor': (load.Motor3ph, {'p_kw': 17, 'efficiency': 85, 'cos_phi': 0.8}, 'delta', [20*(1 + 0.75j)/3]*3),
     'single phase motor': (load.Motor1ph, {'p_kw': 3.4, 'efficiency': 85, 'cos_phi': 0.8, 'phase': 'C'}, 'wye', [0, 0, 4 + 3j]),
-    'asynchronous motor': (generator.Motor, {'p_kw': 15, 'cos_phi': 0.8}, 'delta', [MOTOR/3]*3),
     'static generator': (generator.StaticGenerator, {'p_mw': 0.012, 'q_mvar': 0.003}, 'wye', [-4 - 1j]*3),
     'single phase static generator': (generator.SinglePhaseStaticGenerator, {'p_kw': 4, 'q_kvar': 1, 'phase': 'A'}, 'wye',
                                       [-4 - 1j, 0, 0]),
@@ -128,40 +125,9 @@ def test_a_balanced_element_gives_the_same_in_both_runs(name):
         assert [unbalanced.nodes[gnode]['vm_%s_pu' % c] for c in 'abc'] == pytest.approx([values['vm_pu']]*3, abs=1e-8)
 
 
-# The older motor element (C124)
-
-def test_asynchronous_motor_with_diversity_and_out_of_service():
-    # The diversity factor of a busbar holds for the loads below it. This motor is not one of them, balanced or not
-    board = make(busbar.BusBar, ref='B1', DF=0.5)
-    net = network((source(), 1), (line(), 1, 2), (board, 2), (element('asynchronous motor'), 2),
-                  (make(load.Load, ref='X2', sn_kva=10, cos_phi=0.8), 2))
-    balanced, unbalanced = run(net, False, True), run(net, True, True)
-    i, _u = by_hand('delta', [(MOTOR + 4 + 3j)/3]*3)
-    for result in (balanced, unbalanced):
-        assert abs(line_flow(result, net) - (MOTOR + 4 + 3j + 3*abs(i[0])**2*Z_PHASE/1e3)) < 1e-3
-    off = network((source(), 1), (line(), 1, 2), (element('asynchronous motor', in_service=False), 2))
-    assert abs(line_flow(run(off), off)) < 1e-6
-
-
-def test_asynchronous_motor_in_a_time_series():
-    net = network((source(), 1), (line(), 1, 2), (element('asynchronous motor'), 2))
-    profile = constants.default_load_profile()
-    hourly = {}
-    for three_phase in (False, True):
-        power = PowerNetworks(net, 50, 'load_flow').load_flow
-        study = TimeSeriesStudy(power, ReturnPathModel(net, 50, 100), profile, three_phase)
-        factors, values = study.load_factors()[key(net, 'X1')], study.run().elements[key(net, 'W1')].values
-        hourly[three_phase] = values['loading_percent']
-        assert len(factors) == 24 and max(factors) > 0
-        for factor, loading in zip(factors, hourly[three_phase]):
-            i, _u = by_hand('delta', [MOTOR*factor/3]*3)
-            assert loading/100*(50*0.8) == pytest.approx(abs(i[0]), rel=1e-5)     # the line carries 50 A x 0.8
-    assert hourly[True] == pytest.approx(hourly[False], rel=1e-6)
-
-
-def test_asynchronous_motor_beside_a_single_phase_load_against_opendss():
+def test_motor_beside_a_single_phase_load_against_opendss():
     # The voltages at the motor are not balanced. It takes no current from the neutral
-    net = network((source(), 1), (line(), 1, 2), (element('asynchronous motor'), 2),
+    net = network((source(), 1), (line(), 1, 2), (element('motor'), 2),
                   (make(load.SinglePhaseLoad, ref='X2', phase='A', sn_kva=8, cos_phi=0.8), 2))
     result = run(net)
 
@@ -174,7 +140,7 @@ def test_asynchronous_motor_beside_a_single_phase_load_against_opendss():
     for text in ('Clear', 'Set DefaultBaseFrequency=50',
                  'New Circuit.c bus1=s phases=3 basekv=0.415 pu=1 Z1=[1e-7, 1e-6] Z0=[1e-7, 1e-6] basefreq=50',
                  'New Line.w bus1=s bus2=b phases=3 rmatrix=%s xmatrix=%s cmatrix=(0 | 0 0 | 0 0 0) length=1 basefreq=50' % tuple(rows),
-                 'New Load.m bus1=b phases=3 conn=delta kv=0.415 kw=15 kvar=11.25 model=1 vminpu=0.01 vmaxpu=10',
+                 'New Load.m bus1=b phases=3 conn=delta kv=0.415 kw=20 kvar=15 model=1 vminpu=0.01 vmaxpu=10',
                  'New Load.x bus1=b.1 phases=1 kv=%r kw=6.4 kvar=4.8 model=1 vminpu=0.01 vmaxpu=10' % (E_V/1e3),
                  'Set voltagebases=[0.415]', 'CalcVoltageBases', 'Set tolerance=1e-8', 'Set maxiterations=300', 'Solve'):
         command(text)
@@ -345,14 +311,6 @@ def test_a_load_between_the_phases_in_a_time_series(monkeypatch, name, in_turns)
 
 # What is left out is said
 
-def test_an_element_that_pandapower_leaves_out_stops_the_run(monkeypatch):
-    # The state before the correction of C124: the motor keeps its own type
-    monkeypatch.setattr(zoneexchange, 'set_connections', lambda *_args: None)
-    net = network((source(), 1), (line(), 1, 2), (element('asynchronous motor'), 2))
-    with pytest.raises(PowerLeftOut, match='cannot calculate these elements: X1'):
-        run(net)
-
-
 def test_a_power_that_does_not_arrive_in_the_result_stops_the_run():
     # Whatever the reason: the check compares the result with the elements
     net = network((source(), 1), (line(), 1, 2), (element('load'), 2))
@@ -362,11 +320,6 @@ def test_a_power_that_does_not_arrive_in_the_result_stops_the_run():
     power.net.load['p_mw'] *= 1.001     # 16 W
     with pytest.raises(PowerLeftOut, match='0.016 kVA'):
         check_power(power)
-
-
-def test_the_motor_cannot_be_placed_in_a_project():
-    # It is kept in the engine only (ADR 0051), so no project had the error
-    assert generator.Motor.code not in ELEMENT_MODELS
 
 
 # Power of the grid (backlog C123)
@@ -507,7 +460,7 @@ def test_power_of_a_grid_in_a_time_series(monkeypatch, in_turns):
 
 
 @pytest.mark.parametrize('gnode', [1, 2])
-@pytest.mark.parametrize('name', ['asynchronous motor', 'static generator'])
+@pytest.mark.parametrize('name', ['static generator'])
 def test_an_element_without_a_connection_stops_the_run(monkeypatch, name, gnode):
     def without_connection(power_network, _neutral_nodes):
         power_network.net.sgen['type'] = None

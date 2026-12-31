@@ -31,12 +31,12 @@ import cairo
 
 # local files import
 from .. import __version__
-from ..core import constants, fonts, style
+from ..core import constants, fonts
 from . import networkgraphs
 from .pdf import render_report_pdf
 # Report rendering lives in the report package (ADR 0031); the helpers stay
 # importable from here
-from .document import export_report, report_environment, report_url_fetcher
+from .document import export_report, report_url_fetcher
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -119,17 +119,10 @@ def export_drawing(project, filename, call_at_exit=None):
     surface.set_metadata(cairo.PDFMetadata.CREATE_DATE, datetime.datetime.now().astimezone().replace(microsecond=0).isoformat())
     surface.set_metadata(cairo.PDFMetadata.MOD_DATE, datetime.datetime.now().astimezone().replace(microsecond=0).isoformat())
     context = cairo.Context(surface)
-    # If dark mode, load correct values while drawing
-    dark_mode = style.check_dark_mode()
-    if dark_mode:
-        style.reset_dark_mode_drawing_values()
     for drawing_model in project.drawing_models:
         surface.set_size(drawing_model.fields['page_width']['value'], drawing_model.fields['page_height']['value'])
         drawing_model.export_drawing(context)
         surface.show_page()
-    # If dark mode, restore original values
-    if dark_mode:
-        style.set_dark_mode_drawing_values()  
     surface.finish()
     if call_at_exit:
         call_at_exit()

@@ -64,4 +64,4 @@ def test_every_motor_draws_the_full_load_current_of_the_standard():
 ])
 def test_motor_element_rated_current(category, name, flc):
     motor = _library_motor(category, name)
-    assert motor_rated_current(motor.fields) == pytest.approx(flc, rel=0.002)
+    assert motor_rated_current(motor.fields, 3) == pytest.approx(flc, rel=0.002)

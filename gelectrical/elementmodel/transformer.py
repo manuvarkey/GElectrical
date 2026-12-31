@@ -24,7 +24,7 @@ import math
 from ..core import constants, style
 from ..core.equipment import SinglePhaseTransformerData, Transformer3wData, TransformerData
 from ..core.paths import abs_path, open_library
-from ..core.fields import (earthing_source_fields, neutral_impedance, phase_field, return_network_field,
+from ..core.fields import (curve_graph_options, earthing_source_fields, neutral_impedance, phase_field, return_network_field,
                            source_neutral_fields)
 from .element import PHASE_LABEL, ElementModel
 from ..model.protection import ProtectionModel
@@ -112,8 +112,6 @@ Creates a two-winding transformer.
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
         self.database_path = open_library('transformer.csv')
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[2, 0],
                       [2, 10]]
         self.fields = {'ref':           self.get_field_dict('str', 'Reference', '', 'T?'),
@@ -157,10 +155,7 @@ Creates a two-winding transformer.
         self.fields.update(source_neutral_fields())
         # Where the LV protective conductors are earthed (ADR 0066 decision 5)
         self.fields['return_network'] = return_network_field()
-        self.fields['dcurve']['graph_options'] = (constants.GRAPH_PROT_CURRENT_LIMITS, 
-                                                    constants.GRAPH_PROT_TIME_LIMITS, 
-                                                    'CURRENT IN AMPERES', 
-                                                    'TIME IN SECONDS', {})
+        self.fields['dcurve']['graph_options'] = curve_graph_options()
         
         self.text_model = [[(5,2.5), "${ref}", True],
                            [(5,None), "${sn_mva}MVA", True],
@@ -182,15 +177,6 @@ Creates a two-winding transformer.
         """Update symbol data from fields: earthing system label (ADR 0037)"""
         self.update_earthing_label(4)
 
-    def get_nodes(self, code):
-        """Return nodes for analysis"""
-        ports = tuple(tuple(x) for x in self.get_ports_global())
-        p0 = code + ':0'
-        p1 = code + ':1'
-        nodes = ((p0, (ports[0],)),
-                 (p1, (ports[1],)))
-        return nodes
-        
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         return (TransformerData(
@@ -286,8 +272,6 @@ Creates a three-winding transformer.
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
         self.database_path = open_library('transformer3w.csv')
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[4, 0],
                       [2, 10],
                       [6, 10]]
@@ -353,17 +337,6 @@ Creates a three-winding transformer.
         """Update symbol data from fields: earthing system label (ADR 0037)"""
         self.update_earthing_label(4)
 
-    def get_nodes(self, code):
-        """Return nodes for analysis"""
-        ports = tuple(tuple(x) for x in self.get_ports_global())
-        p0 = code + ':0'
-        p1 = code + ':1'
-        p2 = code + ':2'
-        nodes = ((p0, (ports[0],)),
-                 (p1, (ports[1],)),
-                 (p2, (ports[2],)))
-        return nodes
-        
     def set_model(self, model, gid=None):
         ElementModel.set_model(self, model, gid)
         # Files before the system voltage fields: the networks ran at the rated voltages
@@ -401,8 +374,6 @@ Its secondary feeds a circuit of two wires, with one pole earthed or without an 
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
         self.database_path = open_library('transformer_1ph.csv')
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[2, 0],
                       [2, 10]]
         # Defaults: library 5 kVA, 230/230 V, Bender ES710
@@ -443,12 +414,6 @@ Its secondary feeds a circuit of two wires, with one pole earthed or without an 
     def update_symbol(self):
         """Update symbol data from fields: earthing system label (ADR 0037)"""
         self.update_earthing_label(4)
-
-    def get_nodes(self, code):
-        """Return nodes for analysis"""
-        ports = tuple(tuple(x) for x in self.get_ports_global())
-        return ((code + ':0', (ports[0],)),
-                (code + ':1', (ports[1],)))
 
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""

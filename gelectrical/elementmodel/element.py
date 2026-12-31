@@ -69,7 +69,6 @@ class ElementModel:
         # State variables
         self.selected = False
         self.model_loading = False  # Flag set during model loading stage
-        self.selected_color = style.COLOR_SELECTED
         self.draw_schem_color = style.COLOR_NORMAL
         self.text_extends = []
         self.schem_extends = []
@@ -124,14 +123,10 @@ class ElementModel:
         if code in self.fields:
             return self.fields[code]
         
-    def get_res_field(self, code):
-        if code in self.res_fields:
-            return self.res_fields[code]
-
-    def draw(self, context, select=False, override_color=None):
+    def draw(self, context, override_color=None):
         """Draw the schematic model (rendering lives in gelectrical.symbols)"""
         from ..symbols.render import draw_element
-        draw_element(context, self, select, override_color)
+        draw_element(context, self, override_color)
     
     def check_overlap(self, rect):
         """Check whether the passed rectangle (x, y, w, h) is within element limits"""
@@ -283,19 +278,11 @@ class ElementModel:
         """Get selection"""
         return self.selected
     
-    def set_selection(self, select=True, color=style.COLOR_SELECTED):
+    def set_selection(self, select=True):
         """Set selection"""
         self.selected = select
         self.selected_timestamp = ElementModel.timestamp
         ElementModel.timestamp += 1
-        self.selected_color = color
-        
-    def set_draw_color(self, color=style.COLOR_SELECTED):
-        """Set draw color"""
-        self.draw_schem_color = color
-        
-    def reset_draw_color(self):
-        self.draw_schem_color = style.COLOR_NORMAL
         
     ## Private Functions
     
@@ -317,7 +304,6 @@ class ElementModel:
     
     def update_symbol(self):
         """Update symbol data (schem_model, text_model, ports) from fields"""
-        pass
     
     def update_earthing_label(self, index=None):
         """Label line with the earthing system set on a source (ADR 0037):
@@ -338,16 +324,17 @@ class ElementModel:
             else:
                 self.text_model.insert(index, self.earthing_label_model)
 
-    def symbol_active(self):
-        """False when the symbol is drawn in the inactive colour"""
-        return True
+    def is_in_service(self):
+        """False with *In service* or *Closed* set to off, whatever kind of element it is. True for
+        one without these inputs, as a transformer. The network and the drawing use this answer"""
+        return all(self.fields[code]['value'] is not False for code in ('in_service', 'closed') if code in self.fields)
     
     def get_symbol_layers(self):
         """Ordered symbol layers [(kind, model, color), ...] where kind is
         'schem' or 'text' and color None means the element draw colour"""
         self.symbol_stale = False
         self.update_symbol()
-        color = None if self.symbol_active() else style.COLOR_INACTIVE
+        color = None if self.is_in_service() else style.COLOR_INACTIVE
         return [('schem', self.schem_model, color), ('text', self.text_model, color)]
     
     def get_text_extents(self, text_model):
@@ -360,37 +347,14 @@ class ElementModel:
         from ..symbols.geometry import layout_element
         layout_element(self)
     
-    def modify_extends(self):
-        """Recompute the model size (kept for compatibility)"""
-        self.layout()
-        
     def get_nodes(self, code):
-        """Return nodes for analysis"""
-        #
-        # Nodes tuple definition reference
-        #
-        # nodes = (('code:p', ((x0, y0), (<page>, x1, y1), ... ),  ; <> value for cross referencing
-        #                ...                                       ; List out ports forming same node in graph
-        #         )                                                ; code makes ports unique accross project
-        #
-        nodes = tuple()
-        return nodes
+        """The nodes of the element: ``((name, ports), ...)``. ``code`` makes the names unique in the
+        project. ``ports`` are the points ``(x, y)`` that form one node.
+
+        Each port is a node of its own. An element whose ports are all joined, or that is not a part
+        of the network, has a method of its own."""
+        return tuple(('%s:%d' % (code, index), (tuple(port),)) for index, port in enumerate(self.get_ports_global()))
         
-    def get_sysdesign_model(self, code):
-        """Return system design model for analysis"""
-        #
-        # System design model tuple definition reference
-        #
-        # sysdesign_model = (('code:p0', 'code:p1', sysdesign_model),
-        #                           ...  )
-        #
-        # sysdesign_model = (('model_code', ('code:p0', 'code:p1' ... ), model_dict),  ; dict of parameter arguments for system design element creation
-        #                ... )
-        #
-        sysdesign_model = tuple()
-        return sysdesign_model
-        
-    
     def assign_tootltips(self):
         if self.code in self.element_tooltips:
             code_tooltips = self.element_tooltips[self.code]

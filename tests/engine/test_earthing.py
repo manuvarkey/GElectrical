@@ -206,7 +206,14 @@ def test_three_winding_transformer_sets_both_secondaries():
 # Rules E-01, E-02, E-03, E-12
 
 def rules(net, earthing):
-    return rulescheck.earthing_rules_check(AnalysisContext(net.model, earthing))
+    """``{caption: {'level', 'pass': {ekey}, 'fail': {ekey}, 'not_checked': {ekey: reason}}}`` of the earthing
+    rules that apply to at least one element"""
+    passed, failed, not_checked = rulescheck.rules_check(AnalysisContext(net.model, earthing), {}, {},
+                                                         er.earthing_rules)
+    return {caption: {'level': rule.level, 'pass': passed.get(caption, set()), 'fail': failed.get(caption, set()),
+                      'not_checked': not_checked.get(caption, {})}
+            for caption, rule in er.earthing_rules.items()
+            if caption in passed or caption in failed or caption in not_checked}
 
 
 @pytest.mark.parametrize('source, override, ok', [('TN-C', 'TN-C-S', True), ('TN-S', 'TN-C-S', False),

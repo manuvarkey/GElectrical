@@ -76,15 +76,11 @@ def set_connections(power_network, neutral_nodes):
     """Loads and static generators of three equal phases that have no neutral
     conductor take no zero sequence current: they are connected between the phases.
     That is so for motors, and for all at a node that is not in ``neutral_nodes``.
-    With balanced voltages it is the same as from phase to neutral.
-
-    The older motor element is a static generator of the type *motor*, for the short
-    circuit. An unbalanced load flow leaves out all types but star and delta."""
+    With balanced voltages it is the same as from phase to neutral."""
     net = power_network.net
     for table in ('load', 'sgen'):
-        for row in net[table].index[net[table].type.isin(('wye', 'motor'))]:
-            motor = power_network.is_motor((table, row))
-            if motor or power_network.nodes[net[table].at[row, 'bus']] not in neutral_nodes:
+        for row in net[table].index[net[table].type == 'wye']:
+            if power_network.is_motor((table, row)) or power_network.nodes[net[table].at[row, 'bus']] not in neutral_nodes:
                 net[table].at[row, 'type'] = 'delta'
 
 

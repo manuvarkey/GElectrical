@@ -17,7 +17,7 @@ faults in ``studies/twowirefaults.py``."""
 from dataclasses import dataclass, field, replace
 
 from ..core import constants
-from ..core.equipment import (L1, CurrentSourceMotorData, LoadData, MotorData, N, PhaseLoadData, ShuntData,
+from ..core.equipment import (L1, LoadData, MotorData, N, PhaseLoadData, ShuntData,
                               SinglePhaseLoadData, SinglePhaseStaticGeneratorData, SinglePhaseTransformerData,
                               StaticGeneratorData)
 from ..core.equipment import Load as CircuitLoad
@@ -107,8 +107,6 @@ def element_loads(element, node, vn_kv, factor=1):
             s = complex(sum(data.p_mw), sum(data.q_mvar))*data.scaling
         elif isinstance(data, SinglePhaseLoadData):
             s = complex(data.p_mw, data.q_mvar)*data.scaling
-        elif isinstance(data, CurrentSourceMotorData):
-            s = complex(data.p_mw, data.q_mvar)
         elif isinstance(data, (StaticGeneratorData, SinglePhaseStaticGeneratorData)):
             s = -complex(data.p_mw, data.q_mvar)
         elif isinstance(data, ShuntData):
@@ -158,7 +156,7 @@ class TwoWireCircuits:
         # Step 2: what feeds or takes power at each node, apart from the loads
         supplies = {}
         for ekey, element in network.base_elements.items():
-            if element.code in ('element_grid', 'element_generator', *THREE_PHASE_TRAFO_CODES):
+            if element.code in (*constants.SOURCE_ELEMENT_CODES, *THREE_PHASE_TRAFO_CODES):
                 for gnode in network.element_nodes(ekey):
                     supplies.setdefault(gnode, set()).add(ekey)
         primaries = {network.element_nodes(ekey)[0] for ekey in transformers}

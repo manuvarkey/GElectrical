@@ -18,7 +18,7 @@ import pytest
 from gelectrical import persistence, undo
 from gelectrical.model.project import ProjectModel   # first: elementmodel imports through model
 from gelectrical.core import constants
-from gelectrical.core.fields import apply_alter_values, new_project_settings
+from gelectrical.core.fields import apply_alter_values
 from gelectrical.elementmodel import registry as element_registry
 from gelectrical.model import coordination
 from modern.backend import dto
@@ -475,12 +475,12 @@ def test_coordination_equals_engine_dataset(runtime, path):
     uids = [e['uid'] for e in runtime.call('drawing.sheet', {'sheet': sheet})['elements']]
     data = runtime.call('protection.coordination', {'uids': uids})
     project = legacy_project(path)
-    coordination.refresh_voltages(project)  # legacy prepare_protection_coordination
+    coordination.refresh_voltages(project)
     expected = coordination.project_dataset(project, list(project.drawing_models[0].elements))
     assert set(data['graphs']) == set(expected)
     for name, graph in expected.items():
         got = data['graphs'][name]
-        assert [item['model'] for item in got['items']] == dto.json_safe(coordination.legacy_graph_models(graph))
+        assert [item['model'] for item in got['items']] == dto.json_safe([item['model'] for item in graph['items']])
         assert [item['role'] for item in got['items']] == [item['role'] for item in graph['items']]
         assert [item['uid'] for item in got['items']] == [uids[item['element']] if item['element'] is not None
                                                            else None for item in graph['items']]
@@ -652,7 +652,7 @@ def test_coordination_refers_curves_to_the_highest_voltage(runtime):
     expected = coordination.project_dataset(project, elements)
     for name, graph in expected.items():
         assert [item['model'] for item in data['graphs'][name]['items']] == \
-            dto.json_safe(coordination.legacy_graph_models(graph))
+            dto.json_safe([item['model'] for item in graph['items']])
 
     # An LV breaker curve alone is unscaled; with the 11 kV elements it is scaled by 0.415/11
     index = next(i for i, (e, v) in enumerate(zip(elements, voltages))
@@ -818,7 +818,7 @@ def test_project_settings_pages_and_one_entry(runtime):
 def test_font_settings_fall_back_and_apply(tmp_path, monkeypatch):
     from gelectrical.core import style
     from modern.backend.services import settings as settings_service
-    for name in style.MUTABLE_NAMES:
+    for name in [name for name in vars(style) if name.isupper()]:
         monkeypatch.setattr(style, name, getattr(style, name))
     assert settings_service.font_str_parse('DejaVu Sans Bold 10') == ('dejavu sans', 10)
     assert settings_service.font_str_parse('osifont 7') == ('osifont', 7)

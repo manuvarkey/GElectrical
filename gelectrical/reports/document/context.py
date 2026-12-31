@@ -33,7 +33,6 @@ from importlib import metadata
 from types import MappingProxyType
 
 from ... import __version__
-from ...core import constants
 from ...core.fields import shown_value
 from ...core.logo import logo_data
 from ...model import resultoverlay

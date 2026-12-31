@@ -18,7 +18,6 @@
 #  
 # 
 
-import os
 
 # local files import
 from ..core.equipment import ShuntData
@@ -41,8 +40,6 @@ Creates a shunt element at the selected node.
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[1, 0]]
         self.fields = {'ref':           self.get_field_dict('str', 'Reference', '', 'Z?'),
                        'name':          self.get_field_dict('str', 'Name', '', ''),
@@ -64,16 +61,6 @@ Creates a shunt element at the selected node.
                            ]
         self.assign_tootltips()
     
-    def symbol_active(self):
-        return bool(self.fields['in_service']['value'])
-        
-    def get_nodes(self, code):
-        """Return nodes for analysis"""
-        ports = tuple(tuple(x) for x in self.get_ports_global())
-        p0 = code + ':0'
-        nodes = ((p0, (ports[0],)),)
-        return nodes
-        
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         return (ShuntData(name=self.fields['ref']['value'], p_mw=self.fields['p_kw']['value']/1000,

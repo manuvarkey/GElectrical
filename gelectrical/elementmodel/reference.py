@@ -20,8 +20,7 @@
 #  
 # 
 
-import logging, copy
-from math import sin, cos, acos, asin, exp, log, log10
+import logging
 
 # local files import
 from ..core import constants, style
@@ -49,8 +48,6 @@ Use the <b>Link</b> toolbar function to link cross reference elements.
     def __init__(self, **kwargs):
         # Global
         ElementModel.__init__(self, (0,0), **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [(3,0), (3,6)]
         self.fields = {'ref':     self.get_field_dict('str', 'Reference Code', '', 'CR?'),
                        'sheet':    self.get_field_dict('str', 'Sheet Reference', '', '1'),

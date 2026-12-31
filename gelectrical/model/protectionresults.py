@@ -103,76 +103,81 @@ def write_element_results(network, fault_zones, selectivity, earth_selectivity, 
     The earthing results must be written first: a disconnection time is shown
     only where the element already has a disconnection time limit."""
     for ekey, element in network.base_elements.items():
-        # A circuit with one or two phases (ADR 0086)
-        phases = element.res_fields.get('circuit_phases', {}).get('value')
-        ik_tooltips = IK_TOOLTIPS.get(phases) or (_TWO_PHASE_TOOLTIPS if '-' in phases else _NEUTRAL_TOOLTIPS)
-        # Step 1: fault currents and selectivity of the protection devices
         if element.code in constants.PROTECTION_ELEMENT_CODES:
-            if network.topology.is_fed_from_both_sides(ekey):
-                ik_tooltips = (TOOLTIP_IK_MAX_BOTH_SIDES, ik_tooltips[1])
-            ik_max, ik_min = fault_zones.ik_max(ekey), fault_zones.ik_min(ekey)
-            if ik_max is not None:
-                element.res_fields['ik_max_ka'] = get_field_dict(
-                    'float', 'Ik max', 'kA', ik_max, decimal=2,
-                    tooltip=ik_tooltips[0])
-            if ik_min is not None:
-                element.res_fields['ik_min_ka'] = get_field_dict(
-                    'float', 'Ik min', 'kA', ik_min, decimal=2,
-                    tooltip=ik_tooltips[1])
-            result = selectivity.result(ekey)
-            if result is not None:
-                method = result.method if not result.note else '%s, %s' % (result.method, result.note)
-                element.res_fields['sel_is_ka'] = get_field_dict(
-                    'float', 'Is', 'kA', result.is_a/1000, decimal=2, tooltip=TOOLTIP_IS)
-                element.res_fields['sel_method'] = get_field_dict(
-                    'str', 'Is from', '', method, tooltip=TOOLTIP_METHOD)
-                element.res_fields['sel_result'] = get_field_dict(
-                    'str', 'Selectivity', '', result.result, tooltip=TOOLTIP_RESULT)
-            result = earth_selectivity.result(ekey)
-            if result is not None:
-                element.res_fields['sel_lg_result'] = get_field_dict(
-                    'str', 'Selectivity L-G', '', result.result, tooltip=TOOLTIP_LG_RESULT)
-                if result.open_ranges:
-                    text = ', '.join(_current_range(*ends) for ends in result.open_ranges)
-                    element.res_fields['sel_lg_open'] = get_field_dict(
-                        'str', 'Both may trip L-G', '', text, tooltip=TOOLTIP_LG_OPEN)
-        # Step 2: disconnection time of the lines and loads
+            both_sides = network.topology.is_fed_from_both_sides(ekey)
+            _write_fault_currents(element, fault_zones.ik_max(ekey), fault_zones.ik_min(ekey), both_sides)
+            _write_selectivity(element, selectivity.result(ekey), earth_selectivity.result(ekey))
         if element.code in constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES \
                 and 'disc_time_limit' in element.res_fields:
-            result = disconnection.time(ekey)
-            if result is not None:
-                t_s, basis = result
-                if t_s is not None:
-                    element.res_fields['disc_time'] = get_field_dict(
-                        'float', 'Disconnection time', 's', t_s, decimal=3, tooltip=TOOLTIP_DISC_TIME)
-                element.res_fields['disc_time_from'] = get_field_dict(
-                    'str', 'Disconnection time from', '', basis, tooltip=TOOLTIP_DISC_TIME_FROM)
-        # Step 3: let-through of the lines
+            _write_disconnection_time(element, disconnection.time(ekey))
         if element.code in constants.LINE_ELEMENT_CODES:
-            values = let_through.values(ekey)
-            if values is None:
-                continue
-            res = element.res_fields
-            bus = element.code == 'element_line_bus'
-            if values.get('i2t_3ph') is not None and phases is None:
-                res['i2t_lt_3ph'] = get_field_dict('float', 'I²t let-through 3ph', 'A²s', values['i2t_3ph'],
-                                                   decimal=0, tooltip=TOOLTIP_I2T_3PH)
-            if values.get('i2t_1ph') is not None:
-                res['i2t_lt_1ph'] = get_field_dict('float', 'I²t let-through L-G', 'A²s', values['i2t_1ph'],
-                                                   decimal=0, tooltip=TOOLTIP_I2T_1PH)
-            if values.get('i2t_ln') is not None:
-                res['i2t_lt_ln'] = get_field_dict('float', 'I²t let-through L-N', 'A²s', values['i2t_ln'],
-                                                  decimal=0, tooltip=TOOLTIP_I2T_LN)
-            if values.get('k2s2_phase') is not None:
-                res['k2s2_ph'] = get_field_dict('float', 'Icw² t' if bus else 'k²S² phase', 'A²s',
-                                                values['k2s2_phase'], decimal=0,
-                                                tooltip=TOOLTIP_ICW2_PH if bus else TOOLTIP_K2S2_PH)
-            if values.get('k2s2_pe') is not None:
-                res['k2s2_pe'] = get_field_dict('float', 'k²S² CPE', 'A²s', values['k2s2_pe'],
-                                                decimal=0, tooltip=TOOLTIP_K2S2_PE)
-            if values.get('ip_cut') is not None:
-                res['ip_cut_ka'] = get_field_dict('float', 'Ip cut-off', 'kA', values['ip_cut']/1000,
-                                                  decimal=2, tooltip=TOOLTIP_IP_CUT)
-            if values.get('note'):
-                res['lt_note'] = get_field_dict('str', 'Let-through chart', '', values['note'],
-                                                tooltip=TOOLTIP_LT_NOTE)
+            _write_let_through(element, let_through.values(ekey))
+
+
+def _phases(element):
+    """The phases of a circuit with one or two phases (ADR 0086), None for three"""
+    return element.res_fields.get('circuit_phases', {}).get('value')
+
+
+def _write_fault_currents(element, ik_max, ik_min, both_sides):
+    """The fault currents of a protection device"""
+    phases = _phases(element)
+    tooltip_max, tooltip_min = (IK_TOOLTIPS.get(phases)
+                                or (_TWO_PHASE_TOOLTIPS if '-' in phases else _NEUTRAL_TOOLTIPS))
+    if both_sides:
+        tooltip_max = TOOLTIP_IK_MAX_BOTH_SIDES
+    if ik_max is not None:
+        element.res_fields['ik_max_ka'] = get_field_dict('float', 'Ik max', 'kA', ik_max, decimal=2, tooltip=tooltip_max)
+    if ik_min is not None:
+        element.res_fields['ik_min_ka'] = get_field_dict('float', 'Ik min', 'kA', ik_min, decimal=2, tooltip=tooltip_min)
+
+
+def _write_selectivity(element, result, earth_result):
+    """The selectivity of a protection device with the one above it, for all faults and for earth faults"""
+    res = element.res_fields
+    if result is not None:
+        method = result.method if not result.note else '%s, %s' % (result.method, result.note)
+        res['sel_is_ka'] = get_field_dict('float', 'Is', 'kA', result.is_a/1000, decimal=2, tooltip=TOOLTIP_IS)
+        res['sel_method'] = get_field_dict('str', 'Is from', '', method, tooltip=TOOLTIP_METHOD)
+        res['sel_result'] = get_field_dict('str', 'Selectivity', '', result.result, tooltip=TOOLTIP_RESULT)
+    if earth_result is not None:
+        res['sel_lg_result'] = get_field_dict('str', 'Selectivity L-G', '', earth_result.result, tooltip=TOOLTIP_LG_RESULT)
+        if earth_result.open_ranges:
+            text = ', '.join(_current_range(*ends) for ends in earth_result.open_ranges)
+            res['sel_lg_open'] = get_field_dict('str', 'Both may trip L-G', '', text, tooltip=TOOLTIP_LG_OPEN)
+
+
+def _write_disconnection_time(element, result):
+    """The disconnection time of a line or load"""
+    if result is None:
+        return
+    t_s, basis = result
+    if t_s is not None:
+        element.res_fields['disc_time'] = get_field_dict('float', 'Disconnection time', 's', t_s, decimal=3,
+                                                         tooltip=TOOLTIP_DISC_TIME)
+    element.res_fields['disc_time_from'] = get_field_dict('str', 'Disconnection time from', '', basis,
+                                                          tooltip=TOOLTIP_DISC_TIME_FROM)
+
+
+def _write_let_through(element, values):
+    """What the device above a line lets through, and what the line withstands"""
+    if values is None:
+        return
+    if element.code == 'element_line_bus':
+        withstand = ('Icw² t', TOOLTIP_ICW2_PH)
+    else:
+        withstand = ('k²S² phase', TOOLTIP_K2S2_PH)
+    for name, code, caption, tooltip in (('i2t_3ph', 'i2t_lt_3ph', 'I²t let-through 3ph', TOOLTIP_I2T_3PH),
+                                         ('i2t_1ph', 'i2t_lt_1ph', 'I²t let-through L-G', TOOLTIP_I2T_1PH),
+                                         ('i2t_ln', 'i2t_lt_ln', 'I²t let-through L-N', TOOLTIP_I2T_LN),
+                                         ('k2s2_phase', 'k2s2_ph', *withstand),
+                                         ('k2s2_pe', 'k2s2_pe', 'k²S² CPE', TOOLTIP_K2S2_PE)):
+        # A circuit with one or two phases has no three phase fault
+        if values.get(name) is not None and (name != 'i2t_3ph' or _phases(element) is None):
+            element.res_fields[code] = get_field_dict('float', caption, 'A²s', values[name], decimal=0, tooltip=tooltip)
+    if values.get('ip_cut') is not None:
+        element.res_fields['ip_cut_ka'] = get_field_dict('float', 'Ip cut-off', 'kA', values['ip_cut']/1000, decimal=2,
+                                                         tooltip=TOOLTIP_IP_CUT)
+    if values.get('note'):
+        element.res_fields['lt_note'] = get_field_dict('str', 'Let-through chart', '', values['note'],
+                                                       tooltip=TOOLTIP_LT_NOTE)

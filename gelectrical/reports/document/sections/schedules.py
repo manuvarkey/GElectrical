@@ -28,7 +28,7 @@ and the rules check; nothing is calculated here."""
 from ....core import constants
 from ....model import resultoverlay
 from ....model.shortcircuitdata import prospective_i2t, prospective_peak_ka
-from ..columns import SERIAL, W_FLAG, W_NAME, W_NUM, W_REF, W_TEXT, Column, ColumnTable
+from ..columns import W_FLAG, W_NAME, W_NUM, W_REF, W_TEXT, Column, ColumnTable
 from ..content import Cell, Text
 from ..context import STATUS, judged, reference, result
 from ..formatting import natural_key

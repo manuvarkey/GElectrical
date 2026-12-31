@@ -18,12 +18,22 @@
 #  
 # 
 
-import os
 
 # local files import
 from ..core.equipment import ExtendedWardData, WardData
 from ..core.paths import abs_path
 from .element import ElementModel
+
+
+WARD_SYMBOL = [
+    ['LINE',(1,0),(1,1), []],
+    ['RECT', (0.25,1), 1.5, 5, True, []],
+    ['LINE',(1,6),(1,7), []],
+    # Earth
+    ['LINE',(0.25,7),(1.75,7), []],
+    ['LINE',(0.5,7.5),(1.5,7.5), []],
+    ['LINE',(0.75,8),(1.25,8), []],
+]
 
 
 class Ward(ElementModel):
@@ -40,8 +50,6 @@ A ward equivalent is a combination of an impedance load and a PQ load.
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[1, 0]]
         self.fields = {'ref':           self.get_field_dict('str', 'Reference', '', 'X?'),
                        'name':          self.get_field_dict('str', 'Name', '', ''),
@@ -51,15 +59,7 @@ A ward equivalent is a combination of an impedance load and a PQ load.
                        'qz_mvar':       self.get_field_dict('float', 'Qz', 'MVAr', 0),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True)}
         self.text_model = []
-        self.schem_model = [ 
-                             ['LINE',(1,0),(1,1), []],
-                             ['RECT', (0.25,1), 1.5, 5, True, []],
-                             ['LINE',(1,6),(1,7), []],
-                             # Earth
-                             ['LINE',(0.25,7),(1.75,7), []],
-                             ['LINE',(0.5,7.5),(1.5,7.5), []],
-                             ['LINE',(0.75,8),(1.25,8), []],
-                           ]
+        self.schem_model = WARD_SYMBOL
         self.assign_tootltips()
     
     def update_symbol(self):
@@ -69,16 +69,6 @@ A ward equivalent is a combination of an impedance load and a PQ load.
                            [(3,None), "Sz=${pz_mw}+j${qz_mvar}MVA", True],
                            [(3,None), "${name}", True]]
 
-    def symbol_active(self):
-        return bool(self.fields['in_service']['value'])
-        
-    def get_nodes(self, code):
-        """Return nodes for analysis"""
-        ports = tuple(tuple(x) for x in self.get_ports_global())
-        p0 = code + ':0'
-        nodes = ((p0, (ports[0],)),)
-        return nodes
-        
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         return (WardData(name=self.fields['ref']['value'],
@@ -99,8 +89,6 @@ An extended ward equivalent is a combination of an impedance load, a PQ load and
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[1, 0]]
         self.fields = {'ref':           self.get_field_dict('str', 'Reference', '', 'X?'),
                        'name':          self.get_field_dict('str', 'Name', '', ''),
@@ -113,15 +101,7 @@ An extended ward equivalent is a combination of an impedance load, a PQ load and
                        'vm_pu':       self.get_field_dict('float', 'Vm', 'pu', 1),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True)}
         self.text_model = []
-        self.schem_model = [ 
-                             ['LINE',(1,0),(1,1), []],
-                             ['RECT', (0.25,1), 1.5, 5, True, []],
-                             ['LINE',(1,6),(1,7), []],
-                             # Earth
-                             ['LINE',(0.25,7),(1.75,7), []],
-                             ['LINE',(0.5,7.5),(1.5,7.5), []],
-                             ['LINE',(0.75,8),(1.25,8), []],
-                           ]
+        self.schem_model = WARD_SYMBOL
         self.assign_tootltips()
     
     def update_symbol(self):
@@ -132,16 +112,6 @@ An extended ward equivalent is a combination of an impedance load, a PQ load and
                            [(3,None), "${vm_pu}pu, ${r_ohm}+j${x_ohm}Ohm", True],
                            [(3,None), "${name}", True]]
 
-    def symbol_active(self):
-        return bool(self.fields['in_service']['value'])
-        
-    def get_nodes(self, code):
-        """Return nodes for analysis"""
-        ports = tuple(tuple(x) for x in self.get_ports_global())
-        p0 = code + ':0'
-        nodes = ((p0, (ports[0],)),)
-        return nodes
-        
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         return (ExtendedWardData(name=self.fields['ref']['value'], **self.field_values(

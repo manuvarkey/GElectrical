@@ -20,11 +20,9 @@
 #  
 # 
 
-import logging, copy, bisect
-from math import sin, cos, acos, asin, exp, log, log10
+import logging
 
 # local files import
-from ..core import constants
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -41,49 +39,9 @@ class GraphModel():
             
     # Functions
     
-    def modify_data(self, xdata, ydata):
-        self.model['xval'] = xdata
-        self.model['yval'] = ydata
-        self.xval = xdata
-        self.yval = ydata
-        
-    def modify_title(self, title):
-        self.model['title'] = title
-    
     def get_model(self):
         return self.model
     
     def get_value_func(self):
         from scipy.interpolate import interp1d  # lazy (backend start time)
         return interp1d(self.xval, self.yval)
-    
-    def add_point(self, x, y):
-        xval = copy.copy(self.xval)
-        yval = copy.copy(self.yval)
-        
-        if self.mode == constants.GRAPH_DATATYPE_FREE:
-            xval.append(x)
-            yval.append(y)
-        elif self.mode == constants.GRAPH_DATATYPE_PROFILE:
-            if x in xval:
-                pos = xval.index(x)
-                yval[pos] = y
-            else:
-                bisect.insort(xval, x)
-                pos = xval.index(x)
-                yval.insert(pos, y)
-                
-        self.modify_data(xval, yval)
-        
-    def remove_point(self, x, y):
-        xval = copy.copy(self.xval)
-        yval = copy.copy(self.yval)
-        
-        if self.mode in (constants.GRAPH_DATATYPE_FREE, constants.GRAPH_DATATYPE_PROFILE):            
-            if x in xval:
-                pos = xval.index(x)
-                yval.pop(pos)
-                xval.pop(pos)
-                
-        self.modify_data(xval, yval)
-        

@@ -23,12 +23,10 @@ def test_nominal_voltage_message_names_the_transformer(name, ref):
               for index, element in enumerate(drawing.elements)
               if element.code.startswith('element_transformer') and element.fields['ref']['value'] == ref]
     project.drawing_models[key[0]].elements[key[1]].fields['vn_hv_kv']['value'] *= 3
-    results = []
-    project.subscribe(lambda event, **data: results.append(data['results']) if event == 'diagnostics' else None)
     project.setup_base_model()
     project.build_power_model()
-    project.run_diagnostics()
-    (found,) = [(text['message'], model) for text, model in results[-1]['Electrical Model']
+    messages, _code = project.run_diagnostics()
+    (found,) = [(text['message'], model) for text, model in messages['Electrical Model']
                 if isinstance(text, dict) and text['message'].startswith('A rated voltage')]
     assert found == ('A rated voltage of the transformer does not fit to the network connected to it. '
                      'Check the voltages of all its windings. \nElements: ' + ref, [['element', [key]]])

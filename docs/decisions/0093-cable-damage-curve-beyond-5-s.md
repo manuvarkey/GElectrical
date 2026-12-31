@@ -4,7 +4,8 @@
 - Date: 2026-12-28
 - Related: [ADR 0091](0091-each-fault-with-the-curve-that-detects-it.md) (part 6 is questioned here), [ADR 0092](0092-line-checks-rccb-neutral-and-missing-rating.md),
   [ADR 0077](0077-line-rule-beyond-the-damage-curve.md), [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md), [ADR 0040](0040-neutral-current-and-overload.md);
-  backlog C119, C128 to C131. Numbers come from `tools/cable_damage_study.py`
+  backlog C119, C128 to C131. Numbers come from `tools/cable_damage_study.py`,
+  removed when the study was finished; it is in the git history up to commit `6915f5f`
 
 ## Recommendation of the study
 

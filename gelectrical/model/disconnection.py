@@ -49,7 +49,7 @@ import math
 
 from ..core import constants
 from ..core.expressions import ExpressionError
-from .protectionduty import (CLEARED, LINE_EARTH, NO_CURVE, carried_to, clearing_time,
+from .protectionduty import (CLEARED, LINE_EARTH, NO_CURVE, across_transformer, carried_to, clearing_time,
                              earth_fault_at, fault_of, is_rcd, largest, node_faults, operating_current,
                              refer, result_value)
 from .ruleinfo import MissingData, NoCurve
@@ -84,13 +84,13 @@ class Disconnection:
         devices are not meant to clear it (:meth:`faultzones.FaultZones.earth_fault_not_counted`):
         neither at the element nor in the zone of a device above it. True without
         results or without a device above, which the rules report."""
-        zones, nodes = self.fault_zones, self._nodes(ekey)
-        devices = self.network.topology.devices_above(ekey, CLEARING)
+        zones, topology, nodes = self.fault_zones, self.network.topology, self._nodes(ekey)
+        devices = topology.devices_above(ekey, CLEARING)
         if not zones.node_results or not nodes or not devices or self._onto_conductor(ekey) is not None:
             return True
         vn_kv = self._voltage(nodes)
         for dkey in devices:
-            if not self._other_side(dkey, nodes, vn_kv):
+            if not across_transformer(topology, nodes, vn_kv, dkey):
                 nodes = nodes | zones.zone_nodes(dkey)
         # Nodes without results say nothing
         known = [gnode for gnode in nodes if zones.node_results.get(gnode)]
@@ -124,7 +124,7 @@ class Disconnection:
         # Step 2: the devices on the same side of the transformers. If there are
         # several in parallel, each must clear the lowest fault of them all.
         devices = topology.devices_above(ekey, CLEARING)
-        across = {dkey for dkey in devices if self._other_side(dkey, nodes, vn_kv)}
+        across = {dkey for dkey in devices if across_transformer(topology, nodes, vn_kv, dkey)}
         lowest = own
         for dkey in devices:
             if dkey in across:
@@ -155,13 +155,6 @@ class Disconnection:
         connected at the source end only (ADR 0046), or None"""
         found = self.earthing.line_faults.get(ekey) if self.earthing is not None else None
         return None if found is None else found[1]
-
-    def _other_side(self, dkey, nodes, vn_kv):
-        """True if a transformer lies between the nodes and a device above them"""
-        vn_device = result_value(self.network.base_elements[dkey].res_fields, 'vn_kv')
-        if not vn_device or not vn_kv or abs(vn_device/vn_kv - 1) >= 1e-6:
-            return True
-        return carried_to(self.network.topology, fault_of(LINE_EARTH, 0, vn_kv), nodes, dkey).transformed
 
     def time(self, ekey):
         """Disconnection time of a line or load as ``(t_s, basis)``.
@@ -285,14 +278,6 @@ class Disconnection:
                    if self._lowest(self.fault_zones.zone_nodes(dkey)) is None] or [device_key]
         raise MissingData('smallest earth fault current in the circuit of %s' % ', '.join(self.network.base_elements[dkey].fields['ref']['value']
                                                      for dkey in unknown))
-
-    def trip_check(self, ekey, device_key):
-        """:meth:`trip_values`, or ``(None, None)`` if the check cannot be made
-        (no curve or no data)"""
-        try:
-            return self.trip_values(ekey, device_key)
-        except (MissingData, NoCurve):
-            return None, None
 
 
 # Rule expressions (``d``)

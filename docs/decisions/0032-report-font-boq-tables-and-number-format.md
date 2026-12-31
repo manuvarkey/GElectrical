@@ -106,9 +106,8 @@ to the analysed network). Report graph grids used the schematic grid colour
   Engineering results do not change.
 - Report files using the new keys show the defaults and a warning in
   versions before this ADR (as for any unreadable definition).
-- Element tables still create `GraphImage` with `graph_params` in the
-  position of `inactivate` (legacy), so their graphs use default parameters;
-  kept unchanged here.
+- Graphs in the element tables are drawn without the graph parameters of the
+  field (legacy); kept unchanged here.
 
 ## Verification
 

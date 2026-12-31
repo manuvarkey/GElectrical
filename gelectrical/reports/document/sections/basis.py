@@ -25,7 +25,6 @@
 
 import re
 
-from ....core import constants
 from ....model import ruleinfo
 from ....model.rulescheck import RULES
 from ..content import Cell, Heading, KeyValues, Row, Table, TableColumn, Text

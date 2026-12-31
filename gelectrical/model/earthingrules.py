@@ -53,7 +53,7 @@ log = logging.getLogger(__name__)
 PEN_MIN_MM2 = {'Copper': 10, 'Aluminium': 16}  # IEC 60364-5-54 543.4.1
 ADDITIONAL_PROTECTION_LIMIT_A = 32  # IEC 60364-4-41 411.3.3
 ADDITIONAL_PROTECTION_IDN_A = 0.03
-SOURCE_CODES = ('element_grid', 'element_generator', *constants.TRAFO_ELEMENT_CODES)
+SOURCE_CODES = (*constants.SOURCE_ELEMENT_CODES, *constants.TRAFO_ELEMENT_CODES)
 
 # Rule captions, shown in the rules check results
 E01 = 'Earthing system override allowed below the upstream system'

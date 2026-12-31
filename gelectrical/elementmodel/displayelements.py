@@ -20,8 +20,7 @@
 #  
 # 
 
-import logging, copy
-from math import sin, cos, acos, asin, exp, log, log10
+import logging
 
 # local files import
 from ..core import constants, style
@@ -43,13 +42,15 @@ class DisplayElementNode(ElementModel):
     def __init__(self, cordinates=(0,0), ref='', **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [(1,1)]
         self.fields = {'ref':     self.get_field_dict('str', 'Node ID', '', ref, status_inactivate=True)}
         self.text_model = [[(1,1-style.SCHEM_FONT_SPACING/constants.M/2), "${ref}", True, style.SCHEM_FONT_SIZE, constants.SCHEM_FONT_WEIGHT, 'center'],]
         self.schem_model = [['RECT', (0,0), 2,2, True, []],]
     
+    def get_nodes(self, code):
+        """None: it shows a node of the network and is not a part of it"""
+        return ()
+
     def get_symbol_layers(self):
         return [('schem', self.schem_model, style.COLOR_OVERLAY_BG),
                 ('text', self.text_model, style.COLOR_OVERLAY_TEXT)]
@@ -67,8 +68,6 @@ class DisplayElementText(ElementModel):
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [(0,0)]
         self.fields = {'text'       : self.get_field_dict('multiline_str', 'Text', '', 'Notes:\n', status_floating=True),
                        'background' : self.get_field_dict('bool', 'Fill', '', True, status_floating=True),
@@ -76,6 +75,10 @@ class DisplayElementText(ElementModel):
         self.text_model = [[(0.5,0.5), "${text}", True, style.SCHEM_FONT_SIZE, constants.SCHEM_FONT_WEIGHT, 'left'],]
         self.schem_model = []
     
+    def get_nodes(self, code):
+        """None: a text is not a part of the network"""
+        return ()
+
     def get_symbol_layers(self):
         """Text, then optional background and border sized to the text"""
         from ..symbols.geometry import model_size, schem_extents

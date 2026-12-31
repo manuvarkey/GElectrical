@@ -17,10 +17,11 @@ from gelectrical.model.earthnetworks import BODY, SoilCoupling
 from gelectrical.model.hvfaultchecks import HvFaultStudy
 from gelectrical.model.project import ProjectModel
 from gelectrical.core.equipment import COUPLED, EARTH, Section
-from gelectrical.model.zonesolver import ZoneModel, zone_earth
+from gelectrical.model.zonesolver import ZoneModel
 from gelectrical.model.zonesolver.solver import earth_current, soil_currents
 
 from .test_returnpath_model import FEEDER_KV, F, RHO, feeder
+from .zone_cases import zone_earth
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 R1, R2, RM = 10.0, 5.0, 2.0

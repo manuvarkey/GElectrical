@@ -21,8 +21,8 @@ from html import escape
 from ..core import constants
 from ..model.coordination import (LEVEL_ROLES, ROLE_DAMAGE, ROLE_DEVICE, ROLE_LET_THROUGH, ROLE_LIMIT, ROLE_PROSPECTIVE,
                                   ROLE_STARTING, ROLE_WITHSTAND_PE)
-from ..model.coordinationstudy import (GROUP_EARTH, GROUP_PROTECTION, GROUP_SELECTIVITY, NOT_PROTECTED, PANEL_ENERGY,
-                                       PANEL_PEAK, PANEL_TIME, PANELS, PROTECTED)
+from ..model.coordinationstudy import (GROUP_EARTH, GROUP_SELECTIVITY, NOT_PROTECTED, PANEL_ENERGY, PANEL_PEAK,
+                                       PANEL_TIME, PANELS, PROTECTED)
 from ..model.earthselectivity import NO_TRIP
 from ..model.networkselectivity import FAULT_LG
 from ..model.selectivity import NOT_PROVEN, NOT_SELECTIVE, SELECTIVE

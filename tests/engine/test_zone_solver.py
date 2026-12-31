@@ -11,10 +11,10 @@ import pytest
 
 from gelectrical.core.equipment import (BOND_SECTION, EARTH, L1, N, OPEN_NEUTRAL_SECTION, OWN_NEUTRAL, PE, ZERO_SECTION,
                                         Section, SourceData, SourceNetwork)
-from gelectrical.model.zonesolver import Load, ZoneModel, zone_earth
+from gelectrical.model.zonesolver import Load, ZoneModel
 
 from .zone_cases import (ALL, E, FEEDER_LOADS, U_N, Z_BETWEEN, Z_SELF, Z_SELF_PE, line, line_without_neutral, pen_line,
-                         load_flow, transformer, zone)
+                         load_flow, transformer, zone, zone_earth)
 
 KM = 0.15
 Z, Z_PE, M = Z_SELF*KM, Z_SELF_PE*KM, Z_BETWEEN*KM
@@ -189,10 +189,10 @@ def test_constant_power_and_what_the_zone_takes_from_its_source(section, bonds):
     loads.append(Load(node=1, a='L2', b='L3', s_va=5e3+1e3j, u_v=U_N))
     state = load_flow(zone(section, bonds=bonds), loads)
     # The power at the source is that of the loads and the losses of the line
-    taken = state.zone_load(0)
+    taken = sum((state.voltage(c, 0) - state.voltage('N', 0))*i.conjugate() for c, i in state.source_currents(0).items())
     currents = state.line_currents(0)
     losses = sum((state.voltage(c, 0) - state.voltage(c, 1))*i.conjugate() for c, i in currents.items())
-    assert complex(sum(taken.p_mw), sum(taken.q_mvar))*1e6 == pytest.approx(sum(load.s_va for load in loads) + losses, rel=1e-6)
+    assert taken == pytest.approx(sum(load.s_va for load in loads) + losses, rel=1e-6)
     assert losses.real > 0
 
 

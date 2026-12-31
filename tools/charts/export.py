@@ -10,10 +10,6 @@ Usage::
         EngineeringUI chart stories to packages/engineering-ui/stories/fixtures/charts/.
         --check regenerates in memory and compares (relative tolerance 1e-6).
 
-    pixi run python tools/charts/export.py report-svg [CASE] [-g line|ground] [-o out.svg]
-        Report graph (reports.graph.GraphImage, as the report uses it)
-        of a coordination case, for comparison with the ECharts SVG export.
-
 Fixtures are presentation data only (labels, points, style roles) in the
 EngineeringUI chart types; engineering values come from the engine:
 ``gelectrical.model.coordination`` (selection = every element of one sheet,
@@ -220,21 +216,6 @@ def cmd_fixtures(args):
     return 0
 
 
-def cmd_report_svg(args):
-    from gelectrical.reports.graph import GraphImage
-    case = dict((c[0], c[1:]) for c in COORDINATION_CASES)[args.case]
-    project = analysed_project(case[0])
-    dataset, _ids = coordination_case(project, case[1])
-    graph = dataset[args.graph]
-    image = GraphImage(graph['x_limits'], graph['y_limits'], graph['title'], graph['x_label'], graph['y_label'],
-                       graph_params={'marker': False})
-    image.add_plots(coordination.legacy_graph_models(graph))
-    out = args.output or os.path.join(os.getcwd(), 'coordination-%s-%s.svg' % (args.case, args.graph))
-    image.save_image(out, figsize=tuple(args.size))
-    print('Wrote', out)
-    return 0
-
-
 def main(argv=None):
     logging.basicConfig(level=logging.ERROR)
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
@@ -242,12 +223,6 @@ def main(argv=None):
     p = sub.add_parser('fixtures', help='coordination and load profile fixtures')
     p.add_argument('--check', action='store_true')
     p.set_defaults(func=cmd_fixtures)
-    p = sub.add_parser('report-svg', help="report graph (SVG) of a coordination case")
-    p.add_argument('case', nargs='?', default='sample-s1', choices=[c[0] for c in COORDINATION_CASES])
-    p.add_argument('-g', '--graph', default='line', choices=('line', 'ground'))
-    p.add_argument('-o', '--output')
-    p.add_argument('--size', nargs=2, type=int, default=(800, 600), metavar=('W', 'H'))
-    p.set_defaults(func=cmd_report_svg)
     args = parser.parse_args(argv)
     return args.func(args)
 

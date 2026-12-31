@@ -12,7 +12,6 @@ Known deviations are strict expected failures: they pass the day the data
 is corrected (and then must be turned into normal tests).
 """
 
-import json
 import os
 
 import pytest
@@ -29,6 +28,17 @@ INSULATIONS = ['PVC', 'XLPE/EPR']
 # (material, loaded conductors) -> tables for PVC, XLPE (methods A1-D2), PVC, XLPE (method E)
 TABLES = {('Copper', 2): ('21', '22', '29', '31'), ('Copper', 3): ('23', '24', '29', '31'),
           ('Aluminium', 2): ('21', '22', '30', '32'), ('Aluminium', 3): ('23', '24', '30', '32')}
+
+
+def formulae(material, loaded, insulation, method):
+    """Segments ``[S above, S up to, a, m]`` of I = a*S^m in the reference data (``current_capacity.json``).
+    D2 is worked out from its base method"""
+    data = standards.load('current_capacity')
+    by_method = data['conductors'][material]['%d loaded conductors' % loaded][insulation]
+    derived = data.get('derived', {}).get(method)
+    if derived is None:
+        return by_method[method]['segments']
+    return [[s0, s1, derived['factor']*a, m] for s0, s1, a, m in by_method[derived['from']]['segments']]
 
 
 def capacity(segments, size):
@@ -56,7 +66,7 @@ def published_cells(material, loaded, insulation, method):
 
 
 def mismatches(material, loaded, insulation, method):
-    segments = standards.current_capacity_tables()[(material, loaded)][METHODS.index(method)][INSULATIONS.index(insulation)]
+    segments = formulae(material, loaded, insulation, method)
     return [(size, capacity(segments, size), value) for size, value in published_cells(material, loaded, insulation, method)
             if capacity(segments, size) != value]
 

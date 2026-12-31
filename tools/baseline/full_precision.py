@@ -53,7 +53,8 @@ def results_of(session, three_phase):
     project.build_power_model()
     results = {}
     try:
-        if not project.run_diagnostics():
+        _messages, code = project.run_diagnostics()
+        if not code:
             return {'error': {'step': 'diagnostics'}}
         try:
             project.run_powerflow('Power flow')

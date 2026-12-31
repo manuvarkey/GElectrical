@@ -6,7 +6,6 @@ the capture. The names (``import_legacy``, ``LegacySession``) are those of
 the retired GTK capture module (ADR 0030), whose interface this keeps.
 """
 
-import copy
 import os
 import sys
 import tempfile
@@ -60,13 +59,6 @@ class LegacySession:
         self.stack = undo.Stack()
         self.stack.savepoint()
         self.project = ProjectModel(stack=self.stack)
-        self.messages = []
-
-        def listener(event, **data):
-            if event == 'diagnostics':
-                self.messages.append(copy.deepcopy(data['results']))
-
-        self.project.subscribe(listener)
 
     def open(self, filename):
         from gelectrical import persistence
