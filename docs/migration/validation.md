@@ -6964,6 +6964,7 @@ Tests:
 
 - Engine 3282 passed, 24 expected failures; services 560 passed, 2 skipped; baseline and the other project suites 84 passed.
 - All results of the projects in `sample_files/` and `tests/projects/` are identical at full precision before and after. `tests/baseline/` is unchanged.
+- The Python suites and the comparison were run again after the correction of the shortest time, with these results. The checks below were run before it; it changed no interface.
 - The parts of `npm run check` pass, with 337 tests of EngineeringUI and 101 of the application. Storybook builds.
 - Browser tests: 49 passed, 2 failed (`labels.spec.ts`, label widths), the same two as in the entry on earthing soil in two layers above.
 - The message was looked at in the browser in both themes. It stays until the user closes it.
