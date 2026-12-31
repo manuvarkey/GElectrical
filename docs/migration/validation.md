@@ -6969,3 +6969,41 @@ Tests:
 - Browser tests: 49 passed, 2 failed (`labels.spec.ts`, label widths), the same two as in the entry on earthing soil in two layers above.
 - The message was looked at in the browser in both themes. It stays until the user closes it.
 - Not run: sidecar and desktop checks.
+
+## Let-through data only within half a cycle, and the DC part of the fault current (2026-12-31)
+
+*Current on branch `claude/icw-time-c177`, not merged; the owner decides on the moved baseline values.*
+[ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md) addendum B, backlog C182.
+
+Projects in `sample_files/` and `tests/projects/`, compared at full precision. Only `cov_generator_supply` moves, in the same way with a balanced and an unbalanced power flow:
+
+| Part | Before | Now |
+| --- | --- | --- |
+| Half a cycle | L-05 of W5 passed | failed: its breaker takes 0.055 s by the curve stored in the project |
+| Half a cycle | W3, W4 and W5 have let-through results (`i2t_lt_3ph`, `i2t_lt_1ph`, `k2s2_ph`, `k2s2_pe`) | none |
+| Half a cycle | Q5: Is 10.437 kA, from the peak | 10.200 kA (−2.27 %), from the curves |
+| DC part | | nothing moves |
+| Limit in the selectivity check | | nothing moves |
+| Schneider curve | | nothing moves by itself. With the breakers chosen from the library again, W5 passes L-05 |
+
+Library devices as Q1 above one line: 412 breakers and fuses for low voltage, at the default delay and at the shortest one, 3 to 30 kA, κ of 1.2 and 1.6,
+a copper cable of 1 and 2.5 times the smallest short-time rating for its current. 7756 lines with four rules each (L-04, L-05, L-06, L-09).
+Verdicts that move, one part after the other:
+
+| Part | Moves | Devices |
+| --- | --- | --- |
+| Half a cycle | 48 passed → failed or not checked, 60 not checked → failed | Schneider NSX Micrologic (48); L&T DSINE and Legrand DPX3 thermal-magnetic (60, 0.02 s and no chart, so no let-through energy is asked for) |
+| DC part | 137 passed → failed | L&T DSINE and Legrand DPX3 thermal-magnetic (0.02 s, 123); Schneider NSX Micrologic (14) |
+| Limit in the selectivity check | none | |
+| Schneider curve | 78 failed or not checked → passed | Schneider NSX Micrologic |
+| All | 199 moves on 156 lines: 123 passed → failed, 60 not checked → failed, 16 failed → passed | 27 devices |
+
+Selectivity of 4622 pairs of library devices (upper breaker from 100 A): the half cycle takes the peak method from the 221 pairs with an NSX Micrologic below,
+and the Schneider curve gives it back or makes them selective by the curves. Both together: 180 pairs move, all with an NSX Micrologic below. 61 of them go from partial to total, none from total to partial.
+Is of 27 pairs gets smaller, by up to 24 %. The limit for an instantaneous trip moves no pair.
+
+Tests:
+
+- Engine 3315 passed, 24 expected failures. New: `tests/engine/test_fault_heating.py`; the time of the DC part is compared with the integral of the DC part.
+- Services 559 passed, 2 skipped, 1 failed; baseline and the other project suites 83 passed, 1 failed. Both failures are `cov_generator_supply` with the values above. `tests/baseline/` is not changed.
+- Not run: frontend, sidecar and desktop checks (no change there).
