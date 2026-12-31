@@ -73,10 +73,13 @@ export function logLogReadout(
   const xUnit = data.x.unit;
   const yUnit = data.y.unit;
   const lines = [
-    ...data.series.filter(shown).map((curve) => {
-      const ly = valueAt(logPoints(curve.points), lx);
-      return ly === null ? "" : readoutLine(colours.get(curve.id)!, curve.label, logValueText(ly, yUnit));
-    }),
+    // Between separate points there is no value
+    ...data.series
+      .filter((item) => shown(item) && !item.symbols)
+      .map((curve) => {
+        const ly = valueAt(logPoints(curve.points), lx);
+        return ly === null ? "" : readoutLine(colours.get(curve.id)!, curve.label, logValueText(ly, yUnit));
+      }),
     ...data.bands.filter(shown).map((band) => {
       const range = rangeAt(logPoints(band.points), lx);
       if (!range) return "";
@@ -118,6 +121,7 @@ export function buildLogLogOption(
   const context: MarkContext = {
     theme,
     x: data.x.range,
+    fineX: data.x.fineLabels,
     colour: (item) => colours.get(item.id) ?? theme.textMuted,
     name: (item) => item.label,
     hidden: isHidden,

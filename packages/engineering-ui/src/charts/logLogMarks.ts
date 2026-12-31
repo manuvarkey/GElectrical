@@ -4,7 +4,7 @@
 // the axes. Everything is drawn by ECharts, so exports show it too.
 
 import type { CustomSeriesRenderItem } from "echarts/types/dist/option";
-import { lg, logPoints, minorGridValues } from "./logScale";
+import { fineValues, lg, logPoints, minorGridValues } from "./logScale";
 import { valueAt } from "./pick";
 import { withAlpha } from "./theme";
 import type {
@@ -27,6 +27,8 @@ export interface MarkContext {
   theme: EuiChartTheme;
   /** Range of the x axis. */
   x: EuiRange;
+  /** The x axis has its own lines at 2 and 5 of each decade (`fineLabels`). */
+  fineX?: boolean;
   /** Axes of the plot area in a chart with several. */
   axes?: { xAxisIndex: number; yAxisIndex: number };
   /** Before the ids of the items, to keep the plot areas apart. */
@@ -133,6 +135,11 @@ function polygons(parts: { points: EuiPoint[]; style: object }[]): CustomSeriesR
 }
 
 function minorGrid(panel: EuiLogLogPanel, ctx: MarkContext): object {
+  // Without the lines that the axis draws itself
+  const values = (range: EuiRange, fine = false) => {
+    const drawn = fine ? fineValues(range) : [];
+    return minorGridValues(range).filter((value) => !drawn.includes(value));
+  };
   // Many decades in a low plot area: the decade lines are enough
   const crowded = !!ctx.axes && lg(panel.y.range[1]) - lg(panel.y.range[0]) > 6;
   return {
@@ -151,8 +158,8 @@ function minorGrid(panel: EuiLogLogPanel, ctx: MarkContext): object {
       label: { show: false },
       lineStyle: { color: ctx.theme.gridMinor, type: "solid", width: 1 },
       data: [
-        ...minorGridValues(ctx.x).map((value) => ({ xAxis: lg(value) })),
-        ...(crowded ? [] : minorGridValues(panel.y.range).map((value) => ({ yAxis: lg(value) }))),
+        ...values(ctx.x, ctx.fineX).map((value) => ({ xAxis: lg(value) })),
+        ...(crowded ? [] : values(panel.y.range, panel.y.fineLabels).map((value) => ({ yAxis: lg(value) }))),
       ],
     },
   };
@@ -222,7 +229,37 @@ function band(item: EuiBand, index: number, ctx: MarkContext): object {
   };
 }
 
+/** Separate points without a line. */
+function symbols(item: EuiCurveSeries, index: number, ctx: MarkContext): object {
+  const colour = ctx.colour(item);
+  const hollow = item.symbols === "hollow";
+  return {
+    ...ctx.axes,
+    type: "line",
+    id: idOf(ctx, item.id),
+    name: ctx.name(item),
+    clip: true,
+    // Above the curves
+    z: 7 + index * STEP,
+    data: logPoints(item.points),
+    showAllSymbol: true,
+    symbol: "circle",
+    symbolSize: item.id === ctx.selected ? 11 : 8,
+    color: colour,
+    itemStyle: {
+      color: hollow ? ctx.theme.background : colour,
+      borderColor: colour,
+      borderWidth: 1.75,
+      borderType: "solid",
+      opacity: strengthOf(ctx, item),
+    },
+    lineStyle: { width: 0, opacity: 0 },
+    emphasis: { disabled: true },
+  };
+}
+
 function curve(item: EuiCurveSeries, index: number, panel: EuiLogLogPanel, ctx: MarkContext): object[] {
+  if (item.symbols) return [symbols(item, index, ctx)];
   const { theme } = ctx;
   const reference = item.role === "reference";
   const colour = ctx.colour(item);

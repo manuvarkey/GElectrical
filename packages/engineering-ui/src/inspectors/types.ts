@@ -21,7 +21,9 @@ export type EuiFieldType =
   /** Embedded image as a `data:` URL (choose and remove buttons with a thumbnail). */
   | "image"
   /** Read-only drawing (`drawing`) over the whole width, without a value. */
-  | "drawing";
+  | "drawing"
+  /** Table of rows (`table`) over the whole width. */
+  | "table";
 
 /** Message under a field: a hint or a warning of the host. */
 export interface EuiFieldMessage {
@@ -33,6 +35,36 @@ export interface EuiFieldMessage {
 export interface EuiFieldOption {
   value: string;
   caption: string;
+}
+
+/** Column of a table field, described like a field. */
+export interface EuiTableColumn {
+  code: string;
+  type: "int" | "float" | "str" | "bool";
+  caption: string;
+  unit?: string;
+  /** Display precision of a read-only number. */
+  decimal?: number;
+  /** Limits, for the tooltip: the host checks them. */
+  minimum?: number | null;
+  maximum?: number | null;
+  selection_list?: (string | number | EuiFieldOption)[] | null;
+  /** false: calculated by the host, shown as text. */
+  editable?: boolean;
+  /** Value in a new row. */
+  default?: EuiFieldValue;
+  tooltip?: string;
+  /** Yes/no column that switches its row: rows that are off are drawn muted. */
+  dims?: boolean;
+}
+
+export type EuiTableRow = Record<string, EuiFieldValue>;
+
+export interface EuiTableData {
+  columns: EuiTableColumn[];
+  rows: EuiTableRow[];
+  min_rows?: number;
+  max_rows?: number;
 }
 
 export interface EuiFieldSchema {
@@ -61,6 +93,8 @@ export interface EuiFieldSchema {
   message?: EuiFieldMessage | null;
   /** The drawing of a field of type "drawing". */
   drawing?: EuiDrawingData | null;
+  /** Columns and rows of a field of type "table". */
+  table?: EuiTableData | null;
 }
 
 export type EuiFieldValue = string | number | boolean | null;

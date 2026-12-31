@@ -9,6 +9,9 @@ export type {
   EuiFieldSchema,
   EuiFieldType,
   EuiFieldValue,
+  EuiTableColumn,
+  EuiTableData,
+  EuiTableRow,
 } from "./types";
 export { formatFontValue, parseFontValue } from "./fontValue";
 export type { EuiFontValue } from "./fontValue";

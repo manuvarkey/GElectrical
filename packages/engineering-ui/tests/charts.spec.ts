@@ -170,6 +170,36 @@ describe("log-log option", () => {
     expect(logLogReadout(data, theme, lx, [curve.id])).not.toContain(`>${escapeHtml(curve.label)}<`);
   });
 
+  it("draws separate points without a line, hollow ones in the colour of the background, and reads no value between them", () => {
+    const points: EuiPoint[] = [
+      [1, 100],
+      [10, 200],
+    ];
+    const data = {
+      x: { label: "Spacing", unit: "m", range: [0.8, 30] as [number, number], fineLabels: true },
+      y: { label: "Resistivity", unit: "", range: [80, 300] as [number, number] },
+      bands: [],
+      markers: [],
+      series: [
+        { id: "on", label: "On", symbols: "filled" as const, points },
+        { id: "off", label: "Off", symbols: "hollow" as const, points },
+      ],
+    };
+    const option = buildLogLogOption(data, theme) as unknown as {
+      xAxis: { axisLabel: { customValues: number[]; formatter: (value: number) => string } };
+      yAxis: { axisLabel: { customValues?: number[] } };
+      series: { id: string; lineStyle: { width: number }; itemStyle: { color: string } }[];
+    };
+    const [on, off] = ["on", "off"].map((id) => option.series.find((item) => item.id === id)!);
+    expect([on!.lineStyle.width, off!.lineStyle.width]).toEqual([0, 0]);
+    expect(off!.itemStyle.color).toBe(theme.background);
+    expect(on!.itemStyle.color).not.toBe(theme.background);
+    const { customValues, formatter } = option.xAxis.axisLabel;
+    expect(customValues.map(formatter)).toEqual(["1", "2", "5", "10", "20"]);
+    expect(option.yAxis.axisLabel.customValues).toBeUndefined();
+    expect(logLogReadout(data, theme, 0.5)).not.toContain("On");
+  });
+
   it("exports SVG with hatched polygon bands (server-side rendering)", () => {
     const svg = renderSvg(buildLogLogOption(data, theme, { zoom: false }), 800, 600);
     expect(svg.startsWith("<svg")).toBe(true);
