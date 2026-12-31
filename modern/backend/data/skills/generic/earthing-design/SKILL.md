@@ -21,7 +21,7 @@ fences and areas to check.
 2. Agree the inputs with the user: soil resistivity, fault duration, which limits
    apply. Do not assume a soil resistivity; ask for a measured value. `soil` of the
    layout chooses it: `Project value` (settings page `Earthing`), `Own value` (`rho`),
-   or `Two layers` (`rho_upper`, `rho_lower` in ohm metre, `layer_depth` in m).
+   or `Two layers` (`rho_upper`, `rho_lower` in Ω·m, `layer_depth` in m).
    With readings of a four-pin (Wenner) test, `set_measurements` stores them and `get_earthing_design`
    gives the two layers found (`measurements`: `soil`, `largest` difference in %, `messages`).
    `use_measurements` then takes them as the soil. Give the user the largest difference and the

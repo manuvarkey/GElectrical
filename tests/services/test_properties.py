@@ -454,7 +454,7 @@ def test_load_profile_is_chosen_from_the_project_profiles(runtime):
     sheet = first_sheet(runtime)
     uid = runtime.call('drawing.insert', {'sheet': sheet, 'code': 'element_load', 'x': 400, 'y': 400})['value']['uids'][0]
     field = next(f for f in runtime.call('drawing.element', {'uid': uid})['field_schema'] if f['code'] == 'load_profile')
-    assert field['editable'] and field['graph_options']['x_label'] == 'Time (Hr)'
+    assert field['editable'] and field['graph_options']['x_label'] == 'Time (h)'
     profiles = runtime.call('loadprofiles.get')
     profiles['night'] = ['Night', [{'mode': 1, 'title': 'Night', 'xval': [0, 23], 'yval': [0.2, 0.2]}]]
     runtime.call('loadprofiles.set', {'profiles': profiles})

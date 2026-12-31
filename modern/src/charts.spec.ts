@@ -15,10 +15,10 @@ describe("result graphs (C05)", () => {
     const axes = resultGraphAxes({
       x_limits: [0, 23, 1],
       y_limits: [0.9, 1.1, 0.1],
-      x_label: "Time (Hr)",
+      x_label: "Time (h)",
       y_label: "Voltage (pu)",
     });
-    expect(axes.x).toEqual({ label: "Time (Hr)", unit: "", range: [0, 23] });
+    expect(axes.x).toEqual({ label: "Time (h)", unit: "", range: [0, 23] });
     expect(axes.y).toEqual({ label: "Voltage (pu)", unit: "", range: [0.9, 1.1] });
   });
 });
@@ -96,7 +96,7 @@ describe("coordination curve list", () => {
       x_limits: [100, 200000],
       y_limits: [100, 1e10],
       x_label: "PROSPECTIVE CURRENT IN AMPERES",
-      y_label: "I2t IN A2S",
+      y_label: "I²t IN A²s",
       axes: { x: { label: "Prospective current", unit: "A" }, y: { label: "Let-through I²t", unit: "A²s" } },
       items: [
         {

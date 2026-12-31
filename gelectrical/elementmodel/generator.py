@@ -66,11 +66,11 @@ If you want to model a generator as PQ load with fixed reactive power and variab
                        'cos_phi':    self.get_field_dict('float', 'PF', '', 0.8),
                        'xdss_pu':      self.get_field_dict('float', 'Xdss', 'pu', 0.12),
                        # IEC 60909-0 6.6.1: R_Gf = 0.15 X''d for Ur <= 1 kV (0.12 pu on 1 MVA, 415 V)
-                       'rdss_ohm':      self.get_field_dict('float', 'Rdss', 'Ohm', 0.0031),
+                       'rdss_ohm':      self.get_field_dict('float', 'Rdss', 'Ω', 0.0031),
                        # Zero sequence data for earth faults (ADR 0084). 0.05 pu lies in the
                        # range of the library (about 0.01 to 0.12 pu)
                        'x0_pu':         self.get_field_dict('float', 'X0', 'pu', 0.05),
-                       'r0_ohm':        self.get_field_dict('float', 'R0', 'Ohm', 0),
+                       'r0_ohm':        self.get_field_dict('float', 'R0', 'Ω', 0),
                        # Unbalanced faults, and the smallest fault currents (ADR 0094 stage 2).
                        # 0 means not known, as no value is typical
                        'x2_pu':         self.get_field_dict('float', 'X2', 'pu', 0),

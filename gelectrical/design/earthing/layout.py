@@ -248,7 +248,7 @@ _SOIL_LAYERS = tuple(item for item in LAYOUT_FIELDS if item.code in ('rho_upper'
 _NAME = Value('name', 'str', 'Name', '', '')
 _X = Value('x', 'float', 'X', 'm', 0.0, '', -MAX_COORDINATE, MAX_COORDINATE)
 _Y = Value('y', 'float', 'Y', 'm', 0.0, '', -MAX_COORDINATE, MAX_COORDINATE)
-_ANGLE = Value('angle', 'float', 'Angle', 'deg', 0.0, 'Rotation on the plan, anticlockwise.', -360.0, 360.0)
+_ANGLE = Value('angle', 'float', 'Angle', '°', 0.0, 'Rotation on the plan, anticlockwise.', -360.0, 360.0)
 _SIZE = Value('element_size', 'float', 'Element size', 'm', 0.0, 'Element size of this electrode. 0: as set for the '
               'layout, or smaller for a short electrode.', 0.0, 10.0)
 _DEPTH = _length('depth', 'Depth', 0.5, 'Depth of the conductor below the ground surface.', 0.05, 100.0)

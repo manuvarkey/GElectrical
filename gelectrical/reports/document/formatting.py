@@ -107,7 +107,7 @@ def format_cell(cell):
         return _plain(round(value, cell.decimals)), cell.unit
     text = str(value)
     polar = _POLAR.fullmatch(text)
-    if polar and cell.unit == 'pu < deg':
+    if polar and cell.unit == 'pu < °':
         magnitude, angle = map(_part, polar.groups())
         return (MISSING if MISSING in (magnitude, angle) else '%s pu \u2220 %s\u00b0' % (magnitude, angle)), ''
     return format_ranges(text), cell.unit

@@ -43,7 +43,7 @@ class LoadProfilesSection(SectionKind):
         blocks = []
         for key, title, models in sorted(profiles, key=lambda item: (item[1], item[0])):
             image = GraphImage(constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, '',
-                               'Time (Hr)', 'Multiplier of rated power', graph_params={}, font=context.graph_font)
+                               'Time (h)', 'Multiplier of rated power', graph_params={}, font=context.graph_font)
             image.add_plots(models)
             blocks += [Heading(title, key), Figure(image.data_url(figsize=GRAPH_SIZE))]
         return blocks

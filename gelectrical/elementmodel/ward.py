@@ -96,8 +96,8 @@ An extended ward equivalent is a combination of an impedance load, a PQ load and
                        'qs_mvar':       self.get_field_dict('float', 'Qs', 'MVAr', 0),
                        'pz_mw':        self.get_field_dict('float', 'Pz', 'MW', 0),
                        'qz_mvar':       self.get_field_dict('float', 'Qz', 'MVAr', 0),
-                       'r_ohm':       self.get_field_dict('float', 'R', 'Ohm', 0),
-                       'x_ohm':       self.get_field_dict('float', 'X', 'Ohm', 0),
+                       'r_ohm':       self.get_field_dict('float', 'R', 'Ω', 0),
+                       'x_ohm':       self.get_field_dict('float', 'X', 'Ω', 0),
                        'vm_pu':       self.get_field_dict('float', 'Vm', 'pu', 1),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True)}
         self.text_model = []
@@ -109,7 +109,7 @@ An extended ward equivalent is a combination of an impedance load, a PQ load and
         self.text_model = [[(3,0.5), "${ref}", True],
                            [(3,None), "Ss=${ps_mw}+j${qs_mvar}MVA", True],
                            [(3,None), "Sz=${pz_mw}+j${qz_mvar}MVA", True],
-                           [(3,None), "${vm_pu}pu, ${r_ohm}+j${x_ohm}Ohm", True],
+                           [(3,None), "${vm_pu}pu, ${r_ohm}+j${x_ohm}Ω", True],
                            [(3,None), "${name}", True]]
 
     def equipment(self):

@@ -11,6 +11,6 @@
   <text x="24" y="14" font-size="9.333" fill="#000000">X?</text>
   <text x="24" y="24" font-size="9.333" fill="#000000">Ss=0+j0MVA</text>
   <text x="24" y="34" font-size="9.333" fill="#000000">Sz=0+j0MVA</text>
-  <text x="24" y="44" font-size="9.333" fill="#000000">1pu, 0+j0Ohm</text>
+  <text x="24" y="44" font-size="9.333" fill="#000000">1pu, 0+j0Ω</text>
   <circle class="eui-port" data-port="0" cx="8" cy="0" r="0"/>
 </svg>
