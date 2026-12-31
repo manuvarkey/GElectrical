@@ -22,8 +22,8 @@ evidence in the [validation log](migration/validation.md).
 | 1 | **Built and merged 2026-12-30.** Devices and lines with a supply on both sides, with one list of the parts of the network and their sources ([ADR 0098](decisions/0098-supply-configurations.md) parts 1 and 2) | C155, C83, C165 |
 | 2 | **Built 2026-12-30, merged 2026-12-31** ([ADR 0099](decisions/0099-results-that-could-be-wrong.md)). Other results that can be wrong | C169, C40, C101, C96. A message in place of an unreliable result: C36, C37, C38, C99, C125. Library items of 110 kV and above are taken out: C86, C108, C162 |
 | 3 | **Built and merged 2026-12-31.** Simplify the code. No result moves ([validation log](migration/validation.md)) | C166, C159 and other tools without a use, functions that are hard to read, this page reduced to what is open |
-| 3a | **Started 2026-12-31.** Short-time rating of a breaker compared with its delay | C177 |
-| 3b | New earthing inputs: two-layer soil, soil measurements, backfill. After 3a (owner, 2026-12-31). The owner reviews each part before the next. **Two-layer soil built 2026-12-31**, for review ([ADR 0102](decisions/0102-earthing-soil-in-two-layers.md)) | E08 |
+| 3a | **Started 2026-12-31.** Instantaneous trip current of the Legrand DPX3 1600 with electronic release, wrong in the library, and a check of the other electronic Legrand breakers | C177 (found to be no error), library data |
+| 3b | New earthing inputs: two-layer soil, soil measurements, backfill. The owner reviews each part before the next. **Two-layer soil merged 2026-12-31**, soil measurements started ([ADR 0102](decisions/0102-earthing-soil-in-two-layers.md)) | E08 |
 | 4 | Release close-out. **On hold: starts only when the owner says so**, as the owner first reviews and adds items | R01 to R03. Signing and stores (R04) wait until the owner calls the application stable |
 
 **Deferred:** saved supply configurations and their report (C178), the fault current field of inverters (C179), stages 3 and 5 of [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) (C100 and C99),

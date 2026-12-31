@@ -1,6 +1,6 @@
 # 0102. Earthing design: soil in two layers
 
-- Status: Accepted in direction (owner, 2026-12-31), built on `claude/earthing-two-layers`. The size limit (D6) waits for approval
+- Status: Accepted (owner, 2026-12-31), with the size limit (D6)
 - Date: 2026-12-31
 - Related: adds to D5 and D7 of [ADR 0080](0080-earthing-design-module.md); [ADR 0081](0081-soil-coupling-of-earth-networks.md),
   [ADR 0089](0089-earthing-design-display.md), [ADR 0100](0100-earthing-library-as-a-dependency.md)
@@ -47,7 +47,7 @@ Python describes the drawing in the layer format of the schematic symbols (`symb
 The new component `EuiDrawing` (MIT) draws it. The report draws the same data with `scene.layers_svg`.
 First use: the section through the soil (`design/earthing/soilsection.py`) with both layers, their values and the electrodes.
 
-**D6. Size limit (proposed).** The time grows with the number of images that the library adds up for each element: 2 in uniform soil, 70 for a ratio
+**D6. Size limit.** The time grows with the number of images that the library adds up for each element: 2 in uniform soil, 70 for a ratio
 of the resistivities of 4.5, 150 for 10, 1454 for 100. It does not depend on the depth. The limit is therefore **500,000 images of all elements together**, beside the 12,000 elements of before:
 
 | Ratio of the resistivities | Images | Most elements |
@@ -93,3 +93,14 @@ With the colours of the current density only the edge of the surface is drawn, a
 
 Against a calculation without images and without the library: the layers are matched for each wave number, and the result is integrated numerically
 (`tests/engine/test_earthing_two_layers.py`). Values are in the [validation log](../migration/validation.md).
+
+The coordinating session checked a whole grid with a calculation of its own (line segments with images, no library): 20 m x 20 m, 5 x 5 conductors
+of 12 mm at 0.5 m, four 6 m rods of 20 mm.
+
+| Upper / lower layer, depth | Own | Library |
+| --- | ---: | ---: |
+| 103 / 103.1 Ohm.m, 3.14 m | 2.164 Ohm | 2.199 Ohm (+1.7 %) |
+| 103 / 462 Ohm.m, 3.14 m | 5.353 Ohm | 5.399 Ohm (+0.9 %) |
+| 400 / 80 Ohm.m, 3 m | 3.065 Ohm | 3.132 Ohm (+2.2 %) |
+| 100 / 450 Ohm.m, 0.3 m | 8.795 Ohm | 8.959 Ohm (+1.9 %) |
+| 50 / 2000 Ohm.m, 5 m | 5.096 Ohm | 5.117 Ohm (+0.4 %) |
