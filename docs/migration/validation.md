@@ -6936,19 +6936,22 @@ Not run: frontend, sidecar and desktop checks (no change there).
 *Current.* [ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md), backlog C181.
 Sources: Legrand technical sheets F01362EN/07 (DPX3 250), F01959EN/04 (DPX3 630) and F01964EN/02 (DPX3 1600).
 
-With short-time delay 0, between Isd and the instantaneous trip current, the trip takes 0.056 to 0.084 s (0.07 s ± 20 %). Before it was 0.001 to 0.01 s.
-Other settings of the delay and all other library devices are unchanged.
+With short-time delay 0, between Isd and the instantaneous trip current, the longest time is 0.084 s (0.07 s + 20 %). Before it was 0.01 s.
+The shortest time stays at 0.001 s, as no sheet states one. Other settings of the delay and all other library devices are unchanged.
 
-Is above a C16 miniature circuit breaker, delay 0, Ir = In, Isd = 6 Ir:
+Is does not change. Compared for the 15 electronic DPX3 breakers with delays 0, 0.1, 0.3 and 0.5 s and I²t off and on, above a C16 miniature circuit breaker
+and above a Schneider NSX100 TM-D: Is, its method and the lower curve are the same as before in all 120 cases. Some values with delay 0, Ir = In, Isd = 6 Ir, above the C16:
 
-| Breaker | Is before | Is now |
-| --- | ---: | ---: |
-| DPX3 250, 100 A | 0.54 kA | 3.2 kA |
-| DPX3 250, 250 A | 1.35 kA | 3.2 kA |
-| DPX3 630, 400 A | 2.16 kA | 4 kA |
-| DPX3 1600, 630 A | 3.4 kA | 10 kA (Icw) |
-| DPX3 1600, 1000 A | 5.4 kA | 12 kA |
-| DPX3 1600, 1600 A | 8.64 kA | 16 kA |
+| Breaker | Is before and now |
+| --- | ---: |
+| DPX3 250, 100 A | 0.54 kA |
+| DPX3 250, 250 A | 1.35 kA |
+| DPX3 630, 400 A | 2.16 kA |
+| DPX3 1600, 630 A | 3.4 kA |
+| DPX3 1600, 1000 A | 5.4 kA |
+| DPX3 1600, 1600 A | 8.64 kA |
+
+A first version of this change had a shortest time of 0.056 s, which raised these values to 3.2 to 16 kA. It was corrected on the same day before it was merged.
 
 Cable check (rule L-04), delay 0: **no verdict moves**, as the rule takes the let-through chart of the maker below 0.1 s.
 The chart holds only for a trip without delay, so a cable can still pass wrongly (backlog C182).

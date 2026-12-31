@@ -798,15 +798,19 @@ def test_library_legrand_dpx3_electronic_have_the_instantaneous_trip_of_their_fr
 @pytest.mark.parametrize('item, i_a', [
     # A current between Isd and Ii with Ir = In and Isd = 6 Ir
     ('100A, MP-Sg, DPX3 250', 2000), ('400A, MP-Sg, DPX3 630', 3500), ('630A, MP-Sg, DPX3 1600', 10000)])
-def test_library_legrand_dpx3_electronic_take_70_ms_at_the_delay_setting_0(item, i_a):
+def test_library_legrand_dpx3_electronic_take_up_to_70_ms_at_the_delay_setting_0(item, i_a):
     """The sheets draw the setting 0 at 0.07 s: F01362EN/07 pages 12 and 13, F01959EN/04 pages 18 and 19,
-    F01964EN/02 page 19. The time has the 20 % of the other settings"""
+    F01964EN/02 page 19. This is used as the longest time, with the 20 % of the other settings. No
+    sheet states a shortest time, so the lower curve has no delay and gives no selectivity"""
     cb = _library_pick('element_circuitbreaker', 'MCCB - Legrand DPX3', item)
     cb.fields['pcurve_l']['value']['parameters']['t_m'][2] = 0
     cb.calculate_parameters()
-    assert cb.line_protection_model.get_time(i_a) == pytest.approx((0.07*0.8, 0.07*1.2))
+    assert cb.line_protection_model.get_time(i_a) == pytest.approx((0.001, 0.07*1.2))
     # Above Ii the trip stays instantaneous
     assert curve_clearing_time(cb.line_protection_model, 26000) <= 0.01
+    # Above a miniature circuit breaker, Is ends where the breaker can trip first: at 0.9 Isd
+    limit = selectivity_limit(Device(model(*MCB_C16), isc_a=36000), Device(cb.line_protection_model), 30000)
+    assert limit.is_a == pytest.approx(0.9*6*cb.fields['In']['value'], rel=1e-3)
 
 
 def test_library_legrand_dpx3_electronic_delay_setting_0_with_i2t():
@@ -817,8 +821,8 @@ def test_library_legrand_dpx3_electronic_delay_setting_0_with_i2t():
     parameters['i2t_on'][2] = True
     cb.calculate_parameters()
     at_8_ir = 0.07*(12/8)**2
-    assert cb.line_protection_model.get_time(8*630) == pytest.approx((0.8*at_8_ir, 1.2*at_8_ir), rel=0.01)
-    assert cb.line_protection_model.get_time(11000) == pytest.approx((0.07*0.8, 0.07*1.2))
+    assert cb.line_protection_model.get_time(8*630) == pytest.approx((0.001, 1.2*at_8_ir), rel=0.01)
+    assert cb.line_protection_model.get_time(11000) == pytest.approx((0.001, 0.07*1.2))
 
 
 def test_library_legrand_dpx3_charts_apply_at_400_v_but_not_at_690_v():

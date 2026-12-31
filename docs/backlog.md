@@ -121,7 +121,7 @@ Mostly waits for data sheets of the makers.
 | C104 | AAAC conductors: need an aluminium alloy with a source for its data, then IS 398 (Part 4). | [ADR 0088](decisions/0088-equipment-library-sources-and-user-items.md) |
 | C109 | Library rows with *edition not recorded* or *origin not recorded*: compare them with the catalogues. | [ADR 0088](decisions/0088-equipment-library-sources-and-user-items.md) |
 | C180 | Fixed instantaneous trip of the electronic Legrand DPX3 250: the library has 4 kA. Sheet F01362EN/07 gives 3 kA (S2) and 5 kA (Sg) in the text, and its curve drops between 3 and 4 kA. Ask Legrand. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
-| C182 | Cable check of a breaker with a short delay below 0.1 s, such as the electronic Legrand DPX3 with delay 0 (0.056 to 0.084 s). Below 0.1 s the rule takes the let-through chart of the maker, but the chart holds only for a trip without delay, so a cable can pass wrongly. Example: DPX3 250 of 100 A, 6 mm² copper cable, 3 kA. Proposal: use the chart only where the shortest trip time is 0.05 s or less. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
+| C182 | Cable check of a breaker with a short delay below 0.1 s, such as the electronic Legrand DPX3 with delay 0 (up to 0.084 s). Below 0.1 s the rule takes the let-through chart of the maker, but the chart holds only for a trip without delay, so a cable can pass wrongly. Example: DPX3 250 of 100 A, 6 mm² copper cable, 3 kA. Proposal, waits for the owner: for breakers, use the chart only where the longest clearing time is 0.06 s or less. A limit of 0.05 s would take the charts from the six Schneider NSX Micrologic breakers, whose instantaneous trip takes up to 0.055 s. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C183 | Electronic Legrand DPX3 set to the *High* selectivity position: the sheets show about 0.06 s above the instantaneous trip current. The library has only the *Low* position (0.01 s), so the cable check of a breaker set to *High* is on the unsafe side. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C184 | Long-time delay settings of the electronic Legrand DPX3: the sheets of the DPX3 630 and 1600 also have 25 s; the sheet of the DPX3 250 has only 3 to 15 s, the library offers 20 and 30 s too. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 
@@ -274,7 +274,7 @@ Step 4 of the current order, on hold until the owner says so.
 | C169 | IT second fault with both faults below one device | [ADR 0099](decisions/0099-results-that-could-be-wrong.md) |
 | C170 | Times above the last current of a trip curve | 2026-12-30 |
 | C177 | Icw time against the short-time delay of the breaker: no error, as the Icw test covers the longest delay setting | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
-| C181 | Electronic Legrand DPX3 with short-time delay 0: 0.07 s as in the sheets | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
+| C181 | Electronic Legrand DPX3 with short-time delay 0: 0.07 s as in the sheets, used as the longest time | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | Q01 | Data tables with their sources | 2026-12-09 |
 | Q02 | Tests against worked examples of the standards | 2026-12-09 |
 | R05 | Milestone table of the roadmap | 2026-12-14 |

@@ -463,15 +463,17 @@ fields only, no special fields or special-cased device types.
     of the DMX3 agree with F02194EN/04. Existing projects keep their copy
     of the curve until the device is chosen from the library again (§1).
   - Short-time delay setting 0 of the same breakers (current, corrected
-    2026-12-31): 0.07 s between Isd and Ii, as the three sheets draw it
+    2026-12-31): the three sheets draw it at 0.07 s between Isd and Ii
     (F01362EN/07 pages 12 and 13, F01959EN/04 pages 18 and 19,
-    F01964EN/02 page 19), and with I²t on 0.07 s at 12 × Ir on a sloping
-    line. Until then the library had no delay (0.001 to 0.01 s). The
-    sheets give no tolerance on time, so the 20 % of the other settings is
-    used: 0.056 to 0.084 s. For cables the longer time is on the safe side.
-    For selectivity it is the shorter one: Is rests on 0.056 s being
-    certain. An older Legrand brochure gives 0.01 s for this setting. The
-    earth fault delay tg starts at 0.1 s, so it has no setting 0.
+    F01964EN/02 page 19), and with I²t on as a sloping line of 0.07 s at
+    12 × Ir. They draw one line and give no tolerance on time. The drawn
+    time is used as the longest time, with the 20 % of the other settings:
+    the upper curve is at 0.084 s (until then 0.01 s). This is the safe side
+    for cables. The lower curve stays without a delay (0.001 s), which is
+    the safe side for selectivity: no sheet states a shortest time, and an
+    older Legrand brochure gives 0.01 s for this setting. So Is does not
+    change. The earth fault delay tg starts at 0.1 s, so it has no
+    setting 0.
 - Message on opening (current, 2026-12-31): a project keeps its copy of a
   curve, so opening it names the library devices whose stored curve differs
   from the library (`model/librarycheck.py`), and asks to choose them from

@@ -43,11 +43,12 @@ alone, as a 500 or 630 A breaker exists in two frames:
 
 The tolerance of Ii is 20 % and that of Isd 10 % (the same sheets, not DPX3 250).
 
-Short-time delay tsd = 0: the breaker does not trip at once. All three sheets draw this
-setting at 0.07 s between Isd and Ii (F01362EN/07 pages 12 and 13, F01959EN/04 pages 18 and
-19, F01964EN/02 page 19). With I²t on they draw a sloping line of 0.07 s at 12 x Ir, as for
-the other settings. The shared file therefore has ``max(d.t_m, 0.07)`` for the delay, with
-the same 20 % on the time as for the other settings (the sheets give no tolerance on time).
+Short-time delay tsd = 0: all three sheets draw this setting at 0.07 s between Isd and Ii
+(F01362EN/07 pages 12 and 13, F01959EN/04 pages 18 and 19, F01964EN/02 page 19). With I²t on
+they draw a sloping line of 0.07 s at 12 x Ir, as for the other settings. They draw one line and
+give no tolerance on time. The drawn time is used as the longest time: the upper curves of the
+shared file have ``max(d.t_m, 0.07)`` for the delay, with the 20 % of the other settings. The
+lower curves have no delay at this setting, as nothing states a shortest time.
 
 Files: ``mccb_legrand/legrand_sg_l.json`` is the shared trip curve of all
 MP-Sg rows, with the Ii of the DPX3 250. This tool writes one copy per frame
