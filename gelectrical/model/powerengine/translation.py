@@ -109,11 +109,6 @@ def _motor(data, mode):
                      'cos_phi_n': data.cos_phi, 'efficiency_n_percent': data.efficiency_percent, 'lrc_pu': data.k}
 
 
-def _current_source_motor(data, mode):
-    # pandapower's static generator of type motor, which feeds a negative power
-    return 'sgen', {**_same(data, 'sn_mva', 'k', 'rx'), 'p_mw': -data.p_mw, 'q_mvar': -data.q_mvar, 'type': 'motor'}
-
-
 def _static_generator(data, mode):
     # pandapower < 3.5 defaulted to 'wye'; newer versions default to None,
     # which the unbalanced load flow ignores
@@ -207,7 +202,6 @@ TRANSLATIONS = {
     eq.PhaseLoadData: _phase_load,
     eq.SinglePhaseLoadData: _single_phase_load,
     eq.MotorData: _motor,
-    eq.CurrentSourceMotorData: _current_source_motor,
     eq.StaticGeneratorData: _static_generator,
     eq.SinglePhaseStaticGeneratorData: _single_phase_static_generator,
     eq.GeneratorData: _generator,

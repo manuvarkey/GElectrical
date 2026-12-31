@@ -17,7 +17,7 @@ faults in ``studies/twowirefaults.py``."""
 from dataclasses import dataclass, field, replace
 
 from ..core import constants
-from ..core.equipment import (L1, CurrentSourceMotorData, LoadData, MotorData, N, PhaseLoadData, ShuntData,
+from ..core.equipment import (L1, LoadData, MotorData, N, PhaseLoadData, ShuntData,
                               SinglePhaseLoadData, SinglePhaseStaticGeneratorData, SinglePhaseTransformerData,
                               StaticGeneratorData)
 from ..core.equipment import Load as CircuitLoad
@@ -107,8 +107,6 @@ def element_loads(element, node, vn_kv, factor=1):
             s = complex(sum(data.p_mw), sum(data.q_mvar))*data.scaling
         elif isinstance(data, SinglePhaseLoadData):
             s = complex(data.p_mw, data.q_mvar)*data.scaling
-        elif isinstance(data, CurrentSourceMotorData):
-            s = complex(data.p_mw, data.q_mvar)
         elif isinstance(data, (StaticGeneratorData, SinglePhaseStaticGeneratorData)):
             s = -complex(data.p_mw, data.q_mvar)
         elif isinstance(data, ShuntData):

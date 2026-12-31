@@ -18,11 +18,10 @@
 #  
 # 
 
-import os
 
 # local files import
-from ..core import constants, style
-from ..core.equipment import (CurrentSourceMotorData, GeneratorData, SinglePhaseStaticGeneratorData,
+from ..core import constants
+from ..core.equipment import (GeneratorData, SinglePhaseStaticGeneratorData,
                               StaticGeneratorData)
 from ..core.paths import abs_path, open_library
 from ..core.fields import earthing_source_fields, neutral_impedance, phase_field, source_neutral_fields
@@ -225,49 +224,3 @@ Static generators are modelled as positive and constant PQ power. This element i
         return (SinglePhaseStaticGeneratorData(name=self.fields['ref']['value'], sn_mva=(p_mw*p_mw+q_mvar*q_mvar)**0.5,
                                                p_mw=p_mw, q_mvar=q_mvar, phase=self.own_phase(),
                                                in_service=self.fields['in_service']['value']),)
-
-
-class Motor(StaticGenerator):
-    
-    code = 'element_async_motor'
-    name = 'Asynchronous Motor'
-    group = 'Loads'
-    icon = abs_path('icons', 'motor.svg')
-
-    def __init__(self, cordinates=(0,0), **kwargs):
-        # Global
-        StaticGenerator.__init__(self, cordinates, **kwargs)
-        self.database_path = open_library('motor.csv')
-        self.ports = [[2, 0]]
-        self.fields = {'ref':     self.get_field_dict('str', 'Reference', '', 'M?'),
-                       'name':     self.get_field_dict('str', 'Name', '', 'MOTOR'),
-                       'p_kw':    self.get_field_dict('float', 'P', 'kW', 25),
-                       'cos_phi':    self.get_field_dict('float', 'PF', '', 0.8),
-                       'k':    self.get_field_dict('float', 'Isc/In', '', 7),
-                       'rx':      self.get_field_dict('float', 'R/X', '', 0.42),
-                       'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
-                       'load_profile':  self.get_field_dict('graph', 'Load Profile', '', 'load_prof_1', status_inactivate=True ) }
-        self.fields['load_profile']['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
-        self.text_model = [[(5,2), "${name}, ${ref}", True],
-                           [(5,None), "${p_kw}kW, ${cos_phi}pf", True],]
-        self.schem_model = [ 
-                             ['CIRCLE', (2,4), 2, False, []],
-                             # M
-                             ['LINE',(1.5,4),(1.75,3), [], 'thin'],
-                             ['LINE',(1.75,3),(2,4), [], 'thin'],
-                             ['LINE',(2,4),(2.25,3), [], 'thin'],
-                             ['LINE',(2.25,3),(2.5,4), [], 'thin'],
-                             # Sine
-                             ['ARC', (2.25,5), 0.25, 0, -180, [], 'thin'],
-                             ['ARC', (1.75,5), 0.25, -180, -360, [], 'thin'],
-                             # Connecting line
-                             ['LINE',(2,0),(2,2), []],
-                           ]
-        self.assign_tootltips()
-        
-    def equipment(self):
-        """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
-        p_mw = self.fields['p_kw']['value']/1000
-        pf = self.fields['cos_phi']['value']
-        return (CurrentSourceMotorData(name=self.fields['ref']['value'], sn_mva=p_mw/pf, p_mw=p_mw,
-                                       q_mvar=p_mw/pf*(1-pf**2)**0.5, **self.field_values('k', 'rx', 'in_service')),)

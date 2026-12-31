@@ -30,7 +30,7 @@ from functools import cached_property
 import pandapower as pp
 
 from ...core import constants
-from ...core.equipment import CurrentSourceMotorData, MotorData
+from ...core.equipment import MotorData
 from .supplies import network_parts, set_references
 from .translation import translate
 
@@ -111,7 +111,7 @@ class PowerNetwork:
 
     def is_motor(self, row):
         """True if the row ``(table, index)`` is a three phase motor"""
-        return isinstance(self.equipment.get(row), (MotorData, CurrentSourceMotorData))
+        return isinstance(self.equipment.get(row), MotorData)
 
     def line_limit_ka(self, ekey):
         """Current (kA) of a line at 100 % loading, all parallel circuits"""

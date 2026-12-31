@@ -58,7 +58,7 @@ KINDS = {
     'element_transformer3w': 'trafo3w', 'element_switch': 'switch', 'element_circuitbreaker': 'breaker',
     'element_fuse': 'fuse', 'element_contactor': 'contactor', 'element_co_switch': 'switch',
     'element_load': 'load', 'element_asymmetric_load': 'load', 'element_single_phase_load': 'load',
-    'element_async_motor_3ph': 'motor', 'element_async_motor_1ph': 'motor', 'element_async_motor': 'motor',
+    'element_async_motor_3ph': 'motor', 'element_async_motor_1ph': 'motor',
     'element_shunt': 'shunt', 'element_shunt_cap': 'shunt', 'element_ward': 'ward', 'element_xward': 'ward',
     'element_impedance': 'impedance', 'element_inductance': 'impedance',
 }
