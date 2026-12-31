@@ -295,6 +295,19 @@ def test_electrodes_with_the_same_name_are_counted():
     assert text.startswith('rod or pipe (2), plate: ') and len(uids) == 3
 
 
+@pytest.mark.parametrize('kind, rho, soil, said', [
+    ('plate', 2.5, (100.0,), True), ('plate', 100.0, (100.0,), False), ('plate', 300.0, (100.0,), False),
+    # It is enough that it conducts better than one of the layers that the pit reaches
+    ('plate', 200.0, (100.0, 400.0, 1.5), True), ('plate', 200.0, (100.0, 400.0, 3.0), False), ('rod', 2.5, (100.0,), False)])
+def test_plate_that_can_be_too_low_says_so(kind, rho, soil, said):
+    project, layout = _site([(kind, _filled(rho))], *soil)
+    item, ground = layout['electrodes'][0], layouts.soil(project, layout)
+    # Also if the line on the electrode alone comes only with the calculation
+    for alone in (None, [20.0, 30.0]):
+        messages = [row['message']['text'] for row in backfill.fields(item, ground, alone).values() if row.get('message')]
+        assert any('can be up to 6 % too low' in text for text in messages) == said
+
+
 def test_line_on_the_electrode_alone():
     project, layout = _site([('rod', _filled(2.5)), ('mesh', {})], 100.0)
     ground, rod = layouts.soil(project, layout), layout['electrodes'][0]

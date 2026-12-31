@@ -60,7 +60,7 @@ Compared with own finite volume calculations that do not use the library (soil 1
 | Trench through the layer boundary | Mostly up to 6 % too low, at worst about 10 % too low; up to 41 % too high |
 
 The author of the library states 1 to 6 % too low for a plate whose backfill conducts better than the soil. **This is the unsafe side.** The error of the whole layout is smaller, as the plate is only one part of it, but a layout
-of one plate has it in full. The report says so below its table. A design that meets a required resistance by less than 6 % with such a plate should not be taken as passed. Soil resistivity is usually known less well than this.
+of one plate has it in full. The report says so below its table, and the inspector below the pit size of such a plate. A design that meets a required resistance by less than 6 % with such a plate should not be taken as passed. Soil resistivity is usually known less well than this.
 
 ## Alternatives considered
 

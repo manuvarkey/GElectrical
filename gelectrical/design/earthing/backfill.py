@@ -232,7 +232,7 @@ def alone_text(electrode, alone):
 
 def fields(electrode, ground=None, alone=None):
     """Fields of an electrode for the inspector, as :func:`.layout.fields_of`, with messages: what is wrong with the backfill or
-    to know about it under the choice, and its effect under its size. ``ground``: the soil, None if it is not known yet;
+    to know about it under the choice, and its effect and accuracy under its size. ``ground``: the soil, None if it is not known yet;
     ``alone``: resistances ``(with, without backfill)`` or None"""
     result = fields_of(ELECTRODE_TYPES[electrode['type']].values, electrode['values'])
     backfill = backfill_of(electrode)
@@ -244,9 +244,13 @@ def fields(electrode, ground=None, alone=None):
         result['backfill']['message'] = {'status': 'failed' if wrong else 'warning', 'text': ' '.join(texts)}
     elif backfill.material == BACKFILL_CONCRETE:
         result['backfill']['message'] = {'status': 'info', 'text': 'The current is checked so that the concrete does not split.'}
-    if alone and not wrong:
+    notes = [alone_text(electrode, alone)] if alone and not wrong else []
+    # The library is less accurate here, and too low is the unsafe side (ADR 0104, Accuracy)
+    if electrode['type'] == 'plate' and ground and not wrong and backfill.rho < max(_soils(backfill_body(electrode), ground)):
+        notes.append('The resistance of a plate with this backfill can be up to 6 % too low.')
+    if notes:
         last = {'rod': 'hole_diameter', 'plate': 'pit_thickness'}.get(electrode['type'], 'trench_height')
-        result[last]['message'] = {'status': 'info', 'text': alone_text(electrode, alone)}
+        result[last]['message'] = {'status': 'info', 'text': ' '.join(notes)}
     return result
 
 
