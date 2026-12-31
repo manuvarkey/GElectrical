@@ -61,14 +61,6 @@ def set_schematic_font(face, size):
     SCHEM_FONT_SPACING = int(SCHEM_FONT_SIZE * 1.5)
 
 def hex2rgb(hexcode):
-    if len(hexcode) == 7:
-        r = int(hexcode[1:3],16)/255 
-        g = int(hexcode[3:5],16)/255
-        b = int(hexcode[5:7],16)/255
-        a = 1
-    elif len(hexcode) == 9:
-        r = int(hexcode[1:3],16)/255 
-        g = int(hexcode[3:5],16)/255
-        b = int(hexcode[5:7],16)/255
-        a = int(hexcode[7:9],16)/255
+    """``(r, g, b, a)`` from 0 to 1 of ``#rrggbb`` or ``#rrggbbaa``"""
+    r, g, b, a = (int(hexcode.ljust(9, 'f')[i:i + 2], 16)/255 for i in (1, 3, 5, 7))
     return (r, g, b, a)

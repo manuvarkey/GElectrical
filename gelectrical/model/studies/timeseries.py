@@ -57,11 +57,13 @@ class TimeSeriesStudy:
         # Step 1: the load flow of all hours. Each quantity is a list with a value for each hour
         unsolved, circuit_nodes = (), {}
         if self.three_phase:
-            voltages, elements, circuit_nodes, unsolved = self._run_unbalanced()
+            with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
+                voltages, elements, circuit_nodes, unsolved = self._run_hours(run)
         else:
             run = BalancedLoadFlow(self.power_network)
             if self.power_network.network.two_wire or run.sharing.generators:
-                voltages, elements, circuit_nodes, unsolved = self._run_balanced_hours(run)
+                # Two-wire circuits, or generators that share the load
+                voltages, elements, circuit_nodes, unsolved = self._run_hours(run)
             else:
                 voltages, elements = run.unsupplied.taken_out(*run_time_series(
                     self.power_network, self.load_factors(), HOURS, tuple(drops.values()), series_quantities()))
@@ -87,18 +89,8 @@ class TimeSeriesStudy:
         return TimeSeriesResult(self.three_phase, nodes, {ekey: ElementFlow(*flow) for ekey, flow in elements.items()},
                                 unsolved, hours=HOURS)
 
-    def _run_unbalanced(self):
-        """See :meth:`_Hours.result`"""
-        with UnbalancedLoadFlow(self.power_network, self.return_path) as run:
-            hours = _Hours(self)
-            for hour in HOURS:
-                hours.start(hour)
-                hours.add(*run.run(), run.run, run.unsolved)
-            return hours.result()
-
-    def _run_balanced_hours(self, run):
-        """The same with the :class:`BalancedLoadFlow` ``run``, for a network with two-wire circuits
-        or with generators that share the load"""
+    def _run_hours(self, run):
+        """See :meth:`_Hours.result`. The load flow ``run`` for one hour after the other"""
         hours = _Hours(self)
         for hour in HOURS:
             hours.start(hour)
