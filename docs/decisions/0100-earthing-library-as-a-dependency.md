@@ -30,10 +30,11 @@ No new inputs, functions or interface. The new functions of the library (two soi
 The package requires Matplotlib, but loads it only for its plots. GElectrical does not use them.
 
 - **Application:** the sidecar spec leaves Matplotlib out, and `--check-imports` fails if it is loaded. The built sidecar has no file of it.
-- **Development and test environments:** left out as well (owner, 2026-12-31). An override in `pixi.toml` gives the requirement a condition that is never true.
-  This is an option of pixi for such cases. The library keeps Matplotlib as a requirement, as its other users need the plots.
+- **Development and test environments** now contain it (7 packages with `earthing`, about 40 MB). pandapower loads it if it is installed, which adds 0.2 to 0.3 s to its import.
+  The backend starts as fast as before, as it loads pandapower later in the background.
+- It comes from conda-forge, as it is compiled. All other packages keep their versions.
 
-ADR 0028 (no Matplotlib in the environments) therefore still holds.
+This part of ADR 0028 (no Matplotlib in the environments) therefore no longer holds. It holds again when the library makes Matplotlib an optional extra (backlog C175).
 
 ## 3. Results that move
 
@@ -78,6 +79,7 @@ thick pipes against the independent calculation, and what the design module need
 
 ## Alternatives considered
 
-- **A new copy of 3.0.0.** 3000 lines of foreign code, and changes that can drift apart again.
-- **Matplotlib in the development environments** (first version of this ADR). About 40 MB that nothing uses, and 0.2 to 0.3 s more for the import of pandapower.
+- **A new copy of 3.0.0.** No Matplotlib in the environments, but 3000 lines of foreign code, and changes that can drift apart again.
+- **Leave Matplotlib out of the environments.** An override in `pixi.toml` with a condition that is never true leaves it out,
+  but pixi (0.85 and 0.87) then takes its own lock file as out of date (`pixi lock --check`), so every build stops. Tried 2026-12-31.
 - **Shortest piece of 2 radii, as `min_pieces` of the library.** Up to 4.8 % above the independent calculation.
