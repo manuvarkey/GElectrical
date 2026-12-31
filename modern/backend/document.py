@@ -52,6 +52,9 @@ class RecordingStack:
         if self._receivers:
             self._receivers.pop()
 
+    def haschanged(self):
+        return True
+
     def reset(self):
         self.texts = []
         self._receivers = []

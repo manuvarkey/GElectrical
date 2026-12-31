@@ -30,12 +30,16 @@ class Stack:
 
     If an exception occurs while an action is done or undone, the stack is cleared to avoid any
     further data corruption.
+
+    The state that is saved is marked with :func:`savepoint`, and :func:`haschanged` says whether an
+    action was done or undone since then.
     '''
 
     def __init__(self):
         self._undos = deque()
         self._redos = deque()
         self._receiver = self._undos
+        self._savepoint = None
 
     def canundo(self):
         ''' Return *True* if undos are available '''
@@ -79,10 +83,15 @@ class Stack:
         ''' Clear the undo list. '''
         self._undos.clear()
         self._redos.clear()
+        self._savepoint = None
         self._receiver = self._undos
 
     def undocount(self):
         ''' Return the number of undos available. '''
+        return len(self._undos)
+
+    def redocount(self):
+        ''' Return the number of redos available. '''
         return len(self._undos)
 
     def undotext(self):
@@ -121,3 +130,14 @@ class Stack:
             self._receiver.append(action)
         if self._receiver is self._undos:
             self._redos.clear()
+
+    def savepoint(self):
+        ''' Set the savepoint. '''
+        self._savepoint = self.undocount()
+
+    def haschanged(self):
+        ''' Return *True* if the state has changed since the savepoint.
+
+        This will always return *True* if the savepoint has not been set.
+        '''
+        return self._savepoint is None or self._savepoint != self.undocount()
