@@ -95,7 +95,7 @@ def test_readings_that_are_off_do_not_count():
     found = _found(SPACINGS, readings, off=(4.0,))
     assert _values(found) == pytest.approx((100, 450, 3), rel=5e-3)
     # Its difference is given, but is not the largest one
-    assert found['readings'][2]['difference'] == pytest.approx(100*(1/3 - 1), abs=.5) and found['largest'] < .05
+    assert found['readings'][2]['difference'] == pytest.approx(100*(1 - 1/3), abs=.5) and found['largest'] < .05
 
 
 def test_messages():
@@ -129,12 +129,29 @@ def test_readings_change_their_kind():
         layouts.check_measurements(changed, {}, [{'spacing': 1, 'resistivity': 5}])
 
 
+def test_largest_spacing_against_the_size_of_the_layout():
+    layout = _layout((1.0, 2.0, 4.0, 8.0), [_wenner(a, 100, 450, 3) for a in (1, 2, 4, 8)], off=(8.0,))
+    layout['networks'] = ['A']
+
+    def messages():
+        return [(item['status'], item['text']) for item in measurements.evaluate(layout)['messages']]
+    assert messages() == []         # no electrodes yet
+    layout['electrodes'] = [layouts.make_electrode(layout, {
+        'type': 'mesh', 'network': 'A', 'values': {'length_x': 20.0, 'length_y': 10.0}})]
+    # Outlines do not count, as they are no part of the earth
+    layout['outlines'] = [layouts.make_outline(layout, {'kind': 'fence', 'points': [[-50, 0], [50, 0]]})]
+    (status, text), = messages()
+    assert status == 'info' and 'largest spacing used is 4 m, and the electrodes of the layout extend over 20 m' in text
+    layout['electrodes'][0]['values'].update(length_x=4.0, length_y=4.0)
+    assert messages() == []
+
+
 def test_measurements_are_loaded_as_far_as_possible():
     assert layouts._load_measurements(None) == layouts.new_layout('Site')['measurements']
     loaded = layouts._load_measurements({
         'values': {'reading': 'Unknown', 'pin_depth': .2}, 'used': {'rho_upper': 100},
         'readings': [{'use': False, 'spacing': 1, 'resistance': 5}, {'spacing': 0, 'resistance': 5}, 'text', {'spacing': 2}]})
-    assert loaded == {'values': {'reading': 'Resistance', 'pin_depth': .2}, 'used': None,
+    assert loaded == {'values': {'reading': 'Resistance', 'pin_depth': .2, 'conditions': ''}, 'used': None,
                       'readings': [{'use': False, 'spacing': 1.0, 'resistance': 5.0}]}
 
 

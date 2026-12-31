@@ -945,7 +945,7 @@ def test_soil_measurements(runtime, site):
 def test_soil_measurements_are_a_table_field(runtime, site):
     found = _measure(runtime, site, readings=READINGS, values={'pin_depth': .1})
     fields = {field['code']: field for field in found['field_schema']}
-    assert found['values'] == {'reading': 'Resistance', 'pin_depth': .1} and fields['readings']['type'] == 'table'
+    assert found['values'] == {'reading': 'Resistance', 'pin_depth': .1, 'conditions': ''} and fields['readings']['type'] == 'table'
     table = fields['readings']['table']
     assert [(c['code'], c['editable']) for c in table['columns']] == [
         ('use', True), ('spacing', True), ('resistance', True), ('resistivity', False), ('difference', False)]
@@ -994,9 +994,11 @@ def test_soil_measurements_are_saved_and_copied(runtime, site, tmp_path):
 
 def test_report_of_soil_measurements(runtime, site):
     assert 'Soil measurements' not in _report(runtime)
-    _measure(runtime, site, readings=[dict(item, use=item['spacing'] != 32) for item in READINGS], values={'pin_depth': .5})
+    _measure(runtime, site, readings=[dict(item, use=item['spacing'] != 32) for item in READINGS],
+             values={'pin_depth': .5, 'conditions': 'March, dry'})
     html = _report(runtime)
-    for text in ('Soil measurements', 'Four-pin test', 'Depth of the pins: 0.5 m', 'Upper layer found', 'Curve differs',
+    for text in ('Soil measurements', 'Four-pin test', 'Depth of the pins: 0.5 m', 'Date and condition of the soil: March, dry.',
+                 'Upper layer found', 'Difference from curve',
                  'Largest difference between readings and curve', 'squared relative differences',
                  'deeper than a tenth of the spacing at 1, 2, 4 m', 'is not taken from them'):
         assert text in html, text

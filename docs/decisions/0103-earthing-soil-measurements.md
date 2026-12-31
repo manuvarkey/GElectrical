@@ -15,7 +15,7 @@ the property inspector had none.
 
 ## Decision
 
-**D1. Readings belong to a layout.** `measurements` of the layout record holds `values` (`reading`: Resistance or Resistivity; `pin_depth`), `readings`
+**D1. Readings belong to a layout.** `measurements` of the layout record holds `values` (`reading`: Resistance or Resistivity; `pin_depth`; `conditions`, free text for the date and the condition of the soil), `readings`
 (`use`, `spacing` and the measured value, at most 100) and `used`, the soil values that were taken from them. Only what was measured is stored; the other
 value is calculated. Readings that are off are stored too. Copying a layout copies them. The schema of the module stays 1, and
 the geometry hash does not contain them, so no stored solution becomes out of date. If *Readings are* is changed, the stored readings are converted
@@ -46,7 +46,13 @@ A depth of 0 means *not given*, so no depth is assumed.
 - fewer than three different spacings: no result;
 - pins deeper than a tenth of a spacing, with the spacings;
 - both layers less than 10 % apart: use one value. The resistance of any earth is between those in uniform soil of either layer, so it changes by less than that;
-- a value at the end of the range that is tried: the real layer can be thinner or deeper, or the contrast larger.
+- a value at the end of the range that is tried: the real layer can be thinner or deeper, or the contrast larger;
+- the largest spacing used is smaller than the longer side of the area of the electrodes: both lengths are stated, as information without a verdict. Readings say less about the soil
+  deeper than their spacing. No limit for the ratio could be confirmed in IEEE 80 or IEEE 81. [Southey and Dawalibi](https://www.sestech.com/pdf/161_short%20pin%20spacing%20paper.pdf) write that the
+  largest spacing needed is not easy to state; [Kherif et al. (2024)](https://orca.cardiff.ac.uk/175168/1/FINAL%20VERSION%20%28POST%20PRINT%29.pdf) found the lower layer up to 45 % different with short spacings.
+
+The window has a field for the date and the condition of the soil. Its tooltip says that wet soil can make the earth look better than in the dry season. No correction factor is applied.
+The difference of a reading is 100 (reading − curve)/reading: + means that the reading is above the curve.
 
 **D6. No message "does not show two layers clearly".** The approved design asked for one only if it can be explained and is backed by a check. Tried on 160 random soils with 4 to 6 readings and 3 % noise, each
 reading then moved by 5 %: of the 146 cases without a warning of the library, 21 still moved a value by more than a factor of three, and many of the 14 with a warning hardly moved.
@@ -58,6 +64,7 @@ cells are reported together (`details.errors`). If a soil value is changed by ha
 **D8. Table field.** The property inspector has a new field type `table`. Python describes the columns like fields (`Value.column`) and gives the rows.
 
 - After one edit, one paste or one switch of a column the inspector emits `rows` with all rows. It does not validate. Errors come back by `code[row].column` and are shown at the cell, where the typed text stays.
+- The last row is always empty, to type or paste a new row in; there is no button to add one. An empty row is never sent. Each other row has a button that removes it, by mouse or keyboard.
 - A new row is sent when its numbers are filled in, so an unfinished row is not an error.
 - Pasted numbers with commas only are read with decimal commas, and a message says so with an example. With commas and points together, or two commas in a number, nothing is pasted and the message says why.
 - Typed commas are not converted: the host refuses them, with a hint.
@@ -84,6 +91,7 @@ cells are reported together (`details.errors`). If a soil value is changed by ha
 | --- | --- | --- |
 | Pin depth in the calculation | Only checked (D4) | Keep |
 | "Almost equal" | 10 % | Keep |
+| Largest spacing against the size of the layout | Information with both lengths, no limit | Keep until a source for a limit is found |
 | Message of D6 | Left out, with a permanent note | Keep |
 
 ## Verification

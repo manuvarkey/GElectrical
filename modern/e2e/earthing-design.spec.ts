@@ -584,9 +584,7 @@ test.describe("soil measurements", () => {
     await expect(take).toBeDisabled();
 
     // Step 1: two readings with the keyboard alone. The first one is stored when both values are there
-    await window.getByRole("button", { name: "Add row" }).focus();
-    await page.keyboard.press("Enter");
-    await expect(spacing(1)).toBeFocused();
+    await spacing(1).focus();
     await page.keyboard.type("1");
     await page.keyboard.press("Tab");
     await page.keyboard.type("16.4");

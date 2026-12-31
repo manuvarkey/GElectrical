@@ -8,9 +8,12 @@
   It never validates: the host answers with new rows or with `errors` by
   `code[row].column`. Until then the typed text stays, also when it is wrong.
 
-  Keyboard: Tab goes through the cells; Enter goes to the next row and adds one
-  after the last; the up and down arrows change the row; Escape takes back the
-  typed text, then the edits the host has not accepted. Rows copied in a
+  The last row is always empty: a new row is typed or pasted there. It is no
+  row of the host until its numbers are filled in.
+
+  Keyboard: Tab goes through the cells and the buttons that remove a row; Enter
+  goes to the next row; the up and down arrows change the row; Escape takes back
+  the typed text, then the edits the host has not accepted. Rows copied in a
   spreadsheet are pasted from the current cell on.
 -->
 <template>
@@ -41,7 +44,7 @@
                   :data-all="column.code"
                   :checked="stateOf(column) === 'all'"
                   :indeterminate="stateOf(column) === 'some'"
-                  :disabled="readonly || !isEditable(column) || !rows.length"
+                  :disabled="readonly || !isEditable(column) || !filled.length"
                   @change="setAll(column, ($event.target as HTMLInputElement).checked)"
                   @keydown.enter.prevent
                 />
@@ -110,12 +113,13 @@
             </td>
             <td v-if="!readonly" class="eui-table-field__remove-cell">
               <button
+                v-if="index < filled.length"
                 type="button"
                 class="eui-plain-button eui-table-field__button"
                 :aria-label="`Remove row ${index + 1}`"
                 :data-tooltip="`Remove row ${index + 1}`"
                 :data-remove="index"
-                :disabled="rows.length <= (table.min_rows ?? 0)"
+                :disabled="filled.length <= (table.min_rows ?? 0)"
                 @click="removeRow(index)"
               >
                 <EuiIcon name="trash" :size="14" />
@@ -125,20 +129,12 @@
         </tbody>
       </table>
     </div>
-    <div v-if="!readonly" class="eui-table-field__foot">
-      <button
-        ref="addRef"
-        type="button"
-        class="eui-plain-button eui-table-field__button eui-table-field__add"
-        :disabled="full"
-        :data-tooltip="
-          full ? `At most ${table.max_rows} rows` : 'Rows copied in a spreadsheet can be pasted in a cell.'
-        "
-        data-action="add-row"
-        @click="addRow"
-      >
-        <EuiIcon name="plus" :size="14" /> Add row
-      </button>
+    <div v-if="!readonly" class="eui-table-field__hint">
+      {{
+        full
+          ? `The table is full: at most ${table.max_rows} rows.`
+          : "Type in the last row to add one, or paste rows from a spreadsheet."
+      }}
     </div>
     <div v-for="text in otherErrors" :key="text" class="eui-table-field__error" role="alert">{{ text }}</div>
     <div aria-live="polite">
@@ -191,8 +187,13 @@ const notice = ref<{ status: "info" | "warning"; text: string } | null>(null);
 let sent: RowCells[][] = [];
 
 const sentRows = computed(() => pending.value ?? saved.value);
-const rows = computed(() => [...sentRows.value, ...drafts.value]);
-const full = computed(() => props.table.max_rows !== undefined && rows.value.length >= props.table.max_rows);
+/** Rows with values. */
+const filled = computed(() => [...sentRows.value, ...drafts.value]);
+const full = computed(() => props.table.max_rows !== undefined && filled.value.length >= props.table.max_rows);
+/** The rows shown: an empty one at the end, unless a new row is still being filled in. */
+const rows = computed(() =>
+  props.readonly || full.value || drafts.value.length ? filled.value : [...filled.value, newRow(props.table.columns)],
+);
 
 // The host has new rows. If they are those of an earlier edit, the answers to the later ones still come: the typed
 // rows stay until then, so that quick edits do not get lost.
@@ -241,9 +242,11 @@ const otherErrors = computed(() => {
   return ownErrors.value.filter(([path]) => !cells.has(path)).map(([, text]) => text);
 });
 
-/** Takes the edited rows: the first `count` are those of the host, the others are new ones. */
-function take(all: RowCells[], count: number) {
+/** Takes the edited rows: the first `count` are those of the host, the others are new ones, or still empty. */
+function take(edited: RowCells[], count: number) {
   notice.value = null;
+  const empty = newRow(props.table.columns);
+  const all = edited.filter((row, index) => index < count || !sameRow(row, empty, props.table.columns));
   let end = count;
   while (end < all.length && isComplete(all[end]!, props.table.columns)) end += 1;
   drafts.value = all.slice(end);
@@ -282,23 +285,16 @@ function commit() {
 
 function setAll(column: EuiTableColumn, value: boolean) {
   take(
-    rows.value.map((row) => ({ ...row, [column.code]: value })),
+    filled.value.map((row) => ({ ...row, [column.code]: value })),
     sentRows.value.length,
   );
 }
 
 function stateOf(column: EuiTableColumn): "all" | "some" | "none" {
   const on = isEditable(column)
-    ? rows.value.filter((row) => row[column.code] === true).length
+    ? filled.value.filter((row) => row[column.code] === true).length
     : props.table.rows.filter((row) => row[column.code] === true).length;
-  return on === 0 ? "none" : on === rows.value.length ? "all" : "some";
-}
-
-function addRow() {
-  // An unfinished row is filled in first
-  if (!drafts.value.length && !full.value) take([...rows.value, newRow(props.table.columns)], sentRows.value.length);
-  const index = drafts.value.length ? sentRows.value.length : rows.value.length - 1;
-  focusCell(index, firstBlank(index) ?? textColumns()[0]);
+  return on === 0 ? "none" : on === filled.value.length ? "all" : "some";
 }
 
 function removeRow(index: number) {
@@ -308,15 +304,16 @@ function removeRow(index: number) {
     index < count ? count - 1 : count,
   );
   void nextTick(() => {
-    const next = Math.min(index, rows.value.length - 1);
-    (tableRef.value?.querySelector<HTMLElement>(`[data-remove="${next}"]:not(:disabled)`) ?? addRef.value)?.focus();
+    const next = Math.min(index, filled.value.length - 1);
+    const button = tableRef.value?.querySelector<HTMLElement>(`[data-remove="${next}"]:not(:disabled)`);
+    if (button) button.focus();
+    else focusCell(rows.value.length - 1, textColumns()[0]);
   });
 }
 
 // Keyboard
 
 const tableRef = ref<HTMLTableElement | null>(null);
-const addRef = ref<HTMLButtonElement | null>(null);
 const cellId = (index: number, column: EuiTableColumn) => `${props.id}-${index}-${column.code}`;
 const textColumns = () => props.table.columns.filter((column) => isEditable(column) && column.type !== "bool");
 const firstBlank = (index: number) =>
@@ -335,8 +332,8 @@ function keydown(event: KeyboardEvent, index: number, column: EuiTableColumn) {
     if (event.shiftKey) focusCell(index - 1, rows.value[index - 1] && column);
     // A new row is filled in cell by cell, then the next one follows
     else if (index >= sentRows.value.length && firstBlank(index)) focusCell(index, firstBlank(index));
-    else if (index + 1 < rows.value.length) focusCell(index + 1, column);
-    else if (!props.readonly) addRow();
+    else if (index + 1 < rows.value.length)
+      focusCell(index + 1, index + 1 < filled.value.length ? column : textColumns()[0]);
   } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !list && !event.shiftKey) {
     const next = index + (event.key === "ArrowDown" ? 1 : -1);
     if (!rows.value[next]) return;
@@ -355,8 +352,7 @@ function escape(event: KeyboardEvent, index: number, column: EuiTableColumn) {
     if (sent.length) return; // on its way to the host
     pending.value = null;
     drafts.value = [];
-    if (rows.value.length) focusCell(Math.min(index, rows.value.length - 1), column);
-    else void nextTick(() => addRef.value?.focus());
+    focusCell(Math.min(index, rows.value.length - 1), column);
   } else return;
   notice.value = null;
   event.preventDefault();
@@ -549,9 +545,9 @@ td.eui-table-field__calculated {
   border-radius: var(--eui-radius);
   color: var(--eui-icon);
 }
-.eui-table-field__add {
-  padding: 0 var(--eui-space-3);
-  color: var(--eui-accent);
+.eui-table-field__hint {
+  color: var(--eui-text-muted);
+  font-size: var(--eui-font-size-caption);
 }
 .eui-table-field__button:disabled {
   opacity: 0.4;

@@ -233,6 +233,8 @@ MEASUREMENT_FIELDS = (
           'calculated.', choices=(READING_RESISTANCE, READING_RESISTIVITY)),
     Value('pin_depth', 'float', 'Depth of the pins', 'm', 0.0, 'How deep the pins are in the ground. It is only used to check '
           'that it is at most a tenth of each spacing.\n0: not given', 0.0, 10.0),
+    Value('conditions', 'str', 'Date and condition of the soil', '', '', 'For example "March, dry". Wet soil conducts better, '
+          'so readings taken in it can make the earth look better than it is in the dry season.'),
 )
 USE = Value('use', 'bool', 'Use', '', True, 'Readings that are off are kept, but do not count for the result.')
 SPACING = Value('spacing', 'float', 'Spacing', 'm', None, 'Distance between two neighbouring pins. The same spacing can be '

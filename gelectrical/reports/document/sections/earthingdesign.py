@@ -275,10 +275,13 @@ class EarthingDesignSection(SectionKind):
         note = ['Four-pin test (Wenner). The %s was measured; the other value is calculated.' % measured]
         if values['pin_depth']:
             note.append('Depth of the pins: %g m.' % values['pin_depth'])
+        if values['conditions']:
+            note.append('Date and condition of the soil: %s.' % values['conditions'].rstrip('.'))
+        note.append('Difference: + if the reading is above the curve of the soil found.')
         blocks = [Heading('Soil measurements', anchor + '-measurements', 4),
                   Table('design-measurements', _columns(
                       ('Sl.No.', 10, False), ('Used', 10, False), ('Spacing (m)', 18, True), ('Resistance (Ohm)', 21, True),
-                      ('Resistivity (Ohm.m)', 21, True), ('Curve differs (%)', 20, True)), rows, style='fixed'),
+                      ('Resistivity (Ohm.m)', 21, True), ('Difference from curve (%)', 20, True)), rows, style='fixed'),
                   Text(tuple(note), 'note'), self._measurement_figure(context, found)]
         # Step 2: the soil found, and what to know about it
         soil = found['soil']

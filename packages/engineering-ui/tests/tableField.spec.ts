@@ -105,6 +105,40 @@ describe("table field", () => {
     expect(wrapper.findAll("tbody tr")).toHaveLength(6);
   });
 
+  it("always has an empty last row, which is no row of the host", async () => {
+    const { wrapper, cell, type, sent, answer } = setup([]);
+    expect(wrapper.findAll("tbody tr")).toHaveLength(1);
+    expect(wrapper.find("[data-remove]").exists()).toBe(false);
+    expect(wrapper.get('[data-all="use"]').attributes("disabled")).toBeDefined();
+    await type("0.length", "1", "Tab");
+    await cell("0.length").trigger("blur");
+    // The row being filled in is the last one until it is complete
+    expect(wrapper.findAll("tbody tr")).toHaveLength(1);
+    await type("0.mass", "2");
+    await answer();
+    expect(sent()).toHaveLength(1);
+    expect(wrapper.findAll("tbody tr")).toHaveLength(2);
+    expect(focused()).toBe("1.length");
+    // Without anything in it, it is not kept or sent
+    await cell("1.use").setValue(true);
+    await type("1.length", "");
+    expect(sent()).toHaveLength(1);
+    // The heading box is for the rows with values only
+    const all = wrapper.get<HTMLInputElement>('[data-all="use"]');
+    expect([all.element.indeterminate, all.element.checked]).toEqual([false, true]);
+    await wrapper.get('[data-remove="0"]').trigger("click");
+    expect(sent()[1]).toEqual([]);
+    await nextTick();
+    expect(focused()).toBe("0.length");
+  });
+
+  it("has no empty row when it is full", () => {
+    const rows = Array.from({ length: 100 }, (_item, index) => ({ use: true, length: index + 1, mass: 1, share: 1 }));
+    const { wrapper } = setup(rows);
+    expect(wrapper.findAll("tbody tr")).toHaveLength(100);
+    expect(wrapper.text()).toContain("at most 100 rows");
+  });
+
   it("removes a row and keeps the focus in the table", async () => {
     const { wrapper, sent } = setup();
     await wrapper.get('[data-remove="1"]').trigger("click");
@@ -137,8 +171,7 @@ describe("table field", () => {
   });
 
   it("waits for the second column when columns are pasted one by one", async () => {
-    const { paste, sent, wrapper } = setup([]);
-    await wrapper.get('[data-action="add-row"]').trigger("click");
+    const { paste, sent } = setup([]);
     await paste("0.length", "1\n2\n3");
     expect(sent()).toHaveLength(0);
     await paste("0.mass", "4\n5\n6");
@@ -161,7 +194,8 @@ describe("table field", () => {
     const { wrapper, cell } = setup(tableRows, { readonly: true });
     expect(cell("0.length").attributes("readonly")).toBeDefined();
     expect(cell("0.use").attributes("disabled")).toBeDefined();
-    expect(wrapper.find('[data-action="add-row"]').exists()).toBe(false);
+    expect(wrapper.findAll("tbody tr")).toHaveLength(tableRows.length);
+    expect(wrapper.find("[data-remove]").exists()).toBe(false);
   });
 });
 

@@ -30,6 +30,7 @@ import earthing as library
 import numpy as np
 
 from ...core.fields import get_field_dict
+from . import geometry
 from .layout import (LayoutError, MAX_READINGS, MEASUREMENT_FIELDS, READING_RESISTANCE, RESISTANCE, RESISTIVITY,
                      SOIL_TWO_LAYERS, SPACING, USE, both_values, fields_of, plain)
 
@@ -80,8 +81,8 @@ def found_soil(layout):
 def evaluate(layout):
     """Everything that follows from the readings:
 
-    * ``readings``: ``{use, spacing, resistance, resistivity, difference}``. ``difference`` (%): how far the curve is
-      above (+) or below (-) the reading, None without a result
+    * ``readings``: ``{use, spacing, resistance, resistivity, difference}``. ``difference`` (%): how far the reading
+      is above (+) or below (-) the curve, as a share of the reading; None without a result
     * ``soil``: ``{rho_upper, rho_lower, layer_depth}``, or None with too few different spacings
     * ``largest``: largest difference (%) of the readings that are used, without its sign
     * ``curve``: ``[[spacing, resistivity]]`` of the soil found
@@ -96,7 +97,7 @@ def evaluate(layout):
         x = np.geomspace(min(spacings)/1.5, max(spacings)*1.5, CURVE_POINTS)
         curve = np.column_stack([x, soil.predict_measurements(x)]).tolist()
         measured = np.array([item['resistivity'] for item in readings])
-        differences = (100*(soil.predict_measurements(spacings)/measured - 1)).tolist()
+        differences = (100*(1 - soil.predict_measurements(spacings)/measured)).tolist()
     for item, difference in zip(readings, differences):
         item['difference'] = difference
     return {'readings': readings, 'curve': curve, 'ranges': _ranges(readings, curve),
@@ -137,7 +138,16 @@ def _messages(layout, soil):
     # Step 3: a result at the end of the range of the search is not found, it is only the last value that was tried
     else:
         texts += _at_the_end(soil, _used(layout)[0])
-    return [{'status': 'warning', 'text': text} for text in texts]
+    messages = [{'status': 'warning', 'text': text} for text in texts]
+    # Step 4: the size of the layout. IEEE 80 and IEEE 81 give no limit that could be confirmed, so both lengths are
+    # stated and nothing is judged (ADR 0103)
+    widest = max((item['spacing'] for item in readings if item['use']), default=None)
+    size = geometry.electrode_size(layout)
+    if soil is not None and widest < size:
+        messages.append({'status': 'info', 'text': 'The largest spacing used is %s m, and the electrodes of the layout extend '
+                         'over %s m. The readings say less about the soil deeper than the spacing, which also decides the '
+                         'resistance of a large earth.' % (plain(widest), plain(size))})
+    return messages
 
 
 def _at_the_end(soil, spacings):
@@ -180,8 +190,8 @@ def fields(layout, found):
     is calculated and read-only."""
     values = layout['measurements']['values']
     resistance = values['reading'] == READING_RESISTANCE
-    difference = {'code': 'difference', 'type': 'float', 'caption': 'Curve differs', 'unit': '%', 'decimal': 1,
-                  'editable': False, 'tooltip': 'How far the curve of the soil found is above (+) or below (-) the reading.'}
+    difference = {'code': 'difference', 'type': 'float', 'caption': 'Difference from curve', 'unit': '%', 'decimal': 1,
+                  'editable': False, 'tooltip': '+: the reading is above the curve of the soil found. -: it is below.'}
     rows = []
     for item in found['readings']:
         calculated = 'resistivity' if resistance else 'resistance'

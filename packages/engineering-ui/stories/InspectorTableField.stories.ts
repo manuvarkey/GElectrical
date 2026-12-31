@@ -106,10 +106,13 @@ export const Keyboard: Story = {
     await userEvent.keyboard("40{Enter}");
     await expect(args.onRows).toHaveBeenCalledTimes(1);
     await expect(canvas.getByRole("textbox", { name: "Length (m), row 6" })).toHaveFocus();
-    await userEvent.keyboard("{Escape}");
+    // A row is removed with the keyboard as well
+    canvas.getByRole("button", { name: "Remove row 5" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onRows).toHaveBeenCalledTimes(2);
     await expect(canvas.queryByRole("textbox", { name: "Length (m), row 6" })).toBeNull();
     await userEvent.click(canvas.getByRole("checkbox", { name: "Use, all rows" }));
-    await expect(args.onRows).toHaveBeenCalledTimes(2);
+    await expect(args.onRows).toHaveBeenCalledTimes(3);
     await expect(canvas.getByRole("checkbox", { name: "Use, row 3" })).toBeChecked();
   },
 };
