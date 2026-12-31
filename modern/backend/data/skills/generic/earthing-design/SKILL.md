@@ -18,9 +18,10 @@ fences and areas to check.
 1. `get_earthing_design` without a layout: the layouts, earth networks that
    can be added, and the electrode types with their fields, units and default
    values.
-2. Agree the inputs with the user: soil resistivity (project settings page
-   `Earthing`, or the layout's own value), fault duration, which limits apply.
-   Do not assume a soil resistivity; ask for a measured value.
+2. Agree the inputs with the user: soil resistivity, fault duration, which limits
+   apply. Do not assume a soil resistivity; ask for a measured value. `soil` of the
+   layout chooses it: `Project value` (settings page `Earthing`), `Own value` (`rho`),
+   or `Two layers` (`rho_upper`, `rho_lower` in ohm metre, `layer_depth` in m).
 3. `edit_earthing_design`: `add_layout`, `add_network`, `add` electrodes and
    outlines, `set_layout`. Give `ref` to new objects and use `"$ref"` later in
    the same call. In `batch`, a network made by `edit_earth_networks` can be
@@ -50,6 +51,7 @@ fences and areas to check.
 - The faults are listed with the worst first, for its voltage and duration.
 - `result.density` is the average current density of each electrode (A/m²) against the
   `limit` above which the soil dries out during the fault. `over` lists the electrodes above it.
+  With two soil layers each electrode has its own limit (`limits`), and one in both layers the lower of the two.
   It is for the chosen fault only: with `faults.worse_density` check that fault as well.
 - Read `warnings` of the layout: an electrode exactly on another one has no effect.
 - An earth network is in one layout only. In a layout its resistance is
@@ -70,7 +72,10 @@ fences and areas to check.
 
 ## Limits of the method - tell the user
 
-- Uniform soil. Layered soil is not covered.
+- Uniform soil, or two level layers for one layout. The limits of IEEE 80 use the upper
+  layer, on which people stand. Line impedances always use the project value.
+- With two layers a vertical plate must be completely in one of them, and the largest number
+  of elements is smaller (the error message says how many).
 - Each earth network is at one voltage: no voltage drop along its conductors.
 - The network analysis uses the transfer resistances between the earth networks of
   one layout (`soil_couplings` of `get_topology`). Networks in different layouts are

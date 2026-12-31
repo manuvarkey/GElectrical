@@ -450,6 +450,14 @@ def test_earthing_design_tools(runtime, client):
     assert 0 < voltages['touch']['max'] < 10*r and voltages['touch']['within_limit'] is True
     assert not voltages['touch']['everywhere'] and 'values' not in voltages['touch']
 
+    # Soil in two layers. The drawing among the fields is not for this client
+    client.call('edit_earthing_design', {'ops': [{'op': 'set_layout', 'layout': layout, 'values': {
+        'soil': 'Two layers', 'rho_upper': 100, 'rho_lower': 50, 'layer_depth': 2}}]})
+    detail = client.call('get_earthing_design', {'layout': layout})['data']
+    assert detail['soil']['rho_lower'] == 50 and not any(f['type'] == 'drawing' for f in detail['fields'])
+    layered = client.call('run_earthing_design', {'layout': layout})['data']
+    assert layered['result']['r'][0][0] < r and layered['result']['density']['limits']
+
     error = client.error('edit_earthing_design', {'ops': [{'op': 'add_network', 'layout': layout, 'network': 'N9'}]})
     assert error['code'] == 'not_found' and error['field'] == 'ops[0].network'
     error = client.error('batch', {'ops': [{'tool': 'edit_earth_networks',

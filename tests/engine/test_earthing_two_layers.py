@@ -1,0 +1,303 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Soil in two layers in the earthing design (ADR 0102): resistances against a calculation without the ``earthing``
+library, the limits of equal, very deep and very thin layers, and which soil value the other results use"""
+
+import math
+from types import SimpleNamespace
+
+import earthing as library
+import numpy as np
+import pytest
+import scipy.special
+
+from gelectrical.design.earthing import geometry, layout as layouts, permissible, results, soilsection, solver, voltagemaps
+
+GRID = [('mesh', {'length_x': 20.0, 'length_y': 20.0, 'n_x': 5, 'n_y': 5, 'depth': 0.5})] + [
+    ('rod', {'x': x, 'y': y, 'length': 6.0, 'depth': 0.5}) for x in (0.0, 20.0) for y in (0.0, 20.0)]
+
+
+def _site(electrodes=(), upper=None, lower=None, depth=None, **values):
+    """``(project, layout)``. ``lower`` None: own uniform value ``upper``; both None: the project value of 100 Ohm.m"""
+    project = SimpleNamespace(fields={'Earthing': {'soil_resistivity': {'value': 100.0}}},
+                              earth_networks={'A': {'name': 'A', 'r_earth': 1.0}})
+    layout = layouts.new_layout('Site')
+    layout['networks'] = ['A']
+    if lower is not None:
+        values = dict(values, soil=layouts.SOIL_TWO_LAYERS, rho_upper=upper, rho_lower=lower, layer_depth=depth)
+    elif upper is not None:
+        values = dict(values, soil=layouts.SOIL_OWN, rho=upper)
+    layout['values'] = layouts.check_values(layouts.LAYOUT_FIELDS, values, layout['values'])
+    for code, item in electrodes:
+        layout['electrodes'].append(layouts.make_electrode(layout, {'type': code, 'values': item, 'network': 'A'}))
+    return project, layout
+
+
+def _resistance(*args, **values):
+    return solver.solve(*_site(*args, **values)).model.resistance_matrix()[0, 0]
+
+
+# A calculation without the library -------------------------------------------
+
+def _reaction(lam, z, s, upper, lower, h):
+    """What the ground surface and the lower layer add to the potential at depth z of a point source at depth s (x 4 pi),
+    for each wave number ``lam``. In layer 1 it is A exp(-lam z) + B exp(lam (z - h)), in layer 2 C exp(-lam (z - h)).
+    A, B and C follow from: no current through the surface; the same potential and the same current on both sides of
+    the boundary."""
+    in_upper = s <= h
+    e, near = np.exp(-lam*h), np.exp(-lam*abs(h - s))
+    m = np.zeros(lam.shape + (3, 3))
+    m[:, 0, 0], m[:, 0, 1] = -1, e
+    m[:, 1, 0], m[:, 1, 1], m[:, 1, 2] = e, 1, -1
+    m[:, 2, 0], m[:, 2, 1], m[:, 2, 2] = -e/upper, 1/upper, 1/lower
+    b = np.zeros(lam.shape + (3,))
+    if in_upper:
+        b[:, 0], b[:, 1], b[:, 2] = -upper*np.exp(-lam*s), -upper*near, near
+    else:
+        b[:, 1], b[:, 2] = lower*near, near
+    a, b, c = np.linalg.solve(m, b[..., None])[..., 0].T
+    if z <= h:
+        return a*np.exp(-lam*z) + b*np.exp(lam*(z - h))
+    return c*np.exp(-lam*(z - h))
+
+
+def _rod(length, radius, upper, lower, h, top, count=60):
+    """Resistance of a rod in pieces with constant current density each. The reaction of the layers is integrated
+    numerically over the wave number, so no images are used."""
+    # Step 1: pieces, divided at the boundary
+    if top < h < top + length:
+        first = max(4, round(count*(h - top)/length))
+        edges = np.r_[np.linspace(top, h, first + 1), np.linspace(h, top + length, max(4, count - first) + 1)[1:]]
+    else:
+        edges = np.linspace(top, top + length, count + 1)
+    middle, sizes = (edges[1:] + edges[:-1])/2, np.diff(edges)
+    rho = np.where(middle < h, upper, lower)
+
+    # Step 2: wave numbers and weights of the integration
+    x, w = np.polynomial.legendre.leggauss(12)
+    cuts = np.r_[0, np.geomspace(1e-3, 60/sizes.min(), 60)]
+    lam = np.concatenate([(b - a)/2*x + (a + b)/2 for a, b in zip(cuts, cuts[1:])])
+    weights = np.concatenate([(b - a)/2*w for a, b in zip(cuts, cuts[1:])])
+    # Average of exp(+-lam z) over a piece, against its value at the middle
+    average = [np.sinh(lam*size/2)/(lam*size/2) for size in sizes]
+
+    # Step 3: potential of each piece for 1 A from each other one
+    def primitive(u):
+        return u*np.arcsinh(u/radius) - np.sqrt(u*u + radius*radius)
+
+    p = np.empty((len(middle), len(middle)))
+    for i, z in enumerate(middle):
+        for j, s in enumerate(middle):
+            p[i, j] = np.sum(weights*_reaction(lam, z, s, upper, lower, h)*average[i]*average[j])
+            if (z < h) == (s < h):      # the direct effect; that on the other layer is all in the reaction
+                a0, a1, b0, b1 = edges[i], edges[i + 1], edges[j], edges[j + 1]
+                p[i, j] += rho[j]*(primitive(a1 - b0) - primitive(a1 - b1) - primitive(a0 - b0) + primitive(a0 - b1)
+                                   )/(sizes[i]*sizes[j])
+    return 1/(4*math.pi*np.linalg.solve(p, np.ones(len(middle))).sum())
+
+
+@pytest.mark.parametrize('length, diameter, upper, lower, depth, top', [
+    (3.0, 20.0, 100.0, 20.0, 1.5, 0.0), (3.0, 20.0, 100.0, 1000.0, 1.5, 0.0), (6.0, 20.0, 103.0, 462.0, 3.14, 0.0),
+    (3.0, 20.0, 100.0, 20.0, 5.0, 0.0),     # only in the upper layer
+    (3.0, 16.0, 50.0, 500.0, 2.0, 3.0)])    # only in the lower layer
+def test_rod_against_a_calculation_without_images(length, diameter, upper, lower, depth, top):
+    r = _resistance([('rod', {'depth': top, 'length': length, 'diameter': diameter, 'element_size': length/60})],
+                    upper, lower, depth)
+    assert r == pytest.approx(_rod(length, diameter/2000, upper, lower, depth, top), rel=.003)
+
+
+@pytest.mark.parametrize('source', [1.0, 3.0])     # in the upper and in the lower layer
+@pytest.mark.parametrize('distance', [1.0, 5.0, 30.0])
+def test_surface_potential_against_a_calculation_without_images(source, distance):
+    """The maps, the voltages along a line and isolated metal all use the potential at the ground surface. At a distance a
+    short rod is like a point."""
+    solved = solver.solve(*_site([('rod', {'depth': source - .05, 'length': .1})], 100.0, 400.0, 2.0))
+    solved.model.set_currents([10.0])
+    lam = np.linspace(1e-6, 40/source, 400001)
+    values = _reaction(lam, 0.0, source, 100.0, 400.0, 2.0)*scipy.special.j0(lam*distance)
+    direct = 100.0/math.hypot(source, distance) if source < 2 else 0.0
+    expected = 10/(4*math.pi)*(direct + np.trapezoid(values, lam))
+    assert solved.model.surface_potential_points([distance], [0.0])[0] == pytest.approx(expected, rel=.003)
+
+
+@pytest.mark.parametrize('lower', [20.0, 200.0, 500.0])
+def test_rod_against_the_formula_of_chow(lower):
+    """Chow, Elsherbiny and Salama, IEEE Trans. Power Delivery 11 (3), 1996: an estimate, up to about 10 % off here"""
+    r = _resistance([('rod', {'depth': 0.0, 'length': 3.0, 'diameter': 20.0})], 100.0, lower, 1.5)
+    assert r == pytest.approx(library.resistance_pipe_two_layer(100, lower, 1.5, 3, .02), rel=.1)
+
+
+# Limits ----------------------------------------------------------------------
+
+def test_equal_layers_are_uniform_soil():
+    layered, uniform = _site(GRID, 103.0, 103.0, 3.14), _site(GRID, 103.0)
+    solved = [solver.solve(*site) for site in (layered, uniform)]
+    # The rods are divided at 3.14 m in the first one, so their elements are not quite the same
+    r = [item.model.resistance_matrix()[0, 0] for item in solved]
+    assert r[0] == pytest.approx(r[1], rel=1e-3)
+    assert r[1] == pytest.approx(2.12, abs=.005)
+    maps = [voltagemaps.voltage_map(*site, item, {'A': 100.0}, 'step')['max'] for site, item in
+            zip((layered, uniform), solved)]
+    assert maps[0] == pytest.approx(maps[1], rel=.01)
+
+
+def test_very_deep_and_very_thin_upper_layer():
+    uniform = _resistance(GRID, 103.0)
+    # Far below, the lower layer adds rho ln(1/(1 - K))/(2 pi depth), which is small
+    k = (462 - 103)/(462 + 103)
+    added = 103*math.log(1/(1 - k))/(2*math.pi*900)
+    assert _resistance(GRID, 103.0, 462.0, 900.0) - uniform == pytest.approx(added, rel=.05)
+    # All electrodes in the lower layer, under a thin upper one
+    rod = [('rod', {'depth': 1.0, 'length': 3.0})]
+    assert _resistance(rod, 103.0, 462.0, 0.1) == pytest.approx(_resistance(rod, 462.0), rel=.02)
+
+
+def test_grid_with_rods_in_two_layers():
+    """The layout of the design study"""
+    assert _resistance(GRID, 103.0, 462.0, 3.14) == pytest.approx(5.30, abs=.005)
+
+
+# The layout ------------------------------------------------------------------
+
+def test_soil_of_a_layout():
+    assert layouts.soil(*_site()) == library.Soil(100.0)
+    assert layouts.soil(*_site(upper=50.0)) == library.Soil(50.0)
+    assert layouts.soil(*_site((), 50.0, 20.0, 2.0)) == library.Soil(50.0, 20.0, 2.0)
+
+
+def test_geometry_hash():
+    """Stored solutions of uniform soil stay valid: this hash is from before there were two layers. Each value of the
+    layers changes it."""
+    electrode = {'uid': 'e', 'type': 'rod', 'network': 'A', 'values': {'x': 0.0, 'y': 0.0, 'depth': 0.5, 'length': 3.0, 'diameter': 20.0,
+                                                                         'element_size': 0.0}}
+    hashes = set()
+    for values in ((), (100.0, 100.0, 3.0), (100.0, 200.0, 3.0), (200.0, 100.0, 3.0), (100.0, 200.0, 4.0)):
+        project, layout = _site((), *values)
+        layout['electrodes'] = [electrode]
+        hashes.add(layouts.geometry_hash(project, layout))
+    assert len(hashes) == 5
+    project, layout = _site()
+    layout['electrodes'] = [electrode]
+    assert layouts.geometry_hash(project, layout) == STORED_HASH
+
+
+STORED_HASH = '495268d632d573521cf6805eb30ab26df28e1403fbe399da6b99c119f760823b'
+
+
+@pytest.mark.parametrize('values, expected', [
+    ({'depth': 0.5, 'length': 1.0}, ('upper',)), ({'depth': 0.5, 'length': 3.0}, ('upper', 'lower')),
+    ({'depth': 2.2, 'length': 3.0}, ('lower',)), ({'depth': 0.2, 'length': 2.0}, ('upper',)),   # ends at the boundary
+    ({'depth': 2.5, 'length': 1.0}, ('lower',))])
+def test_layers_of_a_rod(values, expected):
+    project, layout = _site([('rod', values)], 100.0, 50.0, 2.2)
+    assert geometry.layers(layout['electrodes'][0], layouts.soil(project, layout)) == expected
+    project, layout = _site([('rod', values)])
+    assert geometry.layers(layout['electrodes'][0], layouts.soil(project, layout)) == ('upper',)
+
+
+# Permissible values ----------------------------------------------------------
+
+@pytest.mark.parametrize('limit', [layouts.LIMIT_IEEE80_50, layouts.LIMIT_IEEE80_70, layouts.LIMIT_IS3043,
+                                   layouts.LIMIT_TS4124])
+def test_touch_and_step_voltages_use_the_upper_layer(limit):
+    layered, upper, lower = (permissible.voltages(*_site((), *soil, limit=limit))
+                             for soil in ((100.0, 900.0, 2.0), (100.0,), (900.0,)))
+    assert layered == upper
+    if limit in (layouts.LIMIT_IEEE80_50, layouts.LIMIT_IEEE80_70):
+        assert layered['touch'] != lower['touch']
+
+
+def test_current_density_of_each_layer():
+    rods = [('rod', {'depth': 0.5, 'length': 1.0}), ('rod', {'x': 5.0, 'depth': 0.5, 'length': 4.0}),
+            ('rod', {'x': 10.0, 'depth': 3.0, 'length': 2.0})]
+    for upper, lower in ((100.0, 400.0), (400.0, 100.0)):
+        project, layout = _site(rods, upper, lower, 2.0)
+        limits = {rho: permissible.density(*_site((), rho))[0]['upper'] for rho in (100.0, 400.0)}
+        assert permissible.density(project, layout)[0] == {'upper': limits[upper], 'lower': limits[lower]}
+        found, _note = permissible.electrode_densities(project, layout)
+        # The rod in both layers has the lower limit, which is that of the higher resistivity
+        assert list(found.values()) == [limits[upper], limits[400.0], limits[lower]]
+
+
+def test_the_worst_electrode_is_measured_against_its_own_limit(monkeypatch):
+    rods = [('rod', {'depth': 0.5, 'length': 1.0}), ('rod', {'x': 5.0, 'depth': 3.0, 'length': 1.0})]
+    project, layout = _site(rods, 100.0, 1000.0, 2.0)
+    a, b = (item['uid'] for item in layout['electrodes'])
+    limits = permissible.electrode_densities(project, layout)[0]
+    # The first rod has the higher density, but the second one is nearer to its limit
+    surface = geometry.surface(layout['electrodes'][0])
+    monkeypatch.setattr(results, 'electrode_currents', lambda *_: {a: .9*limits[b]*surface*1.5, b: .9*limits[b]*surface})
+    density = results.densities(project, layout, {'A': 1.0})
+    assert density['electrode'] == b and density['limit'] == limits[b] and density['ok']
+
+
+# What cannot be calculated ---------------------------------------------------
+
+@pytest.mark.parametrize('depth, crossing', [(1.0, False), (2.0, True), (2.3, True), (3.0, False)])
+def test_plate_in_both_layers(depth, crossing):
+    project, layout = _site([('plate', {'depth': depth})], 100.0, 50.0, 2.0)
+    assert bool(solver.plates_in_both_layers(layout, layouts.soil(project, layout))) == crossing
+    if crossing:
+        with pytest.raises(layouts.LayoutError, match='reaches both soil layers'):
+            solver.solve(project, layout)
+    else:
+        solver.solve(project, layout)
+
+
+def test_size_limit_depends_on_the_layers():
+    large = [('mesh', {'length_x': 100.0, 'length_y': 100.0, 'n_x': 5, 'n_y': 5})]
+
+    def error(*soil, size):
+        with pytest.raises(layouts.LayoutError) as caught:
+            solver.solve(*_site(large, *soil, element_size=size))
+        return str(caught.value)
+
+    assert 'at most 12000 can be calculated. Use' in error(100.0, size=.05)
+    assert 'at most 3333 can be calculated with these two soil layers' in error(100.0, 1000.0, 3.0, size=.05)
+    assert 'at most 1000 times' in error(1.0, 5000.0, 3.0, size=1.0)
+
+
+# Section ---------------------------------------------------------------------
+
+def _texts(drawing):
+    return [line['text'] for layer in drawing['layers'] if layer['kind'] == 'text' for line in layer['lines']]
+
+
+def test_section_through_the_soil():
+    project, layout = _site(GRID, 103.0, 462.0, 3.14)
+    drawing = soilsection.drawing(layout, layouts.soil(project, layout))
+    assert _texts(drawing) == ['103 Ω·m', '462 Ω·m', '3.14 m']
+    assert [layer['tone'] for layer in drawing['layers']] == ['area-1', 'area-2', 'normal', 'series-1', 'normal']
+    assert drawing['description'] == ('Section through the soil. Soil in two layers: 103 Ω·m down to 3.14 m, 462 Ω·m '
+                                      'below. 4 of 5 electrodes reach the lower layer.')
+    # Two rods behind the other two are drawn once; the mesh is a line with a dot for each conductor across
+    assert len(drawing['layers'][3]['items']) == 1 + 5 + 2
+
+
+def test_section_of_uniform_soil_and_without_electrodes():
+    project, layout = _site()
+    drawing = soilsection.drawing(layout, layouts.soil(project, layout))
+    assert _texts(drawing) == ['100 Ω·m']
+    assert drawing['description'] == 'Section through the soil. Uniform soil of 100 Ω·m.'
+
+
+@pytest.mark.parametrize('depth', [0.1, 0.5, 3.0, 1000.0])
+def test_texts_of_the_section_are_inside_it(depth):
+    project, layout = _site(GRID, 100000.0, 0.1, depth)
+    drawing = soilsection.drawing(layout, layouts.soil(project, layout))
+    boxes = [(line['x'], line['y'], line['width'], line['size']) for layer in drawing['layers'] if layer['kind'] == 'text'
+             for line in layer['lines']]
+    assert len(boxes) == 3
+    for x, y, width, size in boxes:
+        assert x >= 0 and x + width <= drawing['width'] and size <= y + 1 and y <= drawing['height']
+
+
+def test_messages_of_the_soil_fields():
+    def message(*soil):
+        project, layout = _site((), *soil)
+        ground = layouts.soil(project, layout)
+        return soilsection.fields(layout, ground, layout['values'])['soil']['message']
+
+    assert message()['text'] == '100 Ω·m, from the Earthing page of the project settings.'
+    assert message(50.0) is None
+    assert 'uniform' in message(50.0, 50.0, 3.0)['text']
+    assert 'project value' in message(50.0, 20.0, 3.0)['text']

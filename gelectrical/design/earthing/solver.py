@@ -25,8 +25,8 @@ resistance matrix of the earth networks and the currents of the elements for
 1 A into each. The results for any earth currents follow from it without solving
 again: :mod:`.voltagemaps` and :mod:`.results`.
 
-Limits of the method: uniform soil, and each earth network at one voltage
-throughout (no voltage drop along its conductors).
+Limits of the method: soil that is uniform or has two level layers, and each
+earth network at one voltage throughout (no voltage drop along its conductors).
 """
 
 import math
@@ -37,11 +37,18 @@ import earthing as library
 import numpy as np
 
 from . import geometry
-from .layout import CONDUCTOR_ROUND, ELECTRODE_TYPES, LayoutError, element_size, geometry_hash, phasors, soil_resistivity
+from .layout import CONDUCTOR_ROUND, ELECTRODE_TYPES, LayoutError, element_size, geometry_hash, is_layered, phasors, soil
 
 LIBRARY_VERSION = '3.1.0'     # as in pixi.toml
 
 MAX_ELEMENTS = 12000    # memory of the equations: 8 n^2 bytes, twice
+# The library adds up images of each element for the ground surface and the soil layers (Soil.images): 2 in uniform
+# soil, 70 for 100 and 450 Ohm.m, 1500 for 1 to 100. A map of 60000 points takes about 100 s with this many images of
+# all elements together, and the equations less than that (ADR 0102)
+MAX_IMAGES = 500000
+MAX_LAYER_RATIO = 1000  # of the resistivities; the number of images grows with it
+PLATE_ADVICE = ('A plate can be calculated only if it is completely in one layer: move it up or down, clear of the depth '
+                'where the lower layer starts')
 # Difference between the element size and twice that size above which the
 # user is told to use smaller elements
 CHECK_LIMIT = 0.03
@@ -90,13 +97,13 @@ def electrode_name(electrode):
     return electrode['values']['name'] or ELECTRODE_TYPES[electrode['type']].name.lower()
 
 
-def build(layout, rho, scale=1.0):
-    """``(library Network, network uids)`` of a layout. ``scale`` multiplies
-    the element sizes."""
+def build(layout, ground, scale=1.0):
+    """``(library Network, network uids)`` of a layout in the soil ``ground``.
+    ``scale`` multiplies the element sizes."""
     networks = used_networks(layout)
     if not networks:
         raise LayoutError('There are no electrodes in this layout')
-    model = library.Network(rho, 1.0)
+    model = library.Network(ground.rho, 1.0, ground.rho_lower, ground.layer_depth)
     for index, uid in enumerate(networks):
         if index:
             model.add_subnet(0.0)
@@ -131,8 +138,45 @@ def _estimate(layout, scale):
     return int(count)
 
 
-def _solve(layout, rho, scale, progress=None):
-    model, networks = build(layout, rho, scale)
+def _check_soil(layout, ground):
+    """Raises LayoutError if the layout cannot be calculated in this soil"""
+    if ground.rho <= 0:
+        raise LayoutError('The soil resistivity must be more than 0', 'values.rho')
+    if not is_layered(ground):
+        return
+    if max(ground.rho, ground.rho_lower) > MAX_LAYER_RATIO*min(ground.rho, ground.rho_lower):
+        raise LayoutError('The resistivities of the two soil layers differ too much: one can be at most %d times the other'
+                          % MAX_LAYER_RATIO, 'values.rho_lower')
+    crossing = plates_in_both_layers(layout, ground)
+    if crossing:
+        raise LayoutError('%s reaches both soil layers. %s' % (electrode_name(crossing[0]), PLATE_ADVICE), 'values.layer_depth')
+
+
+def plates_in_both_layers(layout, ground):
+    """Vertical plates that pass from one soil layer into the other, or end exactly there. The library cannot calculate
+    them. It divides rods and conductors there."""
+    found = []
+    for item in layout['electrodes'] if is_layered(ground) else ():
+        top, bottom = geometry.depths(item)
+        if item['type'] == 'plate' and top < bottom and top <= ground.layer_depth <= bottom:
+            found.append(item)
+    return found
+
+
+def _check_size(layout, ground):
+    """Raises LayoutError if the calculation would need too much memory or time"""
+    count = _estimate(layout, 1.0)
+    most = min(MAX_ELEMENTS, MAX_IMAGES//len(ground.images('upper', 'upper')))
+    if count <= most:
+        return
+    text = 'The layout has about %d elements; at most %d can be calculated' % (count, most)
+    if most < MAX_ELEMENTS:
+        text += ' with these two soil layers. More would take too long, as their resistivities differ much'
+    raise LayoutError(text + '. Use a larger element size', 'values.element_size')
+
+
+def _solve(layout, ground, scale, progress=None):
+    model, networks = build(layout, ground, scale)
     try:
         model.generate_model(progress=progress)     # build() gave each electrode its element size
     except library.ElectrodesTouchError as exc:
@@ -149,20 +193,16 @@ def solve(project, layout, progress=None):
     """:class:`SolvedLayout` of ``layout``. ``progress(fraction)`` may raise an
     exception to stop."""
     report = progress or (lambda fraction: None)
-    count = _estimate(layout, 1.0)
-    if count > MAX_ELEMENTS:
-        raise LayoutError('The layout has about %d elements; at most %d can be calculated. Use a larger element size'
-                          % (count, MAX_ELEMENTS), 'values.element_size')
-    rho = soil_resistivity(project, layout)
-    if rho <= 0:
-        raise LayoutError('The soil resistivity must be more than 0', 'values.rho')
-    model, networks = _solve(layout, rho, 1.0, lambda part: report(0.8*part))
+    ground = soil(project, layout)
+    _check_soil(layout, ground)
+    _check_size(layout, ground)
+    model, networks = _solve(layout, ground, 1.0, lambda part: report(0.8*part))
     report(0.85)
     # The same layout with elements twice as large: how much do the
     # resistances still depend on the element size?
     fine = np.diag(model.resistance_matrix())
     try:
-        coarse = np.diag(_solve(layout, rho, 2.0)[0].resistance_matrix())
+        coarse = np.diag(_solve(layout, ground, 2.0)[0].resistance_matrix())
         check = float(np.max(np.abs(coarse/fine - 1)))
     except (LayoutError, ValueError):
         check = None

@@ -17,7 +17,8 @@ from contextlib import contextmanager
 
 import numpy as np
 
-from gelectrical.design.earthing import geometry, layout as layouts, permissible, results, solver, styles, voltagemaps
+from gelectrical.design.earthing import geometry, layout as layouts, permissible, results, soilsection, solver, styles, \
+    voltagemaps
 from gelectrical.design.registry import readable
 from gelectrical.model.earthnetworks import BASIS_ENTERED, add_network as new_earth_network
 
@@ -107,7 +108,7 @@ def _fault_state(session, layout):
     return dict(layout['fault'], current=current)
 
 
-def _warnings(layout):
+def _warnings(layout, ground):
     """``[{'text', 'uids'}]``: what the user should look at in the layout"""
     warnings = []
     copies = layouts.duplicates(layout)
@@ -123,6 +124,12 @@ def _warnings(layout):
             'text': '%s not connected to an earth network. Electrical equipment must be earthed: choose what it is '
                     'connected to.' % ('One piece of equipment is' if len(loose) == 1
                                        else '%d pieces of equipment are' % len(loose)), 'uids': loose})
+    crossing = solver.plates_in_both_layers(layout, ground)
+    if crossing:
+        warnings.append({
+            'text': '%s both soil layers. %s.' % ('One plate reaches' if len(crossing) == 1
+                                                  else '%d plates reach' % len(crossing), solver.PLATE_ADVICE),
+            'uids': [item['uid'] for item in crossing]})
     return warnings
 
 
@@ -156,14 +163,16 @@ def _describe(session, project, layout):
         limits = permissible.voltages(project, layout)
     t_s, basis = layouts.fault_time(layout)
     values = dict(layout['values'], own_time=layouts.own_fault_time(layout))
+    ground = layouts.soil(project, layout)
     return {'uid': layout['uid'], 'name': layout['values']['name'], 'values': layout['values'],
-            'field_schema': dto.fields_schema(layouts.fields_of(layouts.LAYOUT_FIELDS, values)),
-            'rho': layouts.soil_resistivity(project, layout), 'networks': networks,
+            'field_schema': dto.fields_schema(soilsection.fields(layout, ground, values)),
+            'soil': {'rho': ground.rho, 'rho_lower': ground.rho_lower, 'layer_depth': ground.layer_depth,
+                     'text': layouts.soil_text(ground)}, 'networks': networks,
             'electrodes': [_electrode(item) for item in layout['electrodes']], 'outlines': layout['outlines'],
             'lines': layout['lines'],
             'currents': layouts.shown_currents(layout['currents']), 'fault': _fault_state(session, layout),
             'extent': geometry.extent(layout), 'result': result, 'limits': limits,
-            'duration': {'text': layouts.time_text(t_s), 'basis': basis}, 'warnings': _warnings(layout)}
+            'duration': {'text': layouts.time_text(t_s), 'basis': basis}, 'warnings': _warnings(layout, ground)}
 
 
 @query('earthing_design.types')
@@ -646,8 +655,10 @@ def mesh(ctx, layout):
     density = bands = None
     if elements is not None:
         density = results.element_densities(item, solved, item['currents'])
+        # Red starts at the lowest limit of the electrodes; the limits differ with two soil layers
+        limits = permissible.electrode_densities(project, item)[0]
         bands = [{'from': low, 'to': high, 'over': over} for low, high, over in voltagemaps.map_bands(
-            float(density.max()), permissible.density(project, item)[0], item['values']['density_steps'])]
+            float(density.max()), min(limits.values()) if limits else None, item['values']['density_steps'])]
         density = np.round(density, 3)
     return json_safe({'loc': np.round(data['loc'], 4), 'kind': pieces['kind'], 'along': np.round(pieces['along'], 5),
                       'across': np.round(pieces['across'], 5), 'radius': np.round(pieces['radius'], 5),

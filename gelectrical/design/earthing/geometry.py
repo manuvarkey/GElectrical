@@ -97,6 +97,28 @@ def parts(electrode):
             + [Line(place(lx*i/(ny - 1), 0), place(lx*i/(ny - 1), ly), width=width) for i in range(ny)])
 
 
+def layers(electrode, soil):
+    """Soil layers in which an electrode lies: ``('upper',)``, ``('lower',)`` or both. ``soil``: see :func:`.layout.soil`"""
+    if not layouts.is_layered(soil):
+        return ('upper',)
+    top, bottom = depths(electrode)
+    if bottom <= soil.layer_depth:
+        return ('upper',)       # also one that lies on the boundary, as in the library
+    return ('upper', 'lower') if top < soil.layer_depth else ('lower',)
+
+
+def depths(electrode):
+    """Depth of the highest and of the lowest point of an electrode (m)"""
+    # Rounded, because a sum such as 0.1 + 0.2 is not exactly 0.3
+    values = [round(-point[2], 6) for part in parts(electrode) for point in points(part)]
+    return min(values), max(values)
+
+
+def points(part):
+    """Ends of a line, corners of a plate"""
+    return (part.start, part.end) if isinstance(part, Line) else part.corners()
+
+
 def surface(electrode):
     """Surface of an electrode in the soil (m²): the round surface of a rod or
     round conductor, and both faces of a strip or plate. Ends and edges are
@@ -134,7 +156,7 @@ def extent(layout):
     xs, ys = [], []
     for electrode in layout['electrodes']:
         for part in parts(electrode):
-            for x, y, _z in ((part.start, part.end) if isinstance(part, Line) else part.corners()):
+            for x, y, _z in points(part):
                 xs.append(x)
                 ys.append(y)
     for outline in layout['outlines']:

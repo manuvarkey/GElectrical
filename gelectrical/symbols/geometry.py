@@ -88,9 +88,11 @@ def schem_extents(schem_model):
 
 def text_items(element, text_model):
     """Placed labels of a text model: list of dicts with the drawing position
-    (x, y, alignment), font, the formatted text and its extents (x0, y0, w, h)"""
+    (x, y, alignment), font, the formatted text and its extents (x0, y0, w, h).
+    ``element``: the network element whose field values the labels show; None
+    for a drawing without one"""
     items = []
-    values = element.get_field_value_dict()
+    values = element.get_field_value_dict() if element is not None else {}
     y_calc = 0
     for model in text_model:
         size = style.SCHEM_FONT_SIZE

@@ -27,7 +27,8 @@ import math
 import earthing as library
 
 from ...core import constants, standards
-from .layout import LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, fault_time, soil_resistivity
+from . import geometry
+from .layout import LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, fault_time, is_layered, soil
 
 # Fault durations (s) that the body current formula of IEEE 80 is for
 IEEE80_SHORTEST_S, IEEE80_LONGEST_S = 0.03, 3.0
@@ -39,10 +40,11 @@ def voltages(project, layout, t_s=None):
 
     * IS 3043 / IEC 61936-1: UTp is the voltage across the body. The maps give
       the voltage without a person, which is higher, so the comparison is on
-      the safe side. The standard gives no limit for the step voltage.
-    * IEEE 80 includes the resistance of the feet on the surface layer. Its body current formula is from tests of 0.03 s to 3 s:
+      the safe side. The standard gives no limit for the step voltage. It does not depend on the soil.
+    * IEEE 80 includes the resistance of the feet on the surface layer, and of the soil under it. With two soil layers
+      this is the upper one, on which people stand. Its body current formula is from tests of 0.03 s to 3 s:
       a shorter fault gets the limit for 0.03 s, a longer one none.
-    * ENA TS 41-24 includes the resistance of the shoes.
+    * ENA TS 41-24 includes the resistance of the shoes. Its tables do not depend on the soil of the layout.
     """
     values = layout['values']
     limit, t = values['limit'], fault_time(layout)[0] if t_s is None else t_s
@@ -60,7 +62,7 @@ def voltages(project, layout, t_s=None):
                 'note': 'IEEE 80 has limits for faults of up to %g s only. Choose another standard, or a protection that '
                         'clears this fault faster.' % IEEE80_LONGEST_S}
     t = max(t, IEEE80_SHORTEST_S)
-    rho = soil_resistivity(project, layout)
+    rho = soil(project, layout).rho
     # Without a surface layer the feet stand on the soil itself
     surface = (values['surface_rho'], values['surface_thickness']) if values['surface_layer'] else (rho, 0.1)
     touch, step = ((library.e_touch_50, library.e_step_50) if limit == LIMIT_IEEE80_50
@@ -69,16 +71,31 @@ def voltages(project, layout, t_s=None):
 
 
 def density(project, layout, t_s=None):
-    """``(A/m² or None, note)``: highest current density at the surface of an
-    electrode for the fault duration of the layout, or for ``t_s``. Above it the
-    soil dries out during the fault, and the resistance of the electrode
-    rises. ``note`` says why there is no limit."""
+    """``({layer: A/m²} or None, note)``: highest current density at the surface of an electrode in each soil layer
+    (``upper`` and ``lower``; only ``upper`` for uniform soil), for the fault duration of the layout, or for ``t_s``.
+    Above it the soil dries out during the fault, and the resistance of the electrode rises. ``note`` says why there
+    is no limit."""
     t = fault_time(layout)[0] if t_s is None else t_s
     if t >= constants.NEVER_CLEARED_S:
         return None, ('No protection clears this fault, and the formula for the permissible current density is for faults '
                       'of limited duration.')
     method = 'S34' if layout['values']['limit'] == LIMIT_TS4124 else 'IS3043'
-    return float(library.max_current_density(soil_resistivity(project, layout), t, method)), ''
+    ground = soil(project, layout)
+    resistivities = {'upper': ground.rho}
+    if is_layered(ground):
+        resistivities['lower'] = ground.rho_lower
+    return {layer: float(library.max_current_density(rho, t, method)) for layer, rho in resistivities.items()}, ''
+
+
+def electrode_densities(project, layout, t_s=None):
+    """``({electrode uid: A/m²} or None, note)``: the limit of :func:`density` for each electrode. One that lies in both
+    soil layers gets the lower of the two limits (decided by the owner, ADR 0102). This is on the safe side."""
+    limits, note = density(project, layout, t_s)
+    if limits is None:
+        return None, note
+    ground = soil(project, layout)
+    return {item['uid']: min(limits[layer] for layer in geometry.layers(item, ground))
+            for item in layout['electrodes']}, note
 
 
 def density_standard(layout):
