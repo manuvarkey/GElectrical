@@ -520,6 +520,9 @@ function optionValue(column: EuiTableColumn, text: string): string {
   font: inherit;
   line-height: var(--eui-line-height);
 }
+select.eui-table-field__input {
+  min-width: max-content;
+}
 .eui-numeric .eui-table-field__input {
   text-align: right;
 }
