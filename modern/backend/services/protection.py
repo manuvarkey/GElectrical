@@ -264,9 +264,7 @@ def coordination(ctx, uids, base=None):
     element_uids = [uid for uid in uids if uid not in keys]
     found = find_elements(ctx.project, element_uids) if element_uids else []
     elements = [entry[3] for entry in found]
-    for element in elements:
-        if element.code in constants.LOADPROFILE_CODES:
-            element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
+    ctx.project.offer_load_profiles(elements)
     node_keys, result_nodes = _result_nodes(ctx.session, keys)
     voltages, curves_voltages = _voltages(ctx, elements)
     bases, common = voltage_bases(elements, voltages)

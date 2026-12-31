@@ -136,8 +136,7 @@ def _node_overlay(session, page):
 def element(ctx, uid):
     """One element with values, field schemas and derived field state"""
     page, index, drawing_model, element = find_element(ctx.project, uid)
-    if element.code in constants.LOADPROFILE_CODES:
-        element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
+    ctx.project.offer_load_profiles([element])
     uids = [e.uid for e in stored_elements(drawing_model)]
     data = dto.element(element, drawing_model.uid, uids, detail=True)
     data['field_state'] = dto.field_state(element.fields)
@@ -156,9 +155,7 @@ def selection(ctx, uids):
     if len({e.code for e in elements}) > 1 or first.code == 'element_wire':
         return {'common': False, 'code': None, 'name': None, 'uids': list(uids),
                 'field_schema': [], 'fields': {}, 'mixed': []}
-    for element in elements:
-        if element.code in constants.LOADPROFILE_CODES:
-            element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
+    ctx.project.offer_load_profiles(elements)
     mixed = [code for code, field in first.fields.items()
              if any(element.fields[code]['value'] != field['value'] for element in elements[1:])]
     return json_safe({'common': True, 'code': first.code, 'name': first.name, 'uids': list(uids),
@@ -262,27 +259,24 @@ def floating_scene(ctx, sheet, code=None, text=None, orientation='vertical', att
         drawing_model.gid = gid   # a preview never advances the drawing's element counter
     floating = ElementGroup()
     floating.add_elements(elements, assembly_dict)
-    rotatable = len(elements) == 1
-    if orientation == 'horizontal' and not floating.rotate_model():
-        raise validation('Only single elements can be rotated while inserting', field='orientation')
-    port_count = sum(len(e.get_ports()) for e in elements)
-    if attachment_port and attachment_port >= max(port_count, 1):
-        raise validation('Attachment port out of range', field='attachment_port')
-    for _ in range(attachment_port):
-        floating.modify_attachment_port()
+    port_count = _turn_floating(floating, orientation, attachment_port)
     ids = ['f%d' % i for i in range(len(elements))]
     return {'elements': [symbol_scene.element_scene(e, ids[i], ids) for i, e in enumerate(elements)],
-            'port_count': port_count, 'rotatable': rotatable,
+            'port_count': port_count, 'rotatable': len(elements) == 1,
             'values': dto.field_values(elements[0].fields) if code is not None else None,
             'field_schema': dto.fields_schema(elements[0].fields) if code is not None else None,
             'stroke_widths': dict(symbol_scene.STROKE_WIDTHS)}
 
 
-def _new_element(drawing_model, code, fields):
-    """A new element of type ``code`` with optional insert-time field values"""
+def _require_element_code(drawing_model, code):
     require_str(code, 'code', allow_empty=False, max_length=100)
     if code not in drawing_model.element_models or code in constants.DISPLAY_ELEMENT_CODES:
         raise not_found('Unknown element type %r' % code, field='code')
+
+
+def _new_element(drawing_model, code, fields):
+    """A new element of type ``code`` with optional insert-time field values"""
+    _require_element_code(drawing_model, code)
     element = drawing_model.element_models[code](project_settings=drawing_model.parent.fields)
     # Network fields may name the project's earth networks at insert
     earthnetworks.refresh_network_fields([element], drawing_model.parent.earth_networks)
@@ -330,16 +324,21 @@ def copy_elements(ctx, uids):
 
 # -- element commands ---------------------------------------------------------
 
-def _place_floating(drawing_model, x, y, orientation, attachment_port):
-    floating = drawing_model.floating_model
-    if orientation == 'horizontal':
-        if not floating.rotate_model():
-            raise validation('Only single elements can be rotated while inserting', field='orientation')
+def _turn_floating(floating, orientation, attachment_port):
+    """Turn the elements about to be inserted and choose the port they are held at. Returns the number of ports"""
+    if orientation == 'horizontal' and not floating.rotate_model():
+        raise validation('Only single elements can be rotated while inserting', field='orientation')
     port_count = sum(len(e.get_ports()) for e in floating.elements)
     if attachment_port and attachment_port >= max(port_count, 1):
         raise validation('Attachment port out of range', field='attachment_port')
     for _ in range(attachment_port):
         floating.modify_attachment_port()
+    return port_count
+
+
+def _place_floating(drawing_model, x, y, orientation, attachment_port):
+    floating = drawing_model.floating_model
+    _turn_floating(floating, orientation, attachment_port)
     port = drawing_model.get_port_around_coordinate(x, y, ignore_display_elements=True)
     if port is None:
         gx, gy = drawing_model.get_grid_point(x, y)
@@ -353,9 +352,7 @@ def insert(ctx, sheet, code, x, y, orientation='vertical', attachment_port=0, fi
     """Insert an element; its attachment port goes to (x, y), snapped to a nearby port or the grid.
     A source starts with the neutral earthing its earthing system needs, unless ``fields`` gives one"""
     page, drawing_model = _drawing(ctx, sheet)
-    require_str(code, 'code', allow_empty=False, max_length=100)
-    if code not in drawing_model.element_models or code in constants.DISPLAY_ELEMENT_CODES:
-        raise not_found('Unknown element type %r' % code, field='code')
+    _require_element_code(drawing_model, code)
     x, y = require_number(x, 'x'), require_number(y, 'y')
     require_choice(orientation, ORIENTATIONS, 'orientation')
     attachment_port = require_int(attachment_port, 'attachment_port', minimum=0)
@@ -467,9 +464,7 @@ def set_fields(ctx, uids, values):
     elements = [entry[3] for entry in found]
     if len({e.code for e in elements}) > 1 or (len(elements) > 1 and elements[0].code == 'element_wire'):
         raise validation('Multiple elements must be of the same type', field='uids')
-    for element in elements:
-        if element.code in constants.LOADPROFILE_CODES:
-            element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
+    ctx.project.offer_load_profiles(elements)
     stack = ctx.session.stack
     # Earthing systems before the change: a newly selected system applies
     # its preset below (ADR 0047 section 4a)

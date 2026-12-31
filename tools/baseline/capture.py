@@ -22,7 +22,6 @@ import argparse
 import concurrent.futures
 import glob
 import hashlib
-import io
 import json
 import logging
 import os
@@ -674,11 +673,11 @@ def run_mode(session, pf_method, three_phase, extra=None):
         if ok and 'pp_input' in extra:
             extra['pp_input'] = pp_input_state(session, misc)
         if ok:
-            session.messages.clear()
-            ok, ret_code = step('run_diagnostics', project.run_diagnostics)
+            ok, value = step('run_diagnostics', project.run_diagnostics)
+            messages, ret_code = value or (None, None)
             status['diagnostics_ret_code'] = ret_code
-            if 'diagnostics' in extra and session.messages:
-                extra['diagnostics'] = messages_state(session.messages[-1])
+            if ok and 'diagnostics' in extra:
+                extra['diagnostics'] = messages_state(messages)
             if ok and ret_code == misc.ERROR:
                 status['stopped'] = 'Diagnostics returned critical errors'
                 ok = False
@@ -697,10 +696,9 @@ def run_mode(session, pf_method, three_phase, extra=None):
         if ok:
             extra['results'] = results_state(session)
             extra['node_results'] = node_results_state(session)
-            session.messages.clear()
-            ok = step('run_rulescheck', project.run_rulescheck)[0]
-            if ok and session.messages:
-                extra['rules'] = messages_state(session.messages[-1])
+            ok, messages = step('run_rulescheck', project.run_rulescheck)
+            if ok:
+                extra['rules'] = messages_state(messages)
         status['completed'] = ok
     finally:
         pp_logger.removeHandler(collector)

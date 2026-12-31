@@ -26,7 +26,7 @@ import logging, copy, datetime
 
 # local files import
 from .. import undo
-from ..core import constants, style
+from ..core import constants
 from ..core.fields import ReferenceCounter, new_project_settings, get_fields_dict_trunc, update_fields_dict
 from ..core.undoable import group, undoable
 from ..elementmodel import registry
@@ -79,29 +79,16 @@ def fault_analysis(network, project_fields):
 
 class ProjectModel:
     """Project document: drawing sheets, project fields, load profiles and
-    analysis state. Headless (M2 step 6): no views and no dialogs.
-
-    User interfaces observe the model with :meth:`subscribe`. Events
-    (``callback(event, **data)``):
-
-    * ``page_added`` (slno, model), ``page_removed`` (slno), ``page_moved``
-      (from_slno, to_slno), ``page_selected`` (slno, switch_tab),
-      ``page_marked`` (slno), ``pages_cleared``
-    * ``tabs_changed`` (slno: one sheet or None for all)
-    * ``fields_changed`` (fields): project fields replaced
-    * ``diagnostics`` (results, select_callback): diagnostic or rules-check
-      messages
-    * ``refresh`` (redraw): element data changed, redraw the current sheet
+    analysis state. Headless: no views and no dialogs.
 
     Arguments:
         stack: undo stack (a new ``undo.Stack`` when not given)
         program_settings: 'Defaults' page of the program settings, copied into
             the Information fields of a new project
         element_models: ``code -> class`` map (the element registry by default)
-        listeners: callbacks subscribed before the first sheet is added
     """
     
-    def __init__(self, stack=None, program_settings=None, element_models=None, listeners=None):
+    def __init__(self, stack=None, program_settings=None, element_models=None):
         # Data
         self.drawing_models = []
         self.fields = default_project_fields(program_settings)  # Own copy of the defaults (D4)
@@ -118,7 +105,6 @@ class ProjectModel:
         self.element_models = element_models if element_models is not None else registry.get_element_models()
         
         # State variables
-        self.listeners = list(listeners) if listeners else []
         self.program_settings = program_settings
         self.drawing_model = None
         self.stack = stack if stack is not None else undo.Stack()
@@ -130,28 +116,17 @@ class ProjectModel:
         self.power_networks = None  # PowerNetworks, the networks of the pandapower engine
         self.results = None  # StudyResults of the runs, made with the networks
         self._analysis = None  # see the analysis property
-        # Initialise tab
-        self.add_page_vanilla()
-
-    ## Notifications
-
-    def subscribe(self, callback):
-        """Call ``callback(event, **data)`` on model events"""
-        self.listeners.append(callback)
-
-    def unsubscribe(self, callback):
-        if callback in self.listeners:
-            self.listeners.remove(callback)
-
-    def notify(self, event, **data):
-        for callback in list(self.listeners):
-            callback(event, **data)
+        # The first sheet
+        sheet = DrawingModel(self)
+        sheet.set_sheet_name("Sheet 1")
+        sheet.fields['date_of_issue']['value'] = datetime.datetime.today().strftime('%Y-%m-%d')
+        self._insert_page(0, sheet)
 
     ## Functions
     
     def clear_status(self):
         """Clear module status"""
-        self.status = {'net_model': False, 'node_elements': False, 'power_model': False, 'power_analysis': False, 'power_results': False}
+        self.status = {'net_model': False, 'node_elements': False, 'power_model': False}
     
     def get_project_fields(self, page='Information', full=False):
         if full:
@@ -175,7 +150,6 @@ class ProjectModel:
         old_fields = self.fields
         self.fields = new_fields
         self.refresh_element_settings()
-        self.notify('fields_changed', fields=self.fields)
         
         self.update_tabs()
         self.update_title_blocks()
@@ -192,7 +166,6 @@ class ProjectModel:
         self.report = copy.deepcopy(report)
         self.fields = new_fields
         self.refresh_element_settings()
-        self.notify('fields_changed', fields=self.fields)
 
         self.update_tabs()
         self.update_title_blocks()
@@ -219,6 +192,12 @@ class ProjectModel:
     def all_elements(self):
         """Elements of every sheet"""
         return [element for drawing_model in self.drawing_models for element in drawing_model.elements]
+
+    def offer_load_profiles(self, elements):
+        """Let the elements with a load profile choose from those of the project"""
+        for element in elements:
+            if element.code in constants.LOADPROFILE_CODES:
+                element.fields['load_profile']['selection_list'] = self.loadprofiles
 
     def refresh_earth_networks(self):
         """Selection lists of the network fields from the network list"""
@@ -346,39 +325,22 @@ class ProjectModel:
     
     @undoable
     def add_page(self, slno, model):
-        self.add_page_vanilla(slno, model)
+        self._insert_page(slno, model)
         
         yield "Add page at " + str(slno)
         # Undo action
         self.remove_page(slno)
         
-    def add_page_vanilla(self, slno=None, model=None):
-        if model:
-            self.drawing_model = model
-        else:
-            self.drawing_model = DrawingModel(self)
-            sheet_name = "Sheet " + str(self.get_page_nos() + 1)
-            self.drawing_model.set_sheet_name(sheet_name)
-            self.drawing_model.fields['date_of_issue']['value'] = datetime.datetime.today().strftime('%Y-%m-%d')
-            
-        if slno:
-            # Setup model
-            self.drawing_models.insert(slno, self.drawing_model)
-            add_slno = slno
-        else:
-            # Setup model
-            self.drawing_models.append(self.drawing_model)
-            add_slno = self.get_page_nos() -1
-        self.notify('page_added', slno=add_slno, model=self.drawing_model)
-        self.set_page(add_slno)  # Switch to added page
-        return add_slno
-        
+    def _insert_page(self, slno, model):
+        """Put a sheet at the index ``slno`` and make it the current one"""
+        self.drawing_models.insert(slno, model)
+        self.set_page(slno)
+
     @undoable
     def remove_page(self, slno):
         delete_slno = None
         if self.get_page_nos() > 1 and slno < self.get_page_nos():
             del_model = self.drawing_models.pop(slno)
-            self.notify('page_removed', slno=slno)
             delete_slno = slno
             if slno != 0:
                 self.set_page(slno-1)
@@ -395,7 +357,6 @@ class ProjectModel:
         if prev_pagenum != pagenum:
             model = self.drawing_models.pop(prev_pagenum)
             self.drawing_models.insert(pagenum, model)
-            self.notify('page_moved', from_slno=prev_pagenum, to_slno=pagenum)
             self.set_page(pagenum)
             self.update_tabs()
             self.reg_refs_sheets()
@@ -411,7 +372,6 @@ class ProjectModel:
         for slno in range(0,self.get_page_nos()):
             if self.get_page_nos() > 1:
                 self.drawing_models.pop(0)
-                self.notify('page_removed', slno=0)
         # Clear first page model
         blank_model = DrawingModel(self).get_model()
         self.drawing_models[0].set_model(blank_model)
@@ -426,18 +386,13 @@ class ProjectModel:
     def get_page_nos(self):
         return len(self.drawing_models)
         
-    def set_page(self, slno, switch_tab=True):
+    def set_page(self, slno):
         """Select the current sheet"""
         if slno < self.get_page_nos():
             self.drawing_model = self.drawing_models[slno]
-            self.notify('page_selected', slno=slno, switch_tab=switch_tab)
             self.update_tabs(slno)
             self.page_no = slno
                 
-    def mark_page(self, slno):
-        """Highlight a sheet (selection of diagnostic messages)"""
-        self.notify('page_marked', slno=slno)
-    
     def update_tabs(self, slno=None):
         """Update sheet numbers from the sheet order"""
         if slno is not None:
@@ -445,69 +400,22 @@ class ProjectModel:
         else:
             for slno_ in range(0, self.get_page_nos()):
                 self.drawing_models[slno_].fields['sheet_no']['value'] = str(slno_ + 1)
-        self.notify('tabs_changed', slno=slno)
                 
     def update_title_blocks(self):
         for drawing_model in self.drawing_models:
             drawing_model.update_title_block()            
                 
-    def select_networkmodel(self, model, clear=True):
-        if clear:
-            self.de_select_all()
-            self.update_tabs()
-        if model:
-            for code, elementids in model:
-                if code == 'node':
-                    for k1, drawing_model in enumerate(self.drawing_models):
-                        for k2, element in enumerate(drawing_model.elements):
-                            if (k1,k2) in self.networkmodel.gnode_element_mapping_inverted:
-                                gnodes = self.networkmodel.gnode_element_mapping_inverted[(k1,k2)]
-                                for gnode in gnodes:
-                                    if gnode in elementids:
-                                        element = self.drawing_models[k1][k2]
-                                        element.set_selection(select=True, color=style.COLOR_SELECTED_WARNING)
-                                        self.mark_page(k1)
-                else:
-                    for k1,k2 in elementids:
-                        element = self.drawing_models[k1][k2]
-                        element.set_selection(select=True, color=style.COLOR_SELECTED_WARNING)
-                        self.mark_page(k1)
-            self.notify('refresh', redraw=True)
-        log.info('ProjectModel - select_powermodel - select')
-
     def de_select_all(self):
         for k1, drawing_model in enumerate(self.drawing_models):
             for k2, element in enumerate(drawing_model.elements):
                 element.set_selection(select=False)
         log.info('ProjectModel - de_select_all - deselected')
         
-    def get_selected(self, codes=None):
-        # Get selected elements from each sheet and consolidate
-        selected_elements_comb = {}
-        for drawing_model in self.drawing_models:
-            selected_elements = drawing_model.get_selected(codes=codes, with_time_stamp=True)
-            selected_elements_comb.update(selected_elements)
-        # Sort elements by selection timestamp
-        if selected_elements_comb:
-            sorted_keys = sorted(list(selected_elements_comb.keys()))
-            selected_elements_list = [selected_elements_comb[i] for i in sorted_keys]
-        else:
-            selected_elements_list = []
-        return selected_elements_list
-
-    def get_selected_codes(self, codes=None):
-        # Get selected elements from each sheet and consolidate
-        selected_elements_comb = {}
-        for page, drawing_model in enumerate(self.drawing_models):
-            selected_elements = drawing_model.get_selected_codes(codes=codes, with_time_stamp=True, page=page)
-            selected_elements_comb.update(selected_elements)
-        # Sort elements by selection timestamp
-        if selected_elements_comb:
-            sorted_keys = sorted(list(selected_elements_comb.keys()))
-            selected_slnos = [selected_elements_comb[i] for i in sorted_keys]
-        else:
-            selected_slnos = []
-        return selected_slnos
+    def get_selected_codes(self):
+        """``[(sheet index, element index)]`` of the selected elements, in the order of their selection"""
+        times = {time: (page, slno) for page, drawing_model in enumerate(self.drawing_models)
+                 for time, slno in drawing_model.selection_times().items()}
+        return [key for _time, key in sorted(times.items())]
     
     ## Analysis functions
     
@@ -552,15 +460,14 @@ class ProjectModel:
             raise RuntimeError('ProjectModel - build_power_model - Network model not built')
         
     def run_diagnostics(self):
-        """Run Diagnostics"""
+        """Check the network before the calculations. Returns ``({group: messages}, code)``, where the code is
+        ``constants.ERROR`` if the calculations cannot run"""
         if self.status['power_model']:
             log.info('ProjectModel - run_diagnostics - running diagnostic...')
             from .studies import run_diagnostics
             messages, ret_code = run_diagnostics(self.power_networks.load_flow)
-            self.notify('diagnostics', results={'Electrical Model': messages}, select_callback=self.select_networkmodel)
-            self.status['power_analysis'] = True
             log.info('ProjectModel - run_diagnostics - diagnostic run')
-            return ret_code
+            return {'Electrical Model': messages}, ret_code
         else:
             raise RuntimeError('ProjectModel - run_diagnostics - Power model not built')
         
@@ -596,7 +503,6 @@ class ProjectModel:
             self.results.add_load_flow(result)
             self._add_load_flow_messages(result)
             log.info('ProjectModel - run_powerflow%s - calculation run', ' (3ph)' if three_phase else '')
-            self.status['power_analysis'] = True
         else:
             raise RuntimeError('ProjectModel - run_powerflow - Power model not built')
     
@@ -610,7 +516,6 @@ class ProjectModel:
             self.results.add_time_series(result)
             self._add_load_flow_messages(result)
             log.info('ProjectModel - run_powerflow_timeseries%s - calculation run', ' (3ph)' if three_phase else '')
-            self.status['power_analysis'] = True
         else:
             raise RuntimeError('ProjectModel - run_powerflow_timeseries - Power model not built')
     
@@ -621,7 +526,6 @@ class ProjectModel:
             sim_settings = self.get_project_fields(page='Simulation')
             study = SymmetricalFaultStudy(self.power_networks.line_fault, fault_settings(sim_settings))
             self.results.add_symmetrical_faults(study.run(), sim_settings['show_impedances']['value'])
-            self.status['power_analysis'] = True
             log.info('ProjectModel - run_sym_sccalc - calculation run')
         else:
             raise RuntimeError('ProjectModel - run_sym_sccalc - Power model not built')
@@ -634,7 +538,6 @@ class ProjectModel:
             study = EarthFaultStudy(self.power_networks.earth_fault, fault_settings(settings['Simulation']),
                                     self._return_path())
             self.results.add_earth_faults(study.run(), settings['Simulation']['show_impedances']['value'])
-            self.status['power_analysis'] = True
             log.info('ProjectModel - run_linetoground_sccalc - calculation run')
         else:
             raise RuntimeError('ProjectModel - run_linetoground_sccalc - Power model not built')
@@ -659,7 +562,7 @@ class ProjectModel:
                                       lambda network: fault_analysis(network, settings))
 
     def run_rulescheck(self):
-        """Run electrical rules check and report errors in diagnostic view"""
+        """Run the rules check. Returns its messages as ``{group: messages}``"""
         log.info('ProjectModel - run_rulescheck - running rulescheck...')
         settings = self.get_project_fields(full=True)
         sim_settings = settings['Simulation']
@@ -671,9 +574,9 @@ class ProjectModel:
             context.write_node_results()
             context.write_earthing_results()
             self._analysis = context
-        diagnostic_results = electrical_rules_check(self.analysis, sim_settings, rules_settings)
-        self.notify('diagnostics', results=diagnostic_results, select_callback=self.select_networkmodel)
+        messages = electrical_rules_check(self.analysis, sim_settings, rules_settings)
         log.info('ProjectModel - run_rulescheck - rulescheck run')
+        return messages
         
     def update_results(self, update_node_elements=True):
         """ Update analysis results"""
@@ -703,9 +606,7 @@ class ProjectModel:
                 for (k1, gnode), node_element in self.networkmodel.node_elements.items():
                     if gnode in self.results.node_results:
                         node_element.res_fields = copy.deepcopy(self.results.node_results[gnode])
-            self.status['power_results'] = True
             log.info('ProjectModel - update_results - results updated')
-            self.notify('refresh', redraw=False)
         else:
             log.info('ProjectModel - update_results - no results to update')
 
@@ -719,153 +620,53 @@ class ProjectModel:
     
     @undoable
     def renumber_elements(self, mode):
-        """Renumber drawing elements"""
-        
-        # Setup network model
+        """Renumber drawing elements: all of them, the new ones (without a number) or the selected ones.
+        An element of an assembly has the reference of the assembly in front, as in A1-Q2"""
         self.setup_base_model(build_ana_model=False)
-        base_elements = self.networkmodel.get_elements_sorted_loc()  # Get sorted element dict
-        
-        # Setup local variables
-        refs = ReferenceCounter(1)  # Counter for base references
-        prefix_codes = dict()  # Prefix codes for elements for assembly references
-        changed = []  # Undo tracking of changed elements
-        base_ref = dict()  # Base references dictionary
-        for code, model in self.element_models.items():
-            if code not in constants.NON_ELEMENT_CODES:
-                base_ref[code] = model(project_settings=self.get_project_fields(full=True)).fields['ref']['value'].strip('?')
-        base_ref['element_assembly'] = 'A'
-        
-        # Get selected elements
+        base_elements = self.networkmodel.get_elements_sorted_loc()
+
+        # Step 1: the letters of the references, such as Q for a switch. An element without them has no number
+        letters = {code: model(project_settings=self.get_project_fields(full=True)).fields['ref']['value'].strip('?')
+                   for code, model in self.element_models.items() if code not in constants.NON_ELEMENT_CODES}
+        letters['element_assembly'] = 'A'
+
+        # Step 2: the elements to number, in order
         if mode == "Selected elements only":
-            selected_elements = self.get_selected()
-            selected_keys = self.get_selected_codes()
-        
-        # Update largest refs for assembly elements
-        if mode in ("New elements only", "Selected elements only"):
-            for key, model in base_elements.items():
-                code = model.code
-                if code == 'element_assembly':
-                    code_ref = base_ref[code]
-                    ref = model.fields['ref']['value']
-                    try:
-                        count = int(ref.lstrip(code_ref))
-                        refs[code_ref] = max(refs[code_ref], count+1)
-                    except:
-                        pass
-                    
-        # Number assembly elements
-        if mode == "All":
-            for key, model in base_elements.items():
-                code = model.code
-                if code == 'element_assembly':
-                    code_ref = base_ref[code]
-                    ref = model.fields['ref']['value']
-                    new_ref = code_ref + str(refs[code_ref])
-                    refs[code_ref] += 1
-                    base_elements[key].set_text_field_value('ref', new_ref)
-                    changed.append([key, ref])
+            keys = self.get_selected_codes()
         elif mode == "New elements only":
-            for key, model in base_elements.items():
-                code = model.code
-                if code == 'element_assembly':
-                    code_ref = base_ref[code]
-                    ref = model.fields['ref']['value']
-                    if ref.strip('?') == code_ref:
-                        new_ref = code_ref + str(refs[code_ref])
-                        refs[code_ref] += 1
-                        base_elements[key].set_text_field_value('ref', new_ref)
-                        changed.append([key, ref])
-        elif mode == "Selected elements only":
-            for key, model in zip(selected_keys, selected_elements):
-                code = model.code
-                if code == 'element_assembly':
-                    code_ref = base_ref[code]
-                    ref = model.fields['ref']['value']
-                    new_ref = code_ref + str(refs[code_ref])
-                    refs[code_ref] += 1
-                    base_elements[key].set_text_field_value('ref', new_ref)
-                    changed.append([key, ref])
-        
-        # Update prefix for elements inside assembly
-        for key, model in base_elements.items():
-            code = model.code
-            if code == 'element_assembly':
-                code_ref = base_ref[code]
-                children = model.get_children()
-                for drg_no, element_index in children:
-                    prefix_codes[(drg_no, element_index)] = model.fields['ref']['value'] + '-'
-        
-        # Update largest refs for elements
-        if mode in ("New elements only", "Selected elements only"):
-            for key, model in base_elements.items():
-                code = model.code
-                if code not in constants.NON_ELEMENT_CODES:
-                    code_ref = base_ref[code]
-                    if key in prefix_codes:
-                        prefix = prefix_codes[key]
-                    else:
-                        prefix = ''
-                    ref = model.fields['ref']['value']
+            keys = [key for key, element in base_elements.items()
+                    if element.fields.get('ref', {}).get('value', '').strip('?') == letters.get(element.code)]
+        else:
+            keys = list(base_elements)
+
+        next_numbers = ReferenceCounter(1)   # {start of the reference: next free number}
+        prefixes = {}                        # {key: start for an element of an assembly}
+        changed = []                         # [(key, old reference)] for the undo
+
+        def number(assemblies):
+            """Number the assemblies, or all other elements"""
+            starts = {key: prefixes.get(key, '') + letters[element.code] for key, element in base_elements.items()
+                      if element.code in letters and (element.code == 'element_assembly') == assemblies}
+            # The numbers of elements that keep their reference are not free
+            if mode != "All":
+                for key, start in starts.items():
                     try:
-                        # Add prefixed base to base_ref
-                        if prefix + code not in base_ref:
-                            base_ref[prefix + code] = prefix + code_ref
-                        prefix_code_ref = base_ref[prefix + code]
-                        count = int(ref.lstrip(prefix_code_ref))
-                        refs[prefix_code_ref] = max(refs[prefix_code_ref], count+1)
-                    except:
-                        pass
-        
-        # Number remaining elements
-        if mode == "All":
-            for key, model in base_elements.items():
-                code = model.code
-                if code not in constants.NON_ELEMENT_CODES:
-                    code_ref = base_ref[code]
-                    if key in prefix_codes:
-                        prefix = prefix_codes[key]
-                        base_ref[prefix + code] = prefix + code_ref
-                    else:
-                        prefix = ''
-                    prefix_code_ref = base_ref[prefix + code]
-                    ref = model.fields['ref']['value']
-                    new_ref = prefix + code_ref + str(refs[prefix_code_ref])
-                    refs[prefix_code_ref] += 1
-                    base_elements[key].set_text_field_value('ref', new_ref)
-                    changed.append([key, ref])
-        elif mode == "New elements only":
-            # Modify references
-            for key, model in base_elements.items():
-                code = model.code
-                if code not in constants.NON_ELEMENT_CODES:
-                    code_ref = base_ref[code]
-                    if key in prefix_codes:
-                        prefix = prefix_codes[key]
-                    else:
-                        prefix = ''
-                    ref = model.fields['ref']['value']
-                    if ref.strip('?') == code_ref:
-                        prefix_code_ref = base_ref[prefix + code]
-                        new_ref = prefix + code_ref + str(refs[prefix_code_ref])
-                        refs[prefix_code_ref] += 1
-                        base_elements[key].set_text_field_value('ref', new_ref)
-                        changed.append([key, ref])
-        elif mode == "Selected elements only":
-            for key, model in zip(selected_keys, selected_elements):
-                code = model.code
-                if code not in constants.NON_ELEMENT_CODES:
-                    code_ref = base_ref[code]
-                    if key in prefix_codes:
-                        prefix = prefix_codes[key]
-                    else:
-                        prefix = ''
-                    ref = model.fields['ref']['value']
-                    prefix_code_ref = base_ref[prefix + code]
-                    new_ref = prefix + code_ref + str(refs[prefix_code_ref])
-                    refs[prefix_code_ref] += 1
-                    base_elements[key].set_text_field_value('ref', new_ref)
-                    changed.append([key, ref])
-        self.notify('refresh', redraw=False)
+                        used = int(base_elements[key].fields['ref']['value'].lstrip(start))
+                    except ValueError:
+                        continue
+                    next_numbers[start] = max(next_numbers[start], used + 1)
+            for key in keys:
+                if key in starts:
+                    changed.append((key, base_elements[key].fields['ref']['value']))
+                    base_elements[key].set_text_field_value('ref', starts[key] + str(next_numbers[starts[key]]))
+                    next_numbers[starts[key]] += 1
+
+        # Step 3: number the assemblies first, as their elements take over the reference
+        number(assemblies=True)
+        for element in base_elements.values():
+            if element.code == 'element_assembly':
+                prefixes.update({tuple(child): element.fields['ref']['value'] + '-' for child in element.get_children()})
+        number(assemblies=False)
         yield "Renumber Elements - " + mode
         # Undo action
         for key, ref in changed:
@@ -984,7 +785,6 @@ class ProjectModel:
             self.fields = update_fields_dict(self.fields, document['proj_fields'])
             # Kept as stored, also when this version cannot read it (ADR 0031)
             self.report = copy.deepcopy(document.get('proj_report'))
-            self.notify('fields_changed', fields=self.fields)
             self.loadprofiles = pages['proj_loadprofiles.json']
             # Older files: element fields and networks of the current
             # version (ADR 0043, 0047). Step 1 works on the stored data.

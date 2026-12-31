@@ -101,13 +101,6 @@ class AnalysisResult:
         return self.build_networkmodel and self.run_powerflow and self.run_sc_sym and self.run_sc_lg
 
 
-def _diagnostics_listener(store):
-    def listener(event, **data):
-        if event == 'diagnostics':
-            store.append(data['results'])
-    return listener
-
-
 def _stopped(text, result):
     error = AnalysisError(text)
     error.result = result
@@ -148,15 +141,8 @@ def run_analysis(project, settings=None, progress: Optional[Callable] = None, re
 
     if settings.diagnostics:
         report(0.2, 'Running Diagnostics...')
-        messages = []
-        listener = _diagnostics_listener(messages)
-        project.subscribe(listener)
-        try:
-            ret_code = project.run_diagnostics()
-        finally:
-            project.unsubscribe(listener)
+        result.diagnostics, ret_code = project.run_diagnostics()
         step('run_diagnostics')
-        result.diagnostics = messages[-1] if messages else None
     else:
         ret_code = constants.OK
     result.diagnostics_ret_code = ret_code
@@ -213,11 +199,4 @@ def run_analysis(project, settings=None, progress: Optional[Callable] = None, re
 
 def run_rules_check(project):
     """Run the electrical rules check; return its messages"""
-    messages = []
-    listener = _diagnostics_listener(messages)
-    project.subscribe(listener)
-    try:
-        project.run_rulescheck()
-    finally:
-        project.unsubscribe(listener)
-    return messages[-1] if messages else []
+    return project.run_rulescheck()

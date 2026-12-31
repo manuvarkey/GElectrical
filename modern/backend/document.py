@@ -125,9 +125,7 @@ def refresh_derived(project):
     """Derived references that the GTK views set on selection, and the
     earth network choices of the network fields (ADR 0047)"""
     for drawing_model in project.drawing_models:
-        for element in drawing_model.elements:
-            if element.code in constants.LOADPROFILE_CODES:
-                element.fields['load_profile']['selection_list'] = project.loadprofiles
+        project.offer_load_profiles(drawing_model.elements)
     project.refresh_earth_networks()
 
 

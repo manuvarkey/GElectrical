@@ -39,6 +39,12 @@ from .clipboard import encode_elements, decode_elements
 log = logging.getLogger(__name__)
 
 
+def _rect_around(x, y, w, h):
+    """The rectangle ``(x, y, width, height)`` around a point"""
+    w, h = int(w), int(h)
+    return int(x - w/2), int(y - h/2), w, h
+
+
 class DrawingModel:
     """Class for modelling a drawing"""
     
@@ -70,9 +76,7 @@ class DrawingModel:
                        'status':        get_field_dict('str', 'Document Status.', '', 'DRAFT', status_inactivate=False),
                        'rev':           get_field_dict('str', 'Revision', '', 'A', status_inactivate=False),
                        'date_of_issue': get_field_dict('str', 'Date of Issue', '', '2000-00-00', status_inactivate=False),}
-        (width, height) = constants.paper_sizes[self.fields['page_size']['value']]
-        self.fields['page_width']['value'] = width/constants.POINT_TO_MM
-        self.fields['page_height']['value'] = height/constants.POINT_TO_MM
+        width, height = self._apply_page_size()
         self.template = Template(width, height)
         self.title_block = TitleBlock()
         self.elements = []
@@ -87,6 +91,13 @@ class DrawingModel:
     def __getitem__(self, index):
         if len(self.elements) > index:
             return self.elements[index]
+
+    def _apply_page_size(self):
+        """Set the width and height fields of the page from its *Page Size*. Returns ``(width, height)`` in mm"""
+        width, height = constants.paper_sizes[self.fields['page_size']['value']]
+        self.fields['page_width']['value'] = width/constants.POINT_TO_MM
+        self.fields['page_height']['value'] = height/constants.POINT_TO_MM
+        return width, height
         
     def get_gid(self):
         self.gid += 1
@@ -116,8 +127,7 @@ class DrawingModel:
             element = Wire()
         else:
             element = self.element_models[code](project_settings=self.parent.fields)
-            if code in constants.LOADPROFILE_CODES:
-                element.fields['load_profile']['selection_list'] = self.parent.loadprofiles
+            self.parent.offer_load_profiles([element])
         element.set_model(base_model, self.get_gid())
         return element
 
@@ -159,9 +169,7 @@ class DrawingModel:
                     
             self.fields = update_fields(self.fields, model[1]['fields'])
             if self.fields['page_size']['value'] != 'Custom':
-                (width, height) = constants.paper_sizes[self.fields['page_size']['value']]
-                self.fields['page_width']['value'] = width/constants.POINT_TO_MM
-                self.fields['page_height']['value'] = height/constants.POINT_TO_MM
+                width, height = self._apply_page_size()
                 self.template = Template(width, height)
             else:
                 self.template = Template(self.fields['page_width']['value'], self.fields['page_height']['value'])
@@ -220,62 +228,27 @@ class DrawingModel:
         
     ## Query Functions
     
-    def get_selected(self, assembly_info=False, codes=None, with_time_stamp=False):
-        selected = dict()  # Timestamp -> Element mapping
-        for element in self.elements:
-            if element.get_selection() is True:
-                if (codes and element.code in codes) or codes is None:
-                    selected[element.selected_timestamp] = element
-        # If timestamped elements requested return them
-        if with_time_stamp:
-                return selected
-        # Sort elements by selection timestamp
-        if selected:
-            sorted_keys = sorted(list(selected.keys()))
-            selected_elements = [selected[i] for i in sorted_keys]
-        else:
-            selected_elements = []
+    def selection_times(self):
+        """``{time of the selection: index}`` of the selected elements"""
+        return {element.selected_timestamp: slno for slno, element in enumerate(self.elements) if element.get_selection() is True}
 
-        if assembly_info:
-            assembly_dict = dict()
-            for slno, element in enumerate(selected_elements):
-                if element.code == 'element_assembly':
-                    assembly_dict[slno] = []
-                    children = element.get_children()
-                    for k1, k2 in children:
-                        child = self.elements[k2]
-                        if child in selected_elements:
-                            child_index = selected_elements.index(child)
-                            assembly_dict[slno].append(child_index)
-            return selected_elements, assembly_dict
-        else:
+    def get_selected_codes(self):
+        """The indexes of the selected elements, in the order of their selection"""
+        return [slno for _time, slno in sorted(self.selection_times().items())]
+
+    def get_selected(self, assembly_info=False):
+        """The selected elements, in the order of their selection. With ``assembly_info`` also
+        ``{index of an assembly: indexes of its elements}``, as indexes of this list"""
+        selected_elements = [self.elements[slno] for slno in self.get_selected_codes()]
+        if not assembly_info:
             return selected_elements
-    
-    def get_selected_codes(self, codes=None, with_time_stamp=False, page=None):
-        selected = dict()
-        for slno, element in enumerate(self.elements):
-            if element.get_selection() is True:
-                if (codes and element.code in codes) or codes is None:
-                    selected[element.selected_timestamp] = element
-        # If timestamped element codes requested return them
-        if with_time_stamp:
-            if page is not None:
-                selected_slnos = {key: (page, self.elements.index(selected[key])) for key in selected}
-            else:
-                selected_slnos = {key: self.elements.index(selected[key]) for key in selected}
-        else:
-            # Sort elements by selection timestamp
-            if selected:
-                sorted_keys = sorted(list(selected.keys()))
-                if page is not None:
-                    selected_slnos = [(page, self.elements.index(selected[key])) for key in sorted_keys]
-                else:
-                    selected_slnos = [self.elements.index(selected[key]) for key in sorted_keys]
-            else:
-                selected_slnos = []
+        assembly_dict = dict()
+        for index, element in enumerate(selected_elements):
+            if element.code == 'element_assembly':
+                children = [self.elements[slno] for _page, slno in element.get_children()]
+                assembly_dict[index] = [selected_elements.index(child) for child in children if child in selected_elements]
+        return selected_elements, assembly_dict
 
-        return selected_slnos
-    
     def get_element_codes(self, codes=None):
         selected = []
         for slno, element in enumerate(self.elements):
@@ -302,39 +275,21 @@ class DrawingModel:
     
     def get_port_around_coordinate(self, x, y, w=constants.SELECT_PORT_RECT, h=constants.SELECT_PORT_RECT, ignore_display_elements=False):
         """Get port around given coordinate"""
-        w = int(w)
-        h = int(h)
-        x = int(x-w/2)
-        y = int(y-h/2)
-        # Form selection rectangle
-        rect = (x, y, w, h)
-        for element in self.elements:
-            # Check for overlap
-            port = element.check_overlap_ports(rect)
+        for _slno, element in self._selectable_elements(ignore_display_elements):
+            port = element.check_overlap_ports(_rect_around(x, y, w, h))
             if port:
-                if ignore_display_elements:
-                    if element.code not in constants.DISPLAY_ELEMENT_CODES:
-                        return port
-                else:
-                    return port
-                
+                return port
+
     def get_element_around_coordinate(self, x, y, w=constants.SELECT_PORT_RECT, h=constants.SELECT_PORT_RECT, ignore_display_elements=False):
-        """Get element around given coordinate"""
-        w = int(w)
-        h = int(h)
-        x = int(x-w/2)
-        y = int(y-h/2)
-        # Form selection rectangle
-        rect = (x, y, w, h)
-        for slno, element in enumerate(self.elements):
-            # Check for overlap
-            if element.check_overlap(rect):
-                if ignore_display_elements:
-                    if element.code not in constants.DISPLAY_ELEMENT_CODES:
-                        return slno, element
-                else:
-                    return slno, element
+        """Get element around given coordinate, as ``(number, element)``"""
+        for slno, element in self._selectable_elements(ignore_display_elements):
+            if element.check_overlap(_rect_around(x, y, w, h)):
+                return slno, element
         return None, None
+
+    def _selectable_elements(self, ignore_display_elements):
+        return [(slno, element) for slno, element in enumerate(self.elements)
+                if not (ignore_display_elements and element.code in constants.DISPLAY_ELEMENT_CODES)]
         
     ## Modify Functions
     
@@ -343,9 +298,7 @@ class DrawingModel:
         value_old = self.fields[field_code]['value']
         self.fields[field_code]['value'] = value
         
-        (width, height) = constants.paper_sizes[self.fields['page_size']['value']]
-        self.fields['page_width']['value'] = width/constants.POINT_TO_MM
-        self.fields['page_height']['value'] = height/constants.POINT_TO_MM
+        width, height = self._apply_page_size()
         
         self.template.set_dimensions(width, height)
         self.update_title_block()
@@ -498,9 +451,9 @@ class DrawingModel:
                 for el_no, element in enumerate(self.floating_model.elements):
                     element_copy = self.get_element_copy(element)
                     element_copy.pasted = getattr(element, 'pasted', False)
+                    self.parent.offer_load_profiles([element_copy])
                     if element_copy.code in constants.LOADPROFILE_CODES:
                         load_profile = element_copy.fields['load_profile']
-                        load_profile['selection_list'] = self.parent.loadprofiles
                         # A copy from another project may name a profile that is not in this
                         # one (ADR 0085), a new element one that was deleted
                         load_profile['value'] = constants.profile_key(load_profile['value'], self.parent.loadprofiles)
