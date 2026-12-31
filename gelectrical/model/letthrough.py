@@ -53,7 +53,7 @@ The rules check reads the values as ``p`` in its rule expressions
 from ..core import constants
 from ..core.equipment import OPEN_ZERO_SEQUENCE
 from ..core.expressions import ExpressionError
-from .faultheating import FaultHeating, amperes, heats_like, seconds
+from .faultheating import FaultHeating, amperes, seconds, too_hot
 from .protectionduty import (across_transformer, earth_fault_at, largest, largest_fault, limits_current,
                              limits_current_from, node_faults, result_value)
 from .shortcircuitdata import device_sc_data, prospective_i2t
@@ -270,9 +270,9 @@ class LetThroughView:
             return True         # no current, no heat
         heating, withstand_s = self.let_through.heating(self.ekey, releases.virtual_times), (rating_a/i_a)**2
         if heating.dc_decides(clearing_s, withstand_s):
-            raise TooHotWithDC('An earth fault of %s takes up to %s to clear. %s. It withstands the fault for %s' % (
-                amperes(i_a), seconds(clearing_s), heats_like(heating.time(clearing_s), 'protective conductor'),
-                seconds(withstand_s)))
+            cleared = 'An earth fault of %s takes up to %s to clear' % (amperes(i_a), seconds(clearing_s))
+            raise TooHotWithDC(too_hot(cleared, clearing_s, heating.time(clearing_s), withstand_s,
+                                       'protective conductor', 'withstands'))
         return True
 
 

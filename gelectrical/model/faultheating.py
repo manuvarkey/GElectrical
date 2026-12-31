@@ -77,9 +77,12 @@ class FaultHeating:
         return True
 
 
-def heats_like(heating_s, what='conductors'):
-    """What the DC part does, for a message"""
-    return 'With the DC part of the fault current this heats the %s like %s' % (what, seconds(heating_s))
+def too_hot(cleared, clearing_s, heating_s, withstand_s, what='conductors', withstand='withstand'):
+    """The message that a fault makes ``what`` too hot, for all rules. ``cleared`` says how long
+    the device takes. The DC part is named only where it adds to this time."""
+    with_dc = ' With the DC part of the fault current this heats the %s like %s.' % (what, seconds(heating_s)) \
+        if heating_s > clearing_s else ''
+    return '%s.%s The %s %s it for %s' % (cleared, with_dc, what, withstand, seconds(withstand_s))
 
 
 def amperes(i_a):

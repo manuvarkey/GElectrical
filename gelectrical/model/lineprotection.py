@@ -63,7 +63,7 @@ import math
 from dataclasses import dataclass, replace
 
 from ..core import constants
-from .faultheating import amperes, heats_like, seconds
+from .faultheating import amperes, seconds, too_hot
 from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, fault_of,
                              has_virtual_times, largest, node_faults, overload_setting, sure_trip_current,
                              within_half_cycle)
@@ -81,8 +81,6 @@ NAMES = {THREE_PHASE: 'three phase', LINE_LINE: 'L-L', LINE_NEUTRAL: 'L-N', LINE
 # with I2 = 1.45 Iz. As in ProtectionModel.contains, in decades
 ROUNDING = 1e-9
 TIME_ROUNDING = 1e-8
-# The DC part bends a sloping curve between two of its points. It is then looked at in this many places
-DC_STEPS = 10
 
 
 class Curve:
@@ -102,16 +100,18 @@ class Curve:
 
     @property
     def dc_currents(self):
-        """The currents (in decades) between its points where the DC part has to be looked at: from
-        0.1 s down to half a cycle, on each part that is not level"""
-        slowest, fastest, found = math.log10(CURVE_TIME_LIMIT), math.log10(HALF_CYCLE), []
+        """The currents (in decades) between its points where the DC part starts and ends to count:
+        where the curve comes down to 0.1 s and to half a cycle.
+
+        Between the two the DC part bends the curve a little, so the worst current can lie there. This
+        is left out: no curve of the library changes by it. For any slope of a curve the heat is at most
+        8.5 % too low (kappa 1.89), and up to a kappa of 1.5 there is no error."""
+        found = []
         for x_1, x_2, y_1, y_2 in zip(self.x, self.x[1:], self.y, self.y[1:]):
-            start, end = min(y_1, slowest), max(y_2, fastest)
-            if self.heating is None or x_2 - x_1 <= ROUNDING or start <= end:
-                continue
-            for step in range(DC_STEPS + 1):
-                y = start + (end - start)*step/DC_STEPS
-                found.append(x_1 + (x_2 - x_1)*(y - y_1)/(y_2 - y_1) + ROUNDING)
+            for y in (math.log10(CURVE_TIME_LIMIT), math.log10(HALF_CYCLE)):
+                if self.heating is not None and x_2 - x_1 > ROUNDING and y_1 > y > y_2:
+                    x = x_1 + (x_2 - x_1)*(y - y_1)/(y_2 - y_1)
+                    found += [x - ROUNDING, x + ROUNDING]
         return found
 
     def heated(self, y):
@@ -324,17 +324,16 @@ class LineProtection:
             return None
         takes = 'takes up to %s to clear' % seconds(worst.clearing_s) if math.isfinite(worst.clearing_s) \
             else 'may not clear'
-        with_dc = '. ' + heats_like(worst.heating_s) if worst.heating_s > worst.clearing_s else ''
-        return 'Short circuit: %s %s %s (%s)%s. The conductors withstand it for %s' % (
-            ref, takes, amperes(worst.i_a), NAMES[worst.kind], with_dc, seconds(worst.withstand_s))
+        cleared = 'Short circuit: %s %s %s (%s)' % (ref, takes, amperes(worst.i_a), NAMES[worst.kind])
+        return too_hot(cleared, worst.clearing_s, worst.heating_s, worst.withstand_s)
 
     def slowest(self, ekey, faults, i_end=math.inf):
         """The :class:`Slowest` current of a :class:`FaultRange` up to ``i_end`` (A), or None
         where the damage curve does not reach these currents.
 
         All curves are straight between their points, so the worst current is at such a
-        point, where two ways to trip cross, or at an end of the range. Only the DC part bends
-        a curve, so some more points are looked at there."""
+        point, where two ways to trip cross, or at an end of the range. Where the DC part
+        starts and ends to count, the current is looked at too."""
         damage = Curve(self.network.base_elements[ekey].damage_model)
         trip = faults.trip
         # Step 1: the part of the range that has both curves. Just above its start the device

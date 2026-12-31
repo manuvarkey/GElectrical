@@ -59,7 +59,7 @@ from typing import NamedTuple
 
 from ..core.expressions import ExpressionError
 from .disconnection import DEVICE_VALUES, DeviceView
-from .faultheating import amperes, heats_like, seconds
+from .faultheating import amperes, seconds, too_hot
 from .lineprotection import Curve, Trip
 from .protectionduty import (LINE_LINE, LINE_NEUTRAL, carried_to, curve_clearing_time, fault_of, largest,
                              limits_current, node_faults)
@@ -155,9 +155,8 @@ class ConductorHeating:
         if worst is not None and worst.heating_s > worst.withstand_s:
             if worst.clearing_s <= worst.withstand_s:
                 ref = self.network.base_elements[device_key].fields['ref']['value']
-                raise TooHotWithDC('%s takes up to %s to clear %s. %s. They withstand it for %s' % (
-                    ref, seconds(worst.clearing_s), amperes(worst.i_a), heats_like(worst.heating_s),
-                    seconds(worst.withstand_s)))
+                cleared = '%s takes up to %s to clear %s' % (ref, seconds(worst.clearing_s), amperes(worst.i_a))
+                raise TooHotWithDC(too_hot(cleared, worst.clearing_s, worst.heating_s, worst.withstand_s))
             return worst
         if missing or worst is None:
             raise MissingData('; '.join(dict.fromkeys(missing)) or 'short circuit results at the load end')
