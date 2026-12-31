@@ -95,7 +95,8 @@ def test_dyn_against_opendss_and_by_hand(system, case, s_mva):
 
 def protected(ref, group='Dyn', lg_max=26.9, ln_max=26.9, unknown=False):
     """Q1 (11 kV) - T1 - W1 - M1. The curve of Q1 is the damage curve of ``ref`` at 0.8 of its
-    currents: it protects against a fault that Q1 sees in full, not where Q1 sees less than 0.8"""
+    currents: it protects against a fault that Q1 sees in full, not where Q1 sees less than 0.8.
+    The currents have no DC part (ip = sqrt 2 Ik3)"""
     net, k, nodes = feeder(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('T1', 'transformer', [2, 3]),
                            ('W1', 'line_cable', [3, 4]), ('M1', 'async_motor_3ph', [4]), voltages={1: 11, 2: 11})
     elements = {name: net.model.base_elements[key] for name, key in k.items()}
@@ -108,7 +109,7 @@ def protected(ref, group='Dyn', lg_max=26.9, ln_max=26.9, unknown=False):
     points.append((points[-1][0]*100, points[-1][1]))
     elements['Q1'].line_protection_model = model(points, [(i*0.5, t*0.5) for i, t in points])
     for gnode in (3, 4):
-        nodes[gnode].update(values(**{'3ph_max': 26.5, '1ph_max': lg_max}))
+        nodes[gnode].update(values(**{'3ph_max': 26.5, '1ph_max': lg_max}), ipss_ka_3ph_max={'value': math.sqrt(2)*26.5})
         if ln_max is not None:
             nodes[gnode].update(values(ln_max=ln_max))
         if unknown:

@@ -117,7 +117,7 @@ def cable(net, k, neutral=1.0, i_z=20, i_sc=2.0):
 
 
 def heating(net, k, nodes, device='Q1'):
-    return AnalysisContext(net.model, node_results=nodes).conductor_heating.times(k['W1'], k[device])
+    return AnalysisContext(net.model, node_results=nodes).conductor_heating.times(k['W1'], k[device])[:2]
 
 
 EARTHING = SimpleNamespace(node_system={}, line_faults={}, node_zone={}, frequency_hz=50)

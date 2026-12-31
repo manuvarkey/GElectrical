@@ -55,13 +55,15 @@ Rule expressions read these values as ``d`` (:class:`OvercurrentView`).
 
 import itertools
 import math
+from typing import NamedTuple
 
 from ..core.expressions import ExpressionError
 from .disconnection import DEVICE_VALUES, DeviceView
+from .faultheating import amperes, heats_like, seconds
 from .lineprotection import Curve, Trip
 from .protectionduty import (LINE_LINE, LINE_NEUTRAL, carried_to, curve_clearing_time, fault_of, largest,
                              limits_current, node_faults)
-from .ruleinfo import MissingData, NoCurve, TooSmallToTrip
+from .ruleinfo import MissingData, NoCurve, TooHotWithDC, TooSmallToTrip
 from .selectivity import curve_currents
 from .shortcircuitdata import prospective_i2t
 
@@ -73,6 +75,14 @@ REDUCED_NEUTRAL = 0.99
 # Rounding must not decide where two currents or two times are equal by definition, for
 # example at I2 = 1.45 Iz
 ROUNDING = 1e-6
+
+
+class Times(NamedTuple):
+    """The times (s) of one fault"""
+    heating_s: float         # how long the symmetrical current alone would heat the conductor as much
+    withstand_s: float
+    clearing_s: float
+    i_a: float
 
 
 class ConductorHeating:
@@ -88,12 +98,12 @@ class ConductorHeating:
         self.let_through = let_through
 
     def times(self, ekey, device_key):
-        """``(clearing time, withstand time)`` in s for the fault that is worst for the
-        line ``ekey``, with the device above it ``device_key``. The first is infinite if the
-        device does not trip.
+        """The :class:`Times` of the fault that is worst for the line ``ekey``, with the device
+        above it ``device_key``. The first is infinite if the device does not trip.
 
         Raises :class:`ruleinfo.TooSmallToTrip` if the device is not sure to trip on a
-        fault at the far end, :class:`ruleinfo.NoCurve` if it has no trip curve, and
+        fault at the far end, :class:`ruleinfo.NoCurve` if it has no trip curve,
+        :class:`ruleinfo.TooHotWithDC` if only the DC part makes the conductor too hot, and
         :class:`ruleinfo.MissingData` if a fault or the size of the neutral is not
         known, unless the other fault already takes too long."""
         # Step 1: the smallest faults at the far end
@@ -142,7 +152,12 @@ class ConductorHeating:
                     except MissingData as error:
                         missing.append(error.reason)
         worst = max(found, key=lambda times: times[0]/times[1], default=None)
-        if worst is not None and worst[0] > worst[1]:
+        if worst is not None and worst.heating_s > worst.withstand_s:
+            if worst.clearing_s <= worst.withstand_s:
+                ref = self.network.base_elements[device_key].fields['ref']['value']
+                raise TooHotWithDC('%s takes up to %s to clear %s. %s. They withstand it for %s' % (
+                    ref, seconds(worst.clearing_s), amperes(worst.i_a), heats_like(worst.heating_s),
+                    seconds(worst.withstand_s)))
             return worst
         if missing or worst is None:
             raise MissingData('; '.join(dict.fromkeys(missing)) or 'short circuit results at the load end')
@@ -187,14 +202,16 @@ class ConductorHeating:
         currents = [i_a/factor for model in releases.models for i_a in curve_currents(model.linestring_upper)]
         currents += [i_a*size for i_a in curve_currents(line.damage_model.linestring_upper)]
         # The first of two releases is also slowest where their curves cross
-        trip = Trip([[Curve(model, factor)] for model in releases.models])
+        heating = self.let_through.heating(ekey, releases.virtual_times)
+        trip = Trip([[Curve(model, factor, heating)] for model in releases.models])
         points = sorted(math.log10(i_a) for i_a in currents)
         currents += [10**x for pair in itertools.pairwise(points) for x in trip.crossings(*pair)]
+        currents += [10**x for curve in trip.curves for x in curve.dc_currents]
         found = [i_a/1000*(1 - 1e-6) for i_a in currents]
         return [highest, *(i_ka for i_ka in found if lowest < i_ka < highest)]
 
     def _times(self, ekey, line, device_key, fault, size, which):
-        """The two times of one fault, with a conductor of ``size`` times the
+        """The :class:`Times` of one fault, with a conductor of ``size`` times the
         cross-section of a phase conductor. ``which`` names the fault: smallest or largest."""
         # Step 1: how long the device takes. At I2 itself some curves are vertical, so the
         # time is read just above
@@ -223,15 +240,14 @@ class ConductorHeating:
         if limits_current(releases, i_device):
             energy = self.let_through.energy(ekey, device_key, fault.i_ka)
             if energy is not None:
-                return energy/i_a**2, withstand_s
+                return Times(energy/i_a**2, withstand_s, clearing_s, i_a)
             if prospective_i2t(fault.i_ka) > withstand_s*i_a**2*(1 + 1e-9):
                 raise MissingData('let-through energy (I²t) of %s for the %s fault' % (ref, which))
-        return clearing_s, withstand_s
-
-
-def amperes(i_a):
-    """A current for a message, with the digits that show a difference"""
-    return '%.4g A' % i_a
+        # Step 4: a slower device lets the DC part of the current through too. This raises
+        # MissingData if the result depends on a DC part that is not known
+        heating = self.let_through.heating(ekey, releases.virtual_times)
+        heating.dc_decides(clearing_s, withstand_s)
+        return Times(heating.time(clearing_s), withstand_s, clearing_s, i_a)
 
 
 # Rule expressions (``d``)
@@ -256,10 +272,9 @@ class OvercurrentView(DeviceView):
 
 
 HEATING_VALUES = {
-    # Time (s) the device takes to clear the fault, and the time the conductors
-    # withstand it
-    'clearing_s': lambda times: times[0],
-    'withstand_s': lambda times: times[1],
+    # Time (s) for which the fault heats the conductors, and the time they withstand it
+    'heating_s': lambda times: times.heating_s,
+    'withstand_s': lambda times: times.withstand_s,
 }
 
 

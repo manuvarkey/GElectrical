@@ -53,10 +53,11 @@ The rules check reads the values as ``p`` in its rule expressions
 from ..core import constants
 from ..core.equipment import OPEN_ZERO_SEQUENCE
 from ..core.expressions import ExpressionError
+from .faultheating import FaultHeating, amperes, heats_like, seconds
 from .protectionduty import (across_transformer, earth_fault_at, largest, largest_fault, limits_current,
                              limits_current_from, node_faults, result_value)
 from .shortcircuitdata import device_sc_data, prospective_i2t
-from .ruleinfo import MissingData
+from .ruleinfo import MissingData, TooHotWithDC
 from .topology import CLEARING, OVERCURRENT
 
 
@@ -173,6 +174,14 @@ class LetThrough:
         found = self._makers_data(ekey, device_key)
         return None if found is None else _limited_energy(*found, i_ka)
 
+    def heating(self, ekey, virtual_times=False):
+        """The :class:`faultheating.FaultHeating` of the faults on a line, for a device that does not
+        limit the current. ``virtual_times``: see :func:`protectionduty.has_virtual_times`"""
+        sides = self.network.topology.sides(ekey)
+        element = self.network.base_elements[ekey]
+        nodes = node_faults(self.node_results, set(sides.source) | set(sides.load), element)
+        return FaultHeating(largest(node.kappa for node in nodes), self.frequency_hz, virtual_times)
+
     def missing_energy(self, ekey):
         """What is missing to show that a line withstands its largest fault, in
         plain words, or None if nothing is.
@@ -241,6 +250,24 @@ class LetThroughView:
             return True
         values = self.let_through.values(self.ekey)
         return VIEW_VALUES[name](values) if values else None
+
+    def pe_withstands(self, releases, i_device, i_a, rating_a):
+        """True if the protective conductor, with a short-time current rating (1 s) of ``rating_a`` (A),
+        withstands an earth fault of ``i_a`` (A) until it is cleared. ``i_device`` is the current
+        at the device, and ``releases`` those of the device that clear the fault.
+
+        Raises :class:`ruleinfo.TooHotWithDC` where only the DC part makes it too hot."""
+        clearing_s = max(releases.get_time(i_device))
+        if not rating_a/clearing_s**0.5 > i_a:
+            return False
+        if not i_a:
+            return True         # no current, no heat
+        heating, withstand_s = self.let_through.heating(self.ekey, releases.virtual_times), (rating_a/i_a)**2
+        if heating.dc_decides(clearing_s, withstand_s):
+            raise TooHotWithDC('An earth fault of %s takes up to %s to clear. %s. It withstands the fault for %s' % (
+                amperes(i_a), seconds(clearing_s), heats_like(heating.time(clearing_s), 'protective conductor'),
+                seconds(withstand_s)))
+        return True
 
 
 # True, or MissingData with the reason

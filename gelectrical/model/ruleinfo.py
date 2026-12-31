@@ -88,6 +88,11 @@ class LineNotProtected(FailsRule):
     message says which of the two, with the values."""
 
 
+class TooHotWithDC(FailsRule):
+    """A conductor withstands the symmetrical fault current until it is cleared, but not together
+    with the DC part. The message says so, with the values."""
+
+
 class GeneratorNotAsRated(FailsRule):
     """The load of a generator does not fit to its rating. The message says how, with the values."""
 

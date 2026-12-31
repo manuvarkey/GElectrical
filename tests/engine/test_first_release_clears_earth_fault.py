@@ -112,20 +112,29 @@ def test_all_rules_use_the_same_answer(subtype):
     view = context.disconnection
     trip_a, fault_a = view.trip_values((0, 2), (0, 1))
     assert trip_a < fault_a and rules['P-01', 'W1'][0] == rules['P-02', 'X1'][0] == 'passed'
-    assert rules['L-05', 'W1'][0] == rules['L-06', 'W1'][0] == 'passed'
+    assert rules['L-06', 'W1'][0] == 'passed'
+    # The RCCB takes more than half a cycle, so the DC part heats the conductor too (kappa 1.746, by hand 0.0709 s)
+    if subtype == 'RCCB':
+        assert rules['L-05', 'W1'] == ('failed', 'An earth fault of 13912 A takes up to 0.04 s to clear. With the DC part of the '
+                                       'fault current this heats the protective conductor like 0.0709 s. It withstands the '
+                                       'fault for 0.0664 s')
+    else:
+        assert rules['L-05', 'W1'][0] == 'passed'
     assert context.earthing.fault_duration((0, 2), 3, faults[0, 1].i_ka)[0] == pytest.approx(RELEASES[subtype])
 
 
 @pytest.mark.parametrize('ik1_ka, used', [(0.1, False), (1, True)])
 def test_let_through_data_is_for_a_trip_of_the_line_curve(ik1_ka, used):
     """C16 with an earth fault release of 0.04 s. 100 A does not trip the line curve at once, so the energy is
-    100^2 x 0.04 s = 400 A2s, not the 100 A2s of a trip in 0.01 s. L-05 then takes the time of the earth fault release"""
+    100^2 x 0.04 s = 400 A2s, not the 100 A2s of a trip in 0.01 s. L-05 then takes the time of the earth fault release.
+    With kappa = 1 the current has no DC part"""
     net, k, nodes = feeder(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2], MCB), ('W1', 'line_cable', [2, 3]),
                            ('X1', 'load', [3]), let_through=('Q1',), Q1=16)
     net.model.base_elements[k['Q1']].ground_protection_model = curve([(0.03, 1e5), (0.03, 0.04), (1e4, 0.04)],
                                                                      [(0.02, 1e5), (0.02, 0.01), (1e4, 0.01)])
     for node in nodes.values():
         node['ikss_ka_1ph_max'] = {'value': ik1_ka}
+        node['ipss_ka_3ph_max'] = {'value': 2**0.5*node['ikss_ka_3ph_max']['value']}
     assert ('i2t_pe' in (parts(net, nodes).let_through(k['W1']) or {})) == used
     fields = net.model.base_elements[k['W1']].fields
     for rating_ka, status in ((0.019, 'failed'), (0.021, 'passed')) if not used else ():

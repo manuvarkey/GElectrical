@@ -71,6 +71,13 @@ def is_rcd(element):
     return element.code == 'element_circuitbreaker' and element.fields['subtype']['value'] in RCD_SUBTYPES
 
 
+def has_virtual_times(device):
+    """True if the short times of the trip curve are virtual times, I²t / I² (IEC 60050-441-18-37).
+    This is so for a fuse, which melts by the heat of the current. The heat of its DC part is
+    then in the time already. The curve of a breaker gives the time for the symmetrical current."""
+    return device.code == 'element_fuse'
+
+
 def only_earth_faults(device):
     """True for an RCCB: it trips on earth fault current and has no overcurrent
     protection"""
@@ -83,10 +90,12 @@ class Releases:
     ``models`` are their trip curves. The object answers like one trip curve
     (:class:`protection.ProtectionModel`). The trip time of a release lies between its lower
     and upper curve. The device is sure to have tripped when the first release is, so the
-    longest time is the smallest of the longest times. The other limits follow in the same way."""
+    longest time is the smallest of the longest times. The other limits follow in the same way.
+    ``virtual_times``: see :func:`has_virtual_times`."""
 
-    def __init__(self, models):
+    def __init__(self, models, virtual_times=False):
         self.models = tuple(models)
+        self.virtual_times = virtual_times
 
     def get_time(self, i_a):
         """``(shortest, longest)``: the time (s) in which the device trips at ``i_a`` (A)"""
@@ -212,7 +221,7 @@ class FaultCurrent:
         acting = releases(device)
         if not self.trips_earth_release:
             acting = [model for model in acting if model is not getattr(device, 'ground_protection_model', None)]
-        return Releases(acting) if acting else None
+        return Releases(acting, has_virtual_times(device)) if acting else None
 
     def seen_by(self, device):
         """The current (A) in the most loaded phase at the device, converted to
@@ -390,7 +399,12 @@ def limits_current(model, current):
     """True if a device clears ``current`` (A) within half a cycle, by the longest time of its
     trip curve. Only then does it limit the current, and its let-through data holds."""
     t = curve_clearing_time(model, current)
-    return t is not None and t <= _HALF_CYCLE_END
+    return t is not None and within_half_cycle(t)
+
+
+def within_half_cycle(t_s):
+    """True if the time ``t_s`` (s) is not longer than half a cycle"""
+    return t_s <= _HALF_CYCLE_END
 
 
 def limits_current_from(model):

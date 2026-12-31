@@ -63,9 +63,11 @@ import math
 from dataclasses import dataclass, replace
 
 from ..core import constants
-from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, fault_of, largest,
-                             node_faults, overload_setting, sure_trip_current)
+from .faultheating import amperes, heats_like, seconds
+from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, fault_of,
+                             has_virtual_times, largest, node_faults, overload_setting, sure_trip_current)
 from .ruleinfo import LineNotProtected, MissingData
+from .shortcircuitdata import CURVE_TIME_LIMIT, HALF_CYCLE
 from .studyresults import missing_fault_current
 from .topology import CLEARING
 
@@ -78,13 +80,17 @@ NAMES = {THREE_PHASE: 'three phase', LINE_LINE: 'L-L', LINE_NEUTRAL: 'L-N', LINE
 # with I2 = 1.45 Iz. As in ProtectionModel.contains, in decades
 ROUNDING = 1e-9
 TIME_ROUNDING = 1e-8
+# The DC part bends a sloping curve between two of its points. It is then looked at in this many places
+DC_STEPS = 10
 
 
 class Curve:
     """A trip curve or damage curve, straight between its points on a logarithmic chart.
-    ``factor`` converts a current in the line to the current that the curve is given for."""
+    ``factor`` converts a current in the line to the current that the curve is given for.
+    ``heating`` is the :class:`faultheating.FaultHeating` of a trip curve, or None."""
 
-    def __init__(self, model, factor=1):
+    def __init__(self, model, factor=1, heating=None):
+        self.heating = heating
         coords = [(math.log10(i_a/factor), math.log10(t_s)) for i_a, t_s in model.linestring_upper.coords]
         self.x, self.y = [x for x, _y in coords], [y for _x, y in coords]
 
@@ -92,6 +98,24 @@ class Curve:
     def currents(self):
         """The currents (A) of its points, in the line"""
         return [10**x for x in self.x]
+
+    @property
+    def dc_currents(self):
+        """The currents (in decades) between its points where the DC part has to be looked at: from
+        0.1 s down to half a cycle, on each part that is not level"""
+        slowest, fastest, found = math.log10(CURVE_TIME_LIMIT), math.log10(HALF_CYCLE), []
+        for x_1, x_2, y_1, y_2 in zip(self.x, self.x[1:], self.y, self.y[1:]):
+            start, end = min(y_1, slowest), max(y_2, fastest)
+            if self.heating is None or x_2 - x_1 <= ROUNDING or start <= end:
+                continue
+            for step in range(DC_STEPS + 1):
+                y = start + (end - start)*step/DC_STEPS
+                found.append(x_1 + (x_2 - x_1)*(y - y_1)/(y_2 - y_1) + ROUNDING)
+        return found
+
+    def heated(self, y):
+        """The time ``y`` of this curve with that of the DC part (both in decades)"""
+        return y if self.heating is None or not math.isfinite(y) else math.log10(self.heating.time(10**y))
 
     def above(self, x):
         """The time just above the current ``x`` (all in decades)"""
@@ -124,7 +148,10 @@ class Trip:
         self.end = ways[0][0].x[-1]
 
     def _time(self, side, x):
-        return min(max(getattr(curve, side)(x) for curve in way) for way in self.ways)
+        """``(clearing time, this time with that of the DC part)``, both in decades"""
+        ways = [max(((getattr(curve, side)(x), curve) for curve in way), key=lambda time: time[0]) for way in self.ways]
+        y, curve = min(ways, key=lambda time: time[0])
+        return y, curve.heated(y)
 
     def above(self, x):
         return self._time('above', x)
@@ -134,7 +161,12 @@ class Trip:
 
     def clearing_time(self, i_a):
         """The time (s) at the current ``i_a`` (A) in the line, or None if it does not trip"""
-        t = self.above(math.log10(i_a))
+        t = self.above(math.log10(i_a))[0]
+        return 10**t if math.isfinite(t) else None
+
+    def heating_time(self, i_a):
+        """The same with the time of the DC part (:mod:`faultheating`)"""
+        t = self.above(math.log10(i_a))[1]
         return 10**t if math.isfinite(t) else None
 
     def crossings(self, x_1, x_2):
@@ -165,6 +197,7 @@ class Slowest:
     kind: object
     i_a: float
     clearing_s: float
+    heating_s: float      # the clearing time with that of the DC part
     withstand_s: float
 
 
@@ -254,7 +287,7 @@ class LineProtection:
         energy = values.get('i2t_phase')
         i_end = math.inf if energy is None else values['curve_i_max']
         # Step 2: the curves
-        too_slow = self._too_slow(ekey, ref, [replace(faults, i_lo=faults.i_min) for faults in ranges], i_end)
+        too_slow = self._too_slow(ekey, ref, [replace(faults, i_lo=faults.i_min) for faults in ranges], i_end, missing)
         if too_slow is not None:
             return too_slow
         # Step 3: the let-through energy
@@ -262,7 +295,7 @@ class LineProtection:
             return 'Short circuit: %s lets through %.3g A²s at the largest fault. The conductors withstand %.3g A²s' % (
                 ref, energy, values['k2s2_phase'])
         # Then the smaller currents of a generator, so that the message is right if only these fail
-        too_slow = self._too_slow(ekey, ref, ranges, i_end)
+        too_slow = self._too_slow(ekey, ref, ranges, i_end, missing)
         if too_slow is not None:
             elements = self.network.base_elements
             generators = [elements[key].fields['ref']['value'] for key in self.network.topology.generators_feeding(ekey)]
@@ -274,24 +307,33 @@ class LineProtection:
             missing.append(beyond)
         return None
 
-    def _too_slow(self, ekey, ref, ranges, i_end):
+    def _too_slow(self, ekey, ref, ranges, i_end, missing):
         """The worst current at which the device ``ref`` is slower than the damage curve, in
-        words, or None"""
+        words, or None. Adds to ``missing`` if this depends on a DC part that is not known"""
         worst = [self.slowest(ekey, faults, i_end) for faults in ranges]
-        worst = max((w for w in worst if w is not None), key=lambda w: w.clearing_s/w.withstand_s, default=None)
-        if worst is None or worst.clearing_s <= worst.withstand_s:
+        worst = max((w for w in worst if w is not None), default=None,
+                    key=lambda w: (w.clearing_s > w.withstand_s, w.heating_s/w.withstand_s))
+        if worst is None or worst.heating_s <= worst.withstand_s:
+            return None
+        try:
+            # Raises MissingData if it does
+            self.let_through.heating(ekey).dc_decides(worst.clearing_s, worst.withstand_s)
+        except MissingData as error:
+            missing.append(error.reason)
             return None
         takes = 'takes up to %s to clear' % seconds(worst.clearing_s) if math.isfinite(worst.clearing_s) \
             else 'may not clear'
-        return 'Short circuit: %s %s %s (%s). The conductors withstand it for %s' % (
-            ref, takes, amperes(worst.i_a), NAMES[worst.kind], seconds(worst.withstand_s))
+        with_dc = '. ' + heats_like(worst.heating_s) if worst.heating_s > worst.clearing_s else ''
+        return 'Short circuit: %s %s %s (%s)%s. The conductors withstand it for %s' % (
+            ref, takes, amperes(worst.i_a), NAMES[worst.kind], with_dc, seconds(worst.withstand_s))
 
     def slowest(self, ekey, faults, i_end=math.inf):
         """The :class:`Slowest` current of a :class:`FaultRange` up to ``i_end`` (A), or None
         where the damage curve does not reach these currents.
 
         All curves are straight between their points, so the worst current is at such a
-        point, where two ways to trip cross, or at an end of the range."""
+        point, where two ways to trip cross, or at an end of the range. Only the DC part bends
+        a curve, so some more points are looked at there."""
         damage = Curve(self.network.base_elements[ekey].damage_model)
         trip = faults.trip
         # Step 1: the part of the range that has both curves. Just above its start the device
@@ -302,7 +344,7 @@ class LineProtection:
             return None
         start = x_lo + ROUNDING
         # Step 2: the currents to look at
-        points = sorted({x for curve in (damage, *trip.curves) for x in curve.x if start < x - ROUNDING and x < x_hi})
+        points = sorted({x for curve in (damage, *trip.curves) for x in (*curve.x, *curve.dc_currents) if start < x - ROUNDING and x < x_hi})
         points = [start, *points, max(x_hi, start)]
         for x_1, x_2 in list(zip(points, points[1:])):
             points += trip.crossings(x_1, x_2)
@@ -317,10 +359,14 @@ class LineProtection:
         if x_hi == damage.x[-1] and x_hi > start:
             # The curve of bus trunking goes straight down at its end
             times.append((trip.below(x_hi), damage.y[-1], x_hi))
-        clearing, withstand, x = max(times, key=lambda time: time[0] - time[1])
+        # A device that is too slow without the DC part comes first
+        (clearing, heating), withstand, x = max(times, key=lambda time: (
+            time[0][0] > time[1] + TIME_ROUNDING, time[0][1] - time[1]))
         if clearing <= withstand + TIME_ROUNDING:
             clearing = min(clearing, withstand)
-        return Slowest(faults.kind, 10**x, 10**clearing, 10**withstand)
+        if heating <= withstand + TIME_ROUNDING:
+            heating = min(heating, withstand)
+        return Slowest(faults.kind, 10**x, 10**clearing, 10**heating, 10**withstand)
 
     # Faults
 
@@ -361,6 +407,7 @@ class LineProtection:
             missing.append(error.reason)
         # Step 3: the curves that clear each type
         found, line_curve = [], self._line_curve(device)
+        heating = self.let_through.heating(ekey, has_virtual_times(device))
         start = 1.45*line.rated_current() if self._smaller_from_generator(ekey) else math.inf
         for kind, i_hi in highest.items():
             if not i_hi:
@@ -369,7 +416,7 @@ class LineProtection:
             fault = self._seen(ends, device_key, LINE_LINE if kind == THREE_PHASE else kind, vn_kv)
             share = 1 if kind == THREE_PHASE else fault.share
             factor = fault.seen_by(device)/1000*(share/fault.share)
-            ways = self._earth_fault_ways(ekey, device_key, ends, vn_kv) if kind == LINE_EARTH else [[Curve(line_curve, factor)]]
+            ways = self._earth_fault_ways(ekey, device_key, ends, vn_kv) if kind == LINE_EARTH else [[Curve(line_curve, factor, heating)]]
             i_min, i_max = min(i_lo, i_hi)*1000, i_hi*1000
             found.append(FaultRange(kind, min(i_min, start), i_max, share, Trip(ways), i_min))
         # Step 4: the second earth fault of an IT system
@@ -381,7 +428,7 @@ class LineProtection:
             else:
                 # Not above a fault between two phases, or between the two poles
                 i_hi = max(highest[LINE_NEUTRAL] if two_wire else math.sqrt(3)/2*ik3, fault.i_ka)
-                curve = Curve(line_curve, fault.seen_by(device)/fault.i_ka/1000)
+                curve = Curve(line_curve, fault.seen_by(device)/fault.i_ka/1000, heating)
                 i_min = fault.i_ka*1000
                 found.append(FaultRange(SECOND_EARTH_FAULT, min(i_min, start), i_hi*1000, fault.share, Trip([[curve]]), i_min))
         return found, missing
@@ -441,7 +488,8 @@ class LineProtection:
         def curves(key):
             element, fault = self.network.base_elements[key], self._seen(gnodes, key, LINE_EARTH, vn_kv)
             acting = fault.curve_of(element)
-            return [Curve(model, fault.seen_by(element)/1000) for model in acting.models] if acting else []
+            heating = self.let_through.heating(ekey, has_virtual_times(element))
+            return [Curve(model, fault.seen_by(element)/1000, heating) for model in acting.models] if acting else []
 
         ways = [[curve] for curve in curves(device_key)]
         # Devices in parallel must all trip, each with one of its releases
@@ -454,12 +502,3 @@ class LineProtection:
 def is_two_wire(nodes):
     """True if the :class:`NodeFaults` are those of a circuit behind a single-phase transformer"""
     return any(node.phases == constants.PHASES_TWO_WIRE for node in nodes)
-
-
-def amperes(i_a):
-    """A current for a message, with the digits that show a difference"""
-    return '%.4g A' % i_a if i_a < 1000 else '%.0f A' % i_a
-
-
-def seconds(t_s):
-    return '%.3g s' % t_s if t_s < 1000 else '%.0f s' % t_s

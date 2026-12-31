@@ -586,11 +586,17 @@ def _line_strip(ranges, damage, fault, share, voltage, energy):
                  if faults.i_lo*(1 - 1e-9) <= current <= faults.i_hi*(1 + 1e-9)]
         return max(times) if times and None not in times else None
 
+    def heats(current):
+        """The same with the DC part of the current, as the rule compares it"""
+        times = [faults.trip.heating_time(current) for faults in ranges
+                 if faults.i_lo*(1 - 1e-9) <= current <= faults.i_hi*(1 + 1e-9)]
+        return max(times) if times and None not in times else None
+
     # Step 1: one part for each span of currents. Where no fault has a current, for example
     # between a small earth fault in a TT system and the other faults, the strip has a gap
     breaks = [i for faults in ranges for curve in faults.trip.curves for i in curve.currents]
     breaks += [i for faults in ranges for i in (faults.i_lo, faults.i_hi)]
-    parts = [_damage_strip(clears, damage, fault, i_hi, 1, share, voltage, breaks, energy, i_lo)
+    parts = [_damage_strip(clears, damage, fault, i_hi, 1, share, voltage, breaks, energy, i_lo, heats)
              for i_lo, i_hi in _spans(ranges)]
 
     # Step 2: put the parts together. A part below the damage curve has no intervals and no
@@ -604,10 +610,11 @@ def _line_strip(ranges, damage, fault, share, voltage, energy):
     return strip
 
 
-def _damage_strip(clears, damage, fault, ik_a, ratio, share, voltage, breaks, energy=None, i_min=0):
+def _damage_strip(clears, damage, fault, ik_a, ratio, share, voltage, breaks, energy=None, i_min=0, heats=None):
     """The strip of a trip curve against a damage curve, for the faults from ``i_min`` to
     ``ik_a``. ``clears(current)`` is the time of the device, or None if it does not trip, and
-    ``breaks`` the currents of the points of its curve. ``ratio`` converts a current to the device.
+    ``breaks`` the currents of the points of its curve. ``heats`` is the time that is compared,
+    where it is longer (for a line with the DC part of the current). ``ratio`` converts a current to the device.
 
     The device protects the element at a current if it clears it before the
     damage curve. Where it clears within half a cycle its let-through energy is compared with
@@ -631,7 +638,7 @@ def _damage_strip(clears, damage, fault, ik_a, ratio, share, voltage, breaks, en
         limit = withstand(current)
         if limit is None:
             return NOT_PROVEN, METHOD_BEYOND
-        clear = clears(current*ratio)
+        clear = (heats or clears)(current*ratio)
         return (PROTECTED if clear is not None and clear <= limit*(1 + 1e-9) else NOT_PROTECTED), METHOD_CURVES
 
     breaks = curve_currents(line) + [i/ratio for i in breaks] + [i_end]

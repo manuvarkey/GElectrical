@@ -287,7 +287,8 @@ RULES_POLICY = FIELD_POLICY.extend(
                 conductorheating.OvercurrentView: conductorheating.overcurrent_view_attribute,
                 earthingrules.EarthingView: earthingrules.earthing_view_attribute,
                 letthrough.LetThroughView: letthrough.let_through_view_attribute},
-    methods={ProtectionModel: ('contains', 'get_current', 'get_time'), Releases: ('get_current', 'get_time')})
+    methods={ProtectionModel: ('contains', 'get_current', 'get_time'), Releases: ('get_current', 'get_time'),
+             letthrough.LetThroughView: ('pe_withstands',)})
 
 # Rule captions used in more than one place. The rule ID and the standard
 # clause are not part of the caption: see the Rule objects (ADR 0061).
@@ -460,7 +461,8 @@ ELECTRICAL_RULES = (
          check='device.line_protected',
          none_found='There is no breaker or fuse with overcurrent protection above the line'),
     # L-05, L-06: the protective conductor withstands the earth fault for the
-    # time the device takes to clear it: k·S / sqrt(t) > I. L-05 at the largest
+    # time the device takes to clear it: k·S / sqrt(t) > I, for t below 0.1 s with the
+    # DC part of the current (ADR 0059 §12, p.pe_withstands). L-05 at the largest
     # earth fault, at the line origin; with let-through data and clearing
     # within half a cycle (ADR 0059) the let-through I²t is tested against k²S² of the
     # protective conductor instead of the clearing time. L-06 at the smallest
@@ -475,7 +477,7 @@ ELECTRICAL_RULES = (
                  'fault': Each(UPSTREAM_NODE, {'ik1_max_a': 'e.r.ikss_ka_1ph_max*1000'}),
                  'cpe_rating_a': Each(SELF, 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')},
          check="device.curve is not None and p.pe_rating_known and "
-               "cpe_rating_a / max(device.curve.get_time(fault.ik1_max_a*device.from_origin*device.lg_share))**0.5 > fault.ik1_max_a "
+               "p.pe_withstands(device.curve, fault.ik1_max_a*device.from_origin*device.lg_share, fault.ik1_max_a, cpe_rating_a) "
                "if p.lt_i2t_pe is None else p.pe_rating_known and p.lt_i2t_pe <= cpe_rating_a**2",
          fault_currents=True),
     Rule('L-06', CPE_MIN, 'IEC 60364-5-54 543.1.2', constants.LINE_ELEMENT_CODES,
@@ -484,7 +486,7 @@ ELECTRICAL_RULES = (
                  'fault': Each(DOWNSTREAM_NODE, {'ik1_min_a': 'e.r.ikss_ka_1ph_min*1000'}),
                  'cpe_rating_a': Each(SELF, 'e.f.cpe_sc_current_rating * e.f.parallel * 1000')},
          check="device.curve is not None and p.pe_rating_known and "
-               "cpe_rating_a / max(device.curve.get_time(fault.ik1_min_a*device.from_far_end*device.lg_share))**0.5 > fault.ik1_min_a",
+               "p.pe_withstands(device.curve, fault.ik1_min_a*device.from_far_end*device.lg_share, fault.ik1_min_a, cpe_rating_a)",
          fault_currents=True, smallest_fault=True),
     # L-07: neutral current IN = power-flow neutral current and 3rd-harmonic
     # current 3*h*I (rms sum, different frequencies) against the neutral rating
@@ -512,8 +514,8 @@ ELECTRICAL_RULES = (
     # faults below 1.45 Iz. Without overcurrent protection above, L-04 fails
     # already, so this rule does not apply.
     Rule('L-09', HEATING, _IEC_43 + '434.5.2, 431.2', constants.LINE_ELEMENT_CODES,
-         inputs={'device': Each(OVERCURRENT_DEVICE, {'clearing_s': 'd.clearing_s', 'withstand_s': 'd.withstand_s'})},
-         check='device.clearing_s <= device.withstand_s', if_none_found='skip',
+         inputs={'device': Each(OVERCURRENT_DEVICE, {'heating_s': 'd.heating_s', 'withstand_s': 'd.withstand_s'})},
+         check='device.heating_s <= device.withstand_s', if_none_found='skip',
          fault_currents=True, smallest_fault=True),
     # TRANSFORMERS
     Rule('T-01', 'Transformer loading % < 100%', 'IEC 60076-7', ['element_transformer', constants.TRAFO_1PH_CODE],
@@ -904,6 +906,8 @@ class RuleChecker:
         except MissingData as error:
             # The check itself says what it lacks
             return ruleinfo.NOT_CHECKED, error.reason
+        except FailsRule as error:
+            return ruleinfo.FAILED, str(error) if error.shown else None
         except ExpressionError:
             if absent:
                 # A check that cannot use a field that the element type does not have fails
