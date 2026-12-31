@@ -15,17 +15,19 @@ evidence in the [validation log](migration/validation.md).
 
 ## Current order: stabilise and simplify (owner, 2026-12-30)
 
-*Current.* No new features until step 4 is done. A new finding goes into the list below, and is built now only if a result is wrong.
+*Current.* No new features until step 4 is done, except step 3b, which the owner added. A new finding goes into the list below, and is built now only if a result is wrong.
 
 | Step | Work | Items |
 | --- | --- | --- |
 | 1 | **Built and merged 2026-12-30.** Devices and lines with a supply on both sides, with one list of the parts of the network and their sources ([ADR 0098](decisions/0098-supply-configurations.md) parts 1 and 2) | C155, C83, C165 |
 | 2 | **Built 2026-12-30, merged 2026-12-31** ([ADR 0099](decisions/0099-results-that-could-be-wrong.md)). Other results that can be wrong | C169, C40, C101, C96. A message in place of an unreliable result: C36, C37, C38, C99, C125. Library items of 110 kV and above are taken out: C86, C108, C162 |
-| 3 | **Built and reviewed 2026-12-31.** Simplify the code. No result moves ([validation log](migration/validation.md)) | C166, C159 and other tools without a use, functions that are hard to read, this page reduced to what is open |
+| 3 | **Built and merged 2026-12-31.** Simplify the code. No result moves ([validation log](migration/validation.md)) | C166, C159 and other tools without a use, functions that are hard to read, this page reduced to what is open |
+| 3a | **Started 2026-12-31.** Short-time rating of a breaker compared with its delay | C177 |
+| 3b | New earthing inputs: two-layer soil, soil measurements, backfill. After 3a (owner, 2026-12-31). The owner reviews each part before the next | E08 |
 | 4 | Release close-out. **On hold: starts only when the owner says so**, as the owner first reviews and adds items | R01 to R03. Signing and stores (R04) wait until the owner calls the application stable |
 
 **Deferred:** saved supply configurations and their report (C178), the fault current field of inverters (C179), stages 3 and 5 of [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) (C100 and C99),
-new rules and studies (C13, C110, C128, C133, Q03), more library data (C102 to C104, C109), and refinements that are on the safe side already (C171 to C173).
+new rules and studies (C13, C128, C133, Q03), more library data (C102 to C104, C109), and refinements that are on the safe side already (C171 to C173).
 
 ## Results
 
@@ -35,23 +37,17 @@ Values that are missing, or that a better model would change. The text says wher
 | --- | --- | --- |
 | C04 | Capacitance of IEC cables (*Line (IEC Cable)*) is 0, as the library mostly has none. Their charging current is missing, and the first fault current of an IT system rests on the leakage capacitance that the user enters. | [ADR 0056](decisions/0056-line-data-temperature-armour-return-and-defaults.md) |
 | C07 | Three-winding transformers have no zero sequence data (vk0, vector group), so earth faults below them are not modelled. The earth resistance RE of such a transformer is not placed at its HV node either (from E07). |  |
-| C08 | Thermal equivalent current I_th and the DC component (IEC 60909-0 §10). Low priority (owner, 2026-12-11); Q03 needs it. |  |
 | C17 | Neutral impedance (RN, XN) of three-winding transformers. Generators have it. | [ADR 0043](decisions/0043-earthing-inputs-and-earth-return-path.md), [ADR 0084](decisions/0084-generator-earth-faults-and-neutral-impedance.md) |
 | C19 | Earth faults in isolated and impedance earthed systems from the short circuit run itself, with the line and leakage capacitances as zero sequence data, in place of a sum of the capacitances. Changes IT and isolated MV results. | [ADR 0043](decisions/0043-earthing-inputs-and-earth-return-path.md) |
 | C21 | The coordination chart marks the HV share of an LV earth fault with the factor of one transformer only. Behind a second Dyn stage the marker is too low. Rules, selectivity and times are right. | [ADR 0065](decisions/0065-network-lookup-and-calculation-structure.md) |
 | C25 | The separate neutral of TN-S as a layer of its own in the return path, needed only where a three-pole device joins the neutrals of two sources. Rule E-27 warns there. Low priority (owner, 2026-12-17). | [ADR 0053](decisions/0053-neutral-of-changeovers-and-four-pole-devices.md) |
-| C33 | Overhead lines with an earth wire that is earthed at every tower: the earth potential rise of a station comes out too high. Needs inputs for the earth wire. Low priority, not a concern in distribution networks (owner, 2026-12-16). |  |
-| C35 | Power station units: the common correction factor K_S of IEC 60909-0 6.7 is not applied; generator and transformer are corrected separately. Low priority (owner, 2026-12-16). |  |
 | C43 | Steel armour counts with 1.1 times its DC resistance and no reactance of its own, so earth fault currents come out somewhat high, which is not on the safe side. Needs published data, or the ERA method. |  |
 | C44 | The capacitance of screened custom cables uses the diameter of the bare conductor, not that over the conductor screen, and is about 10 % low. | [ADR 0056](decisions/0056-line-data-temperature-armour-return-and-defaults.md) |
-| C53 | Let-through tests use the curves alone for a line behind parallel devices, or behind a transformer from its device. Low priority. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C56 | The largest peak current below 4.5 kA uses values of IEC 60947-1 Table 16 from a secondary source. Check them against the standard. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C57 | An MV system earthed through an impedance is taken as high impedance for the smallest fault current of a device. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C68 | Rules E-17 and E-18 (second fault of an IT system) show no disconnection time. | [ADR 0064](decisions/0064-fault-durations-grid-clearing-time-and-disconnection-time.md) |
 | C71 | Selectivity across a Dyn transformer does not check the L-L fault, for which the HV device sees 2/√3 of the referred current. A pair shown as selective may not be (not on the safe side). Low priority (owner, 2026-12-23). | [ADR 0065](decisions/0065-network-lookup-and-calculation-structure.md) |
 | C76 | Earth fault at the node of a grid that a transformer or generator also feeds: the share of the grid is taken to return through metal, so the earth potential rise there is about 0. Low priority. | [ADR 0066](decisions/0066-fault-places-and-grid-earthing.md) |
-| C77 | A zone without electrodes and with one source gets no correction for the earth coupling. The difference is some mΩ in constructed cases and 0 in the test projects. Low priority. | [ADR 0066](decisions/0066-fault-places-and-grid-earthing.md) |
-| C78 | *LV return earth* is an input of two-winding transformers only. Three-winding transformers and generators follow the automatic rule. Low priority. | [ADR 0066](decisions/0066-fault-places-and-grid-earthing.md) |
 | C87 | Voltage unbalance in a time series with unbalanced power flow is not calculated. | [ADR 0071](decisions/0071-report-schedules-drawings-and-shared-overlay-layout.md) |
 | C99 | Unbalanced power flow of a network that only generators feed (stage 5). Deferred by the owner. A message says that it is not calculated. | [ADR 0084](decisions/0084-generator-earth-faults-and-neutral-impedance.md), [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) |
 | C100 | Generators without excitation support: the decay of their fault current (stage 3). The rules are *Not checked* where it matters. Deferred by the owner. | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) |
@@ -60,8 +56,6 @@ Values that are missing, or that a better model would change. The text says wher
 | C135 | Single-phase transformers in parallel, one behind another, or with another source behind are not calculated. A message says so. | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
 | C136 | No peak current behind a single-phase transformer, so L-08 is *Not checked* there. | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
 | C140 | Unbalanced power flow: pandapower can end its passes too early, for example with loads and generators at one node that add up to exactly 0. The check of the power finds two of the three cases and a message says so. In the third, an unbalanced load only at the node of the grid, the voltage there is off by about (V0 + V2)². | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
-| C142 | Unbalanced power flow: a shunt at the node of a grid beside a load from phase to neutral gives no result. The message says how to avoid it. Known limit (owner, 2026-12-29). | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
-| C143 | Unbalanced power flow: pandapower takes a capacitor as connected in star, the zone solver as connected between the phases. Voltages differ within 0.2 % and currents within 2.5 %. Known limit (owner, 2026-12-29). | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
 | C148 | On-load tap changer: an input for the set point of the voltage. | [ADR 0096](decisions/0096-voltage-limits-at-loads-and-final-tap-position.md) |
 | C171 | Trip time with the sustained current of a generator from the time it flows. The checks use the lowest current for the whole fault, which is on the safe side. | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) |
 | C172 | Exact L-L and L-G faults of a generator beside a grid or another set. The smallest faults are up to 14 % too low and the largest up to 21 % too high, both on the safe side. | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) |
@@ -103,7 +97,6 @@ New work. It starts only when the owner asks for it.
 | C52 | Maker selectivity tables: the owner checks the values (of 2018) and the 39 pairs that stay *Not selective*. | [ADR 0079](decisions/0079-maker-selectivity-tables.md) |
 | C64 | Reports list the results of an element without the category headings of the inspector. | [ADR 0062](decisions/0062-earth-fault-result-placement-and-categories.md) |
 | C94 | A rule for the selectivity of earth faults, after a review by the owner. | [ADR 0076](decisions/0076-selectivity-for-earth-faults.md) |
-| C110 | K-factor of a transformer against the harmonic currents of its loads. Not wanted now (owner, 2026-12-26: no new fields). | [ADR 0088](decisions/0088-equipment-library-sources-and-user-items.md) |
 | C128 | Overcurrent detection in the neutral where IEC 60364-4-43 431.2 needs it. The owner first decides which edition applies (2008 or 2023). Needs an input on the device. | [ADR 0091](decisions/0091-each-fault-with-the-curve-that-detects-it.md) |
 | C133 | Checks of medical IT systems (IEC 60364-7-710). Needs the text of the standard. | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
 | C137 | An input that a line is protected against overload by another device, or needs no such protection (IEC 60364-4-43 433.2, 433.3). Without it L-04 can fail without need. | [ADR 0093](decisions/0093-cable-damage-curve-beyond-5-s.md) |
@@ -121,7 +114,6 @@ Mostly waits for data sheets of the makers.
 | --- | --- | --- |
 | C16 | gG fuse curves of Schneider and L&T outside the gates of IEC 60269-1 by more than 3 % (list in `test_library_gg_fuse_curves_against_gates`). Check the curves of the maker. |  |
 | C42 | Cables NAYY, NA2XS2Y and N2XS(FL)2Y have no 1 s ratings and no distance to the screen, so the short circuit check has nothing to compare. |  |
-| C45 | X0 of the A2XFY cables is 3·X1, a rule of thumb. The geometry of the armour gives about 0.13 in place of 0.3 Ohm/km. Small effect. |  |
 | C49 | Let-through data for Legrand DPX3 thermal-magnetic, L&T DSINE, L&T and Legrand MCBs, Schneider ACBs and MCBs. The catalogues at hand have no charts. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C54 | Check of the calculated Is from energy and peak against published tables, after C49. The curve method is checked against 374 Legrand pairs. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C59 | aM fuses have no generic I²t values, as the standard gives none. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
@@ -163,6 +155,7 @@ Step 4 of the current order, on hold until the owner says so.
 | C02 | X0 of a return in the neutral or a core | [ADR 0044](decisions/0044-transformer-protection-and-core-return-x0.md) |
 | C05 | Cable methods F and G, sizes 400 to 630 mm² | [ADR 0041](decisions/0041-cable-current-ratings-from-published-tables.md) |
 | C06 | AC resistance of cables: not required (owner) | 2026-12-11 |
+| C08 | Thermal equivalent current I_th and the DC component | Dropped by the owner, 2026-12-31 |
 | C09 | Ratings of busbars: joined with Q03 | 2026-12-31 |
 | C10 | Transformer protection with the Dyn earth fault share | [ADR 0044](decisions/0044-transformer-protection-and-core-return-x0.md) |
 | C14 | Current ratings of methods B1 and B2 | [ADR 0041](decisions/0041-cable-current-ratings-from-published-tables.md) |
@@ -178,15 +171,19 @@ Step 4 of the current order, on hold until the owner says so.
 | C29 | Overlay of the earth networks | [ADR 0047](decisions/0047-earth-networks.md) |
 | C30 | Parallel circuits on the return path | [ADR 0049](decisions/0049-parallel-circuits-share-the-earth-path.md) |
 | C31 | Zones with several sources | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
+| C33 | Overhead lines with an earth wire earthed at every tower. Known limit: the earth potential rise of a station comes out too high | Dropped by the owner, 2026-12-31 |
 | C34 | Motors in the short circuit | [ADR 0051](decisions/0051-motors-as-impedances-in-the-short-circuit.md) |
+| C35 | Common correction factor K_S of power station units. Known limit: generator and transformer are corrected separately | Dropped by the owner, 2026-12-31 |
 | C36 | Elements the unbalanced power flow does not support: message | [ADR 0099](decisions/0099-results-that-could-be-wrong.md) |
 | C37 | On-load tap changer in unbalanced runs and time series: message | [ADR 0099](decisions/0099-results-that-could-be-wrong.md) |
 | C38 | Diversity in networks that are not radial: message | [ADR 0099](decisions/0099-results-that-could-be-wrong.md) |
 | C39 | Data of an 11 kV cable | [ADR 0056](decisions/0056-line-data-temperature-armour-return-and-defaults.md) |
 | C40 | Custom cables start with sensible values | [ADR 0099](decisions/0099-results-that-could-be-wrong.md) |
+| C45 | X0 of the A2XFY cables. Known limit: 3·X1 is a rule of thumb; the geometry gives about 0.13 in place of 0.3 Ohm/km | Dropped by the owner, 2026-12-31 |
 | C47 | HV earth fault voltages on every LV board | [ADR 0062](decisions/0062-earth-fault-result-placement-and-categories.md) |
 | C48 | Energy classes of MCBs: replaced by C62 | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C51 | Let-through graphs in the coordination view and report | [ADR 0078](decisions/0078-protection-coordination-in-the-report.md) |
+| C53 | Let-through tests behind parallel devices, or behind a transformer from the device. Known limit: the curves alone are used | Dropped by the owner, 2026-12-31 |
 | C55 | Generic aM fuse curve | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C58 | Fuse under fuse | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C60 | Pre-arcing I²t from the cut-off chart | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
@@ -201,6 +198,8 @@ Step 4 of the current order, on hold until the owner says so.
 | C73 | Earth fault curve used for an L-L fault | [ADR 0091](decisions/0091-each-fault-with-the-curve-that-detects-it.md) |
 | C74 | Derived I²t at 60 Hz | [ADR 0065](decisions/0065-network-lookup-and-calculation-structure.md) |
 | C75 | E-19 with the project default | [ADR 0065](decisions/0065-network-lookup-and-calculation-structure.md) |
+| C77 | Earth coupling of a zone without electrodes and with one source. Known limit: some mΩ in constructed cases | Dropped by the owner, 2026-12-31 |
+| C78 | *LV return earth* for three-winding transformers and generators. Known limit: they follow the automatic rule | Dropped by the owner, 2026-12-31 |
 | C79 | Neutral as CPE of bus trunking and generic lines | [ADR 0066](decisions/0066-fault-places-and-grid-earthing.md) |
 | C80 | Grid earthing without special handling | [ADR 0066](decisions/0066-fault-places-and-grid-earthing.md) |
 | C81 | LV return earth of a transformer | [ADR 0066](decisions/0066-fault-places-and-grid-earthing.md) |
@@ -221,6 +220,7 @@ Step 4 of the current order, on hold until the owner says so.
 | C101 | Transformer with an isolated neutral beside an earthed source | [ADR 0099](decisions/0099-results-that-could-be-wrong.md) |
 | C105 | Single-phase transformer | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
 | C108 | Library transformers of 110 kV and above: taken out | [ADR 0099](decisions/0099-results-that-could-be-wrong.md) |
+| C110 | K-factor of a transformer | Dropped by the owner, 2026-12-31 |
 | C111 | Phase shift and vector group: joined with C107 | 2026-12-31 |
 | C112 | Diversity of asymmetric loads | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
 | C113 | V-08 of a custom line with a neutral | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
@@ -243,6 +243,8 @@ Step 4 of the current order, on hold until the owner says so.
 | C138 | Diversity and the demand factor | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
 | C139 | Diversity on the primary side of a transformer | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
 | C141 | Unbalanced power flow with X0/X1 of a grid other than 1 | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
+| C142 | Unbalanced power flow: a shunt at the node of a grid beside a load from phase to neutral. Known limit: no result, and a message says how to avoid it | Dropped by the owner, 2026-12-31 |
+| C143 | Unbalanced power flow: a capacitor in star (pandapower) or between the phases (zone solver). Known limit: voltages within 0.2 %, currents within 2.5 % | Dropped by the owner, 2026-12-31 |
 | C144 | No private functions of pandapower | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
 | C145 | Messages of the network diagnostics | 2026-12-29 |
 | C146 | Transformer taps in the load flow | [ADR 0095](decisions/0095-transformer-taps-in-the-load-flow.md) |
