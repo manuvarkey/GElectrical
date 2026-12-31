@@ -68,7 +68,7 @@ on clean machines.
 | WeasyPrint | cffi loads Pango, HarfBuzz, fontconfig, GLib at runtime | **Windows:** official `weasyprint-windows-onedir` executable as a Tauri resource, not bundled in the sidecar (ADR 0016). **Linux/macOS/Flatpak:** Python package with conda-forge or runtime libraries and a fontconfig configuration for bundled fonts. Same pinned version on all platforms |
 | Pycairo / cairo | Drawing PDF | Bundle cairo, freetype, fontconfig |
 | PangoCairo (`gi`) | Only if chosen for headless text metrics | Avoid if the M2 metrics decision allows; otherwise bundle `gi` typelibs |
-| Matplotlib | Required by the package `earthing` for its plots, which GElectrical does not use (ADR 0100) | In the environments, excluded from the sidecar; `--check-imports` fails if it is loaded |
+| Matplotlib | Required by the package `earthing` for its plots, which GElectrical does not use (ADR 0100) | Left out of the environments by an override in `pixi.toml`, and excluded from the sidecar; `--check-imports` fails if it is loaded |
 | `earthing` | Pure Python, PyPI only | Locked through pixi `[pypi-dependencies]`; one module, found by PyInstaller through the imports of `gelectrical/design/earthing/` |
 | MCP SDK | `mcp`, `uvicorn`, `starlette`, `pydantic` (compiled core), `anyio`, `httpx` | Available on conda-forge; measure size |
 | Fonts | Schematic font (osifont), report font (Iosevka) | Bundled in `gelectrical/fonts/` with their licences (osifont GPL-3.0 with font exception; Iosevka SIL OFL 1.1, subset) and registered per process (ADR 0026) |

@@ -3,8 +3,7 @@
 - Status: Accepted (owner, 2026-12-01)
 - Date: 2026-12-01
 - Supersedes: the report-graph part of [ADR 0006](0006-charts.md)
-  ("Matplotlib kept for reports"). *Changed by [ADR 0100](0100-earthing-library-as-a-dependency.md): Matplotlib is in the environments again,
-  as a requirement of the `earthing` library, but not in the application*
+  ("Matplotlib kept for reports").
 - Related: [graphing](../architecture/graphing.md),
   [packaging](../architecture/packaging.md),
   [ADR 0010](0010-python-environment-and-sidecar.md),

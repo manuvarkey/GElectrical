@@ -87,7 +87,6 @@ Inputs, messages and builds that should behave better. No calculated value is wr
 | Q05 | Warnings for inputs outside the usual range, for example uk below the minimum of IEC 60076-5. |  |
 | Q06 | Test projects for cases that no project covers: a source out of service with earthing inputs, an open switch with a board beyond it, a changeover in position 2, and let-through data on both sides of a transformer. Joined with C93. | [ADR 0047](decisions/0047-earth-networks.md), [ADR 0075](decisions/0075-combined-protection-coordination-view.md) |
 | C176 | Earthing design: for a rod or pipe about 2 to 6 times as long as wide, the change with elements twice as long is 3 to 10 %, so the message *Use a smaller element size* appears, but a smaller size changes nothing. The resistance itself is within 3 %. Small, as such pipes are rare. | [ADR 0100](decisions/0100-earthing-library-as-a-dependency.md) |
-| C175 | Leave Matplotlib out of the development environments too (owner, 2026-12-31). The package `earthing` 3.0.0 requires it. Asked for in the library; done here as soon as that version is on PyPI, by taking `matplotlib-base` out of `pixi.toml`. | [ADR 0100](decisions/0100-earthing-library-as-a-dependency.md) |
 | E08 | Earthing design module: two-layer soil, voltage drop along conductors, current density of the electrodes, a regression project with a layout, and a try in the packaged application. | [ADR 0080](decisions/0080-earthing-design-module.md), [ADR 0081](decisions/0081-soil-coupling-of-earth-networks.md) |
 
 ## Rules and studies wanted later
@@ -265,6 +264,7 @@ Step 4 of the current order, on hold until the owner says so.
 | C164 | Which elements are switching devices | 2026-12-30 |
 | C165 | Which places have a supply | [ADR 0098](decisions/0098-supply-configurations.md) |
 | C166 | Double answers joined, class `Motor` removed | 2026-12-31 |
+| C175 | Matplotlib left out of the development environments | [ADR 0100](decisions/0100-earthing-library-as-a-dependency.md) |
 | C167 | Rating of small aluminium cables in the ground | 2026-12-30 |
 | C169 | IT second fault with both faults below one device | [ADR 0099](decisions/0099-results-that-could-be-wrong.md) |
 | C170 | Times above the last current of a trip curve | 2026-12-30 |

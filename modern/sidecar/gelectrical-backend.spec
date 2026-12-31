@@ -65,9 +65,8 @@ excludes = [
     # Test and development packages
     'pytest', '_pytest', 'pandapower.test', 'numba.tests', 'numpy.tests', 'scipy.tests',
     'pandas.tests', 'networkx.tests',
-    # Plotting: report graphs are plain SVG (ADR 0028). Matplotlib is in the
-    # environment only because the earthing library requires it for its plots,
-    # which GElectrical does not use (ADR 0100)
+    # Plotting: report graphs are plain SVG (ADR 0028). Matplotlib is
+    # excluded here in case it is installed
     'matplotlib', 'mpl_toolkits',
     # Optional pandapower extras not used by GElectrical
     'plotly', 'geopandas', 'psycopg2', 'sqlalchemy', 'lightsim2grid', 'ortools', 'julia',
