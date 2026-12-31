@@ -1821,12 +1821,12 @@
           ],
           [
            "point",
-           10212.259475747762,
+           10843.450096717372,
            10
           ],
           [
            "point",
-           322939.99999999994,
+           342900.0,
            0.01
           ]
          ]
@@ -1839,8 +1839,8 @@
            "title": "W1 - Damage",
            "xval": [
             145.0,
-            10212.259475747762,
-            322939.99999999994
+            10843.450096717372,
+            342900.0
            ],
            "yval": [
             3600.0,
@@ -1986,7 +1986,7 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "degC",
-       "value": 200
+       "value": 250
       },
       "g_us_per_km": {
        "alter_structure": false,
@@ -2185,7 +2185,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 32.294
+       "value": 34.29
       },
       "r0g_ohm_per_km": {
        "alter_structure": false,
@@ -2201,7 +2201,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.979
+       "value": 1.043
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -2233,7 +2233,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.092
+       "value": 0.098
       },
       "ref": {
        "alter_structure": false,
@@ -2394,7 +2394,7 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "degC",
-       "value": 70
+       "value": 90
       },
       "x0g_ohm_per_km": {
        "alter_structure": false,
@@ -4592,12 +4592,12 @@
           ],
           [
            "point",
-           10212.259475747762,
+           10843.450096717372,
            10
           ],
           [
            "point",
-           322939.99999999994,
+           342900.0,
            0.01
           ]
          ]
@@ -4610,8 +4610,8 @@
            "title": "W8 - Damage",
            "xval": [
             145.0,
-            10212.259475747762,
-            322939.99999999994
+            10843.450096717372,
+            342900.0
            ],
            "yval": [
             3600.0,
@@ -4757,7 +4757,7 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "degC",
-       "value": 200
+       "value": 250
       },
       "g_us_per_km": {
        "alter_structure": false,
@@ -4956,7 +4956,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "kA",
-       "value": 32.294
+       "value": 34.29
       },
       "r0g_ohm_per_km": {
        "alter_structure": false,
@@ -4972,7 +4972,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.979
+       "value": 1.043
       },
       "r0n_ohm_per_km": {
        "alter_structure": false,
@@ -5004,7 +5004,7 @@
        "status_inactivate": true,
        "type": "float",
        "unit": "Ohm/km",
-       "value": 0.092
+       "value": 0.098
       },
       "ref": {
        "alter_structure": false,
@@ -5165,7 +5165,7 @@
        "status_inactivate": false,
        "type": "float",
        "unit": "degC",
-       "value": 70
+       "value": 90
       },
       "x0g_ohm_per_km": {
        "alter_structure": false,

@@ -29,23 +29,17 @@
    "step": "run_sym_sccalc"
   },
   {
-   "error": "AttributeError: 'NoneType' object has no attribute 'lower'",
+   "error": "NoResult: The line to ground short circuit cannot be calculated with these elements in the drawing: T1. This program has no zero sequence impedance for them. To get the other results, switch off the line to ground short circuit.",
    "ok": false,
    "step": "run_linetoground_sccalc"
   }
  ],
  "traceback": [
   "<ROOT>/gelectrical/model/project.py:run_linetoground_sccalc",
-  "<ROOT>/gelectrical/model/pandapower.py:run_linetoground_sccalc",
-  "pandapower/shortcircuit/calc_sc.py:calc_sc",
-  "pandapower/shortcircuit/calc_sc.py:_calc_sc_1ph",
-  "pandapower/pd2ppc_zero.py:_pd2ppc_zero",
-  "pandapower/pd2ppc_zero.py:_build_branch_ppc_zero",
-  "pandapower/pd2ppc_zero.py:_add_trafo3w_sc_impedance_zero",
-  "AttributeError: 'NoneType' object has no attribute 'lower'"
+  "<ROOT>/gelectrical/model/studies/faults.py:run",
+  "NoResult: The line to ground short circuit cannot be calculated with these elements in the drawing: T1. This program has no zero sequence impedance for them. To get the other results, switch off the line to ground short circuit."
  ],
  "warnings": [
-  "PyGTKDeprecationWarning: Using positional arguments with the GObject constructor has been deprecated. Please specify keyword(s) for \"label\" or use a class specific constructor. See: https://wiki.gnome.org/Projects/PyGObject/InitializerDeprecations",
   "pandapower.diagnostic.diagnostic_helpers: \n\n--------------- END OF PANDAPOWER DIAGNOSTIC ---------------\n",
   "pandapower.diagnostic.diagnostic_helpers: \n\n---------------- PANDAPOWER DIAGNOSTIC TOOL ----------------\n"
  ]

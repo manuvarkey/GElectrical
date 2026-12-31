@@ -1,5 +1,5 @@
 {
- "completed": false,
+ "completed": true,
  "diagnostics_ret_code": -2,
  "file_settings_mode": false,
  "pf_method": "Power flow with diversity",
@@ -18,19 +18,25 @@
    "step": "run_diagnostics"
   },
   {
-   "error": "LoadflowNotConverged: Power Flow nr did not converge after 30 iterations!",
-   "ok": false,
+   "ok": true,
    "step": "run_powerflow"
+  },
+  {
+   "ok": true,
+   "step": "run_sym_sccalc"
+  },
+  {
+   "ok": true,
+   "step": "run_linetoground_sccalc"
+  },
+  {
+   "ok": true,
+   "step": "update_results"
+  },
+  {
+   "ok": true,
+   "step": "run_rulescheck"
   }
- ],
- "traceback": [
-  "<ROOT>/gelectrical/model/project.py:run_powerflow",
-  "<ROOT>/gelectrical/model/studies/loadflow.py:run",
-  "<ROOT>/gelectrical/model/studies/unbalanced.py:run",
-  "<ROOT>/gelectrical/model/studies/unbalanced.py:_run_pandapower",
-  "<ROOT>/gelectrical/model/powerengine/loadflow.py:run_unbalanced",
-  "pandapower/pf/runpp_3ph.py:runpp_3ph",
-  "LoadflowNotConverged: Power Flow nr did not converge after 30 iterations!"
  ],
  "warnings": [
   "pandapower.diagnostic.diagnostic_helpers: \n\n--------------- END OF PANDAPOWER DIAGNOSTIC ---------------\n",

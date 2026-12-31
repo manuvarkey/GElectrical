@@ -18,27 +18,23 @@
    "step": "run_diagnostics"
   },
   {
-   "error": "KeyError: 'gf0_pu'",
-   "ok": false,
+   "ok": true,
    "step": "run_powerflow_timeseries"
+  },
+  {
+   "ok": true,
+   "step": "run_sym_sccalc"
+  },
+  {
+   "error": "NoResult: The line to ground short circuit cannot be calculated with these elements in the drawing: Z1, L2. This program has no zero sequence impedance for them. To get the other results, switch off the line to ground short circuit.",
+   "ok": false,
+   "step": "run_linetoground_sccalc"
   }
  ],
  "traceback": [
-  "<ROOT>/gelectrical/model/project.py:run_powerflow_timeseries",
-  "<ROOT>/gelectrical/model/studies/timeseries.py:run",
-  "<ROOT>/gelectrical/model/studies/timeseries.py:_run_unbalanced",
-  "<ROOT>/gelectrical/model/studies/unbalanced.py:run",
-  "<ROOT>/gelectrical/model/studies/unbalanced.py:_run_pandapower",
-  "<ROOT>/gelectrical/model/powerengine/loadflow.py:run_unbalanced",
-  "pandapower/pf/runpp_3ph.py:runpp_3ph",
-  "pandapower/pd2ppc.py:_pd2ppc_recycle",
-  "pandapower/pd2ppc.py:_pd2ppc",
-  "pandapower/pd2ppc_zero.py:_build_branch_ppc_zero",
-  "pandapower/pd2ppc_zero.py:_add_impedance_sc_impedance_zero",
-  "pandapower/build_branch.py:_calc_impedance_parameters_from_dataframe",
-  "pandas/core/frame.py:__getitem__",
-  "pandas/core/indexes/base.py:get_loc",
-  "KeyError: 'gf0_pu'"
+  "<ROOT>/gelectrical/model/project.py:run_linetoground_sccalc",
+  "<ROOT>/gelectrical/model/studies/faults.py:run",
+  "NoResult: The line to ground short circuit cannot be calculated with these elements in the drawing: Z1, L2. This program has no zero sequence impedance for them. To get the other results, switch off the line to ground short circuit."
  ],
  "warnings": [
   "pandapower.diagnostic.diagnostic_helpers: \n\n--------------- END OF PANDAPOWER DIAGNOSTIC ---------------\n",

@@ -1791,7 +1791,7 @@ W1 - Line (Custom Geometry)
 |
 | 9
 | R
-| 0.092 Ohm/km
+| 0.098 Ohm/km
 | 10
 | X
 | 0.115 Ohm/km
@@ -1806,22 +1806,22 @@ W1 - Line (Custom Geometry)
 | 10000 Ohm/km
 | 14
 | R0g
-| 0.979 Ohm/km
+| 1.043 Ohm/km
 | 15
 | X0g
 | 0.068 Ohm/km
 | 16
 | Ti
-| 70 degC
+| 90 degC
 | 17
 | Tf
-| 200 degC
+| 250 degC
 | 18
 | Iz
 | 0.1 kA
 | 19
 | Isc phase (1s)
-| 32.294 kA
+| 34.29 kA
 | 20
 | Isc cpe (1s)
 | 9.622 kA
@@ -2459,7 +2459,7 @@ W8 - Line (Custom Geometry)
 |
 | 9
 | R
-| 0.092 Ohm/km
+| 0.098 Ohm/km
 | 10
 | X
 | 0.115 Ohm/km
@@ -2474,22 +2474,22 @@ W8 - Line (Custom Geometry)
 | 10000 Ohm/km
 | 14
 | R0g
-| 0.979 Ohm/km
+| 1.043 Ohm/km
 | 15
 | X0g
 | 0.068 Ohm/km
 | 16
 | Ti
-| 70 degC
+| 90 degC
 | 17
 | Tf
-| 200 degC
+| 250 degC
 | 18
 | Iz
 | 0.1 kA
 | 19
 | Isc phase (1s)
-| 32.294 kA
+| 34.29 kA
 | 20
 | Isc cpe (1s)
 | 9.622 kA
@@ -3165,7 +3165,7 @@ Lines
 | 0.01
 | 0.02
 | 26.24
-| 3.55
+| 3.43
 |
 | 5.00
 | L-04, L-05, L-06 +1
@@ -3225,7 +3225,7 @@ Lines
 | 0.02
 | 0.01
 | 13.26
-| 2.92
+| 2.79
 |
 | 5.00
 | L-04, L-05, L-06 +1
@@ -3302,10 +3302,10 @@ Nodes and busbars
 | 0.415
 | 0.00
 | 24.95
-| 19.20
+| 19.18
 | 55.74
 | 25.81
-| 20.64
+| 20.63
 | 2
 |
 | 0.415
@@ -3320,10 +3320,10 @@ Nodes and busbars
 | 0.415
 | 0.00
 | 25.45
-| 19.55
+| 19.54
 | 57.39
 | 26.16
-| 20.91
+| 20.90
 | 4
 |
 | 0.415
@@ -3338,10 +3338,10 @@ Nodes and busbars
 | 0.415
 | 0.00
 | 25.45
-| 19.55
+| 19.54
 | 57.39
 | 26.16
-| 20.91
+| 20.90
 | 6
 |
 | 0.415
@@ -3356,10 +3356,10 @@ Nodes and busbars
 | 0.415
 | 0.00
 | 25.45
-| 19.55
+| 19.54
 | 57.39
 | 26.16
-| 20.91
+| 20.90
 | 8
 |
 | 0.415
@@ -3374,16 +3374,16 @@ Nodes and busbars
 | 0.415
 | 0.00
 | 25.45
-| 19.55
+| 19.54
 | 57.39
 | 26.16
-| 20.91
+| 20.90
 | 10
 |
 | 0.415
 | 0.15
 | 4.29
-| 2.54
+| 2.53
 | 6.18
 | 0.01
 | 0.01
@@ -3395,43 +3395,43 @@ Nodes and busbars
 | 5.25
 | 64.80
 | 12.73
-| 4.78
+| 4.79
 | 12
 | B2
 | 11.000
 | 0.01
 | 13.26
-| 4.34
+| 4.32
 | 25.28
 | 8.81
-| 3.55
+| 3.43
 | 13
 | B3
 | 0.415
 | 0.00
 | 25.45
-| 19.55
+| 19.54
 | 57.39
 | 26.16
-| 20.91
+| 20.90
 | 14
 | B6
 | 11.000
 | 0.02
 | 10.55
-| 3.96
+| 3.93
 | 19.34
 | 6.38
-| 2.92
+| 2.79
 | 15
 | B7
 | 0.415
 | 0.00
 | 24.95
-| 19.20
+| 19.18
 | 55.74
 | 25.81
-| 20.64
+| 20.63
 | 16
 | B4
 | 0.415
@@ -3464,7 +3464,7 @@ Nodes and busbars
 | 0.415
 | 0.15
 | 4.29
-| 2.54
+| 2.53
 | 6.18
 | 0.01
 | 0.01
@@ -3828,7 +3828,7 @@ Loads
 | Flat
 | 0.10
 | 0.04
-| 66.55
+| 66.66
 | 0.20
 | P-02
 | X3
@@ -3898,7 +3898,7 @@ Q1
 | Selectivity
 | Q2
 | Not selective
-| 0.0394
+| 0.0393
 | 6.52
 | 0.0838
 |
@@ -3928,7 +3928,7 @@ Q1 - Earth faults
 | Earth fault selectivity
 | Q2
 | Total selectivity
-| 0.0394
+| 0.0393
 | 0.0438
 |
 |
@@ -3951,14 +3951,14 @@ Q3
 | Selectivity
 | Q4
 | Not selective
-| 0.0394
+| 0.0393
 | 6.52
 | 0.0838
 |
 | Protection
 | W3
 | Not protected
-| 0.0394
+| 0.0393
 | 26.16
 |
 | L-04 Line protection by upstream breaker. Overload: the rated current of Q3 (63 A) is above the current rating of W3 (56 A)
@@ -3981,7 +3981,7 @@ Q3 - Earth faults
 | Earth fault selectivity
 | Q4
 | Not selective
-| 0.0394
+| 0.0393
 | 0.0438
 |
 |
@@ -4078,7 +4078,7 @@ Detailed results
 | 0.415 kV
 | 2
 | V
-| 1.0423 pu ∠ -30.02°
+| 1.0423 pu ∠ -30.01°
 | 3
 | ΔV
 | 0.0 %
@@ -4087,13 +4087,13 @@ Detailed results
 | 24.95 kA
 | 5
 | Isc (sym, min)
-| 19.2 kA
+| 19.18 kA
 | 6
 | Isc (pk, max)
 | 55.74 kA
 | 7
 | Isc (L-L, min)
-| 16.63 kA
+| 16.61 kA
 | 8
 | L-G return path
 | Return path model
@@ -4102,13 +4102,13 @@ Detailed results
 | 25.81 kA
 | 10
 | Isc (L-G, min)
-| 20.64 kA
+| 20.63 kA
 | 11
 | Isc (L-N, max)
 | 25.81 kA
 | 12
 | Isc (L-N, min)
-| 20.64 kA
+| 20.63 kA
 | 13
 | U1
 | 240.0 V
@@ -4179,13 +4179,13 @@ Detailed results
 | 25.45 kA
 | 5
 | Isc (sym, min)
-| 19.55 kA
+| 19.54 kA
 | 6
 | Isc (pk, max)
 | 57.39 kA
 | 7
 | Isc (L-L, min)
-| 16.93 kA
+| 16.92 kA
 | 8
 | L-G return path
 | Return path model
@@ -4194,13 +4194,13 @@ Detailed results
 | 26.16 kA
 | 10
 | Isc (L-G, min)
-| 20.91 kA
+| 20.9 kA
 | 11
 | Isc (L-N, max)
 | 26.16 kA
 | 12
 | Isc (L-N, min)
-| 20.91 kA
+| 20.9 kA
 | 13
 | U1
 | 240.0 V
@@ -4271,13 +4271,13 @@ Detailed results
 | 25.45 kA
 | 5
 | Isc (sym, min)
-| 19.55 kA
+| 19.54 kA
 | 6
 | Isc (pk, max)
 | 57.39 kA
 | 7
 | Isc (L-L, min)
-| 16.93 kA
+| 16.92 kA
 | 8
 | L-G return path
 | Return path model
@@ -4286,13 +4286,13 @@ Detailed results
 | 26.16 kA
 | 10
 | Isc (L-G, min)
-| 20.91 kA
+| 20.9 kA
 | 11
 | Isc (L-N, max)
 | 26.16 kA
 | 12
 | Isc (L-N, min)
-| 20.91 kA
+| 20.9 kA
 | 13
 | U1
 | 240.0 V
@@ -4363,13 +4363,13 @@ Detailed results
 | 25.45 kA
 | 5
 | Isc (sym, min)
-| 19.55 kA
+| 19.54 kA
 | 6
 | Isc (pk, max)
 | 57.39 kA
 | 7
 | Isc (L-L, min)
-| 16.93 kA
+| 16.92 kA
 | 8
 | L-G return path
 | Return path model
@@ -4378,13 +4378,13 @@ Detailed results
 | 26.16 kA
 | 10
 | Isc (L-G, min)
-| 20.91 kA
+| 20.9 kA
 | 11
 | Isc (L-N, max)
 | 26.16 kA
 | 12
 | Isc (L-N, min)
-| 20.91 kA
+| 20.9 kA
 | 13
 | U1
 | 240.0 V
@@ -4455,13 +4455,13 @@ Detailed results
 | 25.45 kA
 | 5
 | Isc (sym, min)
-| 19.55 kA
+| 19.54 kA
 | 6
 | Isc (pk, max)
 | 57.39 kA
 | 7
 | Isc (L-L, min)
-| 16.93 kA
+| 16.92 kA
 | 8
 | L-G return path
 | Return path model
@@ -4470,13 +4470,13 @@ Detailed results
 | 26.16 kA
 | 10
 | Isc (L-G, min)
-| 20.91 kA
+| 20.9 kA
 | 11
 | Isc (L-N, max)
 | 26.16 kA
 | 12
 | Isc (L-N, min)
-| 20.91 kA
+| 20.9 kA
 | 13
 | U1
 | 240.0 V
@@ -4507,13 +4507,13 @@ Detailed results
 | 4.29 kA
 | 5
 | Isc (sym, min)
-| 2.54 kA
+| 2.53 kA
 | 6
 | Isc (pk, max)
 | 6.18 kA
 | 7
 | Isc (L-L, min)
-| 2.2 kA
+| 2.19 kA
 | 8
 | L-G return path
 | Return path model
@@ -4562,7 +4562,7 @@ Detailed results
 | 12.73 kA
 | 10
 | Isc (L-G, min)
-| 4.78 kA
+| 4.79 kA
 | 11
 | UE
 | 5283.0 V
@@ -4602,13 +4602,13 @@ Detailed results
 | 13.26 kA
 | 5
 | Isc (sym, min)
-| 4.34 kA
+| 4.32 kA
 | 6
 | Isc (pk, max)
 | 25.28 kA
 | 7
 | Isc (L-L, min)
-| 3.76 kA
+| 3.74 kA
 | 8
 | L-G return path
 | Return path model
@@ -4617,7 +4617,7 @@ Detailed results
 | 8.81 kA
 | 10
 | Isc (L-G, min)
-| 3.55 kA
+| 3.43 kA
 | 11
 | UE
 | 1313.0 V
@@ -4657,13 +4657,13 @@ Detailed results
 | 25.45 kA
 | 5
 | Isc (sym, min)
-| 19.55 kA
+| 19.54 kA
 | 6
 | Isc (pk, max)
 | 57.39 kA
 | 7
 | Isc (L-L, min)
-| 16.93 kA
+| 16.92 kA
 | 8
 | L-G return path
 | Return path model
@@ -4672,13 +4672,13 @@ Detailed results
 | 26.16 kA
 | 10
 | Isc (L-G, min)
-| 20.91 kA
+| 20.9 kA
 | 11
 | Isc (L-N, max)
 | 26.16 kA
 | 12
 | Isc (L-N, min)
-| 20.91 kA
+| 20.9 kA
 | 13
 | U1
 | 240.0 V
@@ -4709,13 +4709,13 @@ Detailed results
 | 10.55 kA
 | 5
 | Isc (sym, min)
-| 3.96 kA
+| 3.93 kA
 | 6
 | Isc (pk, max)
 | 19.34 kA
 | 7
 | Isc (L-L, min)
-| 3.43 kA
+| 3.4 kA
 | 8
 | L-G return path
 | Return path model
@@ -4724,7 +4724,7 @@ Detailed results
 | 6.38 kA
 | 10
 | Isc (L-G, min)
-| 2.92 kA
+| 2.79 kA
 | 11
 | UE
 | 1768.0 V
@@ -4755,7 +4755,7 @@ Detailed results
 | 0.415 kV
 | 2
 | V
-| 1.0423 pu ∠ -30.02°
+| 1.0423 pu ∠ -30.01°
 | 3
 | ΔV
 | 0.0 %
@@ -4764,13 +4764,13 @@ Detailed results
 | 24.95 kA
 | 5
 | Isc (sym, min)
-| 19.2 kA
+| 19.18 kA
 | 6
 | Isc (pk, max)
 | 55.74 kA
 | 7
 | Isc (L-L, min)
-| 16.63 kA
+| 16.61 kA
 | 8
 | L-G return path
 | Return path model
@@ -4779,13 +4779,13 @@ Detailed results
 | 25.81 kA
 | 10
 | Isc (L-G, min)
-| 20.64 kA
+| 20.63 kA
 | 11
 | Isc (L-N, max)
 | 25.81 kA
 | 12
 | Isc (L-N, min)
-| 20.64 kA
+| 20.63 kA
 | 13
 | U1
 | 240.0 V
@@ -5008,13 +5008,13 @@ Detailed results
 | 4.29 kA
 | 5
 | Isc (sym, min)
-| 2.54 kA
+| 2.53 kA
 | 6
 | Isc (pk, max)
 | 6.18 kA
 | 7
 | Isc (L-L, min)
-| 2.2 kA
+| 2.19 kA
 | 8
 | L-G return path
 | Return path model
@@ -5087,7 +5087,7 @@ B1 - Bus Bar
 | 12.73 kA
 | 10
 | Isc (L-G, min)
-| 4.78 kA
+| 4.79 kA
 | 11
 | UE
 | 5283.0 V
@@ -5130,13 +5130,13 @@ B2 - Bus Bar
 | 13.26 kA
 | 5
 | Isc (sym, min)
-| 4.34 kA
+| 4.32 kA
 | 6
 | Isc (pk, max)
 | 25.28 kA
 | 7
 | Isc (L-L, min)
-| 3.76 kA
+| 3.74 kA
 | 8
 | L-G return path
 | Return path model
@@ -5145,7 +5145,7 @@ B2 - Bus Bar
 | 8.81 kA
 | 10
 | Isc (L-G, min)
-| 3.55 kA
+| 3.43 kA
 | 11
 | UE
 | 1313.0 V
@@ -5188,13 +5188,13 @@ B3 - Bus Bar
 | 25.45 kA
 | 5
 | Isc (sym, min)
-| 19.55 kA
+| 19.54 kA
 | 6
 | Isc (pk, max)
 | 57.39 kA
 | 7
 | Isc (L-L, min)
-| 16.93 kA
+| 16.92 kA
 | 8
 | L-G return path
 | Return path model
@@ -5203,13 +5203,13 @@ B3 - Bus Bar
 | 26.16 kA
 | 10
 | Isc (L-G, min)
-| 20.91 kA
+| 20.9 kA
 | 11
 | Isc (L-N, max)
 | 26.16 kA
 | 12
 | Isc (L-N, min)
-| 20.91 kA
+| 20.9 kA
 | 13
 | Earthing system
 | TN-S (from T1)
@@ -5377,13 +5377,13 @@ B6 - Bus Bar
 | 10.55 kA
 | 5
 | Isc (sym, min)
-| 3.96 kA
+| 3.93 kA
 | 6
 | Isc (pk, max)
 | 19.34 kA
 | 7
 | Isc (L-L, min)
-| 3.43 kA
+| 3.4 kA
 | 8
 | L-G return path
 | Return path model
@@ -5392,7 +5392,7 @@ B6 - Bus Bar
 | 6.38 kA
 | 10
 | Isc (L-G, min)
-| 2.92 kA
+| 2.79 kA
 | 11
 | UE
 | 1768.0 V
@@ -5426,7 +5426,7 @@ B7 - Bus Bar
 | 0.415 kV
 | 2
 | V
-| 1.0423 pu ∠ -30.02°
+| 1.0423 pu ∠ -30.01°
 | 3
 | ΔV
 | 0.0 %
@@ -5435,13 +5435,13 @@ B7 - Bus Bar
 | 24.95 kA
 | 5
 | Isc (sym, min)
-| 19.2 kA
+| 19.18 kA
 | 6
 | Isc (pk, max)
 | 55.74 kA
 | 7
 | Isc (L-L, min)
-| 16.63 kA
+| 16.61 kA
 | 8
 | L-G return path
 | Return path model
@@ -5450,13 +5450,13 @@ B7 - Bus Bar
 | 25.81 kA
 | 10
 | Isc (L-G, min)
-| 20.64 kA
+| 20.63 kA
 | 11
 | Isc (L-N, max)
 | 25.81 kA
 | 12
 | Isc (L-N, min)
-| 20.64 kA
+| 20.63 kA
 | 13
 | Earthing system
 | TN-S (from T2)
@@ -5557,13 +5557,13 @@ B9 - Bus Bar
 | 4.29 kA
 | 5
 | Isc (sym, min)
-| 2.54 kA
+| 2.53 kA
 | 6
 | Isc (pk, max)
 | 6.18 kA
 | 7
 | Isc (L-L, min)
-| 2.2 kA
+| 2.19 kA
 | 8
 | L-G return path
 | Return path model
@@ -5712,7 +5712,7 @@ Q4 - Circuit Breaker
 | Not selective
 | 9
 | Both may trip L-G
-| 39.4 to 43.8 A
+| 39.3 to 43.8 A
 Q5 - Circuit Breaker
 | Sl.No.
 | Description
@@ -6211,7 +6211,7 @@ X2 - Load 3ph
 | Table 41.1, TT, U0 240 V, final circuit, socket outlets, In 16 A
 | 7
 | Disconnection time
-| 66.553 s
+| 66.665 s
 | 8
 | Disconnection time from
 | Ik min 0.039 kA, cleared by Q4

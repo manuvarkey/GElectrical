@@ -288,12 +288,6 @@ Methods
 | 5
 | Current ratings of LV cables
 | IS 732:2019 Tables 21 to 32
-Unbalanced power flow: check these by hand.
-- A part of the network with a generator in service is not calculated.
-- Impedances, inductances, Ward and XWard equivalents and 3-winding transformers stop the calculation.
-- Shunts and shunt capacitors are included, but their results are not shown.
-- Transformer taps stay at the set position: an OLTC is not simulated.
-Time series power flow: transformer taps stay at the set position, an OLTC is not simulated. Check the voltages by hand where the OLTC matters.
 Analysis options
 | Sl.No.
 | Description

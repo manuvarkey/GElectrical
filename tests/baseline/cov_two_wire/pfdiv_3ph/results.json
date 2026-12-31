@@ -600,7 +600,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.04754779666899812
+   "value": 0.04754790747230764
   },
   "sel_method": {
    "alter_structure": false,
@@ -1105,7 +1105,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.045644506398100415
+   "value": 0.045644712683953335
   },
   "sel_method": {
    "alter_structure": false,
@@ -3969,7 +3969,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.07174218679144476
+   "value": 0.07174289800011198
   },
   "sel_method": {
    "alter_structure": false,

@@ -1,6 +1,6 @@
 # 0099. Corrections of results that could be wrong
 
-- Status: Built 2026-12-30. The moved results wait for the owner's approval; `tests/baseline/` is not updated yet
+- Status: Accepted. Built 2026-12-30, moved results approved by the owner 2026-12-31
 - Date: 2026-12-30
 - Related: step 2 of *Current order* in the [backlog](../backlog.md): C169, C40, C101, C96, C36, C37, C38, C99, C125, C86, C108, C162. Changes parts of
   [ADR 0056](0056-line-data-temperature-armour-return-and-defaults.md), [ADR 0059](0059-let-through-data-and-short-circuit-selectivity.md),

@@ -110,7 +110,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0096](0096-voltage-limits-at-loads-and-final-tap-position.md) | Rule V-11 with voltage limits at loads (project settings); the results show the tap position that an on-load tap changer ends at | Accepted |
 | [0097](0097-first-release-clears-an-earth-fault.md) | An earth fault is cleared by the first release of a device to trip, in all checks | Accepted in direction (owner, 2026-12-30), built; the new values wait for approval |
 | [0098](0098-supply-configurations.md) | Supply configurations: several sources, switched or in parallel | Parts 1 and 2 built, part 3 deferred |
-| [0099](0099-results-that-could-be-wrong.md) | Corrections of results that could be wrong | Built, moved results wait for the owner's approval |
+| [0099](0099-results-that-could-be-wrong.md) | Corrections of results that could be wrong | Accepted |
 
 ## Template
 

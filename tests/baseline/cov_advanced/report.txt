@@ -349,7 +349,6 @@ Methods
 | Current ratings of LV cables
 | IS 732:2019 Tables 21 to 32
 The load flow was run balanced, so the power of these single phase elements is divided over the three phases: X2. The current and voltage drop of their circuits are then too low. Set Circuit phases at the start of these circuits.
-Power flow with diversity: the diversity factors are applied along the path from each busbar to its loads, which assumes a radial network. With a ring, or sources feeding the same busbars in parallel, check the results by hand.
 Analysis options
 | Sl.No.
 | Description

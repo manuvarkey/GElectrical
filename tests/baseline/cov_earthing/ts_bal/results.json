@@ -8110,7 +8110,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "kA",
-   "value": 0.08381994315882511
+   "value": 0.08382048630171016
   },
   "sel_lg_open": {
    "alter_structure": false,

@@ -6681,7 +6681,7 @@ The warning comes from the fault calculation with T2 or T3 cut open: the free 11
 
 ## 2026-12-30: results that could be wrong (ADR 0099; C169, C40, C101, C96, C36 to C38, C99, C125, C86, C108, C162; branch `claude/results-that-can-be-wrong`)
 
-What was built is in [ADR 0099](../decisions/0099-results-that-could-be-wrong.md). `tests/baseline/` is **not** updated: the moves wait for the owner's approval.
+What was built is in [ADR 0099](../decisions/0099-results-that-could-be-wrong.md). The owner approved the moves on 2026-12-31, and `tests/baseline/` was updated with them. The failures under *Tests* are from before this update.
 
 All results, verdicts, reasons and messages of 26 projects in the six kinds of load flow (156 runs) were compared at full precision before and after each item.
 

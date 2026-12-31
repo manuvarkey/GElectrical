@@ -39,6 +39,96 @@
  ],
  "changed": [
   {
+   "loaded": 10843.450096717372,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/dcurve/value/data/curve_u/1/1",
+   "stored": 10212.259475747762
+  },
+  {
+   "loaded": 342900.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/dcurve/value/data/curve_u/2/1",
+   "stored": 322939.99999999994
+  },
+  {
+   "loaded": 10843.450096717372,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/dcurve/value/graph_model/1/0/xval/1",
+   "stored": 10212.259475747762
+  },
+  {
+   "loaded": 342900.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/dcurve/value/graph_model/1/0/xval/2",
+   "stored": 322939.99999999994
+  },
+  {
+   "loaded": 250,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/endtemp_degree/value",
+   "stored": 200
+  },
+  {
+   "loaded": 34.29,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/phase_sc_current_rating/value",
+   "stored": 32.294
+  },
+  {
+   "loaded": 1.043,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/r0g_ohm_per_km/value",
+   "stored": 0.979
+  },
+  {
+   "loaded": 0.098,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/r_ohm_per_km/value",
+   "stored": 0.092
+  },
+  {
+   "loaded": 90,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/working_temp_degree/value",
+   "stored": 70
+  },
+  {
+   "loaded": 10843.450096717372,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/dcurve/value/data/curve_u/1/1",
+   "stored": 10212.259475747762
+  },
+  {
+   "loaded": 342900.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/dcurve/value/data/curve_u/2/1",
+   "stored": 322939.99999999994
+  },
+  {
+   "loaded": 10843.450096717372,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/dcurve/value/graph_model/1/0/xval/1",
+   "stored": 10212.259475747762
+  },
+  {
+   "loaded": 342900.0,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/dcurve/value/graph_model/1/0/xval/2",
+   "stored": 322939.99999999994
+  },
+  {
+   "loaded": 250,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/endtemp_degree/value",
+   "stored": 200
+  },
+  {
+   "loaded": 34.29,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/phase_sc_current_rating/value",
+   "stored": 32.294
+  },
+  {
+   "loaded": 1.043,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/r0g_ohm_per_km/value",
+   "stored": 0.979
+  },
+  {
+   "loaded": 0.098,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/r_ohm_per_km/value",
+   "stored": 0.092
+  },
+  {
+   "loaded": 90,
+   "path": "/pages/proj_drawing_page_0.json/1/elements/7/fields/working_temp_degree/value",
+   "stored": 70
+  },
+  {
    "loaded": "<list 2 items>",
    "path": "/pages/proj_drawing_page_0.json/1/elements/11/fields/pcurve_l/value/data/curve_u/1",
    "stored": "<list 10 items>"
@@ -176,7 +266,7 @@
  ],
  "counts": {
   "added": 36,
-  "changed": 27,
+  "changed": 45,
   "removed": 36
  },
  "removed": [

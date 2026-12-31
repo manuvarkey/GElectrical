@@ -7339,7 +7339,7 @@ Selectivity
 | 5.14
 | 74.83
 | 6,348,781
-| 10.20
+| 2.59
 | Curves
 | Not selective
 | Q4
@@ -7348,7 +7348,7 @@ Selectivity
 | 5.14
 | 74.83
 | 6,348,781
-| 10.20
+| 2.59
 | Curves
 | Not selective
 | Q5
@@ -7824,14 +7824,14 @@ Q2
 | Not selective
 | 5.14
 | 25.20
-| 10.20
+| 2.59
 |
 | Selectivity
 | Q4
 | Not selective
 | 5.14
 | 25.20
-| 10.20
+| 2.59
 |
 | Selectivity
 | Q5
@@ -10372,7 +10372,7 @@ Q3 - Circuit Breaker
 | 5.14 kA
 | 5
 | Is
-| 10.2 kA
+| 2.59 kA
 | 6
 | Is from
 | Curves
@@ -10397,7 +10397,7 @@ Q4 - Circuit Breaker
 | 5.14 kA
 | 5
 | Is
-| 10.2 kA
+| 2.59 kA
 | 6
 | Is from
 | Curves
