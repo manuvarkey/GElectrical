@@ -49,9 +49,9 @@ packages/engineering-ui/
 │   ├── navigation/         # EuiHeaderBar, EuiApplicationMenu, EuiRibbon (commands, choice menus with a switcher and an add style, status read-out panels with detail lines), EuiCommandPalette, EuiDocumentRail
 │   ├── workspace/          # EuiWorkspace (panels/splitters), EuiStatusBar, EuiNotifications
 │   ├── datagrid/           # EuiDataGrid (Tabulator adapter), cell navigation helpers
-│   ├── inspectors/         # EuiPropertyInspector (schema-driven; image fields, defaults and reset), EuiResultList, EuiMessageList
+│   ├── inspectors/         # EuiPropertyInspector (schema-driven; image fields, messages under fields, drawing fields, defaults and reset), EuiResultList, EuiMessageList
 │   ├── charts/             # EuiChart (ECharts adapter), EuiLogLogPlot, EuiStackedLogPlot, EuiCurveEditor, EuiSeriesChart
-│   ├── drawing/            # viewport (zoom/pan), grid, snapping, selection, SVG symbol sprite; space/ (EuiSpaceView: 3D view with camera, ground, grid, axes and host layers)
+│   ├── drawing/            # viewport (zoom/pan), grid, snapping, selection, SVG symbol sprite; EuiDrawing (small read-only drawing from data); space/ (EuiSpaceView: 3D view with camera, ground, grid, axes and host layers)
 │   ├── composables/        # useShortcuts, useResizeObserver, useFocusTrap, useKeyboardList
 │   └── index.ts            # root export: theme + icons + types only
 ├── .storybook/
@@ -70,7 +70,7 @@ Subpath exports keep heavy dependencies optional:
 | `@kavilgroup/engineering-ui/controls`, `/dialogs`, `/inspectors` | `vue`, `quasar` |
 | `@kavilgroup/engineering-ui/datagrid` | `vue`, `tabulator-tables` |
 | `@kavilgroup/engineering-ui/charts` | `vue`, `echarts` (since M8; ECharts registered tree-shaken in `charts/echarts.ts`) |
-| `@kavilgroup/engineering-ui/drawing` | none (plain TypeScript utilities since M7; components will need `vue`) |
+| `@kavilgroup/engineering-ui/drawing` | `vue` for `EuiSpaceView` and `EuiDrawing`; the other utilities are plain TypeScript |
 
 Peer dependencies are declared as optional where a subpath does not need them.
 A host that never imports `charts` never loads ECharts. The global stylesheet

@@ -13,7 +13,8 @@
   and action id. The `field-after` slot adds host content under a field (for
   example a preview). Font fields get a family list and a size when the host
   passes `font-families`; selection lists show their images when the host
-  passes `images` (URL by image name). With `defaults` a field whose value
+  passes `images` (URL by image name). A field with a `message` shows it below
+  the control, and a field of type `drawing` is a read-only drawing. With `defaults` a field whose value
   differs from its default has a marker and a reset button that emits
   `change` with the default value. Keyboard: Tab
   moves between fields, Enter commits, Escape reverts, Space toggles a check
@@ -37,6 +38,18 @@
     <div v-else class="eui-inspector__grid" :class="{ 'eui-inspector__grid--defaults': !!defaults }">
       <template v-for="row in rows" :key="row.field.code">
         <h3 v-if="row.field.type === 'heading'" class="eui-inspector__heading">{{ row.field.caption }}</h3>
+        <div
+          v-else-if="row.field.type === 'drawing'"
+          class="eui-inspector__after"
+          :data-field="row.field.code"
+          :data-tooltip-heading="row.field.tooltip ? row.field.caption : undefined"
+          :data-tooltip="row.field.tooltip || undefined"
+        >
+          <EuiDrawing v-if="row.field.drawing" :drawing="row.field.drawing" />
+          <EuiVerdict v-if="row.field.message" class="eui-inspector__message" :status="row.field.message.status">
+            {{ row.field.message.text }}
+          </EuiVerdict>
+        </div>
         <template v-else>
           <component
             :is="row.kind === 'action' ? 'span' : 'label'"
@@ -267,6 +280,14 @@
               <EuiIcon name="undo" :size="14" />
             </button>
           </span>
+          <EuiVerdict
+            v-if="row.field.message"
+            class="eui-inspector__after eui-inspector__message"
+            :data-message="row.field.code"
+            :status="row.field.message.status"
+          >
+            {{ row.field.message.text }}
+          </EuiVerdict>
           <div v-if="$slots['field-after']" class="eui-inspector__after">
             <slot name="field-after" :field="row.field" />
           </div>
@@ -281,6 +302,8 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } fro
 import { QBtn, QItem, QItemSection, QSelect } from "quasar";
 import EuiIcon from "../icons/EuiIcon.vue";
 import EuiNumberInput from "../controls/EuiNumberInput.vue";
+import EuiVerdict from "../controls/EuiVerdict.vue";
+import EuiDrawing from "../drawing/EuiDrawing.vue";
 import InspectorFontField from "./InspectorFontField.vue";
 import InspectorImageField from "./InspectorImageField.vue";
 import InspectorTextField from "./InspectorTextField.vue";
@@ -713,6 +736,15 @@ function stringValue(code: string): string {
 .eui-inspector__after {
   grid-column: 1 / -1;
   min-width: 0;
+}
+.eui-inspector__message {
+  color: var(--eui-text-muted);
+  font-size: var(--eui-font-size-caption);
+  /* As high as the icon, so that both are on one line */
+  line-height: 18px;
+}
+.eui-drawing + .eui-inspector__message {
+  margin-top: var(--eui-space-2);
 }
 .eui-inspector__reveal {
   width: 100%;

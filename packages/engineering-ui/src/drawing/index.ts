@@ -26,4 +26,7 @@ export {
   updateSelection,
   type EuiBoxMode,
 } from "./selection";
+export { default as EuiDrawing } from "./EuiDrawing.vue";
+export type { EuiDrawingProps } from "./EuiDrawing.vue";
+export type { EuiDrawingData, EuiDrawingLayer, EuiDrawingPath, EuiDrawingText, EuiDrawingTone } from "./drawingData";
 export * from "./space";
