@@ -125,7 +125,9 @@ export interface LayoutResult {
 /** Average current density of each electrode (A/m²) against the limit. */
 export interface Density {
   electrodes: Record<string, number>;
-  /** The highest one, and its electrode. */
+  /** Limit of each electrode, which depends on its soil layer; null if there is none. */
+  limits: Record<string, number> | null;
+  /** The worst electrode, which is nearest to its limit or furthest above it, with its value and limit. */
   value: number;
   electrode: string;
   limit: number | null;
@@ -143,8 +145,9 @@ export interface LayoutDetail {
   name: string;
   values: FieldValues;
   field_schema: EuiFieldSchema[];
-  /** Soil resistivity used (ohm metre). */
-  rho: number;
+  /** Soil used: resistivity (ohm metre) of uniform soil or of the upper layer. The lower layer and the depth where it
+   *  starts (m) are null for uniform soil. `text`: the soil in words. */
+  soil: { rho: number; rho_lower: number | null; layer_depth: number | null; text: string };
   networks: LayoutNetwork[];
   electrodes: Electrode[];
   outlines: Outline[];

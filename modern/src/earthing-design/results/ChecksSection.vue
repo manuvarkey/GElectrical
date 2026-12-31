@@ -53,13 +53,17 @@ const density = computed(() => (props.layout.result?.current ? props.layout.resu
 const electrodeName = computed(
   () => props.layout.electrodes.find((item) => item.uid === density.value?.electrode)?.title ?? "",
 );
+const layered = computed(() => props.layout.soil.layer_depth !== null);
 const densityText = computed(() => {
   const limit = density.value?.limit;
   return [
-    "Highest current of an electrode divided by its surface in the soil.",
+    layered.value
+      ? "Current of the electrode that is worst against its limit, divided by its surface in the soil."
+      : "Highest current of an electrode divided by its surface in the soil.",
     limit
-      ? `Limit of ${density.value!.standard} for this soil and fault duration. Above it the soil dries out during the fault, and the resistance rises.`
+      ? `Limit of ${density.value!.standard} for this soil${layered.value ? " layer" : ""} and fault duration. Above it the soil dries out during the fault, and the resistance rises.`
       : "",
+    limit && layered.value ? "An electrode in both soil layers has the lower of the two limits." : "",
   ]
     .filter(Boolean)
     .join("\n");

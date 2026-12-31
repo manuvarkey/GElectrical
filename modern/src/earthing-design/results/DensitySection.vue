@@ -6,7 +6,7 @@
     <p v-if="!design.mesh" role="note">The elements are not in memory. Run the calculation again.</p>
     <p v-else-if="!bands" role="note">Enter the earth currents of the layout to see the current density.</p>
     <template v-else>
-      <p class="dr-caption" :data-tooltip="DENSITY">Current density of each piece (A/m²)</p>
+      <p class="dr-caption" :data-tooltip="tooltip">Current density of each piece (A/m²)</p>
       <BandLegend :bands="bands" unit="A/m²" label="Colours of the current density" />
       <div class="dr-options">
         <StepsInput
@@ -22,14 +22,20 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import BandLegend from "../BandLegend.vue";
 import type { ColoredBand } from "../mapPicture";
 import type { LayoutDetail } from "../types";
 import type { EarthingDesign } from "../useEarthingDesign";
 import StepsInput from "./StepsInput.vue";
 
-defineProps<{ design: EarthingDesign; layout: LayoutDetail; bands: ColoredBand[] | null }>();
+const props = defineProps<{ design: EarthingDesign; layout: LayoutDetail; bands: ColoredBand[] | null }>();
 
 const DENSITY =
   "Current into the soil divided by the surface of the piece. Thin strips and rods are drawn wider than they are.\nRed: above the limit, which is for the average of an electrode. A few pieces near its ends and edges may be above it.";
+const tooltip = computed(() =>
+  props.layout.soil.layer_depth === null
+    ? DENSITY
+    : `${DENSITY}\nWith two soil layers, red starts at the lowest limit of the electrodes.`,
+);
 </script>
