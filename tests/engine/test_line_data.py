@@ -489,7 +489,6 @@ def test_undo_of_the_line_type_restores_the_temperatures(several):
     from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_field_multiple
     lines = [new('element_line_custom'), new('element_line_custom', endtemp_degree=180)]
     stack = undo.Stack()
-    undo.setstack(stack)
     if several:
         get_undoable_set_field_multiple(stack, None, lines, lines[0].fields)('laying_type', UG_TREFOIL)
     else:

@@ -21,7 +21,7 @@
 #  MA 02110-1301, USA.
 #
 
-"""Undoable actions for the legacy undo stack (``gelectrical.undo.Stack``).
+"""Undoable actions for the undo stack (``gelectrical.undo.Stack``).
 
 ``@undoable`` generators append to ``args[0].stack``; ``group(self, desc)``
 collects the actions of a block into one undo entry. No GUI imports."""
