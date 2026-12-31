@@ -324,16 +324,17 @@ class ElementModel:
             else:
                 self.text_model.insert(index, self.earthing_label_model)
 
-    def symbol_active(self):
-        """False when the symbol is drawn in the inactive colour"""
-        return True
+    def is_in_service(self):
+        """False with *In service* or *Closed* set to off, whatever kind of element it is. True for
+        one without these inputs, as a transformer. The network and the drawing use this answer"""
+        return all(self.fields[code]['value'] is not False for code in ('in_service', 'closed') if code in self.fields)
     
     def get_symbol_layers(self):
         """Ordered symbol layers [(kind, model, color), ...] where kind is
         'schem' or 'text' and color None means the element draw colour"""
         self.symbol_stale = False
         self.update_symbol()
-        color = None if self.symbol_active() else style.COLOR_INACTIVE
+        color = None if self.is_in_service() else style.COLOR_INACTIVE
         return [('schem', self.schem_model, color), ('text', self.text_model, color)]
     
     def get_text_extents(self, text_model):
@@ -347,16 +348,12 @@ class ElementModel:
         layout_element(self)
     
     def get_nodes(self, code):
-        """Return nodes for analysis"""
-        #
-        # Nodes tuple definition reference
-        #
-        # nodes = (('code:p', ((x0, y0), (<page>, x1, y1), ... ),  ; <> value for cross referencing
-        #                ...                                       ; List out ports forming same node in graph
-        #         )                                                ; code makes ports unique accross project
-        #
-        nodes = tuple()
-        return nodes
+        """The nodes of the element: ``((name, ports), ...)``. ``code`` makes the names unique in the
+        project. ``ports`` are the points ``(x, y)`` that form one node.
+
+        Each port is a node of its own. An element whose ports are all joined, or that is not a part
+        of the network, has a method of its own."""
+        return tuple(('%s:%d' % (code, index), (tuple(port),)) for index, port in enumerate(self.get_ports_global()))
         
     def assign_tootltips(self):
         if self.code in self.element_tooltips:

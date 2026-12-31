@@ -44,8 +44,6 @@ class Wire(ElementModel):
     def __init__(self, points=None, **kwargs):
         # Global
         ElementModel.__init__(self, (0,0), **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = []
         self.fields = dict()
         self.text_model = []

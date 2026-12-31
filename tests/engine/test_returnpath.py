@@ -12,6 +12,7 @@ from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.core.equipment import COUPLED, EARTH, PHASE, ZERO, Section
 from gelectrical.model.zonesolver import ZoneModel
 from gelectrical.elementmodel import registry
+from gelectrical.elementmodel.element import ElementModel
 
 from .helpers import pandapower_values
 from .zone_cases import zone_earth
@@ -165,6 +166,8 @@ def test_cable_without_cpe_and_custom_earth_return_break_the_chain():
 
 
 class _Simple:
+    is_in_service = ElementModel.is_in_service
+
     def __init__(self, code, **values):
         self.code = code
         self.fields = {k: {'value': v} for k, v in values.items()}

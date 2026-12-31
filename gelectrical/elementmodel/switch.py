@@ -21,9 +21,8 @@
 import math
 
 # local files import
-from ..core import constants
 from ..core.equipment import SwitchData
-from ..core.fields import FieldDict, circuit_phases_field, circuit_type_field, get_blank_data_struct, set_field_selection_list
+from ..core.fields import FieldDict, circuit_phases_field, circuit_type_field, curve_graph_options, get_blank_data_struct, set_field_selection_list
 from ..core.interpolation import trip_curve_points
 from ..core.paths import abs_path, open_library
 from .conventionaltime import BREAKER_CONVENTIONAL_TIME, fuse_conventional_time
@@ -101,8 +100,6 @@ Two elements that are connected through a closed switche are fused in the power 
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[1, 0],
                       [1, 6]]
         self.fields = {'ref':     self.get_field_dict('str', 'Reference', '', 'Q?'),
@@ -118,18 +115,6 @@ Two elements that are connected through a closed switche are fused in the power 
                            ]
         self.assign_tootltips()
     
-    def symbol_active(self):
-        return self.fields['closed']['value'] == True
-        
-    def get_nodes(self, code):
-        """Return nodes for analysis"""
-        ports = tuple(tuple(x) for x in self.get_ports_global())
-        p0 = code + ':0'
-        p1 = code + ':1'
-        nodes = ((p0, (ports[0],)),
-                 (p1, (ports[1],)))
-        return nodes
-        
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""
         return (SwitchData(name=self.fields['ref']['value'], closed=self.fields['closed']['value'],
@@ -204,14 +189,8 @@ class ProtectionDevice(Switch):
                                                             status_enable=False,
                                                             alter_structure=True)
                        })
-        self.fields['pcurve_l']['graph_options'] = (constants.GRAPH_PROT_CURRENT_LIMITS, 
-                                                    constants.GRAPH_PROT_TIME_LIMITS, 
-                                                    'CURRENT IN AMPERES', 
-                                                    'TIME IN SECONDS', {})
-        self.fields['pcurve_g']['graph_options'] = (constants.GRAPH_PROT_CURRENT_LIMITS, 
-                                                    constants.GRAPH_PROT_TIME_LIMITS, 
-                                                    'CURRENT IN AMPERES', 
-                                                    'TIME IN SECONDS', {})
+        self.fields['pcurve_l']['graph_options'] = curve_graph_options()
+        self.fields['pcurve_g']['graph_options'] = curve_graph_options()
         # Circuit type override of the circuit this device protects (ADR 0037)
         self.fields['circuit_type'] = circuit_type_field()
         self.line_protection_model = None
@@ -446,9 +425,6 @@ Adds a fuse element used for the protection of circuit elements.
         else:
             self.schem_model = self.schem_model_fuse
             self.ports = [[1, 0], [1, 6]]
-
-    def symbol_active(self):
-        return self.fields['closed']['value'] == True
 
     def generic_let_through(self):
         """Short-circuit data of a generic LV fuse (ADR 0059), from the
@@ -723,9 +699,6 @@ Adds a circuit breaker element used for the protection of circuit elements.
             else:
                 self.schem_model = self.schem_model_ndo
 
-    def symbol_active(self):
-        return self.fields['closed']['value'] == True
-            
     def get_line_protection_model(self):
         f = FieldDict(self.fields)
         curves = {}
@@ -871,14 +844,8 @@ Adds a contactor element used for on-load switching of loads.
                         'pcurve_g'   : self.get_field_dict('data', 'Ground Protection', '', None,
                                                             status_enable=False,
                                                             alter_structure=True)}
-        self.fields['pcurve_l']['graph_options'] = (constants.GRAPH_PROT_CURRENT_LIMITS, 
-                                                    constants.GRAPH_PROT_TIME_LIMITS, 
-                                                    'CURRENT IN AMPERES', 
-                                                    'TIME IN SECONDS', {})
-        self.fields['pcurve_g']['graph_options'] = (constants.GRAPH_PROT_CURRENT_LIMITS, 
-                                                    constants.GRAPH_PROT_TIME_LIMITS, 
-                                                    'CURRENT IN AMPERES', 
-                                                    'TIME IN SECONDS', {})
+        self.fields['pcurve_l']['graph_options'] = curve_graph_options()
+        self.fields['pcurve_g']['graph_options'] = curve_graph_options()
         self.text_model = [[(3.5,1), "${ref}", True],
                            [(3.5,None), "${'%g'%(In)}A, ${type}", True],
                            [(3.5,None), "${poles}", True],
@@ -907,9 +874,6 @@ Adds a contactor element used for on-load switching of loads.
             self.schem_model = self.schem_model_ol
         else:
             self.schem_model = self.schem_model_plain
-
-    def symbol_active(self):
-        return self.fields['closed']['value'] == True
 
     def set_text_field_value(self, code, value):
         ElementModel.set_text_field_value(self, code, value)
@@ -1061,17 +1025,6 @@ Choose the arrangement before placing: one supply above and two circuits below (
                              ['CIRCLE', (1,2), 0.5, False, []],
                              ['CIRCLE', (5,2), 0.5, False, []],
                            ]
-        
-    def get_nodes(self, code):
-        """Return nodes for analysis"""
-        ports = tuple(tuple(x) for x in self.get_ports_global())
-        p0 = code + ':0'
-        p1 = code + ':1'
-        p2 = code + ':2'
-        nodes = ((p0, (ports[0],)),
-                 (p1, (ports[1],)),
-                 (p2, (ports[2],)))
-        return nodes
         
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""

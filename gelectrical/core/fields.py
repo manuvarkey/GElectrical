@@ -298,6 +298,25 @@ def phase_field():
     return get_field_dict('str', 'Phase', '', constants.PHASE_AS_CIRCUIT,
                           selection_list=list(constants.PHASE_VALUES), status_inactivate=False)
 
+def curve_graph_options():
+    """Axes of the graph of a trip or damage curve"""
+    return (constants.GRAPH_PROT_CURRENT_LIMITS, constants.GRAPH_PROT_TIME_LIMITS, 'CURRENT IN AMPERES', 'TIME IN SECONDS', {})
+
+
+def return_conductor_field(shown=False):
+    """How the return conductor of a line is connected (ADR 0043). It carries the earth fault current back only if it
+    is connected at both ends; cross-bonded screens count as connected. ``shown``: False until the line has one"""
+    return get_field_dict('str', 'Return conductor', '', constants.RETURN_CONNECTED,
+                          selection_list=list(constants.RETURN_VALUES), alter_structure=True,
+                          status_enable=shown, status_inactivate=False)
+
+
+def load_profile_field(caption):
+    """Load profile of a load, or generation profile of an inverter"""
+    field = get_field_dict('graph', caption, '', 'load_prof_1', status_inactivate=True)
+    field['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
+    return field
+
 def supply_type_field(default=constants.SUPPLY_TYPE_SOCKETS):
     """Supply type of a load (socket outlets or fixed equipment); sets the
     disconnection time of its final circuit (ADR 0037)"""

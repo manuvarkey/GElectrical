@@ -44,8 +44,6 @@ class ElementAssembly(ElementModel):
     def __init__(self, children_codes=None, children=None, **kwargs):
         # Global
         ElementModel.__init__(self, (0,0), **kwargs)
-        self.model_width = 0
-        self.model_height = 0
         self.ports = [[0,0]]
         self.fields = {'ref':     self.get_field_dict('str', 'Reference', '', 'A?'),
                        'name':    self.get_field_dict('str', 'Name', '', 'ASSEMBLY'),
@@ -127,3 +125,7 @@ class ElementAssembly(ElementModel):
             
     def get_children(self):
         return self.children_codes
+
+    def get_nodes(self, code):
+        """None: an assembly is a frame around elements and not a part of the network"""
+        return ()
