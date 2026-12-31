@@ -6997,3 +6997,81 @@ result moves.
 - EngineeringUI: unit 198 and stories 175 pass; app unit 102 pass; formatting,
   boundaries, types, both builds pass. Browser tests: 52 pass, 2 fail
   (`labels.spec.ts`, label widths; the same two as before this work).
+
+## Instantaneous trip of the electronic Legrand DPX3 breakers (2026-12-31)
+
+*Current.* Library correction ([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)), and backlog C177 closed as no error.
+Sources: Legrand technical sheets F01959EN/03 (DPX3 630) and F01964EN/02 (DPX3 1600).
+
+| Breaker | Ii before | Ii now |
+| --- | ---: | ---: |
+| DPX3 630, 250 A | 4 kA | 5 kA |
+| DPX3 1600, 500 and 630 A | 5 kA | 15 kA |
+| DPX3 1600, 800 to 1250 A | 20 kA | 15 kA |
+| DPX3 630, 320 to 630 A | 5 kA | 5 kA |
+| DPX3 1600, 1600 A | 20 kA | 20 kA |
+| DPX3 250 (not confirmed, C180) | 4 kA | 4 kA |
+
+What follows with a short-time delay of 0.5 s, I²t off (Is above a C16 miniature circuit breaker; longest time to clear the current):
+
+| Breaker | Is before | Is now | Time before | Time now |
+| --- | ---: | ---: | --- | --- |
+| 250 A, DPX3 630 | 3.2 kA | 4 kA | 0.01 s at 5 kA | 0.6 s at 5 kA |
+| 500 and 630 A, DPX3 1600 | 4 kA | 10 kA (Icw) | 0.01 s at 8 to 15 kA | 0.6 s at 8 to 15 kA |
+| 800 A, DPX3 1600 | 10 kA (Icw) | 10 kA (Icw) | 0.6 s at 20 kA | 0.01 s at 20 kA |
+| 1000 and 1250 A, DPX3 1600 | 15 kA (Icw) | 12 kA | 0.6 s at 20 kA | 0.01 s at 20 kA |
+
+Cable check (rule L-04), same delay:
+
+| Breaker, cable withstand for 1 s | Fault | Before | Now |
+| --- | ---: | --- | --- |
+| 630 A DPX3 1600, 11.28 kA | 5, 8, 10 kA | passed | passed |
+| 630 A DPX3 1600, 11.28 kA | 15 kA | passed (wrong) | failed: 0.6 s, the cable withstands 0.566 s |
+| 1000 A DPX3 1600, 14.1 kA | 15 kA | passed | passed |
+| 1000 A DPX3 1600, 14.1 kA | 20 kA | failed: 0.6 s, the cable withstands 0.497 s | passed |
+
+Existing projects keep their copy of the curve until the device is chosen from the library again.
+No project in `sample_files/` or `tests/projects/` has a Legrand breaker. `tests/baseline/` is unchanged.
+
+Tests: engine 3269 passed, 24 expected failures; services 559 passed, 2 skipped; baseline and the other project suites 84 passed.
+All results of the projects in `sample_files/` and `tests/projects/` are identical at full precision before and after.
+Not run: frontend, sidecar and desktop checks (no change there).
+
+## Delay setting 0 of the electronic Legrand DPX3 breakers, and a message on opening (2026-12-31)
+
+*Current.* [ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md), backlog C181.
+Sources: Legrand technical sheets F01362EN/07 (DPX3 250), F01959EN/04 (DPX3 630) and F01964EN/02 (DPX3 1600).
+
+With short-time delay 0, between Isd and the instantaneous trip current, the longest time is 0.084 s (0.07 s + 20 %). Before it was 0.01 s.
+The shortest time stays at 0.001 s, as no sheet states one. Other settings of the delay and all other library devices are unchanged.
+
+Is does not change. Compared for the 15 electronic DPX3 breakers with delays 0, 0.1, 0.3 and 0.5 s and I²t off and on, above a C16 miniature circuit breaker
+and above a Schneider NSX100 TM-D: Is, its method and the lower curve are the same as before in all 120 cases. Some values with delay 0, Ir = In, Isd = 6 Ir, above the C16:
+
+| Breaker | Is before and now |
+| --- | ---: |
+| DPX3 250, 100 A | 0.54 kA |
+| DPX3 250, 250 A | 1.35 kA |
+| DPX3 630, 400 A | 2.16 kA |
+| DPX3 1600, 630 A | 3.4 kA |
+| DPX3 1600, 1000 A | 5.4 kA |
+| DPX3 1600, 1600 A | 8.64 kA |
+
+A first version of this change had a shortest time of 0.056 s, which raised these values to 3.2 to 16 kA. It was corrected on the same day before it was merged.
+
+Cable check (rule L-04), delay 0: **no verdict moves**, as the rule takes the let-through chart of the maker below 0.1 s.
+The chart holds only for a trip without delay, so a cable can still pass wrongly (backlog C182).
+Example with a DPX3 250 of 100 A, Ir 40 A, and a 6 mm² copper cable (0.69 kA for 1 s): at 3 kA the breaker takes up to 0.084 s and the cable withstands 0.053 s, but the rule passes.
+
+Message on opening: the 15 electronic DPX3 rows with the curves from before both corrections are all named.
+The 24 projects of `sample_files/` and `tests/projects/` give no message; 23 of their protection devices come from the library. The comparison takes less than 0.01 s for each of them.
+
+Tests:
+
+- Engine 3282 passed, 24 expected failures; services 560 passed, 2 skipped; baseline and the other project suites 84 passed.
+- All results of the projects in `sample_files/` and `tests/projects/` are identical at full precision before and after. `tests/baseline/` is unchanged.
+- The Python suites and the comparison were run again after the correction of the shortest time, with these results. The checks below were run before it; it changed no interface.
+- The parts of `npm run check` pass, with 337 tests of EngineeringUI and 101 of the application. Storybook builds.
+- Browser tests: 49 passed, 2 failed (`labels.spec.ts`, label widths), the same two as in the entry on earthing soil in two layers above.
+- The message was looked at in the browser in both themes. It stays until the user closes it.
+- Not run: sidecar and desktop checks.

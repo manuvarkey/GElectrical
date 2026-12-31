@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright 2026 Manu Varkey
 
-"""Add the Legrand DPX3 electronic-release let-through data (ADR 0059) to
-the library curve files.
+"""Add the Legrand DPX3 electronic-release let-through data (ADR 0059) and the
+fixed instantaneous trip current Ii to the library curve files.
 
 Sources: Legrand technical sheets, "Restricted curve in thermal constraint"
 (I²t) and "Limitation curve" (cut-off peak), Ue = 415 V AC:
@@ -32,10 +32,29 @@ Icw: only the DPX3 1600 sheet gives it (page 2, for 0.5 s): 10 kA up to
 so the DPX3 1600 rows get one file per Icw group. The DPX3 250 and 630
 sheets give no Icw (icw null).
 
-Files: ``mccb_legrand/legrand_sg_l.json`` is the shared long-time curve of
-all MP-Sg rows. This tool writes one copy per frame (and per Icw group),
-each with its own let-through block, and points the MP-Sg rows of
-``cb.csv`` at them. Projects keep the curve data they were saved with.
+Ii cannot be set by the user. It depends on the frame, and not on the rating
+alone, as a 500 or 630 A breaker exists in two frames:
+
+- DPX3 630: 5 kA at every rating (F01959EN/04 page 19, in words and in the curve). Section 7
+  of that sheet lists the values of the DPX3 1600 instead (15 and 20 kA, ratings up to 1600 A);
+- DPX3 1600: 15 kA up to 1250 A and 20 kA at 1600 A (F01964EN/02 pages 4 to 6 and 19);
+- DPX3 250: 4 kA, **not confirmed**. F01362EN/07 gives 3 kA for the S2 release and
+  5 kA for the Sg release, and its curve for both (page 13) drops between 3 and 4 kA.
+
+The tolerance of Ii is 20 % and that of Isd 10 % (the same sheets, not DPX3 250).
+
+Short-time delay tsd = 0: all three sheets draw this setting at 0.07 s between Isd and Ii
+(F01362EN/07 pages 12 and 13, F01959EN/04 pages 18 and 19, F01964EN/02 page 19). With I²t on
+they draw a sloping line of 0.07 s at 12 x Ir, as for the other settings. They draw one line and
+give no tolerance on time. The drawn time is used as the longest time: the upper curves of the
+shared file have ``max(d.t_m, 0.07)`` for the delay, with the 20 % of the other settings. The
+lower curves have no delay at this setting, as nothing states a shortest time.
+
+Files: ``mccb_legrand/legrand_sg_l.json`` is the shared trip curve of all
+MP-Sg rows, with the Ii of the DPX3 250. This tool writes one copy per frame
+(and per Icw group), each with its own Ii and let-through block, and points
+the MP-Sg rows of ``cb.csv`` at them. Projects keep the curve data they were
+saved with.
 
 Usage::
 
@@ -103,22 +122,26 @@ SHEETS = {'250': ('250', 'F01362EN/04 pages 8-9'),
           '630': ('630', 'F01959EN/02 pages 18-19'),
           '1600': ('1600', 'F01964EN/01 pages 10-11')}
 
-# {file name: (frame, icw block or None, [(curve, ratings), ...])}
+# Ii in A as it stands in the curve expressions of the shared file
+BASE_II = '(4000)'
+
+# {file name: (frame, Ii in A, icw block or None, [(curve, ratings), ...])}
 FILES = {
-    'legrand_sg_l_dpx3_250.json': ('250', None, [('250 40-100', [40, 100]),
-                                                 ('250 160-250', [160, 200, 250])]),
-    'legrand_sg_l_dpx3_630.json': ('630', None, [('630', [250, 320, 400, 500, 630])]),
-    'legrand_sg_l_dpx3_1600_800.json': ('1600', {'ka': 10, 't_s': 0.5},
+    'legrand_sg_l_dpx3_250.json': ('250', 4000, None, [('250 40-100', [40, 100]),
+                                                       ('250 160-250', [160, 200, 250])]),
+    'legrand_sg_l_dpx3_630.json': ('630', 5000, None, [('630', [250, 320, 400, 500, 630])]),
+    'legrand_sg_l_dpx3_1600_800.json': ('1600', 15000, {'ka': 10, 't_s': 0.5},
                                         [('1600 500-800', [500, 630, 800])]),
-    'legrand_sg_l_dpx3_1600_1250.json': ('1600', {'ka': 15, 't_s': 0.5},
+    'legrand_sg_l_dpx3_1600_1250.json': ('1600', 15000, {'ka': 15, 't_s': 0.5},
                                          [('1600 1000-1250', [1000, 1250])]),
-    'legrand_sg_l_dpx3_1600_1600.json': ('1600', {'ka': 20, 't_s': 0.5}, [('1600 1600', [1600])]),
+    'legrand_sg_l_dpx3_1600_1600.json': ('1600', 20000, {'ka': 20, 't_s': 0.5},
+                                         [('1600 1600', [1600])]),
 }
 
 
 def file_for(frame, rating):
     """The file a ``cb.csv`` MP-Sg row of ``frame`` and ``rating`` (A) uses"""
-    for name, (file_frame, _icw, charts) in FILES.items():
+    for name, (file_frame, _ii, _icw, charts) in FILES.items():
         if file_frame == frame and any(rating in ratings for _curve, ratings in charts):
             return name
     raise KeyError('No DPX3 %s file for %s A' % (frame, rating))
@@ -170,8 +193,10 @@ def wanted():
     with open(BASE, encoding='utf-8', newline='') as handle:
         base_text = handle.read()
     assert 'let_through' not in json.loads(base_text)
-    out = {os.path.join(DATABASE, FOLDER, name): render(base_text, block(frame, icw, charts))
-           for name, (frame, icw, charts) in FILES.items()}
+    assert BASE_II in base_text
+    out = {os.path.join(DATABASE, FOLDER, name): render(base_text.replace(BASE_II, '(%d)' % ii_a),
+                                                        block(frame, icw, charts))
+           for name, (frame, ii_a, icw, charts) in FILES.items()}
     out[CSV] = csv_text()
     return out
 

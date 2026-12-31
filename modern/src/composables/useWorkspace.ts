@@ -100,6 +100,8 @@ export interface Notice {
   tone: "success" | "info" | "warning" | "danger";
   title: string;
   text?: string;
+  /** Stays until the user closes it. */
+  keep?: boolean;
 }
 
 type JobFinished = Extract<BackendEvent, { event: "job_finished" }>;
@@ -450,6 +452,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       await refresh(doc);
       await activate(doc.id);
       notify({ tone: "success", title: "Project opened", text: state.path ?? path });
+      if (state.warning) notify({ tone: "warning", title: "Check the trip curves", text: state.warning, keep: true });
     } catch (error) {
       if (created) await client.closeSession(created).catch(() => undefined);
       report(error, `Could not open ${fileName(path)}`);

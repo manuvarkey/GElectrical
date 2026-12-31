@@ -10,6 +10,7 @@ import os
 from gelectrical import persistence
 from gelectrical.core.expressions import ExpressionNotAllowed
 from gelectrical.core.fields import apply_alter_values
+from gelectrical.model.librarycheck import old_curve_message
 from gelectrical.model.project import default_project_fields
 
 from .. import document
@@ -46,7 +47,8 @@ def new(ctx):
 
 @session_method('project.open')
 def open_project(ctx, path):
-    """Open a ``.gepro`` file into this session (history cleared)"""
+    """Open a ``.gepro`` file into this session (history cleared). ``warning`` names the devices
+    whose stored trip curve differs from the library, or is null"""
     path = _check_path(path, must_exist=True)
     try:
         document_data, pages = persistence.read_gepro(path)
@@ -76,7 +78,17 @@ def open_project(ctx, path):
         raise ServiceError(FILE_ERROR, 'Project could not be opened: Error opening file', field='path') from None
     log.info('project.open - Project opened - ' + path)
     ctx.runtime.settings.add_recent(path)
-    return ctx.session.state()
+    return {**ctx.session.state(), 'warning': _open_warning(ctx.session.project)}
+
+
+def _open_warning(project):
+    """What the user should know about the opened project, or None"""
+    try:
+        return old_curve_message(project)
+    except (OSError, KeyError, ValueError):
+        # A library file that cannot be read must not keep the project from opening
+        log.exception('project.open - stored trip curves could not be compared with the library')
+        return None
 
 
 def _save(session, path, source='desktop'):

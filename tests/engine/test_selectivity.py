@@ -20,7 +20,7 @@ from gelectrical.model.disconnection import Disconnection
 from gelectrical.model.faultzones import FaultZones
 from gelectrical.model.letthrough import LetThrough
 from gelectrical.model.networkselectivity import Selectivity
-from gelectrical.model.protectionduty import largest, node_faults
+from gelectrical.model.protectionduty import curve_clearing_time, largest, node_faults
 from gelectrical.model.selectivity import Device, selectivity_limit
 from gelectrical.model.shortcircuitdata import (ShortCircuitData, device_sc_data, log_interpolate, select_chart,
                                                validate_let_through)
@@ -769,6 +769,60 @@ def test_library_legrand_dpx3_electronic_carry_their_charts(item, i2t_at_50, ipk
     # The 630 frame does not limit below 5 kA: no value there
     if 'DPX3 630' in item:
         assert sc.i2t(4) is None and sc.ipk(4) is None
+
+
+@pytest.mark.parametrize('item, ii_a', [
+    # Technical sheets F01959EN/04 page 19 and F01964EN/02 pages 4 to 6 and 19. The value belongs to
+    # the frame: a 250 A breaker of the 630 frame has 5 kA, a 630 A breaker of the 1600 frame 15 kA
+    ('250A, MP-Sg, DPX3 630', 5000),
+    ('630A, MP-Sg, DPX3 630', 5000),
+    ('500A, MP-Sg, DPX3 1600', 15000),
+    ('630A, MP-Sg, DPX3 1600', 15000),
+    ('800A, MP-Sg, DPX3 1600', 15000),
+    ('1000A, MP-Sg, DPX3 1600', 15000),
+    ('1250A, MP-Sg, DPX3 1600', 15000),
+    ('1600A, MP-Sg, DPX3 1600', 20000),
+])
+def test_library_legrand_dpx3_electronic_have_the_instantaneous_trip_of_their_frame(item, ii_a):
+    cb = _library_pick('element_circuitbreaker', 'MCCB - Legrand DPX3', item)
+    cb.fields['pcurve_l']['value']['parameters']['t_m'][2] = 0.3
+    cb.calculate_parameters()
+    curves = cb.line_protection_model
+    # Ii has a tolerance of 20 %: the delay holds below 0.8 Ii, and the trip is instantaneous above 1.2 Ii
+    assert curve_clearing_time(curves, 1.19 * ii_a) > 0.3
+    assert curve_clearing_time(curves, 1.21 * ii_a) <= 0.01
+    vertical = [i_a for i_a, t_s in curves.linestring_lower.coords if t_s < 0.05]
+    assert min(vertical) == pytest.approx(0.8 * ii_a, rel=1e-3)
+
+
+@pytest.mark.parametrize('item, i_a', [
+    # A current between Isd and Ii with Ir = In and Isd = 6 Ir
+    ('100A, MP-Sg, DPX3 250', 2000), ('400A, MP-Sg, DPX3 630', 3500), ('630A, MP-Sg, DPX3 1600', 10000)])
+def test_library_legrand_dpx3_electronic_take_up_to_70_ms_at_the_delay_setting_0(item, i_a):
+    """The sheets draw the setting 0 at 0.07 s: F01362EN/07 pages 12 and 13, F01959EN/04 pages 18 and 19,
+    F01964EN/02 page 19. This is used as the longest time, with the 20 % of the other settings. No
+    sheet states a shortest time, so the lower curve has no delay and gives no selectivity"""
+    cb = _library_pick('element_circuitbreaker', 'MCCB - Legrand DPX3', item)
+    cb.fields['pcurve_l']['value']['parameters']['t_m'][2] = 0
+    cb.calculate_parameters()
+    assert cb.line_protection_model.get_time(i_a) == pytest.approx((0.001, 0.07*1.2))
+    # Above Ii the trip stays instantaneous
+    assert curve_clearing_time(cb.line_protection_model, 26000) <= 0.01
+    # Above a miniature circuit breaker, Is ends where the breaker can trip first: at 0.9 Isd
+    limit = selectivity_limit(Device(model(*MCB_C16), isc_a=36000), Device(cb.line_protection_model), 30000)
+    assert limit.is_a == pytest.approx(0.9*6*cb.fields['In']['value'], rel=1e-3)
+
+
+def test_library_legrand_dpx3_electronic_delay_setting_0_with_i2t():
+    """With I²t on, the sheets draw a sloping line of 0.07 s at 12 x Ir"""
+    cb = _library_pick('element_circuitbreaker', 'MCCB - Legrand DPX3', '630A, MP-Sg, DPX3 1600')
+    parameters = cb.fields['pcurve_l']['value']['parameters']
+    parameters['t_m'][2] = 0
+    parameters['i2t_on'][2] = True
+    cb.calculate_parameters()
+    at_8_ir = 0.07*(12/8)**2
+    assert cb.line_protection_model.get_time(8*630) == pytest.approx((0.001, 1.2*at_8_ir), rel=0.01)
+    assert cb.line_protection_model.get_time(11000) == pytest.approx((0.001, 0.07*1.2))
 
 
 def test_library_legrand_dpx3_charts_apply_at_400_v_but_not_at_690_v():

@@ -93,6 +93,7 @@ function analysed(stale = false): ProjectState {
 class FakeTransport implements Transport {
   readonly kind = "bridge" as const;
   readonly calls: { method: string; params?: Record<string, unknown>; session?: string }[] = [];
+  openWarning: string | null = null;
   states = new Map<string, ProjectState>([["main", projectState("main")]]);
   listeners = new Set<(event: BackendEvent) => void>();
   mcp: McpStatus = {
@@ -162,7 +163,7 @@ class FakeTransport implements Transport {
       case "project.open": {
         const opened = projectState(session!, String(params?.path));
         this.states.set(session!, opened);
-        return opened;
+        return { ...opened, warning: this.openWarning };
       }
       case "drawing.scene":
         return scene(String(params?.sheet));
@@ -306,6 +307,21 @@ function notices(wrapper: ReturnType<typeof mount>): string {
   return wrapper.get('section[aria-label="Notifications"]').text();
 }
 
+async function openPlant(wrapper: ReturnType<typeof mount>) {
+  await wrapper.get('[data-command="open"]').trigger("click");
+  await flushPromises();
+  const browse = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Other projects"));
+  browse!.click();
+  await flushPromises();
+  const input = document.querySelector<HTMLInputElement>('[data-testid="path-input"]')!;
+  input.value = "/projects/plant.gepro";
+  input.dispatchEvent(new Event("input"));
+  await flushPromises();
+  input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  await flushPromises();
+  await flushPromises();
+}
+
 afterEach(() => {
   wrapper?.unmount();
   wrapper = null;
@@ -353,18 +369,7 @@ describe("App shell", () => {
 
   it("opens a project through the path prompt into the untouched document", async () => {
     const { wrapper, transport } = await mountApp();
-    await wrapper.get('[data-command="open"]').trigger("click");
-    await flushPromises();
-    const browse = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Other projects"));
-    browse!.click();
-    await flushPromises();
-    const input = document.querySelector<HTMLInputElement>('[data-testid="path-input"]')!;
-    input.value = "/projects/plant.gepro";
-    input.dispatchEvent(new Event("input"));
-    await flushPromises();
-    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    await flushPromises();
-    await flushPromises();
+    await openPlant(wrapper);
     expect(transport.calls.find((c) => c.method === "project.open")).toMatchObject({
       session: "main",
       params: { path: "/projects/plant.gepro" },
@@ -374,6 +379,21 @@ describe("App shell", () => {
     // A18: the legacy infobar's "Project successfully opened"
     expect(notices(wrapper)).toContain("Project opened");
     expect(notices(wrapper)).toContain("/projects/plant.gepro");
+  });
+
+  it("keeps the warning about stored trip curves until the user closes it", async () => {
+    const { wrapper, transport } = await mountApp();
+    transport.openWarning = "The trip curve stored for Q1 differs from the library.";
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await openPlant(wrapper);
+      vi.advanceTimersByTime(60_000);
+      await wrapper.vm.$nextTick();
+      expect(notices(wrapper)).not.toContain("Project opened");
+      expect(notices(wrapper)).toContain("The trip curve stored for Q1 differs");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("has a header bar with the application menu, common actions and the project title", async () => {

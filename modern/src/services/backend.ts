@@ -31,6 +31,7 @@ import type {
   McpStatus,
   ProgramSettings,
   ProjectSettings,
+  OpenedProject,
   ProjectState,
   RecentProject,
   ReportDefinition,
@@ -118,7 +119,7 @@ export class BackendClient {
   // project (per session) ----------------------------------------------------
   state = (session: string) => this.request<ProjectState>("project.state", {}, session);
   newProject = (session: string) => this.request<ProjectState>("project.new", {}, session);
-  open = (session: string, path: string) => this.request<ProjectState>("project.open", { path }, session);
+  open = (session: string, path: string) => this.request<OpenedProject>("project.open", { path }, session);
   save = (session: string) => this.request<ProjectState>("project.save", {}, session);
   saveAs = (session: string, path: string) => this.request<ProjectState>("project.save_as", { path }, session);
 

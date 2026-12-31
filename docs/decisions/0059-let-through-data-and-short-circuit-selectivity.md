@@ -98,6 +98,13 @@ result, so that maker tables can later be looked up in front of it.
    the safe side). It is searched up to the breaking capacity of the device.
 4. Is ≥ Ik max is **total**; otherwise **partial**.
 
+The time of the Icw is not compared with the delay of the breaker (current,
+checked 2026-12-31, backlog C177: no error). IS/IEC 60947-2 8.3.6.4 tests
+the closed breaker at Icw for the longest available setting of its short-time
+delay, and it must then break that current. An Icw stated for 0.5 s therefore
+covers every setting of a breaker whose longest delay is 0.5 s, such as the
+Legrand DPX3 1600.
+
 No 1.6 fuse ratio. A device without data, a non-limiting device and MCCBs or
 ACBs without a maker chart use the curves alone, with no warning.
 
@@ -444,6 +451,36 @@ fields only, no special fields or special-cased device types.
     up to 1600 A; the DPX3 250 and 630 sheets give none. The shared
     `legrand_sg_l.json` served all three frames, so the rows now use one
     copy per frame and, for the DPX3 1600, per Icw group.
+  - Fixed instantaneous trip Ii of the same breakers (current, corrected
+    2026-12-31): 5 kA for every rating of the DPX3 630 (F01959EN/04
+    page 19; section 7 of that sheet lists the values of the DPX3 1600
+    instead), 15 kA for the DPX3 1600 up to 1250 A and 20 kA at 1600 A
+    (F01964EN/02 pages 4 to 6 and 19), tolerance 20 %. Until then the
+    library chose Ii by the rated current alone: 4 kA for the 250 A
+    breaker of the DPX3 630, 5 kA for the 500 and 630 A and 20 kA for the
+    800 to 1250 A breakers of the DPX3 1600. The DPX3 250 keeps 4 kA: its
+    sheet F01362EN/07 contradicts itself (backlog C180). The Ii settings
+    of the DMX3 agree with F02194EN/04. Existing projects keep their copy
+    of the curve until the device is chosen from the library again (§1).
+  - Short-time delay setting 0 of the same breakers (current, corrected
+    2026-12-31): the three sheets draw it at 0.07 s between Isd and Ii
+    (F01362EN/07 pages 12 and 13, F01959EN/04 pages 18 and 19,
+    F01964EN/02 page 19), and with I²t on as a sloping line of 0.07 s at
+    12 × Ir. They draw one line and give no tolerance on time. The drawn
+    time is used as the longest time, with the 20 % of the other settings:
+    the upper curve is at 0.084 s (until then 0.01 s). This is the safe side
+    for cables. The lower curve stays without a delay (0.001 s), which is
+    the safe side for selectivity: no sheet states a shortest time, and an
+    older Legrand brochure gives 0.01 s for this setting. So Is does not
+    change. The earth fault delay tg starts at 0.1 s, so it has no
+    setting 0.
+- Message on opening (current, 2026-12-31): a project keeps its copy of a
+  curve, so opening it names the library devices whose stored curve differs
+  from the library (`model/librarycheck.py`), and asks to choose them from
+  the library again. No value changes. A device is compared with the rows of
+  the same type, subtype, trip unit and rated current. The settings, the
+  breaking capacity and the let-through data are not compared. A device
+  that the user renamed or gave another rating is not compared.
 - Generic fuses (current, `Fuse.generic_let_through`, computed from the
   fields): gG as before; aM: the IEC 60269-2 Table C maximum operating
   I²t (K × In², K = 18 up to 400 V, 24 up to 500 V, 35 up to 690 V) from
