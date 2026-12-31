@@ -137,9 +137,10 @@
   --eui-chart-grid: #e4e4e7;
   --eui-chart-grid-minor: #f1f1f3;
 
-  /* Filled areas of drawings, behind lines and text: a light and a dark earth colour. */
+  /* Filled areas of drawings, behind lines and text: a light and a dark earth colour, and one that stands out from both. */
   --eui-area-1: #efd9b4;
   --eui-area-2: #c99a5f;
+  --eui-area-3: #c4b5fd;
 
   /* Document tile colours (white text meets WCAG AA on each). */
   --eui-doc-1: #b45309;
@@ -224,6 +225,7 @@
   --eui-chart-grid-minor: #313139;
   --eui-area-1: #6b5230;
   --eui-area-2: #4a3318;
+  --eui-area-3: #7c5fc4;
 
   --eui-shadow: 0 16px 70px #00000088;
   --eui-backdrop: #00000080;

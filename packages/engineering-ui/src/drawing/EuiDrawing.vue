@@ -63,6 +63,7 @@ const COLORS: Record<string, string> = {
   warning: "var(--eui-warning)",
   "area-1": "var(--eui-area-1)",
   "area-2": "var(--eui-area-2)",
+  "area-3": "var(--eui-area-3)",
 };
 
 function colorOf(tone: string): string {
