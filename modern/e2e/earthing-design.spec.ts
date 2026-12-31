@@ -628,9 +628,17 @@ test("the checks name the worst outline, the highest value of the map is no chec
   );
   await expect(check.getByRole("button", { name: "Select" })).toBeVisible();
 
-  // The step voltage can occur anywhere, so its highest value is a check
+  // The step voltage can occur anywhere, so its highest value is a check, also without its map. Opening the map then
+  // needs no calculation
+  const step = page.getByTestId("step-check");
+  await expect(step).toContainText(/Step voltage [\d.]+ V at X .*(within|above) the limit/, { timeout: 30000 });
+  const value = (await step.textContent())!.match(/[\d.]+ V/)![0];
   await command(page, "design-map-step").click();
-  await expect(page.getByTestId("step-check")).toContainText(/Step voltage [\d.]+ V at X .*(within|above) the limit/);
+  await expect(page.getByTestId("map-highest")).toContainText(`Highest on the map ${value}`, { timeout: 1000 });
+  // Another earth current: worked out again by itself
+  await call("earthing_design.set_layout", { layout, currents: { [network!.uid]: 250 } });
+  await expect(step).not.toContainText(value);
+  await expect(step).toContainText(/Step voltage [\d.]+ V at X .*(within|above) the limit/);
 });
 
 test.describe("soil measurements", () => {

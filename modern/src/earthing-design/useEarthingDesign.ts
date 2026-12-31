@@ -6,6 +6,7 @@ import { computed, reactive, ref, shallowRef, watch } from "vue";
 import type { EuiFieldChange, EuiRibbonTab, EuiStatusItem, EuiTableRow } from "@kavilgroup/engineering-ui";
 import type { EuiViewport } from "@kavilgroup/engineering-ui/drawing";
 import { BackendError } from "../services/backend";
+import { backgroundJob, type BackgroundJob } from "../composables/backgroundJob";
 import type { Editor } from "../composables/useEditor";
 import type { Notice, Workspace } from "../composables/useWorkspace";
 import { earthingDesignClient } from "./client";
@@ -64,7 +65,12 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
   const copied = ref<string[]>([]);
   /** Voltage shown over the plan; null for the plan alone. */
   const mapKind = ref<MapKind | null>(null);
-  const map = shallowRef<VoltageMap | null>(null);
+  /** Map of the surface potential or the touch voltage, when it is shown. */
+  const shownMap = shallowRef<VoltageMap | null>(null);
+  /** Map of the step voltage, always worked out: *Checks* needs its highest value. */
+  const stepMap = shallowRef<VoltageMap | null>(null);
+  const stepError = ref("");
+  const map = computed(() => (mapKind.value === "step" ? stepMap.value : shownMap.value));
   const mapError = ref("");
   /** Line drawn on the plan for the voltages along it, the line of the layout it is (if kept), and those voltages. */
   const profileLine = shallowRef<[PlanPoint, PlanPoint] | null>(null);
@@ -157,7 +163,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     errors.value = {};
     measurementsOpen.value = false;
     measurementErrors.value = {};
-    map.value = null;
+    shownMap.value = null;
     mapError.value = "";
     profileLine.value = null;
     profileUid.value = null;
@@ -530,29 +536,30 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     mapKind.value = null;
   }
 
-  /** What the map depends on; the map is worked out again when this changes. */
-  const mapKey = computed(() => {
+  /** What a map depends on; it is worked out again when this changes. Null: it cannot be worked out. */
+  function mapKeyOf(kind: MapKind): string | null {
     const item = layout.value;
-    if (!active.value || !mapKind.value || !item?.result?.current) return null;
+    if (!active.value || !item?.result?.current) return null;
     if (!Object.values(item.currents).some((value) => value)) return null;
     const { map_margin, map_steps } = item.values;
     return JSON.stringify([
       item.uid,
-      mapKind.value,
+      kind,
       item.currents,
       item.fault,
       item.electrodes.map((e) => [e.network, e.shape]),
       item.outlines.map((o) => [o.kind, o.network, o.isolated, o.points]),
-      mapKind.value === "touch" ? network.value : null,
+      kind === "touch" ? network.value : null,
       [item.soil, item.values.element_size, item.values.limit, item.limits, item.duration],
       [map_margin, map_steps],
     ]);
-  });
+  }
+  const mapKey = computed(() => (mapKind.value && mapKind.value !== "step" ? mapKeyOf(mapKind.value) : null));
   let shownKey: string | null = null;
   watch(
     () => [mapKey.value, !!doc.value?.job] as const,
     ([key, busy]) => {
-      if (key !== shownKey) map.value = null;
+      if (key !== shownKey) shownMap.value = null;
       if (!key || busy || key === shownKey) {
         if (!key) shownKey = null;
         return;
@@ -572,13 +579,51 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       {
         finished: async (job) => {
           const result = await api.jobResult<VoltageMap>(id, job);
-          if (mapKey.value === key) map.value = result;
+          if (mapKey.value === key) shownMap.value = result;
         },
         stopped: (message) => {
           mapError.value = message ?? "The calculation was cancelled. Choose the voltage again to repeat it.";
         },
       },
     );
+  }
+
+  // The step voltage map takes some seconds, so it is worked out in the background after each change. Everything else
+  // goes first: the job is cancelled when another one starts, and starts again after it
+  const stepKey = computed(() => mapKeyOf("step"));
+  const STEP_DELAY = 300; // ms: changes that follow each other quickly, and the job for the outlines, go first
+  let stepJob: BackgroundJob<VoltageMap> | null = null;
+  let stepTimer: ReturnType<typeof setTimeout> | undefined;
+  let stepDone: string | null = null;
+  watch(
+    () => [stepKey.value, !!doc.value?.job] as const,
+    ([key, busy]) => {
+      clearTimeout(stepTimer);
+      stepJob?.cancel();
+      stepJob = null;
+      if (key !== stepDone) {
+        stepDone = null;
+        stepMap.value = null;
+        stepError.value = "";
+      }
+      if (key && !busy && key !== stepDone) stepTimer = setTimeout(() => void loadStep(key), STEP_DELAY);
+    },
+  );
+  async function loadStep(key: string) {
+    const id = session.value!;
+    const uid = layout.value!.uid;
+    const job = backgroundJob<VoltageMap>(workspace.client, id, () => api.map(id, uid, "step", null));
+    stepJob = job;
+    try {
+      const result = await job.done;
+      if (stepJob !== job || !result) return;
+      stepMap.value = result;
+    } catch (error) {
+      if (stepJob !== job) return;
+      stepError.value = error instanceof Error ? error.message : String(error);
+    }
+    stepJob = null;
+    stepDone = key; // a failure is tried again after the next change
   }
 
   // Highest touch voltage of each outline that is checked, worked out after each change without the map. The touch
@@ -728,13 +773,14 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     if (!item.result.current) return "The layout has changed. Run the calculation again.";
     if (!Object.values(item.currents).some((value) => value))
       return "Enter the earth current of at least one earth network.";
-    return map.value ? "" : mapError.value || "Calculating…";
+    const problem = mapKind.value === "step" ? stepError.value : mapError.value;
+    return map.value ? "" : problem || "Calculating…";
   });
 
   // Elements and electrode currents for the 3D view. They are known only while the solution is in memory: after a
   // project is opened they need a new calculation
   watch(
-    () => [space.value, layout.value, map.value, solves.value] as const,
+    () => [space.value, layout.value, map.value, stepMap.value, solves.value] as const,
     async ([shown, item]) => {
       const id = session.value;
       if (!shown || !id || !item?.result?.current) {
@@ -913,6 +959,9 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     mapKind,
     map,
     mapNotice,
+    stepKey,
+    stepMap,
+    stepError,
     summary,
     showMap,
     closeResults,

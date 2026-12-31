@@ -1,7 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Checks of a calculated layout against the limits: the touch voltage of
-     the outlines, the step voltage while its map is shown, and the current
-     density of the electrodes. -->
+     the outlines, the step voltage and the current density of the electrodes. -->
 <template>
   <section v-if="outlineCheck || stepCheck || density" class="dr-section" aria-label="Checks">
     <h3 class="dr-heading">Checks</h3>
@@ -100,8 +99,17 @@ function outlineName(uid: string): string {
 
 /** The step voltage against the limit. People can walk anywhere, so its highest value on the map counts. */
 const stepCheck = computed((): { status: EuiVerdictStatus; text: string } | null => {
-  const map = props.design.map;
-  if (map?.kind !== "step" || map.max === null || map.limit === null || !map.at) return null;
+  if (!props.design.stepKey) return null;
+  const map = props.design.stepMap;
+  if (!map)
+    return {
+      status: "info",
+      text: props.design.stepError
+        ? `Step voltage not checked: ${props.design.stepError}`
+        : "Step voltage: calculating…",
+    };
+  if (map.max === null || !map.at) return null;
+  if (map.limit === null) return { status: "info", text: `Step voltage up to ${short(map.max, 4)} V, no limit` };
   const place = `X ${map.at[0].toFixed(1)} m, Y ${map.at[1].toFixed(1)} m`;
   return {
     status: map.within_limit ? "pass" : "fail",
