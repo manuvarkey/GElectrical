@@ -37,8 +37,8 @@ through `gelectrical/__init__.py` and `misc.py`, element geometry came from
 Cairo rendering, `ProjectModel` owned GTK views; see the
 [existing application audit](docs/migration/existing-application-audit.md)).
 From M2: the engine (`core`, `elementmodel`, `symbols`, `model`,
-`analysis`, `persistence`, `reports`) imports no GTK; `ProjectModel` notifies
-subscribers instead of owning views. Until M15 the GTK UI (`gelectrical/gtk/`)
+`analysis`, `persistence`, `reports`) imports no GTK; `ProjectModel` has no
+views. Until M15 the GTK UI (`gelectrical/gtk/`)
 subclassed it as `GtkProjectModel`, opened the dialogs and kept PangoCairo
 text rendering; since M15 the engine has only the Cairo text backend.
 
@@ -98,7 +98,7 @@ GElectrical/
 │   ├── design/                  # design modules: registry, earthing/
 │   ├── vendor/                  # local copies of libraries (earthing)
 │   ├── database/, templates/, fonts/, icons/
-│   └── undo.py                  # vendored undo library
+│   └── undo.py                  # undo stack (from a library, reduced)
 ├── modern/
 │   ├── backend/                 # runtime, services, JSON Lines, mcp/
 │   ├── src/                     # Vue application (views, composables, services, types)
