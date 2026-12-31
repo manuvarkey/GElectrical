@@ -6891,3 +6891,45 @@ for a rod in two layers agrees within 10 %, which is the accuracy of the formula
 - `bundle-backend` and `sidecar-smoke` pass on Linux. The sidecar contains no file of Matplotlib.
 - Looked at in the browser in both themes: soil fields, section, 3D view and current density. The new browser test chooses the soil and enters the values with the keyboard.
 - Not run: Windows, macOS, `cargo check` (no change there), the packaged desktop window.
+
+## 2026-12-31 — Soil measurements and table field (branch `claude/earthing-measurements`)
+
+*Current.* [ADR 0103](../decisions/0103-earthing-soil-measurements.md). No result of an existing project moves: the readings are new data, and only
+*Use these layers* changes the soil of a layout. `tests/baseline/` is not touched.
+
+### Fit against an independent calculation
+
+Readings come from an own series of images (Tagg), without the library.
+
+| Check | Result |
+| --- | --- |
+| Curve of the library against the own series, four soils, both signs of the contrast | Within 0.0084 % |
+| Fit of exact readings, 1 to 32 m: 100/450/3 m, 400/80/3 m, 50/1000/2 m, 1000/200/5 m | Each value within 0.5 % |
+| The same with noise of up to 3 % (100/450/3 m and 400/80/3 m) | Each value within 25 % |
+| Example of the approved design (16.4, 9.2, 5.95, 4.35, 3.1, 1.94 Ω at 1 to 32 m) | 103.1 / 461.7 Ω·m, 3.14 m, largest difference 1.9 %, as in the design |
+
+### Published examples
+
+| Readings | Source of the result | Published | GElectrical |
+| --- | --- | --- | --- |
+| Field readings of Dawalibi and Blattner (1984) | Pereira, Alves, Marinho, Revista de Engenharia e Tecnologia 10 (2018) no. 1 | 371.83 / 145.04 Ω·m, 2.70 m; with their second method 347.12 / 143.74 Ω·m, 2.88 m | 372.4 / 145.5 Ω·m, 2.70 m; largest difference 5.6 % |
+| Case II of He et al. (2013) | the same | 100.01 / 300.01 Ω·m, 5.0 m | 100.0 / 300.0 Ω·m, 5.00 m |
+| Calculated readings with noise of 3 to 5 % | Barić, Boras, Glavaš, Technical Gazette 19 (2012) no. 2 | true soil 100 / 200 Ω·m, 10 m | 100.3 / 202.5 Ω·m, 9.94 m; largest difference 5.3 % |
+
+### Where the result is not unique
+
+- Soil of 100 / 1000 Ω·m, 10 m, measured up to 16 m only: a lower layer of 500 Ω·m fits within 2.3 %, one of 10,000 Ω·m within 1.8 %. The curve still rises at the largest spacing.
+- Soil of 100 / 1000 Ω·m, 1 m, measured from 4 m on: depths of 0.25 to 2 m fit within 0.5 %. Only depth divided by the resistivity of the upper layer is known.
+- 160 random soils with noise: see D6 of the ADR.
+
+### Tests
+
+- Python: engine 3277 passed, 24 expected failures; services 564 passed, 2 skipped; baseline and the other project suites 84 passed.
+- The parts of `npm run check`: format, boundaries, licences, tools, types and build pass; 194 unit tests and 174 story tests of EngineeringUI and 102 of the application pass. Storybook builds.
+  In one of nine unit test runs, on a machine under full load, one test of `EuiPropertyInspector.spec.ts` failed. Its name was not recorded, and it did not happen again.
+- Browser tests: 50 passed, 2 failed (`labels.spec.ts`, label widths), the same two as before this work. The new one enters readings with the keyboard, pastes rows with decimal commas,
+  takes back a wrong value, switches all readings, uses the layers and undoes it.
+- The browser tests ran with the Chromium of the container, as the pinned version is not installed.
+- `bundle-backend` and `sidecar-smoke` pass on Linux. The sidecar contains no file of Matplotlib.
+- Looked at in the browser in both themes, also narrow: window, design data, table field, and the section of the report in light.
+- Not run: Windows, macOS, `cargo check` (no change there), the packaged desktop window, a screen reader (names, errors and states are checked by the tests only), pasting from a real spreadsheet program.
