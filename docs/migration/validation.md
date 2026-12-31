@@ -6955,3 +6955,13 @@ Current density in percent of the limit (rod of 20 mm, top at 0.5 m, IS 3043, 1 
 
 A calculation without images agrees within 3 % for these parts. Smaller elements change a part of 0.36 m by 1.7 %, of 3 cm by 4 % and of 3 mm by about 7 %.
 Known limit: the end face of a rod is left out, so a part shorter than about the diameter gets a value that is too high.
+
+### Tests
+
+- Python: engine 3289 passed, 24 expected failures; services 564 passed, 2 skipped; baseline and the other project suites 84 passed.
+- The parts of `npm run check` pass: format, boundaries, licences, tools, types, build; 196 unit tests and 174 story tests of EngineeringUI, 102 of the application. Storybook builds.
+- Browser tests, with the Chromium of the container: 51 passed, 2 failed (`labels.spec.ts`, label widths), the same two as before this work. The new one checks the named worst outline,
+  the neutral highest value, the step voltage and the plan beside the results panel.
+- `bundle-backend` and `sidecar-smoke` pass on Linux. The sidecar contains no file of Matplotlib.
+- Looked at in the browser: plan, 3D view and Design data in light; window and table field in both themes.
+- Not run: Windows, macOS, `cargo check` (no change there), the packaged desktop window, a screen reader, pasting from a real spreadsheet program.
