@@ -406,13 +406,11 @@ def _pair_readout(pair, intervals):
     if up.fuse:
         limit = up.sc.i2t_prearc/pair.ratio**2 if up.sc is not None and up.sc.i2t_prearc else None
         if limit and down.sc is not None and down.sc.has_i2t:
-            out.update(_margins('i2t', [down.sc.i2t_limited(i/1000) for i in currents], limit))
+            out.update(_margins('i2t', [pair.down_i2t(i) for i in currents], limit))
     else:
         pickup = instantaneous_pickup(up)
         if pickup and down.sc is not None and down.sc.has_ipk:
-            peaks = [down.sc.ipk_limited(i/1000, pair.kappa) for i in currents]
-            out.update(_margins('peak', [p*1000 if p is not None else None for p in peaks],
-                                math.sqrt(2)*pickup/pair.ratio))
+            out.update(_margins('peak', [pair.down_peak(i) for i in currents], math.sqrt(2)*pickup/pair.ratio))
     return out
 
 
@@ -524,7 +522,7 @@ def _line_strips(context, ekey, device_key):
     if missing:
         return [], panels
     # Step 2: the let-through data, used only as the rule uses it (ADR 0059 §4):
-    # above the current that the device clears in 0.1 s
+    # from the current that the device clears within half a cycle
     values = context.let_through.values(ekey) or {}
     sc = device_sc_data(device, vn_device, context.let_through.frequency_hz) if values else None
     energy = None
@@ -612,8 +610,8 @@ def _damage_strip(clears, damage, fault, ik_a, ratio, share, voltage, breaks, en
     ``breaks`` the currents of the points of its curve. ``ratio`` converts a current to the device.
 
     The device protects the element at a current if it clears it before the
-    damage curve. Below 0.1 s its let-through energy is compared with what the
-    line withstands, if ``energy`` is given: ``(current from which it is used,
+    damage curve. Where it clears within half a cycle its let-through energy is compared with
+    what the line withstands, if ``energy`` is given: ``(current from which it is used,
     ShortCircuitData, withstand A²s)``. Beyond the end of the damage curve there
     is nothing to compare the curves with, so the status is *not proven*."""
     line = damage.linestring_upper
@@ -646,5 +644,5 @@ def _damage_strip(clears, damage, fault, ik_a, ratio, share, voltage, breaks, en
         readout = _times_readout(currents, [_time(clears(i*ratio)) for i in currents],
                                  [withstand(i) for i in currents], 'withstand_s')
         if energy is not None:
-            readout.update(_margins('i2t', [energy[1].i2t_limited(i/1000) for i in currents], energy[2]))
+            readout.update(_margins('i2t', [energy[1].i2t_limited(i/1000) if i > energy[0] else None for i in currents], energy[2]))
     return _strip(fault, share, voltage, ik_a, intervals, readout)

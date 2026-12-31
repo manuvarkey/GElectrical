@@ -449,9 +449,9 @@ ELECTRICAL_RULES = (
     # - Overload (433.1): rated current up to Iz, sure to trip at 1.45 Iz. Two numbers.
     # - Short circuit (434.5.2): the trip curve against the damage curve, from the smallest to
     #   the largest fault, faults to earth included. Each fault is taken as the device sees it,
-    #   also through a transformer. A current-limiting device with let-through data that
-    #   clears the largest fault in under 0.1 s (ADR 0059) is checked by its curve down to
-    #   0.1 s, and by its let-through I²t against k²S² (Icw² x 1 s for bus trunking).
+    #   also through a transformer. A device with let-through data that clears the largest
+    #   fault within half a cycle (ADR 0059) is checked by its curve down to that time, and
+    #   by its let-through I²t against k²S² (Icw² x 1 s for bus trunking).
     # Not checked if nothing is wrong, but a smallest fault, the short-time current rating (ADR
     # 0092) or the let-through energy of a fault beyond the damage curve (ADR 0077) is not known.
     # Faults below 1.45 Iz have no damage curve. L-09 checks that they trip the device.
@@ -461,8 +461,8 @@ ELECTRICAL_RULES = (
          none_found='There is no breaker or fuse with overcurrent protection above the line'),
     # L-05, L-06: the protective conductor withstands the earth fault for the
     # time the device takes to clear it: k·S / sqrt(t) > I. L-05 at the largest
-    # earth fault, at the line origin; with let-through data and clearing in
-    # under 0.1 s (ADR 0059) the let-through I²t is tested against k²S² of the
+    # earth fault, at the line origin; with let-through data and clearing
+    # within half a cycle (ADR 0059) the let-through I²t is tested against k²S² of the
     # protective conductor instead of the clearing time. L-06 at the smallest
     # earth fault, at the far end, where the device takes longest to clear
     # (IEC 60364-5-54 543.1.2). The device reads the current at its own voltage

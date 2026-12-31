@@ -60,10 +60,10 @@ from ..core.expressions import ExpressionError
 from .disconnection import DEVICE_VALUES, DeviceView
 from .lineprotection import Curve, Trip
 from .protectionduty import (LINE_LINE, LINE_NEUTRAL, carried_to, curve_clearing_time, fault_of, largest,
-                             node_faults)
+                             limits_current, node_faults)
 from .ruleinfo import MissingData, NoCurve, TooSmallToTrip
 from .selectivity import curve_currents
-from .shortcircuitdata import CURVE_TIME_LIMIT, prospective_i2t
+from .shortcircuitdata import prospective_i2t
 
 # Up to this time (s) the withstand time follows from the cross-section alone
 ADIABATIC_TIME = 5
@@ -201,7 +201,8 @@ class ConductorHeating:
         i_a = fault.i_ka*1000
         ref = self.network.base_elements[device_key].fields['ref']['value']
         releases, factor = self._seen(ekey, device_key, LINE_NEUTRAL if fault.to_neutral else fault.phases, fault.vn_kv)
-        clearing_s = curve_clearing_time(releases, max(i_a*factor, releases.sure_trip_current()*(1 + ROUNDING)))
+        i_device = max(i_a*factor, releases.sure_trip_current()*(1 + ROUNDING))
+        clearing_s = curve_clearing_time(releases, i_device)
         if clearing_s is None:
             clearing_s = math.inf
         # Step 2: how long the conductor withstands the fault. Many lines of the library
@@ -215,11 +216,11 @@ class ConductorHeating:
         if clearing_s <= withstand_s*(1 + ROUNDING):
             # Two equal times, as for a gG fuse with I2 = 1.45 Iz
             clearing_s = min(clearing_s, withstand_s)
-        # Step 3: a fast device lets through less energy than the current would carry
-        # in the time of its trip curve. The energy is given as the time in which
-        # the full current carries it. Below 0.01 s only this value can show that the
+        # Step 3: a device that clears within half a cycle lets through less energy than the
+        # current would carry in the time of its trip curve. The energy is given as the time in
+        # which the full current carries it. Below 0.01 s only this value can show that the
         # conductors withstand the fault (ADR 0077).
-        if clearing_s < CURVE_TIME_LIMIT:
+        if limits_current(releases, i_device):
             energy = self.let_through.energy(ekey, device_key, fault.i_ka)
             if energy is not None:
                 return energy/i_a**2, withstand_s

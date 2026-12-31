@@ -44,6 +44,7 @@ from dataclasses import dataclass, replace
 from typing import Optional
 
 from ..core import constants
+from .shortcircuitdata import HALF_CYCLE
 
 # Residual current devices (circuit breaker subtypes)
 RCD_SUBTYPES = ('RCCB', 'RCBO')
@@ -378,6 +379,33 @@ def curve_clearing_time(model, current):
     the upper trip curve of its protection model. None if it does not trip."""
     t = model.clearing_time(current)
     return None if t is None or t >= NO_TRIP_TIME else t
+
+
+# Whether a device limits the current (ADR 0059 §11). All code that asks if the maker's let-through
+# data holds asks it here. A curve that ends at half a cycle can be a little above it by rounding.
+_HALF_CYCLE_END = HALF_CYCLE*(1 + 1e-6)
+
+
+def limits_current(model, current):
+    """True if a device clears ``current`` (A) within half a cycle, by the longest time of its
+    trip curve. Only then does it limit the current, and its let-through data holds."""
+    t = curve_clearing_time(model, current)
+    return t is not None and t <= _HALF_CYCLE_END
+
+
+def limits_current_from(model):
+    """The current (A) from which :func:`limits_current` is true, up to the end of the upper trip
+    curve. None if the curve does not come down to half a cycle."""
+    coords = list(model.linestring_upper.coords)
+    if coords[-1][1] > _HALF_CYCLE_END:
+        return None
+    # The last point with a longer time. The curve comes down to half a cycle after it
+    slow = [k for k, (_i, t_s) in enumerate(coords) if t_s > _HALF_CYCLE_END]
+    if not slow:
+        return coords[0][0]
+    (i_1, t_1), (i_2, t_2) = coords[slow[-1]], coords[slow[-1] + 1]
+    # Straight between two points on a logarithmic chart
+    return i_1*(i_2/i_1)**(math.log(t_1/_HALF_CYCLE_END)/math.log(t_1/t_2))
 
 
 def sure_trip_current(model):

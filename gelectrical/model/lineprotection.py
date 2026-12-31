@@ -247,7 +247,7 @@ class LineProtection:
         if rating is not None:
             raise MissingData(rating)
         # Step 1: the faults, and the let-through energy at the largest one. Where this is
-        # known, the curves are compared up to the current that is cleared in 0.1 s
+        # known, the curves are compared up to the current that is cleared within half a cycle
         ranges, unknown = self.ranges(ekey, device_key)
         missing += unknown
         values = self.let_through.values(ekey) or {}

@@ -311,11 +311,11 @@ def prospective_items():
     """Prospective reference lines of the let-through graphs, drawn across
     the current range: ``{'energy': model, 'peak': model}``. I²t = Ik² x
     0.01 s; peak = n x sqrt 2 x Ik with the IEC 60947-2 n factor."""
-    from .shortcircuitdata import PROSPECTIVE_I2T_TIME, prospective_peak_points
+    from .shortcircuitdata import HALF_CYCLE, prospective_peak_points
     low, high = LT_CURRENT_LIMITS
     xval, yval = prospective_peak_points(low, high)
     return {'energy': _curve('Prospective I²t (Ik² × 0.01 s)', [low, high],
-                             [low**2*PROSPECTIVE_I2T_TIME, high**2*PROSPECTIVE_I2T_TIME]),
+                             [low**2*HALF_CYCLE, high**2*HALF_CYCLE]),
             'peak': _curve('Prospective peak (n × √2 × Ik)', xval, yval)}
 
 
@@ -609,14 +609,14 @@ def _let_through_rows(block, in_a, un_kv, chart, note, sc):
 def _let_through_graphs(shown, used, sc):
     """The graphs of the charts ``shown``, of which ``used`` is the one of the analysis, and of the
     values that are worked out without a chart (``sc``)"""
-    from .shortcircuitdata import PROSPECTIVE_I2T_TIME
+    from .shortcircuitdata import HALF_CYCLE
     energy, peak = [], []
     # Step 1: the charts of the maker
     for chart in shown:
         label = _voltage_text(chart.get('un_kv')) + (' (used)' if chart is used else '')
         # Energy class rows: one flat line per Icn, up to that Icn
         for icn, value in chart.get('i2t_max_by_icn') or []:
-            start = (value/PROSPECTIVE_I2T_TIME)**0.5 if _positive(value) else None
+            start = (value/HALF_CYCLE)**0.5 if _positive(value) else None
             if start is not None and start < icn*1000:
                 energy.append(_item(ROLE_LET_THROUGH, _curve('I²t max at Icn {:g} kA {}'.format(icn, label),
                                                              [start, icn*1000], [value, value])))

@@ -30,7 +30,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Optional
 
-from .protectionduty import NO_TRIP_TIME, curve_clearing_time
+from .protectionduty import NO_TRIP_TIME, curve_clearing_time, limits_current
 from .selectivitytables import table_limit
 from .shortcircuitdata import CURVE_TIME_LIMIT, NOTE_DERIVED_PREARC
 
@@ -167,6 +167,15 @@ class Pair:
         """Longest time in which ``down`` clears the fault, or None"""
         return curve_clearing_time(self.down.model, current)
 
+    def down_i2t(self, current):
+        """I²t (A²s) that ``down`` lets through, or None where its data does not hold"""
+        return self.down.sc.i2t_limited(current/1000) if limits_current(self.down.model, current) else None
+
+    def down_peak(self, current):
+        """Cut-off peak (A) of ``down``, or None where its data does not hold"""
+        peak = self.down.sc.ipk_limited(current/1000, self.kappa) if limits_current(self.down.model, current) else None
+        return None if peak is None else peak*1000
+
     def trips(self, current):
         """Shortest time in which ``up`` can trip, or None"""
         return earliest_trip(self.up.model, current*self.ratio)
@@ -265,7 +274,7 @@ def _energy_method(pair, i_curve):
         return None
 
     def holds(current):
-        value = d.i2t_limited(current/1000)
+        value = pair.down_i2t(current)
         return value is not None and value*pair.ratio**2 < prearc
 
     name = METHOD_ENERGY
@@ -286,8 +295,8 @@ def _peak_method(pair, i_curve):
     threshold = math.sqrt(2)*i_i
 
     def holds(current):
-        value = d.ipk_limited(current/1000, pair.kappa)
-        return value is not None and value*1000*pair.ratio < threshold
+        value = pair.down_peak(current)
+        return value is not None and value*pair.ratio < threshold
 
     return Method(METHOD_PEAK, i_curve, holds)
 

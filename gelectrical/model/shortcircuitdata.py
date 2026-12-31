@@ -58,9 +58,12 @@ This module only reads the data. The checks that use it are in
 import math
 
 LET_THROUGH_VERSION = 1
-# Limit between the two kinds of data, in s. If a fault lasts this long or
-# longer, the trip curves are used. If it is cleared faster, the maker's
-# let-through data is used, as the curves are not exact enough there.
+# Half a cycle of the network (s). A device limits the current only if it clears the fault
+# within this time. So the maker's let-through data describes it up to this time, and its trip
+# curve above. The trip curves of the makers end at this time, for 60 Hz too.
+HALF_CYCLE = 0.01
+# From this time (s) on, the DC part of a fault current no longer counts for the heating of a
+# conductor (IEC 60364-4-43 434.5.2). An overlap of two trip curves below it can still be selective.
 CURVE_TIME_LIMIT = 0.1
 # A chart for a lower voltage may be used up to this fraction below the
 # system voltage (let-through rises with voltage, so it is marked)
@@ -71,8 +74,6 @@ MATCH_TOLERANCE = 1e-6
 _BLOCK_KEYS = {'version', 'source', 'limiting', 'icw', 'ii_min', 'charts'}
 _CHART_KEYS = {'in_a', 'un_kv', 'i2t', 'ipk', 'i2t_prearc', 'i2t_operating', 'i2t_max_by_icn'}
 
-# Prospective I²t: Ik² over this time (addendum A1)
-PROSPECTIVE_I2T_TIME = 0.01
 # Prospective peak factor n by the rms current (kA, upper bound): IEC
 # 60947-2 Table 2 from 4.5 kA; below it IEC 60947-1 Table 16 (addendum A8)
 N_FACTOR = ((1.5, 1.41), (3, 1.42), (4.5, 1.47), (6, 1.5), (10, 1.7), (20, 2.0), (50, 2.1),
@@ -281,8 +282,8 @@ def prospective_peak_ka(i_ka, kappa=None):
 
 
 def prospective_i2t(i_ka):
-    """Prospective I²t (A²s) of a fault of ``i_ka`` rms: Ik² x 0.01 s"""
-    return (i_ka*1000)**2*PROSPECTIVE_I2T_TIME
+    """Prospective I²t (A²s) of a fault of ``i_ka`` rms: Ik² over half a cycle, 0.01 s"""
+    return (i_ka*1000)**2*HALF_CYCLE
 
 
 def prospective_peak_points(i_lo_a, i_hi_a):
@@ -461,7 +462,7 @@ class ShortCircuitData:
             return 0, self.icn_ka
         value = self.operating_i2t
         given = [i for i, v in (self.chart.get('ipk') or []) if v is not None] if self.has_ipk else []
-        low = given[0] if given else math.sqrt(value/PROSPECTIVE_I2T_TIME)/1000
+        low = given[0] if given else math.sqrt(value/HALF_CYCLE)/1000
         return low, self.icn_ka
 
     # Step 2: values at a prospective current
@@ -506,7 +507,7 @@ class ShortCircuitData:
             return []
         value = self.class_i2t if source == 'class' else self.operating_i2t
         low, high = self._flat_range()
-        start = max(low, math.sqrt(value/PROSPECTIVE_I2T_TIME)/1000)
+        start = max(low, math.sqrt(value/HALF_CYCLE)/1000)
         return [(start, value), (high, value)] if start < high else []
 
     # Step 3: pre-arcing I²t of a fuse
