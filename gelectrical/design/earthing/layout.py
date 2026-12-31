@@ -36,6 +36,7 @@ it affect each other through the soil. A layout holds:
 * ``currents``: ``{network uid: A}`` for touch and step: numbers typed by the
   user, or phasors ``[real, imaginary]`` taken from a fault of the analysis
 * ``fault``: the fault the currents are from (:func:`check_fault`), or None
+* ``measurements``: readings of the soil with four pins (:func:`check_measurements`, ADR 0103)
 * ``solution``: result of the last solve, None before the first
 
 Lengths are in metres. x is to the right and y upwards on the plan; depths
@@ -68,6 +69,7 @@ MAX_LAYOUTS = 100
 MAX_ITEMS = 5000        # electrodes and outlines of a layout
 MAX_LINES = 50          # lines of the voltages along them
 MAX_POINTS = 500        # of a strip or an outline
+MAX_READINGS = 100      # of the soil measurements
 MAX_COORDINATE = 1e5    # m
 MAX_NAME = 100
 
@@ -76,6 +78,8 @@ BASIS_DESIGN = 'Earthing design'   # basis of a calculated earth resistance
 SOIL_PROJECT = 'Project value'
 SOIL_OWN = 'Own value'
 SOIL_TWO_LAYERS = 'Two layers'
+READING_RESISTANCE = 'Resistance'
+READING_RESISTIVITY = 'Resistivity'
 TIME_FAULT = 'Fault of the analysis'
 TIME_OWN = 'Value entered here'
 CONDUCTOR_STRIP = 'Strip'
@@ -96,11 +100,13 @@ METAL_KINDS = ('equipment', 'fence')
 
 
 class LayoutError(ValueError):
-    """The data of a layout is not valid. ``field``: path of the value"""
+    """The data of a layout is not valid. ``field``: path of the value. ``errors``: ``{path: message}`` where several
+    values are wrong, as in a table"""
 
-    def __init__(self, message, field=None):
+    def __init__(self, message, field=None, errors=None):
         ValueError.__init__(self, message)
         self.field = field
+        self.errors = errors
 
 
 @dataclass(frozen=True)
@@ -152,6 +158,13 @@ class Value:
                               max_chars=MAX_NAME if self.kind == 'str' and self.choices is None else None,
                               status_enable=self.used is None or bool(self.used(values)),
                               status_inactivate=False)
+
+    def column(self, editable=True):
+        """Description of the input as a column of a table field"""
+        return {'code': self.code, 'type': self.kind, 'caption': self.caption, 'unit': self.unit,
+                'minimum': self.minimum, 'maximum': self.maximum,
+                'selection_list': list(self.choices) if self.choices is not None else None,
+                'default': self.default, 'editable': editable, 'tooltip': self.tooltip}
 
 
 def _length(code, caption, default, tooltip='', minimum=0.001, maximum=1000.0, unit='m'):
@@ -212,6 +225,22 @@ LAYOUT_FIELDS = (
     Value('density_steps', 'int', 'Current density steps', '', 8, 'Largest number of colours of the current density of '
           'the electrodes in the 3D view. The limit is always one of the steps.', 2, 30),
 )
+
+# Soil measurements with four pins (ADR 0103)
+MEASUREMENT_FIELDS = (
+    Value('reading', 'str', 'Readings are', '', READING_RESISTANCE, 'What the instrument shows. The other value is '
+          'calculated.', choices=(READING_RESISTANCE, READING_RESISTIVITY)),
+    Value('pin_depth', 'float', 'Depth of the pins', 'm', 0.0, 'How deep the pins are in the ground. It is only used to check '
+          'that it is at most a tenth of each spacing.\n0: not given', 0.0, 10.0),
+)
+USE = Value('use', 'bool', 'Use', '', True, 'Readings that are off are kept, but do not count for the result.')
+SPACING = Value('spacing', 'float', 'Spacing', 'm', None, 'Distance between two neighbouring pins. The same spacing can be '
+                'entered more than once, for example for two directions.', 0.2, 1000.0)
+RESISTANCE = Value('resistance', 'float', 'Resistance', 'Ω', None, 'Voltage between the inner pins divided by the current '
+                   'through the outer pins.', 0.0001, 1e6)
+RESISTIVITY = Value('resistivity', 'float', 'Resistivity', 'Ω·m', None, 'Resistivity that uniform soil with this reading '
+                    'would have (apparent resistivity).', 0.01, 1e6)
+_SOIL_LAYERS = tuple(item for item in LAYOUT_FIELDS if item.code in ('rho_upper', 'rho_lower', 'layer_depth'))
 
 _NAME = Value('name', 'str', 'Name', '', '')
 _X = Value('x', 'float', 'X', 'm', 0.0, '', -MAX_COORDINATE, MAX_COORDINATE)
@@ -309,7 +338,69 @@ def check_points(points, least, path='points'):
 
 def new_layout(name):
     return {'uid': new_uid(), 'values': check_values(LAYOUT_FIELDS, {'name': name}), 'networks': [],
-            'electrodes': [], 'outlines': [], 'lines': [], 'currents': {}, 'fault': None, 'solution': None}
+            'electrodes': [], 'outlines': [], 'lines': [], 'currents': {}, 'fault': None, 'solution': None,
+            'measurements': check_measurements(None, {})}
+
+
+def reading_columns(values):
+    """The inputs of a reading: ``(the switch, the spacing, the measured value)``"""
+    return USE, SPACING, RESISTANCE if values['reading'] == READING_RESISTANCE else RESISTIVITY
+
+
+def check_measurements(current, values, readings=None, used=None):
+    """Checked soil measurements ``{'values', 'readings', 'used'}``.
+
+    ``values`` are those of MEASUREMENT_FIELDS. A reading is ``{'use', 'spacing', 'resistance'}``, or ``'resistivity'`` in
+    place of the resistance if the readings are resistivities. ``used`` are the soil values that were taken from them
+    (``rho_upper``, ``rho_lower``, ``layer_depth``), or None. What is not given stays as in ``current``. All wrong
+    values of the readings are reported together."""
+    current = current or {'values': None, 'readings': [], 'used': None}
+    values = check_values(MEASUREMENT_FIELDS, values, current['values'])
+    if readings is None:
+        readings = current['readings']
+        if current['values'] and current['values']['reading'] != values['reading']:
+            readings = _converted(readings, values)
+    if not isinstance(readings, list) or len(readings) > MAX_READINGS:
+        raise LayoutError('Expected at most %d readings' % MAX_READINGS, 'readings')
+    checked, errors = [], {}
+    columns = reading_columns(values)
+    for index, reading in enumerate(readings):
+        path = 'readings[%d]' % index
+        if not isinstance(reading, dict):
+            raise LayoutError('Expected an object', path)
+        for code in set(reading) - {column.code for column in columns}:
+            errors['%s.%s' % (path, code)] = 'Not an input: the readings are entered as %s' % columns[2].caption.lower()
+        row = {}
+        for column in columns:
+            value = reading.get(column.code, column.default)
+            try:
+                row[column.code] = column.check(value, path)
+            except LayoutError as exc:
+                # A comma could be a decimal or a thousands sign, so it is not guessed here
+                comma = isinstance(value, str) and ',' in value
+                errors[exc.field] = str(exc) + (' with a point as the decimal sign' if comma else '')
+        checked.append(row)
+    if errors:
+        field, message = next(iter(errors.items()))
+        raise LayoutError(message, field, errors)
+    return {'values': values, 'readings': checked, 'used': used if used is not None else current['used']}
+
+
+def _converted(readings, values):
+    """The same readings as resistances or as resistivities, whichever ``values`` ask for"""
+    wanted = reading_columns(values)[2].code
+    return [{'use': reading['use'], 'spacing': reading['spacing'], wanted: float('%.6g' % both_values(reading)[wanted])}
+            for reading in readings]
+
+
+def both_values(reading):
+    """``{'resistance', 'resistivity'}`` of a reading: the measured one, and the other one calculated from it. The pins
+    are taken as points on the ground surface (IEEE 80, Eq. (45)). For driven pins this is closer than Eq. (44), which
+    takes them as points at the depth of their tips (ADR 0103)."""
+    per_ohm = float(library.apparent_resistivity(reading['spacing'], 1.0))
+    if 'resistance' in reading:
+        return {'resistance': reading['resistance'], 'resistivity': per_ohm*reading['resistance']}
+    return {'resistance': reading['resistivity']/per_ohm, 'resistivity': reading['resistivity']}
 
 
 def make_electrode(layout, item, current=None, path='electrode'):
@@ -701,10 +792,37 @@ def load(schema, data, project):
             layout['fault'] = check_fault(item.get('fault'))
         except LayoutError as exc:
             log.warning('earthing layout - load - currents left out: %s', exc)
+        layout['measurements'] = _load_measurements(item.get('measurements'))
         if item.get('solution'):
             layout['solution'] = _load_solution(item['solution'], layout['networks'])
         results.append(layout)
     return {'layouts': results}
+
+
+def _load_measurements(data):
+    """Stored soil measurements. A reading with a wrong value is left out"""
+    data = data if isinstance(data, dict) else {}
+    values = _lenient(MEASUREMENT_FIELDS, data.get('values') if isinstance(data.get('values'), dict) else {})
+    result = check_measurements(None, values)
+    readings = data.get('readings')
+    for reading in (readings if isinstance(readings, list) else [])[:MAX_READINGS]:
+        try:
+            result['readings'] += check_measurements(None, values, [reading])['readings']
+        except LayoutError as exc:
+            log.warning('earthing layout - load - reading left out: %s', exc)
+    try:
+        used = data.get('used')
+        result['used'] = {item.code: item.check(used[item.code], 'used') for item in _SOIL_LAYERS} if used else None
+    except (LayoutError, KeyError, TypeError):
+        log.warning('earthing layout - load - soil values of the measurements left out')
+    return result
+
+
+def use_measurements(layout, found):
+    """Takes the soil ``found`` from the measurements (the ``Soil`` of the library) as the two layers of the layout"""
+    layers = {'rho_upper': found.rho, 'rho_lower': found.rho_lower, 'layer_depth': found.layer_depth}
+    layout['values'] = check_values(LAYOUT_FIELDS, dict(layers, soil=SOIL_TWO_LAYERS), layout['values'])
+    layout['measurements']['used'] = {code: layout['values'][code] for code in layers}
 
 
 def _lenient(specification, values):

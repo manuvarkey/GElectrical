@@ -458,6 +458,18 @@ def test_earthing_design_tools(runtime, client):
     layered = client.call('run_earthing_design', {'layout': layout})['data']
     assert layered['result']['r'][0][0] < r and layered['result']['density']['limits']
 
+    # The soil from measurements, stored and taken in one call. The curve is only for the chart
+    readings = [{'spacing': a, 'resistance': r} for a, r in ((1, 16.4), (2, 9.2), (4, 5.95), (8, 4.35))]
+    client.call('edit_earthing_design', {'ops': [
+        {'op': 'set_measurements', 'layout': layout, 'readings': readings}, {'op': 'use_measurements', 'layout': layout}]})
+    detail = client.call('get_earthing_design', {'layout': layout})['data']
+    measured = detail['measurements']
+    assert detail['soil']['rho'] == measured['soil']['rho_upper'] and len(measured['readings']) == 4
+    assert not {'curve', 'ranges', 'field_schema'} & set(measured)
+    error = client.error('edit_earthing_design', {'ops': [
+        {'op': 'set_measurements', 'layout': layout, 'readings': [{'spacing': 1, 'resistance': 0}]}]})
+    assert error['field'] == 'ops[0].readings[0].resistance'
+
     error = client.error('edit_earthing_design', {'ops': [{'op': 'add_network', 'layout': layout, 'network': 'N9'}]})
     assert error['code'] == 'not_found' and error['field'] == 'ops[0].network'
     error = client.error('batch', {'ops': [{'tool': 'edit_earth_networks',

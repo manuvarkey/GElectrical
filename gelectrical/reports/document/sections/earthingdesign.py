@@ -27,8 +27,8 @@ from types import SimpleNamespace
 import numpy as np
 
 from ....core import constants, style
-from ....design.earthing import geometry, layout as layouts, permissible, results, soilsection, solver, \
-    voltagemaps
+from ....design.earthing import geometry, layout as layouts, measurements as soil_measurements, permissible, \
+    results, soilsection, solver, voltagemaps
 from ....design.registry import readable
 from ..content import Cell, Figure, Heading, KeyValues, Row, Table, TableColumn, Text
 from .base import Option, SectionKind
@@ -228,6 +228,8 @@ class EarthingDesignSection(SectionKind):
                        Figure(earthingplan.data_url(earthingplan.soil_svg(soilsection.drawing(layout, ground), font))),
                        Text((soilsection.reach_text(layout, ground), SECTION_NOTE), 'note')]
 
+        blocks += self._measurements(context, layout, anchor)
+
         # Step 2: plan and electrodes
         if layout['electrodes'] or layout['outlines']:
             blocks += [Heading('Plan', anchor + '-plan', 4),
@@ -256,6 +258,58 @@ class EarthingDesignSection(SectionKind):
             blocks += self._densities(project, layout, solved, names, anchor)
             blocks += self._voltages(context, project, layout, solved, names, limits, anchor, with_maps, font)
         return blocks
+
+    def _measurements(self, context, layout, anchor):
+        """Readings of the soil with four pins, their chart and the two layers found from them"""
+        found = soil_measurements.evaluate(layout)
+        if not found['readings']:
+            return []
+        # Step 1: the readings. What was calculated from the reading is named in the note
+        rows = tuple((Cell(k), Cell('Yes' if item['use'] else 'No'), Cell(item['spacing']),
+                      Cell(layouts.plain(item['resistance'])), Cell(layouts.plain(item['resistivity'])),
+                      Cell('' if item['difference'] is None else '%+.1f' % item['difference']))
+                     for k, item in enumerate(found['readings'], 1))
+        values = layout['measurements']['values']
+        measured = values['reading'].lower()
+        note = ['Four-pin test (Wenner). The %s was measured; the other value is calculated.' % measured]
+        if values['pin_depth']:
+            note.append('Depth of the pins: %g m.' % values['pin_depth'])
+        blocks = [Heading('Soil measurements', anchor + '-measurements', 4),
+                  Table('design-measurements', _columns(
+                      ('Sl.No.', 10, False), ('Used', 10, False), ('Spacing (m)', 18, True), ('Resistance (Ohm)', 21, True),
+                      ('Resistivity (Ohm.m)', 21, True), ('Curve differs (%)', 20, True)), rows, style='fixed'),
+                  Text(tuple(note), 'note'), self._measurement_figure(context, found)]
+        # Step 2: the soil found, and what to know about it
+        soil = found['soil']
+        if soil:
+            blocks += [KeyValues((Row('Upper layer found', Cell(layouts.plain(soil['rho_upper']), 'Ohm.m')),
+                                  Row('Lower layer found', Cell(layouts.plain(soil['rho_lower']), 'Ohm.m')),
+                                  Row('Depth of the upper layer found', Cell(layouts.plain(soil['layer_depth']), 'm')),
+                                  Row('Largest difference between readings and curve',
+                                      Cell('%.1f' % found['largest'], '%')))),
+                       Text(tuple(found['notes']), 'note')]
+        messages = [message['text'] for message in found['messages']]
+        return blocks + [Text((*messages, soil_measurements.origin(layout)['text']), 'note')]
+
+    @staticmethod
+    def _measurement_figure(context, found):
+        """Chart of the measured resistivity against the spacing, with the curve of the soil found"""
+        from ...graph import GraphImage
+        models = []
+        if found['curve']:
+            x, y = zip(*found['curve'])
+            models.append({'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': 'Curve of the soil found', 'xval': x, 'yval': y})
+        for title, used in (('Readings used', True), ('Readings not used', False)):
+            readings = [item for item in found['readings'] if item['use'] == used]
+            if readings:
+                models.append({'mode': constants.GRAPH_DATATYPE_FREE, 'title': title, 'hollow': not used,
+                               'xval': [item['spacing'] for item in readings],
+                               'yval': [item['resistivity'] for item in readings]})
+        limits = [[*found['ranges'][axis], 0, 'log'] for axis in ('spacing', 'resistivity')]
+        graph = GraphImage(*limits, '', 'Spacing (m)', 'Resistivity (Ohm.m)',
+                           graph_params={'marker': False, 'legend': 'below'}, font=context.graph_font)
+        graph.add_plots(models)
+        return Figure(graph.data_url(figsize=PROFILE_SIZE))
 
     def _resistances(self, context, layout, names, layered):
         solution = layout['solution']

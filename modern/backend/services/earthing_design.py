@@ -17,8 +17,8 @@ from contextlib import contextmanager
 
 import numpy as np
 
-from gelectrical.design.earthing import geometry, layout as layouts, permissible, results, soilsection, solver, styles, \
-    voltagemaps
+from gelectrical.design.earthing import geometry, layout as layouts, measurements as soil_measurements, permissible, \
+    results, soilsection, solver, styles, voltagemaps
 from gelectrical.design.registry import readable
 from gelectrical.model.earthnetworks import BASIS_ENTERED, add_network as new_earth_network
 
@@ -34,7 +34,7 @@ def _checked():
     try:
         yield
     except layouts.LayoutError as exc:
-        raise validation(str(exc), field=exc.field) from None
+        raise validation(str(exc), field=exc.field, details={'errors': exc.errors} if exc.errors else None) from None
 
 
 def _index(project, uid):
@@ -133,6 +133,13 @@ def _warnings(layout, ground):
     return warnings
 
 
+def _measurements(layout):
+    """Soil measurements with their fields, the soil found from them, its curve and the messages"""
+    found = soil_measurements.evaluate(layout)
+    return dict(found, values=layout['measurements']['values'],
+                field_schema=dto.fields_schema(soil_measurements.fields(layout, found)))
+
+
 def _describe(session, project, layout):
     """Layout with its fields, shapes, networks and results for the desktop"""
     current = layouts.is_current(project, layout)
@@ -169,7 +176,7 @@ def _describe(session, project, layout):
             'soil': {'rho': ground.rho, 'rho_lower': ground.rho_lower, 'layer_depth': ground.layer_depth,
                      'text': layouts.soil_text(ground)}, 'networks': networks,
             'electrodes': [_electrode(item) for item in layout['electrodes']], 'outlines': layout['outlines'],
-            'lines': layout['lines'],
+            'lines': layout['lines'], 'measurements': _measurements(layout),
             'currents': layouts.shown_currents(layout['currents']), 'fault': _fault_state(session, layout),
             'extent': geometry.extent(layout), 'result': result, 'limits': limits,
             'duration': {'text': layouts.time_text(t_s), 'basis': basis}, 'warnings': _warnings(layout, ground)}
@@ -319,6 +326,23 @@ def set_layout(ctx, layout, values=None, currents=None):
         if currents is not None:
             item['currents'] = layouts.check_currents(item, currents)
             item['fault'] = None    # typed by the user
+
+
+@command('earthing_design.set_measurements')
+def set_measurements(ctx, layout, values=None, readings=None):
+    """Change the soil measurements with four pins of a layout. ``values``: ``reading`` (Resistance or Resistivity, what
+    the instrument shows) and ``pin_depth`` (m). ``readings``: all of them, ``[{use, spacing, resistance}]`` or
+    ``[{use, spacing, resistivity}]``. The soil of the layout does not change. With several wrong readings the error has
+    ``details.errors`` ``{path: message}``"""
+    with _edit(ctx, layout, 'Change soil measurements') as item:
+        item['measurements'] = layouts.check_measurements(item['measurements'], values or {}, readings)
+
+
+@command('earthing_design.use_measurements')
+def use_measurements(ctx, layout):
+    """Set the soil of a layout to the two layers found from its soil measurements"""
+    with _edit(ctx, layout, 'Use soil measurements') as item:
+        layouts.use_measurements(item, soil_measurements.found_soil(item))
 
 
 @command('earthing_design.use_fault')

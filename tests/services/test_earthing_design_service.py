@@ -895,6 +895,113 @@ def test_report_of_two_soil_layers(runtime, site):
     assert 'uniform soil' not in html and 'Soil resistivity (uniform)' not in html
 
 
+READINGS = [{'use': True, 'spacing': a, 'resistance': r} for a, r in (
+    (1, 16.4), (2, 9.2), (4, 5.95), (8, 4.35), (16, 3.1), (32, 1.94))]
+
+
+def _measure(runtime, site, **params):
+    runtime.call('earthing_design.set_measurements', dict(params, layout=site['uid']))
+    return _layout(runtime, site['uid'])['measurements']
+
+
+def _origin(runtime, site):
+    fields = {field['code']: field for field in _layout(runtime, site['uid'])['field_schema']}
+    return fields['measurements'].get('message')
+
+
+def test_soil_measurements(runtime, site):
+    """The readings change nothing in the soil; the two layers are taken from them as one undo step"""
+    before = _layout(runtime, site['uid'])
+    assert before['measurements']['soil'] is None and _origin(runtime, site) is None
+    found = _measure(runtime, site, readings=READINGS)
+    after = _layout(runtime, site['uid'])
+    assert after['values'] == before['values'] and after['soil'] == before['soil']
+    assert found['soil'] == pytest.approx({'rho_upper': 103.1, 'rho_lower': 461.7, 'layer_depth': 3.14}, rel=2e-3)
+    assert found['largest'] == pytest.approx(1.9, abs=.05) and found['messages'] == []
+    assert found['readings'][0]['resistivity'] == pytest.approx(2*np.pi*16.4)
+    assert '6 readings' in _origin(runtime, site)['text']
+
+    runtime.call('earthing_design.use_measurements', {'layout': site['uid']})
+    values = _layout(runtime, site['uid'])['values']
+    assert values['soil'] == 'Two layers' and {code: values[code] for code in found['soil']} == found['soil']
+    assert _origin(runtime, site) == {'status': 'info', 'text': 'The soil values are from the soil measurements.'}
+    runtime.call('history.undo')
+    assert _layout(runtime, site['uid']) == after
+    runtime.call('history.undo')
+    assert _layout(runtime, site['uid']) == before
+    runtime.call('history.redo'), runtime.call('history.redo')
+
+    # A soil value changed by hand, and set back
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'values': {'layer_depth': 3}})
+    message = _origin(runtime, site)
+    assert message['status'] == 'warning' and 'changed by hand' in message['text']
+    runtime.call('history.undo')
+    # A reading that is switched off changes the soil found, but not the soil of the layout
+    _measure(runtime, site, readings=[dict(item, use=item['spacing'] != 32) for item in READINGS])
+    assert _layout(runtime, site['uid'])['values'] == values
+    assert 'have changed since' in _origin(runtime, site)['text']
+
+
+def test_soil_measurements_are_a_table_field(runtime, site):
+    found = _measure(runtime, site, readings=READINGS, values={'pin_depth': .1})
+    fields = {field['code']: field for field in found['field_schema']}
+    assert found['values'] == {'reading': 'Resistance', 'pin_depth': .1} and fields['readings']['type'] == 'table'
+    table = fields['readings']['table']
+    assert [(c['code'], c['editable']) for c in table['columns']] == [
+        ('use', True), ('spacing', True), ('resistance', True), ('resistivity', False), ('difference', False)]
+    assert table['rows'][0]['resistivity'] == 103.0 and len(table['rows']) == 6
+    # The same readings as resistivities
+    found = _measure(runtime, site, values={'reading': 'Resistivity'})
+    assert found['readings'][0]['resistivity'] == pytest.approx(103.044)
+    assert found['soil'] == pytest.approx({'rho_upper': 103.1, 'rho_lower': 461.7, 'layer_depth': 3.14}, rel=2e-3)
+    table = {field['code']: field for field in found['field_schema']}['readings']['table']
+    assert [c['editable'] for c in table['columns']] == [True, True, False, True, False]
+
+
+def test_wrong_soil_measurements_are_all_reported(runtime, site):
+    before = _measure(runtime, site, readings=READINGS)
+    wrong = [{'spacing': 0, 'resistance': 1}, {'spacing': 1, 'resistance': -2}, {'spacing': 'abc', 'resistance': '1,5'},
+             {'spacing': 2}]
+    with pytest.raises(ServiceError) as error:
+        _measure(runtime, site, readings=wrong)
+    errors = error.value.details['errors']
+    assert set(errors) == {'readings[0].spacing', 'readings[1].resistance', 'readings[2].spacing', 'readings[2].resistance',
+                           'readings[3].resistance'}
+    assert 'point as the decimal sign' in errors['readings[2].resistance'] and error.value.field == 'readings[0].spacing'
+    with pytest.raises(ServiceError):
+        _measure(runtime, site, readings=[{'spacing': 1, 'resistance': float('nan')}])
+    with pytest.raises(ServiceError):
+        _measure(runtime, site, readings=READINGS*20)
+    assert _layout(runtime, site['uid'])['measurements'] == before
+    _measure(runtime, site, readings=READINGS[:2]*2)
+    with pytest.raises(ServiceError, match='at least 3 different spacings'):
+        runtime.call('earthing_design.use_measurements', {'layout': site['uid']})
+
+
+def test_soil_measurements_are_saved_and_copied(runtime, site, tmp_path):
+    readings = [dict(item, use=item['spacing'] != 32) for item in READINGS]
+    _measure(runtime, site, readings=readings, values={'pin_depth': .1})
+    runtime.call('earthing_design.use_measurements', {'layout': site['uid']})
+    before = _layout(runtime, site['uid'])
+    copy = _value(runtime, 'earthing_design.add_layout', name='Copy', copy_from=site['uid'])
+    path = str(tmp_path/'measured.gepro')
+    runtime.call('project.save_as', {'path': path})
+    runtime.call('project.open', {'path': path})
+    assert _layout(runtime, site['uid'])['measurements'] == before['measurements']
+    assert _layout(runtime, copy)['measurements'] == before['measurements']
+    assert _origin(runtime, {'uid': copy})['text'] == 'The soil values are from the soil measurements.'
+
+
+def test_report_of_soil_measurements(runtime, site):
+    assert 'Soil measurements' not in _report(runtime)
+    _measure(runtime, site, readings=[dict(item, use=item['spacing'] != 32) for item in READINGS], values={'pin_depth': .5})
+    html = _report(runtime)
+    for text in ('Soil measurements', 'Four-pin test', 'Depth of the pins: 0.5 m', 'Upper layer found', 'Curve differs',
+                 'Largest difference between readings and curve', 'squared relative differences',
+                 'deeper than a tenth of the spacing at 1, 2, 4 m', 'is not taken from them'):
+        assert text in html, text
+
+
 def _report(runtime):
     state = _finished(runtime, 'report.preview')
     assert state['status'] == 'finished', state
