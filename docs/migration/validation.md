@@ -6846,3 +6846,18 @@ all lines 56,170 and 53,914.
 - Every module of the engine and the backend can be imported. The sidecar specification collects them by itself and names no removed module.
 - Each commit of the second half was also compared alone on four projects (84 files each): no difference. The full comparison ran on the first half and on the end state.
 - Not run: the sidecar bundle, the packaged application, a build of the user manual.
+
+## 2026-12-31: Icw of a breaker for the time it may take to trip (ADR 0101, C177; branch `claude/icw-time-c177`)
+
+*Current.* What was built is in [ADR 0101](../decisions/0101-icw-for-the-time-of-the-delay.md). `tests/baseline/` is not touched.
+
+- **Projects.** All projects of `sample_files/` and `tests/projects/` that `tools/baseline/full_precision.py` runs (balanced and unbalanced) before and after: the two files are
+  identical, byte for byte. No breaker of these projects has an Icw in its data, so they do not test the change.
+- **Library.** The breakers with an Icw (L&T C-Power, Legrand DMX3, Legrand DPX3 1600) at all delay settings, with I2t on and off, and with and without instantaneous
+  release: 314 settings. The trip time is longer than the time of the Icw only for the DPX3 1600 at 0.5 s.
+- **Moved there**, above a 16 A MCB: Is 10 → 9.129 kA (800 A), 15 → 13.693 kA (1000 and 1250 A), 15 → 13.657 kA (1250 A with I2t on). 1600 A: 16.0 kA before and after, from the trip curves.
+- **Tests.** pytest in four parallel parts: engine 3227 passed, 24 expected failures; services 555 passed, 2 skipped; baseline, wording, schematic, circuit phases and neutral
+  faults 84 passed. New: the Icw for a longer, an equal and a shorter time than the delay, without a time, for earth faults, and the DPX3 1600 of the library.
+- One existing test was changed. In `test_short_time_withstand_ends_the_selective_range` the upper breaker needed about 5 s to trip at its Icw for 1 s, so its Is is now lowered.
+  It now has a delay of 0.4 s. The expected value is the same.
+- Not run: the checks of the frontend and the sidecar, as no file of them changed.

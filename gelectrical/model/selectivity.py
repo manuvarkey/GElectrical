@@ -86,11 +86,35 @@ class Device:
 
     @property
     def icw_a(self):
-        """Short-time withstand current Icw of a breaker, None if not known.
-        A fuse has none."""
+        """The current a breaker can carry until its own release opens it, None
+        if its short-time withstand current Icw is not known. A fuse has none.
+
+        Icw holds for a stated time only. If the breaker may need longer to trip,
+        the current is lowered so that I²t stays the same, as IEC 60947-1
+        8.3.4.3 a) allows in the test of Icw (ADR 0101). It is never raised for
+        a shorter time, as the peak current then counts."""
         if self.fuse or self.sc is None or not self.sc.icw_ka:
             return None
-        return self.sc.icw_ka*1000
+        icw = self.sc.icw_ka*1000
+        t_trip = self._longer_than_icw
+        return icw if t_trip is None else icw*math.sqrt(self.sc.icw_t_s/t_trip)
+
+    @property
+    def icw_note(self):
+        """Why :attr:`icw_a` is below the Icw of the maker, or None if it is not"""
+        if self.icw_a is None or self._longer_than_icw is None:
+            return None
+        return ('Icw of the upstream device, %g kA for %g s, lowered to %.3g kA as it may take %.3g s to trip'
+                % (self.sc.icw_ka, self.sc.icw_t_s, self.icw_a/1000, self._longer_than_icw))
+
+    @property
+    def _longer_than_icw(self):
+        """The longest time (s) in which the breaker trips at its Icw, with the
+        tolerance and the opening time that its trip curve has. None if the
+        Icw holds for that time, or if there is no trip time."""
+        t_trip = curve_clearing_time(self.model, self.sc.icw_ka*1000) if self.has_curve else None
+        # The small margin is for the rounding of times read from the curve
+        return t_trip if t_trip is not None and t_trip > self.sc.icw_t_s*(1 + 1e-6) else None
 
 
 @dataclass
@@ -203,9 +227,10 @@ class Pair:
         return (curve_currents(self.down.model.linestring_upper)
                 + [i/self.ratio for i in curve_currents(self.up.model.linestring_lower)])
 
-    @property
+    @functools.cached_property
     def icw_limit(self):
-        """Current up to which ``up`` can stay closed (its Icw), infinite if not known"""
+        """Current up to which ``up`` can stay closed for its delay
+        (:attr:`Device.icw_a`), infinite if not known"""
         icw = self.up.icw_a
         return math.inf if icw is None else icw/self.ratio
 
@@ -399,7 +424,8 @@ class PairCheck:
                 devices are not selective.
         Step 2: Else Is is the current at which the curves start to overlap. A
                 maker's table replaces it. Let-through data can only raise it.
-        Step 3: Is is not above the short-time withstand Icw of the upper device.
+        Step 3: Is is not above the short-time withstand Icw of the upper device,
+                for the time it may take to trip.
         Step 4: Selectivity is total if Is reaches the largest fault, else
                 partial."""
         pair, method = self.pair, self.method
@@ -416,7 +442,7 @@ class PairCheck:
         # Step 3: a breaker with a short-time delay stays closed only up to its Icw
         if pair.icw_limit < is_a:
             is_a, name = pair.icw_limit, METHOD_DELAY
-            note = pair.up.sc.note or note
+            note = pair.up.icw_note or pair.up.sc.note or note
         # Step 4: total or partial
         result = RESULT_TOTAL if is_a >= self.ik*(1 - 1e-9) else RESULT_PARTIAL
         return SelectivityResult(is_a, name, result, self.ik, note)
