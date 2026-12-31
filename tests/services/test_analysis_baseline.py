@@ -96,10 +96,14 @@ def test_service_analysis_matches_baseline(runtime, name):
         assert not summary['completed']
         return
     if not status['completed']:
-        failed = [s for s in status['steps'] if not s['ok']][0]
-        assert job['status'] == 'failed', job
-        exception = failed['error'].split(':')[0]
-        assert job['error']['message'].startswith(exception), (job['error'], failed['error'])
+        # A calculation that is not possible stops the run with a message for the user, not
+        # with an error of the program (ADR 0099)
+        exception, text = [s for s in status['steps'] if not s['ok']][0]['error'].split(': ', 1)
+        assert exception == 'NoResult'
+        assert job['status'] == 'finished', job
+        summary = runtime.call('analysis.status')['results']
+        assert summary['error'] == text
+        assert not summary['completed']
         return
 
     assert job['status'] == 'finished', job

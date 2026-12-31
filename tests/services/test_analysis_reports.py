@@ -233,15 +233,10 @@ def _render_analysis_copy(path, folder):
 def test_drawing_pdf_sheets_equal_baseline(runtime, name, tmp_path):
     status = _file_mode_status(name) or {}
     job = _analyse(runtime, PROJECTS[name], FILE_MODE)
-    failed = [step for step in status.get('steps', []) if not step['ok']]
-    if failed:
-        # A failing calculation step fails the job; the drawing is then exported without results
-        assert job['status'] == 'failed', job
-        completed = False
-    else:
-        assert job['status'] == 'finished', job
-        completed = runtime.call('analysis.status')['results']['completed']
-        assert completed == bool(status.get('completed'))
+    # A run that stops with a message is finished as well; the drawing is then exported without results
+    assert job['status'] == 'finished', job
+    completed = runtime.call('analysis.status')['results']['completed']
+    assert completed == bool(status.get('completed'))
     pdf = tmp_path / 'drawing.pdf'
     job = wait_job(runtime, runtime.call('export.drawing_pdf', {'path': str(pdf)})['job'])
     assert job['status'] == 'finished', job
