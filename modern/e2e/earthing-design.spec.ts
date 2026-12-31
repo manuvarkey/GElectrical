@@ -641,6 +641,48 @@ test("the checks name the worst outline, the highest value of the map is no chec
   await expect(step).toContainText(/Step voltage [\d.]+ V at X .*(within|above) the limit/);
 });
 
+test("the chart of the soil measurements follows the size of the window", async ({ page }) => {
+  await startApp(page);
+  const session = await activeSession(page.request);
+  const call = <T>(method: string, params: Record<string, unknown>) =>
+    backend<T>(page.request, method, params, session);
+  const { value: layout } = await call<{ value: string }>("earthing_design.add_layout", { name: "Site" });
+  const readings = Array.from({ length: 20 }, (_item, index) => ({
+    use: true,
+    spacing: index + 1,
+    resistance: Number((20 / (index + 1)).toPrecision(3)),
+  }));
+  await call("earthing_design.set_measurements", { layout, readings });
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+  await command(page, "design-data").click();
+  await page
+    .getByTestId("design-data")
+    .getByRole("button", { name: /^Soil measurements/ })
+    .click();
+  const card = page.getByRole("dialog", { name: "Soil measurements" }).locator(".eui-dialog");
+  const chart = page.getByTestId("measurements-chart");
+  await expect(chart).toBeVisible();
+  const height = async (item: typeof card) => Math.round((await item.boundingBox())!.height);
+  await page.waitForTimeout(500); // the opening animation scales the window
+  const opened = [await height(card), await height(chart)];
+  // The window keeps its size while the rows scroll in the table
+  await page.waitForTimeout(700);
+  expect([await height(card), await height(chart)]).toEqual(opened);
+
+  const box = (await card.boundingBox())!;
+  const grip = [box.x + box.width - 4, box.y + box.height - 4] as const;
+  await page.mouse.move(...grip);
+  await page.mouse.down();
+  await page.mouse.move(grip[0] - 40, grip[1] - 60, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(() => height(card)).toBeLessThan(opened[0]! - 40);
+  // The chart gives up what the window lost, and nothing has to be scrolled but the rows
+  await expect.poll(async () => (await height(chart)) - (await height(card))).toBe(opened[1]! - opened[0]!);
+  await expect
+    .poll(() => card.locator(".eui-dialog__content").evaluate((item) => item.scrollHeight - item.clientHeight))
+    .toBe(0);
+});
+
 test.describe("soil measurements", () => {
   test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 

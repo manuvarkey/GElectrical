@@ -499,22 +499,23 @@ function optionValue(column: EuiTableColumn, text: string): string {
 }
 .eui-table-field__table th,
 .eui-table-field__table td {
-  padding: 2px var(--eui-space-2);
+  padding: 1px var(--eui-space-2);
   border-bottom: 0;
   vertical-align: middle;
 }
-.eui-table-field__table thead th {
+.eui-table-field__table thead {
   position: sticky;
   top: 0;
   z-index: 1;
   background: var(--eui-panel);
   box-shadow: inset 0 calc(-1 * var(--eui-border-width)) var(--eui-border-soft);
+}
+.eui-table-field__table thead th {
   vertical-align: bottom;
   overflow-wrap: normal;
 }
 /* A cell with an error below its input: the other cells stay at the height of the inputs */
 .eui-table-field__table tbody :is(th, td) {
-  height: calc(var(--eui-control-height) + 4px);
   vertical-align: top;
   line-height: var(--eui-control-height);
 }
@@ -546,6 +547,7 @@ function optionValue(column: EuiTableColumn, text: string): string {
   outline-offset: 2px;
 }
 .eui-table-field__input {
+  display: block;
   width: 100%;
   min-width: 8ch;
   font: inherit;
@@ -570,7 +572,7 @@ td.eui-table-field__calculated {
   padding-inline: 0;
 }
 .eui-table-field__button {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--eui-space-2);
@@ -578,6 +580,7 @@ td.eui-table-field__calculated {
   height: var(--eui-control-height);
   border-radius: var(--eui-radius);
   color: var(--eui-icon);
+  line-height: var(--eui-line-height); /* The control height depends on it */
 }
 .eui-table-field__add {
   padding: 0 var(--eui-space-3);

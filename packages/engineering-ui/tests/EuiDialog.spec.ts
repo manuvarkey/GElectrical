@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import EuiDialog from "../src/dialogs/EuiDialog.vue";
 import { mountEui } from "./helpers";
@@ -81,5 +81,42 @@ describe("EuiDialog", () => {
     await nextTick();
     expect([card.style.width, card.style.height]).toEqual(["610px", "455px"]);
     wrapper.unmount();
+  });
+
+  it("reports the size that the user drags it to, not a change of its content", async () => {
+    const callbacks: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          callbacks.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    // The size is known before the dialog opens
+    const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(400);
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
+    const { dialog, wrapper } = await open({ resizable: true, width: 400 });
+    const card = dialog.querySelector<HTMLElement>(".eui-dialog")!;
+    const settled = async () => {
+      callbacks.forEach((callback) => callback());
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    };
+    const reports = () => wrapper.emitted("resize") ?? [];
+    height.mockReturnValue(500); // longer content
+    await settled();
+    expect(reports()).toEqual([]);
+    card.style.width = "450px"; // the browser, while the user drags
+    card.style.height = "520px";
+    width.mockReturnValue(450);
+    height.mockReturnValue(520);
+    await settled();
+    expect(reports()).toEqual([[450, 520]]);
+    expect(card.style.height).toBe("520px");
+    wrapper.unmount();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 });

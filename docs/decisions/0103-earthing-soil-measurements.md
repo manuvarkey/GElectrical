@@ -66,7 +66,7 @@ cells are reported together (`details.errors`). If a soil value is changed by ha
 - After one edit, one paste or one switch of a column the inspector emits `rows` with all rows. It does not validate. Errors come back by `code[row].column` and are shown at the cell, where the typed text stays.
 - The last row is always empty, to type or paste a new row in; *Add row* goes there. An empty row is never sent. Each other row has a button that removes it, by mouse or keyboard.
 - A row that is off is grey and locked; a wrong value in it can still be corrected.
-- With a height given by the host (`--eui-table-field-height`) the rows scroll below fixed headings, and *Add row* stays in view. The measurements window does this so that the chart and the soil stay visible.
+- With a height given by the host (`--eui-table-field-height`) the rows scroll below fixed headings, and *Add row* stays in view. The measurements window does this so that the chart and the soil stay visible. The chart takes the height that is left beside the table, and both follow the size of the window.
 - A new row is sent when its numbers are filled in, so an unfinished row is not an error.
 - Pasted numbers with commas only are read with decimal commas, and a message says so with an example. With commas and points together, or two commas in a number, nothing is pasted and the message says why.
 - Typed commas are not converted: the host refuses them, with a hint.

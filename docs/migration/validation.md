@@ -6981,3 +6981,19 @@ No Python code changed, so no calculated value moves and the Python suites were 
 - Highest step voltage with other spacings of the points, two layers: 20 m site 244.8 V at 0.2 m, 246.6 V at 0.25 m, 257.0 V at 0.5 m; 60 m site 88.4 V at 0.5 m (used there), 84.9 V at 0.25 m.
 - Tests: 197 unit tests and 175 story tests of EngineeringUI, 102 of the application; format, boundaries, licences, types, build and Storybook pass. Browser tests: 51 passed, the same 2 of `labels.spec.ts` failed.
 - The image test of `EuiPropertyInspector.spec.ts` that failed at times waited a fixed 20 ms for a file. It now waits until the file is read.
+
+### Soil measurements: closer rows, chart follows the window
+
+Layout only; no Python changed, so the Python suites were not run again and no
+result moves.
+
+- Rows of the table are 32 px apart (39 px before). At 1440 x 900 the window
+  shows 15 of 16 readings in full (10 before).
+- The chart takes the height left beside the table: 637 px (320 px before).
+  Dragging the window from 841 to 751 px makes the chart 547 px, and larger
+  again with the window.
+- Shared dialog: a size the user drags is now kept when the content changes;
+  before, the next redraw put the old size back.
+- EngineeringUI: unit 198 and stories 175 pass; app unit 102 pass; formatting,
+  boundaries, types, both builds pass. Browser tests: 52 pass, 2 fail
+  (`labels.spec.ts`, label widths; the same two as before this work).

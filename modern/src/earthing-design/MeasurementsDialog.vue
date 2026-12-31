@@ -10,8 +10,14 @@
     :width="1040"
     resizable
     close-label="Close window"
+    @resize="(_width, height) => (dialogHeight = height)"
   >
-    <div v-if="design.layout && found" class="measured" data-testid="soil-measurements">
+    <div
+      v-if="design.layout && found"
+      class="measured"
+      :style="{ '--dialog-height': height }"
+      data-testid="soil-measurements"
+    >
       <EuiPropertyInspector
         :key="design.layout.uid"
         class="measured__readings"
@@ -82,7 +88,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { QBtn } from "quasar";
 import { EuiLogLogPlot } from "@kavilgroup/engineering-ui/charts";
 import { EuiVerdict } from "@kavilgroup/engineering-ui/controls";
@@ -96,6 +102,13 @@ const props = defineProps<{ design: EarthingDesign }>();
 
 const exportPdf = useChartExport();
 const found = computed(() => props.design.layout?.measurements ?? null);
+// Height of the window (px) after the user has changed its size; the readings and the chart follow it
+const dialogHeight = ref<number | null>(null);
+const height = computed(() => (dialogHeight.value === null ? undefined : `${dialogHeight.value}px`));
+watch(
+  () => props.design.measurementsOpen,
+  () => (dialogHeight.value = null),
+);
 const help = computed(() =>
   [
     "Readings of the four-pin test (Wenner): four pins in a line at equal distances, the current through the outer ones, the voltage between the inner ones.",
@@ -109,8 +122,12 @@ const chart = computed(() => (found.value ? measurementChart(found.value) : null
 .measured {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  align-items: start;
   gap: var(--eui-space-6);
+  /* Fills a window that the user has made larger */
+  min-height: 100%;
+}
+.measured__readings {
+  align-self: start;
 }
 /* The window is narrow: the result goes below the readings */
 @media (max-width: 860px) {
@@ -119,10 +136,10 @@ const chart = computed(() => (found.value ? measurementChart(found.value) : null
   }
 }
 /* Many readings scroll in the table, so that the chart and the soil stay in view. The rest of the window (title, fields
-   above the table, buttons) takes about 430 px */
+   above the table, buttons) takes about 270 px */
 @media (min-width: 861px) {
   .measured__readings {
-    --eui-table-field-height: max(220px, calc(100vh - 430px));
+    --eui-table-field-height: max(220px, calc(var(--dialog-height, 100vh - 48px) - 270px));
   }
 }
 .measured__result {
@@ -134,8 +151,12 @@ const chart = computed(() => (found.value ? measurementChart(found.value) : null
 .measured__result p {
   margin: 0;
 }
+/* Takes the height that the texts below it leave free */
 .measured__chart {
-  height: 320px;
+  flex: 1 0 320px;
+  /* Not the height of the picture drawn before, so that it gets smaller again */
+  min-height: 320px;
+  overflow: hidden;
 }
 .measured__empty {
   color: var(--eui-text-muted);
