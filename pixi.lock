@@ -198,7 +198,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/zipp-4.1.2-pyh5ded981_0.conda
       - pypi: https://files.pythonhosted.org/packages/22/8b/0c53c869f29d3273536b896dd17f092549e34e35ffba4c7a60a6de1cb1c2/weasyprint-70.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/76/e3/376368d2b3f2cfbf9273d7a9d233bd6df831d6ceb1451d21b2df9f8ddbb5/pandapower-3.5.6-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
       osx-64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/altgraph-0.17.5-pyhd8ed1ab_0.conda
@@ -365,7 +365,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-64/zstd-1.5.7-hbc1a06c_7.conda
       - pypi: https://files.pythonhosted.org/packages/22/8b/0c53c869f29d3273536b896dd17f092549e34e35ffba4c7a60a6de1cb1c2/weasyprint-70.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/76/e3/376368d2b3f2cfbf9273d7a9d233bd6df831d6ceb1451d21b2df9f8ddbb5/pandapower-3.5.6-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/altgraph-0.17.5-pyhd8ed1ab_0.conda
@@ -532,7 +532,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.5.7-hf451053_7.conda
       - pypi: https://files.pythonhosted.org/packages/22/8b/0c53c869f29d3273536b896dd17f092549e34e35ffba4c7a60a6de1cb1c2/weasyprint-70.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/76/e3/376368d2b3f2cfbf9273d7a9d233bd6df831d6ceb1451d21b2df9f8ddbb5/pandapower-3.5.6-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
       win-64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/altgraph-0.17.5-pyhd8ed1ab_0.conda
@@ -704,7 +704,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/zstd-1.5.7-h534d264_7.conda
       - pypi: https://files.pythonhosted.org/packages/22/8b/0c53c869f29d3273536b896dd17f092549e34e35ffba4c7a60a6de1cb1c2/weasyprint-70.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/76/e3/376368d2b3f2cfbf9273d7a9d233bd6df831d6ceb1451d21b2df9f8ddbb5/pandapower-3.5.6-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
   default:
     channels:
     - url: https://conda.anaconda.org/conda-forge/
@@ -876,7 +876,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/webencodings-0.6.1-pyh5ded981_0.conda
       - pypi: https://files.pythonhosted.org/packages/22/8b/0c53c869f29d3273536b896dd17f092549e34e35ffba4c7a60a6de1cb1c2/weasyprint-70.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/76/e3/376368d2b3f2cfbf9273d7a9d233bd6df831d6ceb1451d21b2df9f8ddbb5/pandapower-3.5.6-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
       osx-64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/annotated-doc-0.0.7-pyh5ded981_0.conda
@@ -1036,7 +1036,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-64/zstd-1.5.7-hbc1a06c_7.conda
       - pypi: https://files.pythonhosted.org/packages/22/8b/0c53c869f29d3273536b896dd17f092549e34e35ffba4c7a60a6de1cb1c2/weasyprint-70.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/76/e3/376368d2b3f2cfbf9273d7a9d233bd6df831d6ceb1451d21b2df9f8ddbb5/pandapower-3.5.6-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/annotated-doc-0.0.7-pyh5ded981_0.conda
@@ -1196,7 +1196,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.5.7-hf451053_7.conda
       - pypi: https://files.pythonhosted.org/packages/22/8b/0c53c869f29d3273536b896dd17f092549e34e35ffba4c7a60a6de1cb1c2/weasyprint-70.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/76/e3/376368d2b3f2cfbf9273d7a9d233bd6df831d6ceb1451d21b2df9f8ddbb5/pandapower-3.5.6-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
       win-64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/annotated-doc-0.0.7-pyh5ded981_0.conda
@@ -1359,7 +1359,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/zstd-1.5.7-h534d264_7.conda
       - pypi: https://files.pythonhosted.org/packages/22/8b/0c53c869f29d3273536b896dd17f092549e34e35ffba4c7a60a6de1cb1c2/weasyprint-70.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/76/e3/376368d2b3f2cfbf9273d7a9d233bd6df831d6ceb1451d21b2df9f8ddbb5/pandapower-3.5.6-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
   test:
     channels:
     - url: https://conda.anaconda.org/conda-forge/
@@ -1541,7 +1541,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/76/e3/376368d2b3f2cfbf9273d7a9d233bd6df831d6ceb1451d21b2df9f8ddbb5/pandapower-3.5.6-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/95/ad/88f91e2d636a051441dad0bbd804ce2f42e0184cd321adb7ec98ee38d97d/dss_python-0.15.7-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/b9/13/f6b7576d0d4fea9aba079816ce00ca67f784f0cbd9e2c418f50fcf00b06b/dss_python_backend-0.14.5-cp37-abi3-manylinux_2_28_x86_64.whl
-      - pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
       osx-64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/annotated-doc-0.0.7-pyh5ded981_0.conda
@@ -1711,7 +1711,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/6a/f8/1fa9857d3d7d026f8897f4363a5c60bea9268f15ea41021a17682a351523/dss_python_backend-0.14.5-cp37-abi3-macosx_10_13_universal2.whl
       - pypi: https://files.pythonhosted.org/packages/76/e3/376368d2b3f2cfbf9273d7a9d233bd6df831d6ceb1451d21b2df9f8ddbb5/pandapower-3.5.6-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/95/ad/88f91e2d636a051441dad0bbd804ce2f42e0184cd321adb7ec98ee38d97d/dss_python-0.15.7-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/annotated-doc-0.0.7-pyh5ded981_0.conda
@@ -1881,7 +1881,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/39/95/ac35ee76cc7325201930638d3bf14952c93cf0915a2fe96fc5fd852346ed/dss_python_backend-0.14.5-cp37-abi3-macosx_12_0_arm64.whl
       - pypi: https://files.pythonhosted.org/packages/76/e3/376368d2b3f2cfbf9273d7a9d233bd6df831d6ceb1451d21b2df9f8ddbb5/pandapower-3.5.6-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/95/ad/88f91e2d636a051441dad0bbd804ce2f42e0184cd321adb7ec98ee38d97d/dss_python-0.15.7-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
       win-64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/annotated-doc-0.0.7-pyh5ded981_0.conda
@@ -2053,7 +2053,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/76/e3/376368d2b3f2cfbf9273d7a9d233bd6df831d6ceb1451d21b2df9f8ddbb5/pandapower-3.5.6-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/95/ad/88f91e2d636a051441dad0bbd804ce2f42e0184cd321adb7ec98ee38d97d/dss_python-0.15.7-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/b1/d5/c71c498c0cca35018691af448fdc792703d3e36146edfe840bba2ba26700/dss_python_backend-0.14.5-cp37-abi3-win_amd64.whl
-      - pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
 packages:
 - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
   build_number: 20
@@ -9569,10 +9569,10 @@ packages:
   sha256: ac31301222f58f148c145847fa08bfcea934b4ea1097e5788d164d4dcf0a09d1
   requires_dist:
   - cffi>=1.11.2
-- pypi: https://files.pythonhosted.org/packages/d3/5a/baf88c0c6841201eb86211e1fd018c4a545eec73bbc142383ac22275b5da/earthing-3.0.0-py3-none-any.whl
+- pypi: https://files.pythonhosted.org/packages/cf/4d/f3e723c5bd04dddea27e24f1d7959e64acbf39d978ca196b06ffeef25946/earthing-3.1.0-py3-none-any.whl
   name: earthing
-  version: 3.0.0
-  sha256: ae42ba2a3b6bf3309b350944466ef72a57da0e617794e134136d7e5c992f37b0
+  version: 3.1.0
+  sha256: ac360dbeb13a39a14fa857b4654125c82d28f9b15a989c02a30763db73ce0d9d
   requires_dist:
   - numpy>=1.22.0
   - matplotlib>=3.5.0

@@ -39,7 +39,7 @@ import numpy as np
 from . import geometry
 from .layout import CONDUCTOR_ROUND, ELECTRODE_TYPES, LayoutError, element_size, geometry_hash, phasors, soil_resistivity
 
-LIBRARY_VERSION = '3.0.0'     # as in pixi.toml
+LIBRARY_VERSION = '3.1.0'     # as in pixi.toml
 
 MAX_ELEMENTS = 12000    # memory of the equations: 8 n^2 bytes, twice
 # Difference between the element size and twice that size above which the
