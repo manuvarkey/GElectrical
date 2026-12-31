@@ -87,7 +87,6 @@ test-services = "pytest tests/services"
 baseline-capture = "python tools/baseline/capture.py"
 # Wording-only baseline update (captions, units, tooltips, messages; no ADR)
 baseline-accept-wording = "python tools/baseline/accept_wording.py"
-build-test-projects = "python tools/baseline/build_projects.py"
 build-blocks = "python tools/build_blocks.py"
 
 # OpenDSS, an independent solver to compare the zone solver with (ADR 0086). It

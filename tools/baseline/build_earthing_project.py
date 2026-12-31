@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build ``tests/projects/cov_earthing.gepro`` (ADR 0037) through the services.
 
-The M1 coverage projects were scripted through the retired GTK editor
-(``build_projects.py``); this one uses the backend services (the same
-commands as the desktop editor) so it can be regenerated headless::
+The first coverage projects were built with the retired GTK editor and have no
+script. This one uses the backend services (the same commands as the desktop
+editor) so it can be regenerated headless::
 
     pixi run -e test python tools/baseline/build_earthing_project.py
 

@@ -429,7 +429,7 @@ fails the values test.
 | Capture harness | `tools/baseline/capture.py` (one subprocess per project), `tools/baseline/headless.py` (drives the headless `ProjectModel`, PyGObject blocked, M2). The GTK capture (`tools/baseline/legacy.py`, which drove `MainWindow`) was retired in M15 (ADR 0030; branch `archive/gtk`) |
 | Canonical form and tolerances | `tools/baseline/canonical.py` (section 3 table as constants) |
 | Comparison | `tools/baseline/compare.py` (CLI and test helper) |
-| Coverage project generator | `tools/baseline/build_projects.py` |
+| Coverage project generators | `tools/baseline/build_*_project.py`, through the services. The script of the first projects needed the GTK application; it is in the git history up to commit `6915f5f` (`tools/baseline/build_projects.py`) |
 | Coverage and edge projects | `tests/projects/*.gepro`, `tests/projects/edge/*.gepro` |
 | Baseline | `tests/baseline/<project>/`, `tests/baseline/environment.json` |
 | Test | `tests/test_baseline.py` (headless capture; until M15 also a GTK capture, and the headless one was `tests/test_headless_baseline.py`) |
@@ -441,7 +441,6 @@ Commands:
 pixi run -e test test-baseline                       # capture afresh and compare
 pixi run -e test baseline-capture --out /tmp/cap
 pixi run -e test python tools/baseline/compare.py /tmp/cap tests/baseline
-pixi run -e test build-test-projects                 # regenerate tests/projects
 ```
 
 The headless comparison uses the same tolerances. Two differences are
