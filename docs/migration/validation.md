@@ -7110,6 +7110,6 @@ Is of 27 pairs gets smaller, by up to 24 %. The limit for an instantaneous trip 
 
 Tests:
 
-- Engine 3315 passed, 24 expected failures. New: `tests/engine/test_fault_heating.py`; the time of the DC part is compared with the integral of the DC part.
-- Services 559 passed, 2 skipped, 1 failed; baseline and the other project suites 83 passed, 1 failed. Both failures are `cov_generator_supply` with the values above. `tests/baseline/` is not changed.
+- On the branch with master merged in: engine 3343 passed, 24 expected failures. New: `tests/engine/test_fault_heating.py`; the time of the DC part is compared with the integral of the DC part.
+- Services 564 passed, 2 skipped, 1 failed; baseline and the other project suites 83 passed, 1 failed. Both failures are `cov_generator_supply` with the values above. `tests/baseline/` is not changed.
 - Not run: frontend, sidecar and desktop checks (no change there).
