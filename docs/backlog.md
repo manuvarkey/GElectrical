@@ -23,7 +23,7 @@ evidence in the [validation log](migration/validation.md).
 | 2 | **Built 2026-12-30, merged 2026-12-31** ([ADR 0099](decisions/0099-results-that-could-be-wrong.md)). Other results that can be wrong | C169, C40, C101, C96. A message in place of an unreliable result: C36, C37, C38, C99, C125. Library items of 110 kV and above are taken out: C86, C108, C162 |
 | 3 | **Built and merged 2026-12-31.** Simplify the code. No result moves ([validation log](migration/validation.md)) | C166, C159 and other tools without a use, functions that are hard to read, this page reduced to what is open |
 | 3a | **Started 2026-12-31.** Short-time rating of a breaker compared with its delay | C177 |
-| 3b | New earthing inputs: two-layer soil, soil measurements, backfill. After 3a (owner, 2026-12-31). The owner reviews each part before the next | E08 |
+| 3b | New earthing inputs: two-layer soil, soil measurements, backfill. After 3a (owner, 2026-12-31). The owner reviews each part before the next. **Two-layer soil built 2026-12-31**, for review ([ADR 0102](decisions/0102-earthing-soil-in-two-layers.md)) | E08 |
 | 4 | Release close-out. **On hold: starts only when the owner says so**, as the owner first reviews and adds items | R01 to R03. Signing and stores (R04) wait until the owner calls the application stable |
 
 **Deferred:** saved supply configurations and their report (C178), the fault current field of inverters (C179), stages 3 and 5 of [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) (C100 and C99),
@@ -81,8 +81,8 @@ Inputs, messages and builds that should behave better. No calculated value is wr
 | Q05 | Warnings for inputs outside the usual range, for example uk below the minimum of IEC 60076-5. |  |
 | Q06 | Test projects for cases that no project covers: a source out of service with earthing inputs, an open switch with a board beyond it, a changeover in position 2, and let-through data on both sides of a transformer. Joined with C93. | [ADR 0047](decisions/0047-earth-networks.md), [ADR 0075](decisions/0075-combined-protection-coordination-view.md) |
 | C176 | Earthing design: for a rod or pipe about 2 to 6 times as long as wide, the change with elements twice as long is 3 to 10 %, so the message *Use a smaller element size* appears, but a smaller size changes nothing. The resistance itself is within 3 %. Small, as such pipes are rare. | [ADR 0100](decisions/0100-earthing-library-as-a-dependency.md) |
-| C175 | Leave Matplotlib out of the development environments too (owner, 2026-12-31). The package `earthing` 3.0.0 requires it. An override in `pixi.toml` was tried, but pixi then rejects its own lock file. Needs an optional extra in the library, or a corrected pixi. The application does not contain it. | [ADR 0100](decisions/0100-earthing-library-as-a-dependency.md) |
-| E08 | Earthing design module: two-layer soil, voltage drop along conductors, current density of the electrodes, a regression project with a layout, and a try in the packaged application. | [ADR 0080](decisions/0080-earthing-design-module.md), [ADR 0081](decisions/0081-soil-coupling-of-earth-networks.md) |
+| C175 | Leave Matplotlib out of the development environments too (owner, 2026-12-31). The package `earthing` (3.0.0 and 3.1.0) requires it. An override in `pixi.toml` was tried, but pixi then rejects its own lock file. Needs an optional extra in the library, or a corrected pixi. The application does not contain it. | [ADR 0100](decisions/0100-earthing-library-as-a-dependency.md) |
+| E08 | Earthing design module: soil measurements and backfill (two-layer soil is built, [ADR 0102](decisions/0102-earthing-soil-in-two-layers.md)), voltage drop along conductors, current density of the electrodes, a regression project with a layout, and a try in the packaged application. | [ADR 0080](decisions/0080-earthing-design-module.md), [ADR 0081](decisions/0081-soil-coupling-of-earth-networks.md) |
 
 ## Rules and studies wanted later
 

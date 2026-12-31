@@ -182,7 +182,8 @@ before that release join the chain without a new version (owner,
 `gelectrical/design/earthing/layout.py`. Earth currents of a layout are numbers
 (A), or `[re, im]` when they were taken from a fault; `fault` then names it, with its
 duration `t_s` and `basis`. An outline without a network is isolated metal or only for reference (`isolated`); a file
-without this key gets the default of its kind. A file without designs has no such
+without this key gets the default of its kind. The soil of a layout (`soil`) is `Project value`, `Own value` (`rho`) or `Two layers` (`rho_upper`,
+`rho_lower`, `layer_depth`; [ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md)); a file without these gets their defaults, and its results do not change. A file without designs has no such
 member. A member of an unknown module or of a newer schema is kept as stored.
 Program versions before the module ignore the members and drop them on save.
 

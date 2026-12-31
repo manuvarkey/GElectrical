@@ -6846,3 +6846,48 @@ all lines 56,170 and 53,914.
 - Every module of the engine and the backend can be imported. The sidecar specification collects them by itself and names no removed module.
 - Each commit of the second half was also compared alone on four projects (84 files each): no difference. The full comparison ran on the first half and on the end state.
 - Not run: the sidecar bundle, the packaged application, a build of the user manual.
+
+## 2026-12-31 — Earthing library 3.1.0 and soil in two layers (branch `claude/earthing-two-layers`)
+
+*Current.* [ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md). No result of an existing project moves. `tests/baseline/` is not touched.
+
+### Before and after
+
+| Compared | Result |
+| --- | --- |
+| Library 3.0.0 and 3.1.0, 12 layouts with uniform soil: resistances, currents, densities, limits, maps, voltages along a line | 1212 arrays, all identical bit by bit |
+| The same 12 layouts before and after all changes | 1212 arrays, all identical bit by bit |
+| Baseline capture of the 24 projects of `sample_files/` and `tests/projects/` | 1034 of 1035 files identical byte by byte. The other one records the checksum of `pixi.lock` |
+| Report of a layout with uniform soil | Identical except the time of creation |
+
+No project in the repository contains an earthing layout, so the layouts were built by a script. The comparison needs the same number of threads: another number moves last digits, with the old code as well.
+
+### Two layers against an independent calculation
+
+A rod is calculated without images and without the library: the layers are matched for each wave number, the result is integrated numerically, and the rod is solved with rings of its own.
+
+| Rod | Upper / lower layer, depth | GElectrical | Independent |
+| --- | --- | ---: | ---: |
+| 3 m | 100 / 20 Ω·m, 1.5 m | 9.790 Ω | 9.779 Ω |
+| 3 m | 100 / 1000 Ω·m, 1.5 m | 73.79 Ω | 73.84 Ω |
+| 6 m | 103 / 462 Ω·m, 3.14 m | 33.512 Ω | 33.512 Ω |
+| 3 m, upper layer only | 100 / 20 Ω·m, 5 m | 30.28 Ω | 30.25 Ω |
+| Top at 3 m, lower layer only | 50 / 500 Ω·m, 2 m | 144.94 Ω | 144.66 Ω |
+
+All cases agree within 0.2 %; the surface potential 1, 5 and 30 m from a source in either layer within 0.3 %. The formula of Chow, Elsherbiny and Salama (1996)
+for a rod in two layers agrees within 10 %, which is the accuracy of the formula in these cases.
+
+- Grid of 20 m x 20 m with four rods of 6 m: 2.123 Ω in uniform soil of 103 Ω·m, 5.301 Ω with 103 / 462 Ω·m and 3.14 m, as in the approved design (2.12 and 5.30 Ω).
+- Equal layers give the uniform result within 0.1 %.
+- Upper layer 900 m deep: 2.141 Ω. The rest above 2.123 Ω is ρ ln(1/(1−K)) / (2πh), as expected for a distant boundary.
+- Upper layer 0.1 m thin: 9.28 Ω, against 9.52 Ω in uniform soil of 462 Ω·m.
+- Not found: a published example of a whole grid in two layers with all its inputs. The grid is therefore checked only by the limits above and by the rods.
+
+### Tests
+
+- Python: engine 3243 passed, 18 skipped, 24 expected failures; services 559 passed, 2 skipped; baseline and the other project suites 84 passed.
+- `npm run check` in its parts: format, boundaries, licences, tools, types and build pass; 337 tests of EngineeringUI and 100 of the application pass. Storybook builds.
+- Browser tests: 49 passed, 2 failed (`labels.spec.ts`, label widths). The commit before this work fails the same two with the same values on this machine.
+- `bundle-backend` and `sidecar-smoke` pass on Linux. The sidecar contains no file of Matplotlib.
+- Looked at in the browser in both themes: soil fields, section, 3D view and current density. The new browser test chooses the soil and enters the values with the keyboard.
+- Not run: Windows, macOS, `cargo check` (no change there), the packaged desktop window.

@@ -112,6 +112,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0098](0098-supply-configurations.md) | Supply configurations: several sources, switched or in parallel | Parts 1 and 2 built, part 3 deferred |
 | [0099](0099-results-that-could-be-wrong.md) | Corrections of results that could be wrong | Accepted |
 | [0100](0100-earthing-library-as-a-dependency.md) | The `earthing` library as a dependency in place of the local copy, shortest piece of thick pipes | Accepted |
+| [0102](0102-earthing-soil-in-two-layers.md) | Earthing design: soil in two layers, drawing field of the property inspector, size limit by the number of images | Accepted in direction (owner, 2026-12-31), built; the size limit waits for approval |
 
 ## Template
 
