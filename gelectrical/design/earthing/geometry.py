@@ -151,6 +151,12 @@ def display(electrode):
     return result
 
 
+def electrode_size(layout):
+    """The longer side of the area of all electrodes on the plan (m); 0 without any"""
+    area = extent(dict(layout, outlines=[]))
+    return max(area[2] - area[0], area[3] - area[1]) if area else 0.0
+
+
 def extent(layout):
     """``(x0, y0, x1, y1)`` of all electrodes and outlines, or None"""
     xs, ys = [], []

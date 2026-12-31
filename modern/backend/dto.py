@@ -49,10 +49,11 @@ def _graph_options(field):
 def field_schema(code, field):
     """FieldSchema of one engine field dictionary. ``message``: ``{'status': 'info' or 'warning', 'text'}`` shown under
     the field; ``drawing``: the drawing of a field of type 'drawing' (scene layers, for example of
-    ``gelectrical.design.earthing.soilsection``)"""
+    ``gelectrical.design.earthing.soilsection``); ``table``: columns and rows of a field of type 'table' (for example
+    ``gelectrical.design.earthing.measurements``)"""
     images = field.get('selection_image_list')
     # Only a few fields have these
-    extras = {key: field[key] for key in ('message', 'drawing') if field.get(key)}
+    extras = {key: field[key] for key in ('message', 'drawing', 'table') if field.get(key)}
     return json_safe({
         'code': code,
         'type': field.get('type'),

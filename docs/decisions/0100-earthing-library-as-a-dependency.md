@@ -33,6 +33,20 @@ calculation is the same. 12 layouts were compared bit by bit (1212 arrays: resis
 Stored solutions stay valid. This is on purpose: the version is stored with a solution, but does not decide whether it is out of date, and the hash of the geometry does not contain it.
 A later version that moves results has to make the solutions out of date in the hash, as the shortest piece did (section 3).
 
+### Version 3.2.0 (2026-12-31)
+
+The pinned version is now 3.2.0. `current_density()` now also gives the current and the surface in each soil layer, which GElectrical uses for the limit of the current density
+([ADR 0102](0102-earthing-soil-in-two-layers.md) D3). Backfill around plates and plates in both soil layers are also new; GElectrical does not use them yet.
+
+19 layouts (16 in uniform soil, 3 in two layers) were compared at full precision: 361 arrays of resistances, currents, densities, limits, maps and voltages along a line.
+
+- 14 layouts without plates: no difference in any bit.
+- 5 layouts with plates: the resistances differ by up to 6e-16 and the other results by up to 6e-15 of their value (the check with larger elements by up to 2e-13), because the places of the elements are added up in another order.
+
+**Announced change: strips with short elements.** Up to 3.1.0, elements shorter than about 0.35 of the width of the strip counted as lying on each other, and some were left out.
+A strip of 3 m x 1 m with elements of 0.3 m gives 18.00 Ohm with 3.1.0 and 16.96 Ohm with 3.2.0. GElectrical cannot reach this: its shortest piece is 1.5 times the radius of the conductor that stands for
+the strip (section 3), 0.375 of the width, also if a smaller size is entered. With that size both versions give 17.0951 Ohm. So stored solutions stay valid, and the hash of the geometry does not change.
+
 ## 2. Matplotlib
 
 The package requires Matplotlib, but loads it only for its plots. GElectrical does not use them.

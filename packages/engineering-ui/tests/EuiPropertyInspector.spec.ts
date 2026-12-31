@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import EuiPropertyInspector from "../src/inspectors/EuiPropertyInspector.vue";
 import { section } from "../stories/fixtures/drawing";
 import { loadFields, loadValues } from "../stories/fixtures/fields";
@@ -201,9 +201,11 @@ describe("EuiPropertyInspector", () => {
     const small = new File([new Uint8Array(4)], "small.png", { type: "image/png" });
     Object.defineProperty(input.element, "files", { value: [small], configurable: true });
     await input.trigger("change");
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    const last = wrapper.emitted("change")?.at(-1)?.[0] as { value: string } | undefined;
-    expect(last?.value).toMatch(/^data:image\/png;base64,/);
+    // Reading the file takes longer on a busy machine
+    await vi.waitFor(() => {
+      const last = wrapper.emitted("change")?.at(-1)?.[0] as { value: string } | undefined;
+      expect(last?.value).toMatch(/^data:image\/png;base64,/);
+    });
   });
 
   it("draws selection images given by the host", () => {

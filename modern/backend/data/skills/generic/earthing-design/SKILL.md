@@ -22,6 +22,10 @@ fences and areas to check.
    apply. Do not assume a soil resistivity; ask for a measured value. `soil` of the
    layout chooses it: `Project value` (settings page `Earthing`), `Own value` (`rho`),
    or `Two layers` (`rho_upper`, `rho_lower` in ohm metre, `layer_depth` in m).
+   With readings of a four-pin (Wenner) test, `set_measurements` stores them and `get_earthing_design`
+   gives the two layers found (`measurements`: `soil`, `largest` difference in %, `messages`).
+   `use_measurements` then takes them as the soil. Give the user the largest difference and the
+   messages; different soils can fit the same readings, so do not call a fit good.
 3. `edit_earthing_design`: `add_layout`, `add_network`, `add` electrodes and
    outlines, `set_layout`. Give `ref` to new objects and use `"$ref"` later in
    the same call. In `batch`, a network made by `edit_earth_networks` can be
@@ -51,7 +55,8 @@ fences and areas to check.
 - The faults are listed with the worst first, for its voltage and duration.
 - `result.density` is the average current density of each electrode (A/m²) against the
   `limit` above which the soil dries out during the fault. `over` lists the electrodes above it.
-  With two soil layers each electrode has its own limit (`limits`), and one in both layers the lower of the two.
+  With two soil layers the part of an electrode in each layer is checked against the limit of that layer (`parts`); the worst
+  part counts (`electrodes`, `limits`, `layers`). The standards state the limit for a whole electrode, so this is the stricter reading.
   It is for the chosen fault only: with `faults.worse_density` check that fault as well.
 - Read `warnings` of the layout: an electrode exactly on another one has no effect.
 - An earth network is in one layout only. In a layout its resistance is

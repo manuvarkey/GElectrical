@@ -47,12 +47,26 @@ export function logValueText(value: number, unit: string): string {
   return formatEngineering(Number((10 ** value).toPrecision(4)), unit);
 }
 
+/** 1, 2 and 5 of each decade inside `range`. */
+export function fineValues([min, max]: EuiRange): number[] {
+  const values: number[] = [];
+  if (!(min > 0 && max > min)) return values;
+  for (let exponent = Math.floor(Math.log10(min)); exponent <= Math.ceil(Math.log10(max)); exponent++) {
+    for (const mantissa of [1, 2, 5]) {
+      const value = Number((mantissa * 10 ** exponent).toPrecision(12));
+      if (value >= min && value <= max) values.push(value);
+    }
+  }
+  return values;
+}
+
 /** Text of an axis value in log10 space: decades only. */
 export function logAxisLabel(value: number): string {
   return isWhole(value) ? formatEngineering(Number((10 ** Math.round(value)).toPrecision(12))) : "";
 }
 
 export function logAxis(spec: EuiAxisSpec, theme: EuiChartTheme, position: "x" | "y") {
+  const fine = spec.fineLabels ? { customValues: fineValues(spec.range).map(lg) } : {};
   return {
     type: "value" as const,
     min: lg(spec.range[0]),
@@ -67,13 +81,16 @@ export function logAxis(spec: EuiAxisSpec, theme: EuiChartTheme, position: "x" |
     nameGap: position === "x" ? 26 : 44,
     nameTextStyle: { color: theme.text, fontFamily: theme.fontFamily, fontSize: theme.fontSize },
     axisLine: { show: true, onZero: false, lineStyle: { color: theme.axis } },
-    axisTick: { show: true, lineStyle: { color: theme.axis } },
+    axisTick: { ...fine, show: true, lineStyle: { color: theme.axis } },
     axisLabel: {
+      ...fine,
       color: theme.textMuted,
       fontFamily: theme.fontFamily,
       fontSize: theme.fontSize,
       hideOverlap: true,
-      formatter: logAxisLabel,
+      formatter: spec.fineLabels
+        ? (value: number) => formatEngineering(Number((10 ** value).toPrecision(4)))
+        : logAxisLabel,
     },
     splitLine: { show: true, lineStyle: { color: theme.grid } },
     minorTick: { show: false },

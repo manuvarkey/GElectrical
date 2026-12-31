@@ -14,7 +14,9 @@
   example a preview). Font fields get a family list and a size when the host
   passes `font-families`; selection lists show their images when the host
   passes `images` (URL by image name). A field with a `message` shows it below
-  the control, and a field of type `drawing` is a read-only drawing. With `defaults` a field whose value
+  the control, and a field of type `drawing` is a read-only drawing. A field of
+  type `table` is a table of rows: it emits `rows` with all of them after each
+  edit, and takes the errors of its cells as `code[row].column`. With `defaults` a field whose value
   differs from its default has a marker and a reset button that emits
   `change` with the default value. Keyboard: Tab
   moves between fields, Enter commits, Escape reverts, Space toggles a check
@@ -46,6 +48,21 @@
           :data-tooltip="row.field.tooltip || undefined"
         >
           <EuiDrawing v-if="row.field.drawing" :drawing="row.field.drawing" />
+          <EuiVerdict v-if="row.field.message" class="eui-inspector__message" :status="row.field.message.status">
+            {{ row.field.message.text }}
+          </EuiVerdict>
+        </div>
+        <div v-else-if="row.field.type === 'table'" class="eui-inspector__after" :data-field="row.field.code">
+          <InspectorTableField
+            v-if="row.field.table"
+            :id="row.id"
+            :code="row.field.code"
+            :caption="row.field.caption"
+            :table="row.field.table"
+            :readonly="row.readonly"
+            :errors="errors"
+            @rows="emit('rows', row.field.code, $event)"
+          />
           <EuiVerdict v-if="row.field.message" class="eui-inspector__message" :status="row.field.message.status">
             {{ row.field.message.text }}
           </EuiVerdict>
@@ -306,8 +323,9 @@ import EuiVerdict from "../controls/EuiVerdict.vue";
 import EuiDrawing from "../drawing/EuiDrawing.vue";
 import InspectorFontField from "./InspectorFontField.vue";
 import InspectorImageField from "./InspectorImageField.vue";
+import InspectorTableField from "./InspectorTableField.vue";
 import InspectorTextField from "./InspectorTextField.vue";
-import type { EuiFieldAction, EuiFieldChange, EuiFieldSchema, EuiFieldValue } from "./types";
+import type { EuiFieldAction, EuiFieldChange, EuiFieldSchema, EuiFieldValue, EuiTableRow } from "./types";
 
 export interface EuiPropertyInspectorProps {
   fields: EuiFieldSchema[];
@@ -373,6 +391,8 @@ const emit = defineEmits<{
   change: [change: EuiFieldChange];
   edit: [code: string];
   action: [code: string, id: string];
+  /** All rows of a table field after one edit, with the editable columns. */
+  rows: [code: string, rows: EuiTableRow[]];
 }>();
 
 const uid = useId();

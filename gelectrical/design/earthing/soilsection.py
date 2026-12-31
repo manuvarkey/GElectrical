@@ -28,7 +28,7 @@ Depths are to scale. Horizontally the layout is made narrower to fit."""
 from ...core import constants
 from ...core.fields import get_field_dict
 from ...symbols import scene
-from . import geometry
+from . import geometry, measurements
 from .layout import LAYOUT_FIELDS, SOIL_PROJECT, fields_of, is_layered, plain, soil_text
 
 # Sizes in drawing units, about 1 px on the screen
@@ -49,6 +49,10 @@ def fields(layout, ground, values):
     for code, field in fields_of(LAYOUT_FIELDS, values).items():
         result[code] = field
         if code == 'layer_depth':
+            result['measurements'] = dict(
+                get_field_dict('data', 'Measured soil', '', '', status_inactivate=False,
+                               tooltip='Readings of the four-pin test (Wenner), and the two soil layers found from them.'),
+                message=measurements.origin(layout))
             result['soil_section'] = dict(
                 get_field_dict('drawing', 'Section through the soil', '', None,
                                tooltip='Depths are to scale, horizontal distances are not.'),
@@ -112,7 +116,8 @@ def drawing(layout, ground):
 
     # Step 3: the electrodes in the colours of their earth networks
     models += _electrodes(layout, scale, surface)
-    models.append(('text', texts, 'normal'))
+    models += [('text', texts, 'normal'),
+               ('text', [_text(WIDTH - MARGIN, HEIGHT - TEXT_HEIGHT, 'not to scale', 'right')], 'inactive')]
     description = 'Section through the soil. %s.' % soil_text(ground)
     if is_layered(ground):
         description += ' ' + reach_text(layout, ground)

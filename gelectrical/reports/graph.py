@@ -213,6 +213,10 @@ def _halo_text(attrs, color, text):
             '<text %s fill="%s">%s</text>' % (attrs, color, text)]
 
 
+def _marker_style(color, hollow):
+    return 'fill="#ffffff" stroke="%s" stroke-width="1"' % color if hollow else 'fill="%s"' % color
+
+
 class GraphImage():
     """Class for handling graph image"""
 
@@ -350,8 +354,10 @@ class GraphImage():
                     self._markers(add, points, color)
                 legend.append((model.title, color, 'line', marker))
             elif model.mode == constants.GRAPH_DATATYPE_FREE:
-                self._markers(add, points, color)
-                legend.append((model.title, color, 'point', True))
+                # Hollow points: values that are shown but do not count
+                hollow = bool(model.model.get('hollow'))
+                self._markers(add, points, color, hollow)
+                legend.append((model.title, color, 'hollow' if hollow else 'point', True))
             elif model.mode == constants.GRAPH_DATATYPE_POLYGON:
                 valid = [p for p in points if p is not None]
                 if valid:
@@ -461,11 +467,11 @@ class GraphImage():
             add('<path d="%s" fill="none" %s/>' % (''.join(paths), attrs))
 
     @staticmethod
-    def _markers(add, points, color):
+    def _markers(add, points, color, hollow=False):
         circles = ['<circle cx="%s" cy="%s" r="%s"/>' % (_num(x), _num(y), _num(MARKER_RADIUS))
                    for x, y in (p for p in points if p is not None)]
         if circles:
-            add('<g fill="%s">%s</g>' % (color, ''.join(circles)))
+            add('<g %s>%s</g>' % (_marker_style(color, hollow), ''.join(circles)))
 
     @staticmethod
     def _sample(points, steps=8):
@@ -514,8 +520,9 @@ class GraphImage():
                 if kind == 'area':
                     add('<rect x="%s" y="%s" width="%s" height="%s" fill="%s" fill-opacity="0.2" stroke="%s" stroke-width="1.5"/>'
                         % (_num(x), _num(cy - size*0.35), _num(swatch), _num(size*0.7), color, color))
-                elif kind == 'point':
-                    add('<circle cx="%s" cy="%s" r="%s" fill="%s"/>' % (_num(x + swatch/2), _num(cy), _num(MARKER_RADIUS), color))
+                elif kind in ('point', 'hollow'):
+                    add('<circle cx="%s" cy="%s" r="%s" %s/>' % (_num(x + swatch/2), _num(cy), _num(MARKER_RADIUS),
+                                                                _marker_style(color, kind == 'hollow')))
                 else:
                     dash = ' stroke-dasharray="3.7 1.6"' if kind == 'dash' else ''
                     add('<path d="M%s %sh%s" stroke="%s" stroke-width="%s"%s/>'
@@ -553,8 +560,9 @@ class GraphImage():
             if kind == 'area':
                 add('<rect x="%s" y="%s" width="%s" height="%s" fill="%s" fill-opacity="0.2" stroke="%s" stroke-width="1.5"/>'
                     % (_num(sx), _num(cy - size*0.35), _num(swatch), _num(size*0.7), color, color))
-            elif kind == 'point':
-                add('<circle cx="%s" cy="%s" r="%s" fill="%s"/>' % (_num(sx + swatch/2), _num(cy), _num(MARKER_RADIUS), color))
+            elif kind in ('point', 'hollow'):
+                add('<circle cx="%s" cy="%s" r="%s" %s/>' % (_num(sx + swatch/2), _num(cy), _num(MARKER_RADIUS),
+                                                            _marker_style(color, kind == 'hollow')))
             else:
                 dash = ' stroke-dasharray="3.7 1.6"' if kind == 'dash' else ''
                 width = 1 if kind == 'dash' else LINE_WIDTH

@@ -47,9 +47,13 @@ FIELD_SCHEMA = _obj({
     'graph_options': _nullable(_obj({'x_limits': {'type': 'array'}, 'y_limits': {'type': 'array'},
                                      'x_label': STR, 'y_label': STR})),
     'project_list': _nullable({'enum': ['earth_networks']}),
-    # Only where a field has them: a text under the field, and the drawing of a field of type 'drawing'
+    # Only where a field has them: a text under the field, the drawing of a field of type 'drawing',
+    # and the columns and rows of a field of type 'table'
     'message': {'type': 'object', 'properties': {'status': {'enum': ['info', 'warning']}, 'text': {'type': 'string'}}},
     'drawing': {'type': 'object'},
+    'table': {'type': 'object', 'properties': {'columns': {'type': 'array'}, 'rows': {'type': 'array'},
+                                               'max_rows': {'type': 'integer'}},
+              'required': ['columns', 'rows']},
 }, required=('code', 'type', 'caption', 'enabled', 'editable'))
 
 ELEMENT_TYPE = _obj({

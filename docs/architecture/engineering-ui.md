@@ -49,7 +49,7 @@ packages/engineering-ui/
 │   ├── navigation/         # EuiHeaderBar, EuiApplicationMenu, EuiRibbon (commands, choice menus with a switcher and an add style, status read-out panels with detail lines), EuiCommandPalette, EuiDocumentRail
 │   ├── workspace/          # EuiWorkspace (panels/splitters), EuiStatusBar, EuiNotifications
 │   ├── datagrid/           # EuiDataGrid (Tabulator adapter), cell navigation helpers
-│   ├── inspectors/         # EuiPropertyInspector (schema-driven; image fields, messages under fields, drawing fields, defaults and reset), EuiResultList, EuiMessageList
+│   ├── inspectors/         # EuiPropertyInspector (schema-driven; image fields, messages under fields, drawing fields, table fields (height limit with `--eui-table-field-height`), defaults and reset), EuiResultList, EuiMessageList
 │   ├── charts/             # EuiChart (ECharts adapter), EuiLogLogPlot, EuiStackedLogPlot, EuiCurveEditor, EuiSeriesChart
 │   ├── drawing/            # viewport (zoom/pan), grid, snapping, selection, SVG symbol sprite; EuiDrawing (small read-only drawing from data); space/ (EuiSpaceView: 3D view with camera, ground, grid, axes and host layers)
 │   ├── composables/        # useShortcuts, useResizeObserver, useFocusTrap, useKeyboardList
@@ -84,6 +84,10 @@ for development inside the workspace ([ADR 0017](../decisions/0017-frontend-work
   `EuiCurveSeries`, `EuiRibbonGroup`, ...).
 - No backend-specific naming: an inspector receives `fields: EuiFieldSchema[]`
   and `values`, emits `change(code, rawText | value)` and shows `errors` passed in.
+- A field of type `table` (*current*, [ADR 0103](../decisions/0103-earthing-soil-measurements.md)) has its columns and rows in `table`
+  (`EuiTableColumn`: like a field, with `editable`, `default`, limits and `dims` for a yes/no column that switches its row). It emits
+  `rows(code, rows)` with the editable columns of all rows, once for one edit, one paste or one switch of a column, and shows the errors at
+  `code[row].column`. The host checks everything; the typed text stays until the host has new rows or Escape is pressed.
 - Keyboard first: every interactive component supports keyboard operation and
   visible focus; documented in its story.
 - Styling through tokens (CSS custom properties). Components never hard-code

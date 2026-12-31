@@ -747,7 +747,8 @@ export function useShell(client: BackendClient = useBackendClient()) {
       p.profileEditor.value ||
       p.coordination.value ||
       p.networkEditor.value ||
-      design.dataOpen
+      design.dataOpen ||
+      design.measurementsOpen
     );
   }
 

@@ -27,8 +27,8 @@ from types import SimpleNamespace
 import numpy as np
 
 from ....core import constants, style
-from ....design.earthing import geometry, layout as layouts, permissible, results, soilsection, solver, \
-    voltagemaps
+from ....design.earthing import geometry, layout as layouts, measurements as soil_measurements, permissible, \
+    results, soilsection, solver, voltagemaps
 from ....design.registry import readable
 from ..content import Cell, Figure, Heading, KeyValues, Row, Table, TableColumn, Text
 from .base import Option, SectionKind
@@ -50,8 +50,9 @@ DENSITY_NOTE = ('The average is the current of the electrode divided by its surf
                 'the resistance of the electrode rises.')
 DENSITY_PEAK_NOTE = ('The highest value is that of one element, near the ends and edges. It depends on the element size and '
                      'is not compared with the limit.')
-LAYERS_NOTE = ('Each electrode is compared with the limit of the soil layer in which it lies, and an electrode in both layers '
-               'with the lower limit of the two.')
+LAYERS_NOTE = ('The part of an electrode in each soil layer is compared with the limit of that layer, as the current gathers in '
+               'the layer that conducts better. The standards state the limit for a whole electrode, so this is the stricter '
+               'reading.')
 SECTION_NOTE = 'Depths are to scale, horizontal distances are not.'
 PROFILE_NOTE = ('The curve of the touch voltage is for metal at every place along the line. The table and the map count '
                 'only the places where connected metal can be reached.')
@@ -228,6 +229,8 @@ class EarthingDesignSection(SectionKind):
                        Figure(earthingplan.data_url(earthingplan.soil_svg(soilsection.drawing(layout, ground), font))),
                        Text((soilsection.reach_text(layout, ground), SECTION_NOTE), 'note')]
 
+        blocks += self._measurements(context, layout, anchor)
+
         # Step 2: plan and electrodes
         if layout['electrodes'] or layout['outlines']:
             blocks += [Heading('Plan', anchor + '-plan', 4),
@@ -256,6 +259,61 @@ class EarthingDesignSection(SectionKind):
             blocks += self._densities(project, layout, solved, names, anchor)
             blocks += self._voltages(context, project, layout, solved, names, limits, anchor, with_maps, font)
         return blocks
+
+    def _measurements(self, context, layout, anchor):
+        """Readings of the soil with four pins, their chart and the two layers found from them"""
+        found = soil_measurements.evaluate(layout)
+        if not found['readings']:
+            return []
+        # Step 1: the readings. What was calculated from the reading is named in the note
+        rows = tuple((Cell(k), Cell('Yes' if item['use'] else 'No'), Cell(item['spacing']),
+                      Cell(layouts.plain(item['resistance'])), Cell(layouts.plain(item['resistivity'])),
+                      Cell('' if item['difference'] is None else '%+.1f' % item['difference']))
+                     for k, item in enumerate(found['readings'], 1))
+        values = layout['measurements']['values']
+        measured = values['reading'].lower()
+        note = ['Four-pin test (Wenner). The %s was measured; the other value is calculated.' % measured]
+        if values['pin_depth']:
+            note.append('Depth of the pins: %g m.' % values['pin_depth'])
+        if values['conditions']:
+            note.append('Date and condition of the soil: %s.' % values['conditions'].rstrip('.'))
+        note.append('Difference: + if the reading is above the curve of the soil found.')
+        blocks = [Heading('Soil measurements', anchor + '-measurements', 4),
+                  Table('design-measurements', _columns(
+                      ('Sl.No.', 10, False), ('Used', 10, False), ('Spacing (m)', 18, True), ('Resistance (Ohm)', 21, True),
+                      ('Resistivity (Ohm.m)', 21, True), ('Difference from curve (%)', 20, True)), rows, style='fixed'),
+                  Text(tuple(note), 'note'), self._measurement_figure(context, found)]
+        # Step 2: the soil found, and what to know about it
+        soil = found['soil']
+        if soil:
+            blocks += [KeyValues((Row('Upper layer found', Cell(layouts.plain(soil['rho_upper']), 'Ohm.m')),
+                                  Row('Lower layer found', Cell(layouts.plain(soil['rho_lower']), 'Ohm.m')),
+                                  Row('Depth of the upper layer found', Cell(layouts.plain(soil['layer_depth']), 'm')),
+                                  Row('Largest difference between readings and curve',
+                                      Cell('%.1f' % found['largest'], '%')))),
+                       Text(tuple(found['notes']), 'note')]
+        messages = [message['text'] for message in found['messages']]
+        return blocks + [Text((*messages, soil_measurements.origin(layout)['text']), 'note')]
+
+    @staticmethod
+    def _measurement_figure(context, found):
+        """Chart of the measured resistivity against the spacing, with the curve of the soil found"""
+        from ...graph import GraphImage
+        models = []
+        if found['curve']:
+            x, y = zip(*found['curve'])
+            models.append({'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': 'Curve of the soil found', 'xval': x, 'yval': y})
+        for title, used in (('Readings used', True), ('Readings not used', False)):
+            readings = [item for item in found['readings'] if item['use'] == used]
+            if readings:
+                models.append({'mode': constants.GRAPH_DATATYPE_FREE, 'title': title, 'hollow': not used,
+                               'xval': [item['spacing'] for item in readings],
+                               'yval': [item['resistivity'] for item in readings]})
+        limits = [[*found['ranges'][axis], 0, 'log'] for axis in ('spacing', 'resistivity')]
+        graph = GraphImage(*limits, '', 'Spacing (m)', 'Resistivity (Ohm.m)',
+                           graph_params={'marker': False, 'legend': 'below'}, font=context.graph_font)
+        graph.add_plots(models)
+        return Figure(graph.data_url(figsize=PROFILE_SIZE))
 
     def _resistances(self, context, layout, names, layered):
         solution = layout['solution']
@@ -321,19 +379,19 @@ class EarthingDesignSection(SectionKind):
         if density is None:
             return []
         peaks = results.highest_element_densities(layout, solved, layout['currents'])
-        currents = results.electrode_currents(layout, layout['currents'])
+        limits = permissible.density(project, layout)[0]
+        layered = layouts.is_layered(layouts.soil(project, layout))
+        # One row for each electrode; with two soil layers one for its part in each layer
         rows = []
         for k, item in enumerate(layout['electrodes'], 1):
-            value = density['electrodes'].get(item['uid'])
-            if value is None:
-                continue
-            status = '' if density['limit'] is None else 'failed' if item['uid'] in density['over'] else 'passed'
-            rows.append((Cell(k), Cell(item['values']['name'] or layouts.ELECTRODE_TYPES[item['type']].name),
-                         Cell(names[item['network']]), Cell(geometry.surface(item), decimals=3, fixed=True),
-                         Cell(abs(currents[item['uid']]), decimals=1, fixed=True),
-                         Cell(value, decimals=0, fixed=True, status=status),
-                         Cell(peaks.get(item['uid'], 0.0), decimals=0, fixed=True)))
-        limits = permissible.density(project, layout)[0]
+            for layer, part in density['parts'].get(item['uid'], {}).items():
+                status = '' if limits is None else 'failed' if part['value'] > part['limit'] else 'passed'
+                rows.append((Cell(k), Cell(item['values']['name'] or layouts.ELECTRODE_TYPES[item['type']].name),
+                             Cell(names[item['network']]), *([Cell(layer.capitalize())] if layered else []),
+                             Cell(part['surface'], decimals=3, fixed=True),
+                             Cell(part['value']*part['surface'], decimals=1, fixed=True),
+                             Cell(part['value'], decimals=0, fixed=True, status=status),
+                             Cell(peaks[item['uid']][layer], decimals=0, fixed=True)))
         if limits is None:
             notes = [density['note']]
         elif len(limits) == 1:
@@ -343,8 +401,11 @@ class EarthingDesignSection(SectionKind):
                                      % (limits['upper'], limits['lower'])), LAYERS_NOTE]
         return [Heading('Current density of the electrodes', anchor + '-density', 4),
                 Table('design-density', _columns(
-                    ('Sl.No.', 7, False), ('Electrode', 18, False), ('Earth network', 17, False), ('Surface (m²)', 13, True),
-                    ('Current (A)', 13, True), ('Average (A/m²)', 16, True), ('Highest (A/m²)', 16, True)),
+                    ('Sl.No.', 7, False), ('Electrode', 18, False), ('Earth network', 17, False),
+                    *([('Soil layer', 10, False), ('Surface (m²)', 11, True), ('Current (A)', 11, True),
+                       ('Average (A/m²)', 13, True), ('Highest (A/m²)', 13, True)] if layered else
+                      [('Surface (m²)', 13, True), ('Current (A)', 13, True), ('Average (A/m²)', 16, True),
+                       ('Highest (A/m²)', 16, True)])),
                     tuple(rows), style='fixed'), Text((*notes, DENSITY_PEAK_NOTE), 'note')]
 
     def _voltages(self, context, project, layout, solved, names, limits, anchor, with_maps, font):
@@ -359,7 +420,9 @@ class EarthingDesignSection(SectionKind):
             item, limit = maps[kind], limits.get(kind)
             if item['max'] is None:
                 continue
-            status = '' if limit is None else 'passed' if item['max'] <= limit else 'failed'
+            # The touch voltage everywhere is no check: nothing need be there to touch, and it grows with the map
+            checked = limit is not None and not (kind == 'touch' and item['everywhere'])
+            status = '' if not checked else 'passed' if item['max'] <= limit else 'failed'
             rows.append((Cell(title), Cell(item['max'], decimals=0, fixed=True, status=status),
                          Cell('' if limit is None else limit, decimals=0, fixed=True),
                          Cell('(%.1f, %.1f)' % tuple(item['at']))))
@@ -369,7 +432,8 @@ class EarthingDesignSection(SectionKind):
         found = maps['touch']['outlines']
         notes = []
         if maps['touch']['everywhere']:
-            notes.append('No outline is connected to an earth network, so the touch voltage is that of %s at every place%s.'
+            notes.append('No outline is connected to an earth network, so the touch voltage is that of %s at every place%s. '
+                         'It is not compared with the limit, as nothing need be there to touch.'
                          % (names[profile['network']],
                             ', and that of the isolated metal within %g m of it' % voltagemaps.TOUCH_REACH if found else ''))
         else:

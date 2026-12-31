@@ -231,7 +231,7 @@ def compact_field(schema):
 
 
 def compact_fields(schemas):
-    return [compact_field(s) for s in schemas if s.get('type') not in ('heading', 'drawing')]
+    return [compact_field(s) for s in schemas if s.get('type') not in ('heading', 'drawing', 'table')]
 
 
 def element_ref(element):
@@ -535,6 +535,10 @@ def get_earthing_design(owner, args):
                     outline_kinds={item['kind']: item['name'] for item in types['outlines']})
     layout = owner.call('earthing_design.layout', {'layout': args['layout']})
     layout['fields'] = compact_fields(layout.pop('field_schema'))
+    # The curve is for the chart, and the readings are given without their table
+    measured = layout['measurements']
+    layout['measurements'] = dict({k: v for k, v in measured.items() if k not in ('curve', 'ranges', 'field_schema')},
+                                  fields=compact_fields(measured['field_schema']))
     # The shape is for drawing; the fields are listed with the types
     layout['electrodes'] = [{k: v for k, v in item.items() if k not in ('shape', 'field_schema')}
                             for item in layout['electrodes']]
@@ -845,8 +849,8 @@ def edit_load_profiles(owner, args):
     return transaction(owner, args, 'Update load profiles', lambda: apply_load_profiles(owner, args))
 
 
-EARTHING_OPS = ('add_layout', 'remove_layout', 'set_layout', 'use_fault', 'add_network', 'remove_network', 'add', 'set',
-                'delete', 'move', 'copy')
+EARTHING_OPS = ('add_layout', 'remove_layout', 'set_layout', 'set_measurements', 'use_measurements', 'use_fault', 'add_network',
+                'remove_network', 'add', 'set', 'delete', 'move', 'copy')
 
 
 def apply_earthing_design(owner, args, refs, prefix=''):
@@ -897,7 +901,8 @@ def _earthing_op(owner, op, refs, field):
 
 @tool('edit_earthing_design',
       'Earthing layout ops in one undo step: add_layout{name,ref}, remove_layout, '
-      'set_layout{values,currents:{network:A}}, use_fault{node}, add_network{network}, remove_network, add{electrodes:[{type,network,values,points,ref}],'
+      'set_layout{values,currents:{network:A}}, set_measurements{values,readings:[{use,spacing,resistance}]}, '
+      'use_measurements, use_fault{node}, add_network{network}, remove_network, add{electrodes:[{type,network,values,points,ref}],'
       'outlines:[{kind,name,network,isolated,points}]}, set{uids,changes}, delete{uids}, move, copy{uids,dx,dy,network}. '
       'Metres; all but add_layout take layout.',
       {'ops': arr({'type': 'object', 'properties': {'op': enum(*EARTHING_OPS)}, 'required': ['op']}, MAX_OPS)},

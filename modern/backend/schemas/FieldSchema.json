@@ -123,6 +123,24 @@
         }
       ]
     },
+    "table": {
+      "properties": {
+        "columns": {
+          "type": "array"
+        },
+        "max_rows": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "type": "object"
+    },
     "tooltip": {
       "type": "string"
     },

@@ -12,6 +12,11 @@ interface Layout {
   result: { current: boolean; r: number[][] } | null;
 }
 
+interface MeasuredLayout {
+  values: { soil: string };
+  measurements: { readings: { use: boolean }[] };
+}
+
 async function layoutOf(page: Page): Promise<Layout> {
   const session = await activeSession(page.request);
   const { layouts } = await backend<{ layouts: { uid: string }[] }>(
@@ -253,7 +258,8 @@ test("draws a layout, calculates it and shows the touch voltage", async ({ page 
   await current.press("Tab");
   await expect(page.getByTestId("earthing-map")).toBeVisible();
   await expect(page.getByTestId("map-panel")).toContainText("Highest");
-  await expect(page.getByTestId("map-panel")).toContainText("the limit of 199 V");
+  await expect(page.getByTestId("map-highest")).toContainText("limit 199 V");
+  await expect(page.getByTestId("map-highest")).not.toContainText("above");
   // The current density of the electrodes, for 100 Ohm.m and 0.5 s
   await expect(panel.getByTestId("density")).toContainText("within the limit of 1071 A/m²");
   // Results of one part of the layout
@@ -525,13 +531,13 @@ test("soil in two layers: the section among the fields, the results and the 3D v
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  const depth = data.getByRole("textbox", { name: "Depth of the upper layer (m)" });
+  const depth = data.getByRole("textbox", { name: "Upper layer depth (m)" });
   await expect(depth).toBeVisible();
   await expect(data).toContainText("Both layers have the same resistivity");
   for (const [name, value] of [
-    ["Resistivity of the upper layer (Ohm.m)", "103"],
-    ["Resistivity of the lower layer (Ohm.m)", "462"],
-    ["Depth of the upper layer (m)", "3.14"],
+    ["Upper layer (Ω·m)", "103"],
+    ["Lower layer (Ω·m)", "462"],
+    ["Upper layer depth (m)", "3.14"],
   ] as const) {
     const box = data.getByRole("textbox", { name });
     await box.fill(value);
@@ -557,4 +563,205 @@ test("soil in two layers: the section among the fields, the results and the 3D v
   await expect(badge).toHaveCount(0);
   await soil.click();
   await expect(badge).toBeVisible();
+});
+
+test("the checks name the worst outline, the highest value of the map is no check, and the view fits beside the results", async ({
+  page,
+}) => {
+  await startApp(page);
+  const session = await activeSession(page.request);
+  const call = <T>(method: string, params: Record<string, unknown>) =>
+    backend<T>(page.request, method, params, session);
+  await call("earthnetworks.set", { networks: [{ name: "Site earth", r_earth: 10, notes: "" }], links: [] });
+  const [network] = await call<{ uid: string }[]>("earthnetworks.get", {});
+  const { value: layout } = await call<{ value: string }>("earthing_design.add_layout", { name: "Site" });
+  await call("earthing_design.add_network", { layout, network: network!.uid });
+  await call("earthing_design.add", {
+    layout,
+    electrodes: [
+      { type: "mesh", network: network!.uid, values: { length_x: 20, length_y: 20, n_x: 5, n_y: 5, element_size: 1 } },
+    ],
+  });
+  await call("earthing_design.set_layout", {
+    layout,
+    values: { limit: "IEEE 80, 50 kg" },
+    currents: { [network!.uid]: 500 },
+  });
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+  await expect(page.getByTestId("earthing-plan")).toBeVisible();
+
+  // The results open beside the drawing: it is fitted again, as nobody has moved it
+  await command(page, "design-solve").click();
+  const panel = page.getByTestId("map-panel");
+  await expect(page.getByTestId("density")).toBeVisible();
+  const mesh = page.getByTestId("earthing-plan").locator("[data-id]").first();
+  const right = async () => {
+    const [drawn, results] = [await mesh.boundingBox(), await panel.boundingBox()];
+    return results!.x - (drawn!.x + drawn!.width);
+  };
+  await expect.poll(right).toBeGreaterThan(0);
+
+  // Without outlines nothing is checked, and the value of the map is not judged
+  await command(page, "design-map-touch").click();
+  const highest = page.getByTestId("map-highest");
+  await expect(highest).toContainText(/Highest on the map [\d.]+ V, limit [\d.]+ V/);
+  const check = page.getByTestId("outlines-check");
+  await expect(check).toContainText("Touch voltage not checked");
+
+  // The worst of two outlines is named with its value
+  const square = (a: number, b: number) => [
+    [a, a],
+    [b, a],
+    [b, b],
+    [a, b],
+  ];
+  await call("earthing_design.add", {
+    layout,
+    outlines: [
+      { kind: "fence", name: "North fence", network: network!.uid, points: [...square(-6, 26), [-6, -6]] },
+      { kind: "fence", network: network!.uid, points: [...square(-2, 22), [-2, -2]] },
+    ],
+  });
+  await expect(check).toContainText(
+    /North fence: touch voltage [\d.]+ V, above the limit of [\d.]+ V\. 1 more outline is above it/,
+    { timeout: 30000 },
+  );
+  await expect(check.getByRole("button", { name: "Select" })).toBeVisible();
+
+  // The step voltage can occur anywhere, so its highest value is a check, also without its map. Opening the map then
+  // needs no calculation
+  const step = page.getByTestId("step-check");
+  await expect(step).toContainText(/Step voltage [\d.]+ V at X .*(within|above) the limit/, { timeout: 30000 });
+  const value = (await step.textContent())!.match(/[\d.]+ V/)![0];
+  await command(page, "design-map-step").click();
+  await expect(page.getByTestId("map-highest")).toContainText(`Highest on the map ${value}`, { timeout: 1000 });
+  // Another earth current: worked out again by itself
+  await call("earthing_design.set_layout", { layout, currents: { [network!.uid]: 250 } });
+  await expect(step).not.toContainText(value);
+  await expect(step).toContainText(/Step voltage [\d.]+ V at X .*(within|above) the limit/);
+});
+
+test("the chart of the soil measurements follows the size of the window", async ({ page }) => {
+  await startApp(page);
+  const session = await activeSession(page.request);
+  const call = <T>(method: string, params: Record<string, unknown>) =>
+    backend<T>(page.request, method, params, session);
+  const { value: layout } = await call<{ value: string }>("earthing_design.add_layout", { name: "Site" });
+  const readings = Array.from({ length: 20 }, (_item, index) => ({
+    use: true,
+    spacing: index + 1,
+    resistance: Number((20 / (index + 1)).toPrecision(3)),
+  }));
+  await call("earthing_design.set_measurements", { layout, readings });
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+  await command(page, "design-data").click();
+  await page
+    .getByTestId("design-data")
+    .getByRole("button", { name: /^Soil measurements/ })
+    .click();
+  const card = page.getByRole("dialog", { name: "Soil measurements" }).locator(".eui-dialog");
+  const chart = page.getByTestId("measurements-chart");
+  await expect(chart).toBeVisible();
+  const height = async (item: typeof card) => Math.round((await item.boundingBox())!.height);
+  await page.waitForTimeout(500); // the opening animation scales the window
+  const opened = [await height(card), await height(chart)];
+  // The window keeps its size while the rows scroll in the table
+  await page.waitForTimeout(700);
+  expect([await height(card), await height(chart)]).toEqual(opened);
+
+  const box = (await card.boundingBox())!;
+  const grip = [box.x + box.width - 4, box.y + box.height - 4] as const;
+  await page.mouse.move(...grip);
+  await page.mouse.down();
+  await page.mouse.move(grip[0] - 40, grip[1] - 60, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(() => height(card)).toBeLessThan(opened[0]! - 40);
+  // The chart gives up what the window lost, and nothing has to be scrolled but the rows
+  await expect.poll(async () => (await height(chart)) - (await height(card))).toBe(opened[1]! - opened[0]!);
+  await expect
+    .poll(() => card.locator(".eui-dialog__content").evaluate((item) => item.scrollHeight - item.clientHeight))
+    .toBe(0);
+});
+
+test.describe("soil measurements", () => {
+  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+  test("readings by keyboard and paste, the soil found, and taking it as one undo step", async ({ page }) => {
+    await startApp(page);
+    const session = await activeSession(page.request);
+    await backend(page.request, "earthing_design.add_layout", { name: "Site" }, session);
+    const detail = () => layoutOf(page) as unknown as Promise<MeasuredLayout>;
+    await page.getByRole("tab", { name: "Design", exact: true }).click();
+    await command(page, "design-data").click();
+    const data = page.getByTestId("design-data");
+    await data.getByRole("button", { name: /^Soil measurements…/ }).click();
+    const window = page.getByTestId("soil-measurements");
+    const take = page.getByTestId("use-measurements");
+    const cell = (name: string, row: number) => window.getByRole("textbox", { name: `${name}, row ${row}` });
+    const spacing = (row: number) => cell("Spacing (m)", row);
+    const resistance = (row: number) => cell("Resistance (Ω)", row);
+    await expect(take).toBeDisabled();
+
+    // Step 1: two readings with the keyboard alone. The first one is stored when both values are there
+    await spacing(1).focus();
+    await page.keyboard.type("1");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("16.4");
+    await page.keyboard.press("Enter");
+    await expect(spacing(2)).toBeFocused();
+    await page.keyboard.type("2");
+    await page.keyboard.press("Enter");
+    await expect(resistance(2)).toBeFocused();
+    await page.keyboard.type("9.2");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await detail()).measurements.readings.length).toBe(2);
+    await expect(window).toContainText("Use readings of at least 3 different spacings");
+    await expect(take).toBeDisabled();
+
+    // Step 2: the others from a spreadsheet that shows decimal commas
+    await page.evaluate(() => navigator.clipboard.writeText("4\t5,95\r\n8\t4,35\r\n16\t3,1\r\n32\t1,94\r\n"));
+    await expect(spacing(3)).toBeFocused();
+    await page.keyboard.press("Control+V");
+    await expect(window).toContainText("Commas were read as decimal signs: 5,95 as 5.95.");
+    const soil = page.getByTestId("measurements-soil");
+    await expect(soil).toContainText("103.1");
+    await expect(soil).toContainText("461.7");
+    await expect(soil).toContainText("1.9 %");
+    await expect(page.getByTestId("measurements-chart").locator("canvas")).toBeVisible();
+    expect((await detail()).values.soil).toBe("Project value");
+
+    // Step 3: wrong text stays with its error, and Escape takes it back without closing the window
+    await resistance(3).fill("-5");
+    await resistance(3).press("Enter");
+    await expect(resistance(3)).toHaveAttribute("aria-invalid", "true");
+    await expect(resistance(3)).toHaveValue("-5");
+    await resistance(3).press("Escape");
+    await expect(resistance(3)).toHaveValue("5.95");
+    await expect(resistance(3)).not.toHaveAttribute("aria-invalid");
+
+    // Step 4: the box in the heading switches all readings
+    const all = window.getByRole("checkbox", { name: "Use, all rows" });
+    await all.uncheck();
+    await expect(take).toBeDisabled();
+    await all.check();
+    await window.getByRole("checkbox", { name: "Use, row 6" }).uncheck();
+    await expect(all).toHaveJSProperty("indeterminate", true);
+    await expect(soil).toContainText("450.5");
+
+    // Step 5: the layers become the soil of the layout, and one undo takes them back
+    await take.click();
+    await expect(window).toBeHidden();
+    await expect(data).toContainText("The soil values are from the soil measurements.");
+    const lower = data.getByRole("textbox", { name: "Lower layer (Ω·m)" });
+    await expect(lower).toHaveValue("450.5");
+    expect((await detail()).values.soil).toBe("Two layers");
+    await lower.fill("400");
+    await lower.press("Enter");
+    await expect(data).toContainText("The soil values were changed by hand");
+    await backend(page.request, "history.undo", {}, session);
+    await backend(page.request, "history.undo", {}, session);
+    const undone = await detail();
+    expect(undone.values.soil).toBe("Project value");
+    expect(undone.measurements.readings.map((item) => item.use)).toEqual([true, true, true, true, true, false]);
+  });
 });

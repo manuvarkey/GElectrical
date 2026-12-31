@@ -56,27 +56,49 @@ def electrode_currents(layout, currents):
 def densities(project, layout, currents, t_s=None):
     """Current density of the electrodes for earth currents, or None if it
     cannot be worked out: ``{'electrodes': {uid: A/m²}, 'limits': {uid: A/m²}
-    or None, 'value', 'electrode', 'limit', 'ok', 'over': [uid], 'note'}``.
-    ``electrode`` is the worst one, with its ``value`` and ``limit``: the
-    highest against its limit, or the highest of all without limits.
+    or None, 'layers': {uid: layer}, 'parts': {uid: {layer: {'value', 'surface',
+    'limit'}}}, 'value', 'electrode', 'limit', 'ok', 'over': [uid], 'note'}``.
 
-    The value of an electrode is its current divided by its surface. The
-    formulas of the standards are for this average, so it is what is compared
-    with the limit."""
-    each = electrode_currents(layout, currents)
-    if not each or not any(each.values()):
+    The value of an electrode is its current divided by its surface. With two
+    soil layers this is done for its part in each layer, against the limit of
+    that layer, because the current gathers in the layer that conducts better
+    (ADR 0102 D3). ``electrodes``, ``limits`` and ``layers`` are those of the
+    worst part. ``electrode`` is the worst one, with its ``value`` and
+    ``limit``: the highest against its limit, or the highest of all without limits."""
+    if not any(phasors(currents).values()):
         return None
-    values = {item['uid']: abs(each[item['uid']])/geometry.surface(item)
-              for item in layout['electrodes'] if item['uid'] in each}
-    if not values:
+    limits, note = permissible.density(project, layout, t_s)
+    parts = {}
+    for uid, layers in _electrode_parts(layout, currents).items():
+        parts[uid] = {layer: {'value': abs(current)/surface, 'surface': surface, 'limit': limits[layer] if limits else None}
+                      for layer, (current, surface) in layers.items()}
+    if not any(part['value'] for layers in parts.values() for part in layers.values()):
         return None
-    limits, note = permissible.electrode_densities(project, layout, t_s)
-    # The limits differ only with two soil layers; otherwise the worst electrode is the one with the highest value
-    worst = max(values, key=lambda uid: (values[uid]/limits[uid] if limits else 0, values[uid]))
-    over = [uid for uid, value in values.items() if limits and value > limits[uid]]
-    return {'electrodes': values, 'limits': limits, 'value': values[worst], 'electrode': worst,
-            'limit': limits[worst] if limits else None, 'ok': not over if limits else None, 'over': over, 'note': note,
+
+    def severity(part):
+        return (part['value']/part['limit'] if limits else 0, part['value'])
+
+    layers = {uid: max(found, key=lambda layer: severity(found[layer])) for uid, found in parts.items()}
+    worst = {uid: parts[uid][layer] for uid, layer in layers.items()}
+    electrode = max(worst, key=lambda uid: severity(worst[uid]))
+    over = [uid for uid, part in worst.items() if limits and part['value'] > part['limit']]
+    return {'electrodes': {uid: part['value'] for uid, part in worst.items()},
+            'limits': {uid: part['limit'] for uid, part in worst.items()} if limits else None, 'layers': layers, 'parts': parts,
+            'value': worst[electrode]['value'], 'electrode': electrode, 'limit': worst[electrode]['limit'],
+            'ok': not over if limits else None, 'over': over, 'note': note,
             'standard': permissible.density_standard(layout)}
+
+
+def _electrode_parts(layout, currents):
+    """``{electrode uid: {layer: (current into the soil, surface)}}``. Uniform soil counts as the upper layer"""
+    solution = layout['solution']
+    if solution and solution.get('layers'):
+        vector = current_vector(currents, solution['networks'])
+        return {uid: {layer: (complex(np.dot(part['shares'], vector)), part['surface']) for layer, part in parts.items()}
+                for uid, parts in solution['layers'].items()}
+    each = electrode_currents(layout, currents) or {}
+    return {item['uid']: {'upper': (each[item['uid']], geometry.surface(item))}
+            for item in layout['electrodes'] if item['uid'] in each}
 
 
 def elements(layout, solved):
@@ -109,10 +131,12 @@ def element_densities(layout, solved, currents):
 
 
 def highest_element_densities(layout, solved, currents):
-    """``{electrode uid: A/m²}``: the highest value of an element of each electrode"""
+    """``{electrode uid: {layer: A/m²}}``: the highest value of an element of each electrode in each soil layer it reaches"""
     highest = {}
-    for uid, value in zip(elements(layout, solved)['electrode'], element_densities(layout, solved, currents)):
-        highest[uid] = max(highest.get(uid, 0.0), float(value))
+    layers = solved.model.soil.layer_of(solved.model.get_mesh()['loc'][:, 2])
+    for uid, layer, value in zip(elements(layout, solved)['electrode'], layers, element_densities(layout, solved, currents)):
+        found = highest.setdefault(uid, {})
+        found[str(layer)] = max(found.get(str(layer), 0.0), float(value))
     return highest
 
 
@@ -120,6 +144,23 @@ def highest_element_densities(layout, solved, currents):
 
 def _row(caption, value, unit, tooltip):
     return {'caption': caption, 'value': value, 'unit': unit, 'tooltip': tooltip}
+
+
+def _density_rows(parts, layered):
+    """Current density of an electrode, with two soil layers for each layer it reaches and with the limit there"""
+    if not layered:
+        part = parts['upper']
+        return [_row('Current density', part['value'], 'A/m²', 'Average over the electrode: its current divided by its surface '
+                     'in the soil of %.3g m².' % part['surface'])]
+    rows = []
+    for layer, part in parts.items():
+        rows.append(_row('Current density, %s layer' % layer, part['value'], 'A/m²', 'Average over the part of the electrode in '
+                         'the %s soil layer: the current from this part divided by its surface of %.3g m².'
+                         % (layer, part['surface'])))
+        if part['limit'] is not None:
+            rows.append(_row('Limit, %s layer' % layer, part['limit'], 'A/m²', 'Highest permissible current density in the %s '
+                             'soil layer.' % layer))
+    return rows
 
 
 def electrode_results(layout, names, density=None, peaks=None):
@@ -152,13 +193,9 @@ def electrode_results(layout, names, density=None, peaks=None):
             rows.append(_row('IE per metre', abs(current)/length, 'A/m', 'Mean current into the soil for each metre of the '
                              'conductor.'))
         if density and item['uid'] in density['electrodes']:
-            rows.append(_row('Current density', density['electrodes'][item['uid']], 'A/m²', 'Average over the electrode: its '
-                             'current divided by its surface in the soil of %.3g m².' % geometry.surface(item)))
-            if density['limits'] and len(set(density['limits'].values())) > 1:
-                rows.append(_row('Limit of the density', density['limits'][item['uid']], 'A/m²', 'Limit for the soil layer in '
-                                 'which the electrode lies. For an electrode in both layers it is the lower one of the two.'))
+            rows += _density_rows(density['parts'][item['uid']], bool(solution['layers']))
             if peaks and item['uid'] in peaks:
-                rows.append(_row('Highest density', peaks[item['uid']], 'A/m²', 'At the element with the highest current '
+                rows.append(_row('Highest density', max(peaks[item['uid']].values()), 'A/m²', 'At the element with the highest current '
                                  'density. More current flows into the soil near the ends and edges, so this is above the '
                                  'average. It depends on the element size and is not compared with the limit.'))
         rows.append(_row('UE', voltages[network], 'V', 'Size of the voltage of %s, and so of this electrode, to remote earth.'

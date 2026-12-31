@@ -298,6 +298,7 @@
       @apply="properties.applyLoadProfiles"
     />
     <DesignDataDialog v-if="design.active" :design="design" />
+    <MeasurementsDialog v-if="design.active" :design="design" />
     <EarthNetworkDialog
       v-if="properties.networkEditor.value"
       :networks="properties.networkEditor.value"
@@ -421,6 +422,7 @@ const GraphDialog = defineAsyncComponent(() => import("./components/GraphDialog.
 const DesignCenter = defineAsyncComponent(() => import("./earthing-design/DesignCenter.vue"));
 const DesignLeft = defineAsyncComponent(() => import("./earthing-design/DesignLeft.vue"));
 const DesignInspector = defineAsyncComponent(() => import("./earthing-design/DesignInspector.vue"));
+const MeasurementsDialog = defineAsyncComponent(() => import("./earthing-design/MeasurementsDialog.vue"));
 const DesignDataDialog = defineAsyncComponent(() => import("./earthing-design/DesignDataDialog.vue"));
 
 const props = defineProps<{ client?: BackendClient }>();

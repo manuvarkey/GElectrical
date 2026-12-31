@@ -63,7 +63,7 @@ pandapower = "==3.5.6"
 # Same version as the official weasyprint-windows-onedir executable (ADR 0016).
 weasyprint = "==70.0"
 # Earthing design (ADR 0100), the owner's library
-earthing = "==3.1.0"
+earthing = "==3.2.0"
 
 [tasks]
 headless = "python tools/headless_run.py"

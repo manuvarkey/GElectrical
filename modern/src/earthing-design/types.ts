@@ -2,7 +2,7 @@
 // Data of the earthing design module (ADR 0080) as the backend sends it
 // (modern/backend/services/earthing_design.py). Lengths are in metres; x is to
 // the right and y upwards on the plan, z is negative below the ground.
-import type { EuiFieldSchema, EuiFieldValue } from "@kavilgroup/engineering-ui";
+import type { EuiFieldMessage, EuiFieldSchema, EuiFieldValue } from "@kavilgroup/engineering-ui";
 
 export type PlanPoint = [x: number, y: number];
 export type FieldValues = Record<string, EuiFieldValue>;
@@ -122,11 +122,15 @@ export interface LayoutResult {
   density: Density | null;
 }
 
-/** Average current density of each electrode (A/m²) against the limit. */
+export type SoilLayer = "upper" | "lower";
+
+/** Average current density of each electrode (A/m²) against the limit. With two soil layers that of its worst part. */
 export interface Density {
   electrodes: Record<string, number>;
-  /** Limit of each electrode, which depends on its soil layer; null if there is none. */
+  /** Limit of each electrode, which depends on the soil layer; null if there is none. */
   limits: Record<string, number> | null;
+  /** Layer of the worst part of each electrode. Uniform soil counts as the upper layer. */
+  layers: Record<string, SoilLayer>;
   /** The worst electrode, which is nearest to its limit or furthest above it, with its value and limit. */
   value: number;
   electrode: string;
@@ -140,6 +144,25 @@ export interface Density {
 }
 
 /** earthing_design.layout */
+/** Readings of the soil with four pins, and what Python finds from them. */
+export interface SoilMeasurements {
+  values: FieldValues;
+  field_schema: EuiFieldSchema[];
+  /** Resistance (ohm), resistivity (ohm metre), and how far the curve is from the reading (%). */
+  readings: { use: boolean; spacing: number; resistance: number; resistivity: number; difference: number | null }[];
+  /** The two layers found; null with too few readings. */
+  soil: { rho_upper: number; rho_lower: number; layer_depth: number } | null;
+  /** Largest difference (%) of the readings that are used. */
+  largest: number | null;
+  /** Spacing and resistivity along the curve of the soil found. */
+  curve: [spacing: number, resistivity: number][];
+  /** Ranges of the chart axes; null without readings. */
+  ranges: { spacing: [number, number]; resistivity: [number, number] } | null;
+  messages: EuiFieldMessage[];
+  /** What the fit does, and what to keep in mind. */
+  notes: string[];
+}
+
 export interface LayoutDetail {
   uid: string;
   name: string;
@@ -153,6 +176,7 @@ export interface LayoutDetail {
   outlines: Outline[];
   /** Lines of the voltages along them. */
   lines: ProfileLine[];
+  measurements: SoilMeasurements;
   /** Earth current into the soil by network (A), negative back out of it. */
   currents: Record<string, number>;
   /** Fault of the analysis that the currents are from; null if they are typed. `current`: the present results still

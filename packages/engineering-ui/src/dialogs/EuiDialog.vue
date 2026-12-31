@@ -38,6 +38,17 @@
     >
       <header class="eui-dialog__header" @pointerdown="startMove">
         <h2 :id="`${uid}-title`" class="eui-dialog__title">{{ title }}</h2>
+        <span
+          v-if="help"
+          class="eui-dialog__help"
+          tabindex="0"
+          role="img"
+          :aria-label="`About ${title}`"
+          :data-tooltip-heading="title"
+          :data-tooltip="help"
+        >
+          <EuiIcon name="help" :size="16" />
+        </span>
         <button
           type="button"
           class="eui-dialog__close eui-plain-button"
@@ -88,6 +99,8 @@ import EuiIcon from "../icons/EuiIcon.vue";
 export interface EuiDialogProps {
   modelValue: boolean;
   title: string;
+  /** Explanation behind a "?" in the title bar, for text that is not needed each time. */
+  help?: string;
   /** Label of the primary button; omit for dialogs with custom actions or none. */
   applyLabel?: string;
   cancelLabel?: string;
@@ -106,6 +119,7 @@ export interface EuiDialogProps {
 }
 
 const props = withDefaults(defineProps<EuiDialogProps>(), {
+  help: "",
   applyLabel: "",
   cancelLabel: "Cancel",
   closeLabel: "Close dialog",
@@ -129,25 +143,27 @@ const uid = useId();
 const card = ref<{ $el: HTMLElement } | null>(null);
 let observer: ResizeObserver | undefined;
 let settle: ReturnType<typeof setTimeout> | undefined;
-let reported: [number, number] | null = null;
+/** Inline size at the opening or after the last change. */
+let opening: string | null = null;
 let observed: HTMLElement | undefined;
 
-/** Reports the card size when the user changed it (the first call records the opening size). */
+/** Keeps and reports the card size when the user changed it. The browser writes a dragged size in the inline style;
+ *  other changes, such as longer content, leave the style alone and do not count. */
 function measure() {
   const element = observed;
   if (!element?.isConnected || !element.offsetWidth) return;
-  const size: [number, number] = [element.offsetWidth, element.offsetHeight];
-  if (!reported) reported = size;
-  else if (Math.abs(size[0] - reported[0]) > 2 || Math.abs(size[1] - reported[1]) > 2) {
-    reported = size;
-    emit("resize", size[0], size[1]);
-  }
+  const styled = `${element.style.width} ${element.style.height}`;
+  if (opening === null) opening = styled;
+  if (styled === opening) return;
+  opening = styled;
+  size.value = [element.offsetWidth, element.offsetHeight];
+  emit("resize", ...size.value);
 }
 
 function observe(element: HTMLElement | undefined) {
   observer?.disconnect();
   observed = props.resizable ? element : undefined;
-  reported = null;
+  opening = null;
   if (!observed) return;
   measure(); // the opening size
   if (typeof ResizeObserver === "function") {
@@ -164,7 +180,7 @@ function observe(element: HTMLElement | undefined) {
 const offset = ref<[number, number]>([0, 0]);
 // Size the user resized the dialog to (null: the size of the props). The
 // browser keeps a resized size in the inline style, which Vue writes again on
-// each change of the style (a move), so it is kept here too.
+// each change of the style or the content, so it is kept here too.
 const size = ref<[number, number] | null>(null);
 watch(
   () => props.modelValue,
@@ -278,6 +294,15 @@ function keydown(event: KeyboardEvent) {
   font-weight: 600;
   line-height: var(--eui-line-height);
   letter-spacing: normal;
+}
+.eui-dialog__help {
+  display: flex;
+  padding: var(--eui-space-2);
+  border-radius: var(--eui-radius);
+  color: var(--eui-icon);
+}
+.eui-dialog__help:focus-visible {
+  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
 }
 .eui-dialog__close {
   display: flex;

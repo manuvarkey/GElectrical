@@ -25,7 +25,9 @@
           :errors="design.errors"
           :readonly="!design.editable"
           :label="`Properties of ${title}`"
+          edit-label="Soil measurements…"
           @change="onChange"
+          @edit="design.measurementsOpen = true"
         />
         <p v-if="design.errors.points" class="inspector__note inspector__note--error">{{ design.errors.points }}</p>
         <PointsTable
@@ -315,13 +317,15 @@ const component = computed((): ComponentResults => {
     const value = density?.electrodes[electrode.uid];
     const limit = density?.limits?.[electrode.uid];
     const ok = !density?.over.includes(electrode.uid);
+    const layered = props.design.layout?.soil.layer_depth != null;
+    const where = layered && density ? ` in the ${density.layers[electrode.uid]} layer` : "";
     return {
       title: title.value,
       rows,
       verdict:
         value === undefined || !limit
           ? undefined
-          : { ok, text: `Current density ${ok ? "within" : "above"} the limit of ${short(limit)} A/m²` },
+          : { ok, text: `Current density${where} ${ok ? "within" : "above"} the limit of ${short(limit)} A/m²` },
       note:
         state ||
         (rows.length

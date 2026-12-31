@@ -6892,6 +6892,112 @@ for a rod in two layers agrees within 10 %, which is the accuracy of the formula
 - Looked at in the browser in both themes: soil fields, section, 3D view and current density. The new browser test chooses the soil and enters the values with the keyboard.
 - Not run: Windows, macOS, `cargo check` (no change there), the packaged desktop window.
 
+## 2026-12-31 — Soil measurements and table field (branch `claude/earthing-measurements`)
+
+*Current.* [ADR 0103](../decisions/0103-earthing-soil-measurements.md). No result of an existing project moves: the readings are new data, and only
+*Use these layers* changes the soil of a layout. `tests/baseline/` is not touched.
+
+### Fit against an independent calculation
+
+Readings come from an own series of images (Tagg), without the library.
+
+| Check | Result |
+| --- | --- |
+| Curve of the library against the own series, four soils, both signs of the contrast | Within 0.0084 % |
+| Fit of exact readings, 1 to 32 m: 100/450/3 m, 400/80/3 m, 50/1000/2 m, 1000/200/5 m | Each value within 0.5 % |
+| The same with noise of up to 3 % (100/450/3 m and 400/80/3 m) | Each value within 25 % |
+| Example of the approved design (16.4, 9.2, 5.95, 4.35, 3.1, 1.94 Ω at 1 to 32 m) | 103.1 / 461.7 Ω·m, 3.14 m, largest difference 1.9 %, as in the design |
+
+### Published examples
+
+| Readings | Source of the result | Published | GElectrical |
+| --- | --- | --- | --- |
+| Field readings of Dawalibi and Blattner (1984) | Pereira, Alves, Marinho, Revista de Engenharia e Tecnologia 10 (2018) no. 1 | 371.83 / 145.04 Ω·m, 2.70 m; with their second method 347.12 / 143.74 Ω·m, 2.88 m | 372.4 / 145.5 Ω·m, 2.70 m; largest difference 5.6 % |
+| Case II of He et al. (2013) | the same | 100.01 / 300.01 Ω·m, 5.0 m | 100.0 / 300.0 Ω·m, 5.00 m |
+| Calculated readings with noise of 3 to 5 % | Barić, Boras, Glavaš, Technical Gazette 19 (2012) no. 2 | true soil 100 / 200 Ω·m, 10 m | 100.3 / 202.5 Ω·m, 9.94 m; largest difference 5.3 % |
+
+### Where the result is not unique
+
+- Soil of 100 / 1000 Ω·m, 10 m, measured up to 16 m only: a lower layer of 500 Ω·m fits within 2.3 %, one of 10,000 Ω·m within 1.8 %. The curve still rises at the largest spacing.
+- Soil of 100 / 1000 Ω·m, 1 m, measured from 4 m on: depths of 0.25 to 2 m fit within 0.5 %. Only depth divided by the resistivity of the upper layer is known.
+- 160 random soils with noise: see D6 of the ADR.
+
+### Tests
+
+- Python: engine 3277 passed, 24 expected failures; services 564 passed, 2 skipped; baseline and the other project suites 84 passed.
+- The parts of `npm run check`: format, boundaries, licences, tools, types and build pass; 194 unit tests and 174 story tests of EngineeringUI and 102 of the application pass. Storybook builds.
+  In one of nine unit test runs, on a machine under full load, one test of `EuiPropertyInspector.spec.ts` failed. Its name was not recorded, and it did not happen again.
+- Browser tests: 50 passed, 2 failed (`labels.spec.ts`, label widths), the same two as before this work. The new one enters readings with the keyboard, pastes rows with decimal commas,
+  takes back a wrong value, switches all readings, uses the layers and undoes it.
+- The browser tests ran with the Chromium of the container, as the pinned version is not installed.
+- `bundle-backend` and `sidecar-smoke` pass on Linux. The sidecar contains no file of Matplotlib.
+- Looked at in the browser in both themes, also narrow: window, design data, table field, and the section of the report in light.
+- Not run: Windows, macOS, `cargo check` (no change there), the packaged desktop window, a screen reader (names, errors and states are checked by the tests only), pasting from a real spreadsheet program.
+
+## 2026-12-31 — Library 3.2.0, current density by soil layer, and review points (branch `claude/earthing-measurements`)
+
+*Current.* [ADR 0100](../decisions/0100-earthing-library-as-a-dependency.md), [ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md),
+[ADR 0103](../decisions/0103-earthing-soil-measurements.md). `tests/baseline/` is not touched. Compared at full precision: 19 layouts made by a script, 361 arrays.
+
+- **Library 3.2.0 against 3.1.0**: 14 layouts without plates are bit-identical. Five with plates differ by rounding only (resistance up to 6e-16 relative, others up to 6e-15).
+- **Current density**: uniform soil is bit-identical. With two layers each part of an electrode is checked against the limit of its own layer. This moves the result of layouts with two layers,
+  which were not released yet; a solution stored before counts as out of date.
+- **Other points**: nothing moved. The sign of the difference of a reading is turned: + is above the curve.
+
+Current density in percent of the limit (rod of 20 mm, top at 0.5 m, IS 3043, 1 s):
+
+| Upper / lower layer, depth | Rod, current | Before, whole rod | Now, worst part | Other part |
+| --- | --- | ---: | ---: | ---: |
+| 450 / 100 Ω·m, 3.0 m | 3 m, 100 A | 149 % | 216 %, lower | 87 % |
+| 450 / 100 Ω·m, 3.0 m | 2.8 m, 100 A | 159 % | 285 %, lower | 106 % |
+| 1000 / 100 Ω·m, 3.14 m | 3 m, 50 A | 111 % | 184 %, lower | 46 % |
+| 103 / 462 Ω·m, 3.14 m | 6 m, 100 A | 75 % | 62 %, upper | 31 % |
+
+A calculation without images agrees within 3 % for these parts. Smaller elements change a part of 0.36 m by 1.7 %, of 3 cm by 4 % and of 3 mm by about 7 %.
+Known limit: the end face of a rod is left out, so a part shorter than about the diameter gets a value that is too high.
+
+### Tests
+
+- Python: engine 3289 passed, 24 expected failures; services 564 passed, 2 skipped; baseline and the other project suites 84 passed.
+- The parts of `npm run check` pass: format, boundaries, licences, tools, types, build; 196 unit tests and 174 story tests of EngineeringUI, 102 of the application. Storybook builds.
+- Browser tests, with the Chromium of the container: 51 passed, 2 failed (`labels.spec.ts`, label widths), the same two as before this work. The new one checks the named worst outline,
+  the neutral highest value, the step voltage and the plan beside the results panel.
+- `bundle-backend` and `sidecar-smoke` pass on Linux. The sidecar contains no file of Matplotlib.
+- Looked at in the browser: plan, 3D view and Design data in light; window and table field in both themes.
+- Not run: Windows, macOS, `cargo check` (no change there), the packaged desktop window, a screen reader, pasting from a real spreadsheet program.
+
+### Table scrolling and step voltage in the background
+
+No Python code changed, so no calculated value moves and the Python suites were not run again.
+
+| Layout | Calculate | Touch voltage of the outlines | Step voltage map |
+| --- | ---: | ---: | ---: |
+| Mesh 20 m x 20 m, 4 rods, uniform soil | 0.15 s | 0.09 s | 0.55 s |
+| The same, two layers | 0.28 s | 0.69 s | 3.6 s |
+| Mesh 60 m x 60 m, 8 rods, uniform soil | 0.73 s | 0.16 s | 1.3 s |
+| The same, two layers | 2.7 s | 0.97 s | 7.2 s |
+
+- Single runs on 4 cores. Nearly all the time is the surface potential: 444 elements, 32,761 points and up to 35 images make about 500 million distances. The voltage differences take 0.005 s.
+- Highest step voltage with other spacings of the points, two layers: 20 m site 244.8 V at 0.2 m, 246.6 V at 0.25 m, 257.0 V at 0.5 m; 60 m site 88.4 V at 0.5 m (used there), 84.9 V at 0.25 m.
+- Tests: 197 unit tests and 175 story tests of EngineeringUI, 102 of the application; format, boundaries, licences, types, build and Storybook pass. Browser tests: 51 passed, the same 2 of `labels.spec.ts` failed.
+- The image test of `EuiPropertyInspector.spec.ts` that failed at times waited a fixed 20 ms for a file. It now waits until the file is read.
+
+### Soil measurements: closer rows, chart follows the window
+
+Layout only; no Python changed, so the Python suites were not run again and no
+result moves.
+
+- Rows of the table are 32 px apart (39 px before). At 1440 x 900 the window
+  shows 15 of 16 readings in full (10 before).
+- The chart takes the height left beside the table: 637 px (320 px before).
+  Dragging the window from 841 to 751 px makes the chart 547 px, and larger
+  again with the window.
+- Shared dialog: a size the user drags is now kept when the content changes;
+  before, the next redraw put the old size back.
+- EngineeringUI: unit 198 and stories 175 pass; app unit 102 pass; formatting,
+  boundaries, types, both builds pass. Browser tests: 52 pass, 2 fail
+  (`labels.spec.ts`, label widths; the same two as before this work).
+
 ## Instantaneous trip of the electronic Legrand DPX3 breakers (2026-12-31)
 
 *Current.* Library correction ([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)), and backlog C177 closed as no error.

@@ -31,6 +31,8 @@ export interface EuiCurveSeries extends EuiGrouped {
   points: EuiPoint[];
   /** Draws a marker at each data point. */
   showPoints?: boolean;
+  /** Separate points without a line, such as readings; hollow ones for those that do not count. */
+  symbols?: "filled" | "hollow";
   /** Tints the area above (and right of) or below (and left of) a falling curve. */
   fill?: "above" | "below";
 }
@@ -85,6 +87,8 @@ export interface EuiAxisSpec {
   label: string;
   unit: string;
   range: EuiRange;
+  /** Log axis: labels also at 2 and 5 of each decade, for a range of few decades. */
+  fineLabels?: boolean;
 }
 
 /** What a log-log plot area shows. */

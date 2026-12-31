@@ -199,6 +199,8 @@ watch(
 
 // -- View ---------------------------------------------------------------------------------
 
+/** The view of the last fit. */
+let fitted: EuiCamera | null = null;
 /** Fits the ground area and the content from `depth` to `height` into the view, beside the inset. */
 function fit() {
   const [x0, y0, x1, y1] = props.area;
@@ -210,7 +212,13 @@ function fit() {
   ]);
   const { width, height } = size.value;
   camera.value = fitCamera(camera.value, points, width > 2 * props.inset ? width - props.inset : width, height);
+  fitted = camera.value;
 }
+// A panel over the view was opened or closed: content that was not moved since the last fit is fitted beside it
+watch(
+  () => props.inset,
+  () => camera.value === fitted && fit(),
+);
 
 function zoomAt(direction: 1 | -1, at: EuiPoint) {
   const view = camera.value;

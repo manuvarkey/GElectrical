@@ -28,15 +28,32 @@ The schema of the module stays 1: it is not released yet, and old records are re
 | Soil coupling in the network analysis (ADR 0081) | Both layers, as it uses the stored matrix **R** |
 | Permissible touch and step voltage of IEEE 80 | Upper layer: people stand on it |
 | Permissible touch voltage of IS 3043 / IEC 61936-1 and ENA TS 41-24 | Does not depend on the soil |
-| Permissible current density (IS 3043, ENA EREC S34) | The layer in which the electrode lies (D3) |
+| Permissible current density (IS 3043, ENA EREC S34) | The layer of each part of the electrode (D3) |
 | Hash of the geometry | All three values. For uniform soil the hash is the same as before, so stored solutions stay valid |
 | Element size | Does not depend on the soil. The library also divides rods and conductors where the layers meet |
 | Line impedances with earth return | Project value, uniform |
 | Formulas for a first estimate | The application has none |
 
-**D3. Current density.** An electrode in both layers is checked against the lower of the two limits (decided by the owner). This is on the safe side, and can
-fail a rod that is fine. *Checks* shows the electrode that is worst against its own limit, which need not be the one with the highest density.
-In the colours of the 3D view red starts at the lowest limit of the electrodes.
+**D3. Current density.** Changed 2026-12-31. The part of an electrode in each layer, its current divided by its surface there, is checked against the limit of that layer, and the worst part counts.
+The current gathers in the layer that conducts better. The standards state the limit for a whole electrode, so checking each part is the stricter reading.
+
+The first rule compared the average of the whole electrode with the lower of the two limits. It was meant to be on the safe side, but was not always: with only a short part in the better layer,
+that part can be far above its limit. In other cases it was too strict. Rods of 20 mm with the top at 0.5 m, IS 3043, 1 s:
+
+| Electrode | Soil (Ω·m, Ω·m, m) | First rule | Upper part | Lower part |
+| --- | --- | ---: | ---: | ---: |
+| Rod 3 m, 100 A | 450 / 100, 3.0 | 531 against 357 A/m², 149 % | 87 % | **216 %** |
+| Rod 2.8 m, 100 A | 450 / 100, 3.0 | 568 against 357 A/m², 159 % | 106 % | **285 %** |
+| Rod 3 m, 50 A | 1000 / 100, 3.14 | 265 against 239 A/m², 111 % | 46 % | **184 %** |
+| Rod 6 m, 100 A | 103 / 462, 3.14 | 265 against 352 A/m², 75 % | **62 %** | 31 % |
+| Corner rods 6 m of a 20 m grid, 500 A | 1000 / 100, 3.14 | 190 against 239 A/m², 79 % | 10 % | **42 %** |
+
+A calculation without images agrees within 3 %. The element size matters little: 5 to 80 pieces move the lower part of 0.36 m by 1.7 %, one of 3 cm by 4 %.
+Known limit: the end face of a rod is left out of its surface. For a part shorter than about its diameter the value is therefore far too high, and the depth of a soil layer is not known that closely either.
+
+The solution of a layout with two layers therefore also stores the current and the surface of each part (`layers`), from `current_density()` of the library. Solutions of development versions
+without it count as out of date. Uniform soil gives the same values, bit by bit.
+In the colours of the 3D view red starts at the lowest limit of the layers that the electrodes reach.
 
 **D4. Plates.** The library cannot calculate a vertical plate that reaches both layers. The layout shows a warning, and the calculation stops with a
 message that names the plate. A plate that ends exactly where the layers meet counts as well, because rounding decides there.
@@ -78,7 +95,7 @@ With the colours of the current density only the edge of the surface is drawn, a
 ## Alternatives considered
 
 - **Two layers in the project settings.** Line impedances (Carson) need one value, so there would be two meanings of one input.
-- **Average limit of the current density by the length in each layer.** Closer, but the owner chose the simple rule on the safe side.
+- **Average limit of the current density by the length in each layer.** Hides a short part with a high density.
 - **A picture as SVG text from Python.** Raw markup in the page is a risk, and its colours could not follow the theme.
 - **A fixed smaller number of elements for two layers.** Too strict for similar layers and too loose for very different ones.
 

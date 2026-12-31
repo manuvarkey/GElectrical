@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- The voltage shown over the drawing: which one, for which earth currents,
-     its highest value against the limit, its colours and steps. -->
+     its highest value with the limit for comparison, its colours and steps.
+     Whether a limit is kept is said by the checks only (ChecksSection). -->
 <template>
   <section class="dr-section" aria-label="Voltage">
     <select
@@ -17,15 +18,9 @@
     <template v-if="design.mapKind">
       <p v-if="design.mapNotice" class="dr-warning" role="note">{{ design.mapNotice }}</p>
       <template v-else-if="map">
-        <EuiVerdict
-          v-if="map.max !== null"
-          :status="map.within_limit === null ? 'info' : map.within_limit ? 'pass' : 'fail'"
-          :data-tooltip="limitText"
-        >
-          Highest <strong>{{ short(map.max, 4) }} V</strong>
-          <template v-if="map.limit !== null"
-            >, {{ map.within_limit ? "within" : "above" }} the limit of {{ short(map.limit) }} V</template
-          >
+        <EuiVerdict v-if="map.max !== null" status="info" :data-tooltip="limitText" data-testid="map-highest">
+          Highest on the map <strong>{{ short(map.max, 4) }} V</strong>
+          <template v-if="map.limit !== null">, limit {{ short(map.limit) }} V</template>
           <template v-else-if="map.kind !== 'potential'">, no limit</template>
         </EuiVerdict>
         <p v-else role="note">No place to check is inside the area of the calculation.</p>

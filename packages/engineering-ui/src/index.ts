@@ -18,8 +18,12 @@ export type { EuiNotification, EuiStatusItem, EuiTone, EuiWorkspaceSizes } from 
 export type {
   EuiFieldAction,
   EuiFieldChange,
+  EuiFieldMessage,
   EuiFieldOption,
   EuiFieldSchema,
   EuiFieldType,
   EuiFieldValue,
+  EuiTableColumn,
+  EuiTableData,
+  EuiTableRow,
 } from "./inspectors/types";
