@@ -81,6 +81,10 @@ class Stack:
         self._redos.clear()
         self._receiver = self._undos
 
+    def undocount(self):
+        ''' Return the number of undos available. '''
+        return len(self._undos)
+
     def undotext(self):
         ''' Return a description of the next available undo. '''
         if self.canundo():
