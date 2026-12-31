@@ -6933,3 +6933,25 @@ Readings come from an own series of images (Tagg), without the library.
 - `bundle-backend` and `sidecar-smoke` pass on Linux. The sidecar contains no file of Matplotlib.
 - Looked at in the browser in both themes, also narrow: window, design data, table field, and the section of the report in light.
 - Not run: Windows, macOS, `cargo check` (no change there), the packaged desktop window, a screen reader (names, errors and states are checked by the tests only), pasting from a real spreadsheet program.
+
+## 2026-12-31 — Library 3.2.0, current density by soil layer, and review points (branch `claude/earthing-measurements`)
+
+*Current.* [ADR 0100](../decisions/0100-earthing-library-as-a-dependency.md), [ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md),
+[ADR 0103](../decisions/0103-earthing-soil-measurements.md). `tests/baseline/` is not touched. Compared at full precision: 19 layouts made by a script, 361 arrays.
+
+- **Library 3.2.0 against 3.1.0**: 14 layouts without plates are bit-identical. Five with plates differ by rounding only (resistance up to 6e-16 relative, others up to 6e-15).
+- **Current density**: uniform soil is bit-identical. With two layers each part of an electrode is checked against the limit of its own layer. This moves the result of layouts with two layers,
+  which were not released yet; a solution stored before counts as out of date.
+- **Other points**: nothing moved. The sign of the difference of a reading is turned: + is above the curve.
+
+Current density in percent of the limit (rod of 20 mm, top at 0.5 m, IS 3043, 1 s):
+
+| Upper / lower layer, depth | Rod, current | Before, whole rod | Now, worst part | Other part |
+| --- | --- | ---: | ---: | ---: |
+| 450 / 100 Ω·m, 3.0 m | 3 m, 100 A | 149 % | 216 %, lower | 87 % |
+| 450 / 100 Ω·m, 3.0 m | 2.8 m, 100 A | 159 % | 285 %, lower | 106 % |
+| 1000 / 100 Ω·m, 3.14 m | 3 m, 50 A | 111 % | 184 %, lower | 46 % |
+| 103 / 462 Ω·m, 3.14 m | 6 m, 100 A | 75 % | 62 %, upper | 31 % |
+
+A calculation without images agrees within 3 % for these parts. Smaller elements change a part of 0.36 m by 1.7 %, of 3 cm by 4 % and of 3 mm by about 7 %.
+Known limit: the end face of a rod is left out, so a part shorter than about the diameter gets a value that is too high.
