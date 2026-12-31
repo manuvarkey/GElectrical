@@ -27,7 +27,6 @@ import math
 import earthing as library
 
 from ...core import constants, standards
-from . import geometry
 from .layout import LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, fault_time, is_layered, soil
 
 # Fault durations (s) that the body current formula of IEEE 80 is for
@@ -85,17 +84,6 @@ def density(project, layout, t_s=None):
     if is_layered(ground):
         resistivities['lower'] = ground.rho_lower
     return {layer: float(library.max_current_density(rho, t, method)) for layer, rho in resistivities.items()}, ''
-
-
-def electrode_densities(project, layout, t_s=None):
-    """``({electrode uid: A/m²} or None, note)``: the limit of :func:`density` for each electrode. One that lies in both
-    soil layers gets the lower of the two limits (decided by the owner, ADR 0102). This is on the safe side."""
-    limits, note = density(project, layout, t_s)
-    if limits is None:
-        return None, note
-    ground = soil(project, layout)
-    return {item['uid']: min(limits[layer] for layer in geometry.layers(item, ground))
-            for item in layout['electrodes']}, note
 
 
 def density_standard(layout):

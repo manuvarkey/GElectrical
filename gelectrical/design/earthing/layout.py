@@ -78,6 +78,7 @@ BASIS_DESIGN = 'Earthing design'   # basis of a calculated earth resistance
 SOIL_PROJECT = 'Project value'
 SOIL_OWN = 'Own value'
 SOIL_TWO_LAYERS = 'Two layers'
+LAYERS = ('upper', 'lower')
 READING_RESISTANCE = 'Resistance'
 READING_RESISTIVITY = 'Resistivity'
 TIME_FAULT = 'Fault of the analysis'
@@ -733,8 +734,18 @@ def _physical(r):
                 and np.all(r <= 1.02*np.minimum.outer(own, own)) and np.linalg.eigvalsh(r)[0] > 0)
 
 
-def _load_solution(solution, networks):
-    """The stored solution, or None if it is not complete or not possible"""
+def _are_layer_shares(layers, size):
+    """True for the parts of the electrodes in the soil layers, as ``solver.SolvedLayout.layer_shares`` gives them"""
+    return isinstance(layers, dict) and all(
+        isinstance(parts, dict) and parts and set(parts) <= set(LAYERS) and all(
+            isinstance(part, dict) and _is_current(part.get('surface')) and part['surface'] > 0
+            and isinstance(part.get('shares'), list) and len(part['shares']) == size
+            and all(_is_current(value) for value in part['shares']) for part in parts.values())
+        for parts in layers.values())
+
+
+def _load_solution(solution, networks, layered):
+    """The stored solution, or None if it is not complete or not possible. ``layered``: the soil has two layers"""
     try:
         uids, r = solution['networks'], solution['r']
         size = len(uids)
@@ -748,9 +759,13 @@ def _load_solution(solution, networks):
                     isinstance(row, list) and len(row) == size and all(_is_current(v) for v in row)
                     for row in shares.values())):
                 shares = None       # not in files of the first version
-            return {'hash': solution['hash'], 'library': solution['library'], 'networks': list(uids),
+            layers = solution.get('layers') if layered else None
+            # Without the parts in the soil layers the current density cannot be checked: the solution is out of date
+            complete = not layered or _are_layer_shares(layers, size)
+            return {'hash': solution['hash'] if complete else '', 'library': solution['library'], 'networks': list(uids),
                     'r': [list(row) for row in r], 'elements': solution['elements'],
-                    'check': float(check) if isinstance(check, numbers.Real) else None, 'electrodes': shares}
+                    'check': float(check) if isinstance(check, numbers.Real) else None, 'electrodes': shares,
+                    'layers': layers if complete else None}
     except (KeyError, TypeError):
         pass
     return None
@@ -794,7 +809,8 @@ def load(schema, data, project):
             log.warning('earthing layout - load - currents left out: %s', exc)
         layout['measurements'] = _load_measurements(item.get('measurements'))
         if item.get('solution'):
-            layout['solution'] = _load_solution(item['solution'], layout['networks'])
+            layout['solution'] = _load_solution(item['solution'], layout['networks'],
+                                                layout['values']['soil'] == SOIL_TWO_LAYERS)
         results.append(layout)
     return {'layouts': results}
 

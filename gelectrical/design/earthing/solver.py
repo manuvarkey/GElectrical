@@ -29,6 +29,7 @@ Limits of the method: soil that is uniform or has two level layers, and each
 earth network at one voltage throughout (no voltage drop along its conductors).
 """
 
+import copy
 import math
 import threading
 from dataclasses import dataclass
@@ -37,7 +38,8 @@ import earthing as library
 import numpy as np
 
 from . import geometry
-from .layout import CONDUCTOR_ROUND, ELECTRODE_TYPES, LayoutError, element_size, geometry_hash, is_layered, phasors, soil
+from .layout import (CONDUCTOR_ROUND, ELECTRODE_TYPES, LAYERS, LayoutError, element_size, geometry_hash, is_layered, phasors,
+                     soil)
 
 LIBRARY_VERSION = '3.2.0'     # as in pixi.toml
 
@@ -67,7 +69,8 @@ class SolvedLayout:
     def record(self):
         return {'hash': self.hash, 'library': LIBRARY_VERSION, 'networks': list(self.networks),
                 'r': [[float(v) for v in row] for row in self.model.resistance_matrix()],
-                'elements': self.elements, 'check': self.check, 'electrodes': self.electrode_shares()}
+                'elements': self.elements, 'check': self.check, 'electrodes': self.electrode_shares(),
+                'layers': self.layer_shares()}
 
     def electrode_shares(self):
         """``{electrode uid: [A for 1 A into each network]}``: the current of
@@ -78,6 +81,27 @@ class SolvedLayout:
         for uid, row in zip(self.model.get_mesh()['id'], self.model.I_unit):
             totals[uid] = totals.get(uid, 0) + row
         return {uid: [round(float(v), 9) for v in row] for uid, row in totals.items()}
+
+    def layer_shares(self):
+        """``{electrode uid: {layer: {'shares': [A for 1 A into each network], 'surface': m²}}}``: the part of each electrode
+        in the soil layers ``upper`` and ``lower`` that it reaches; None in uniform soil. The library divides
+        electrodes where the layers meet, so each element is in one layer."""
+        if not is_layered(self.model.soil):
+            return None
+        model = copy.copy(self.model)       # with currents of its own, as the model is used elsewhere
+        parts = {}
+        for k in range(len(self.networks)):
+            model.set_currents(np.eye(len(self.networks))[k])
+            data = model.current_density()
+            # A mesh has one row for each of its conductors: add up their currents and surfaces
+            for uid, currents, surfaces in zip(data['id'], data['layer_current'], data['layer_surface']):
+                for layer, current, surface in zip(LAYERS, currents, surfaces):
+                    if surface > 0:
+                        part = parts.setdefault(uid, {}).setdefault(layer, {'shares': [0.0]*len(self.networks), 'surface': 0.0})
+                        part['shares'][k] += float(current)
+                        if k == 0:      # the surface is the same for each network
+                            part['surface'] += float(surface)
+        return parts
 
 
 def current_vector(currents, networks):

@@ -55,7 +55,8 @@ fences and areas to check.
 - The faults are listed with the worst first, for its voltage and duration.
 - `result.density` is the average current density of each electrode (A/m²) against the
   `limit` above which the soil dries out during the fault. `over` lists the electrodes above it.
-  With two soil layers each electrode has its own limit (`limits`), and one in both layers the lower of the two.
+  With two soil layers the part of an electrode in each layer is checked against the limit of that layer (`parts`); the worst
+  part counts (`electrodes`, `limits`, `layers`). The standards state the limit for a whole electrode, so this is the stricter reading.
   It is for the chosen fault only: with `faults.worse_density` check that fault as well.
 - Read `warnings` of the layout: an electrode exactly on another one has no effect.
 - An earth network is in one layout only. In a layout its resistance is

@@ -36,6 +36,6 @@ const DENSITY =
 const tooltip = computed(() =>
   props.layout.soil.layer_depth === null
     ? DENSITY
-    : `${DENSITY}\nWith two soil layers, red starts at the lowest limit of the electrodes.`,
+    : `${DENSITY}\nWith two soil layers, red starts at the lower limit of the layers that the electrodes reach.`,
 );
 </script>

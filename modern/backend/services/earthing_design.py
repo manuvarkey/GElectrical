@@ -159,7 +159,7 @@ def _describe(session, project, layout):
         solved = solver.remembered(solution['hash']) if density else None
         peaks = results.highest_element_densities(layout, solved, layout['currents']) if solved else None
         # The shares of the electrodes are only for the results below
-        result = dict({k: v for k, v in solution.items() if k != 'electrodes'}, current=current,
+        result = dict({k: v for k, v in solution.items() if k not in ('electrodes', 'layers')}, current=current,
                       voltages=results.network_voltages(layout, layout['currents']) if layout['currents'] else None,
                       check_limit=solver.CHECK_LIMIT,
                       check_ok=solution['check'] is not None and solution['check'] <= solver.CHECK_LIMIT,
@@ -679,10 +679,12 @@ def mesh(ctx, layout):
     density = bands = None
     if elements is not None:
         density = results.element_densities(item, solved, item['currents'])
-        # Red starts at the lowest limit of the electrodes; the limits differ with two soil layers
-        limits = permissible.electrode_densities(project, item)[0]
+        # Red starts at the lowest limit of the soil layers that the electrodes reach
+        limits, ground = permissible.density(project, item)[0], layouts.soil(project, item)
+        reached = {layer for electrode in item['electrodes'] for layer in geometry.layers(electrode, ground)}
+        lowest = min(limits[layer] for layer in reached) if limits else None
         bands = [{'from': low, 'to': high, 'over': over} for low, high, over in voltagemaps.map_bands(
-            float(density.max()), min(limits.values()) if limits else None, item['values']['density_steps'])]
+            float(density.max()), lowest, item['values']['density_steps'])]
         density = np.round(density, 3)
     return json_safe({'loc': np.round(data['loc'], 4), 'kind': pieces['kind'], 'along': np.round(pieces['along'], 5),
                       'across': np.round(pieces['across'], 5), 'radius': np.round(pieces['radius'], 5),

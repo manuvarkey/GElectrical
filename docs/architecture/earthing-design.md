@@ -39,7 +39,7 @@ extra output: no other result of the analysis depends on it.
 
 **Soil** (ADR 0102). A layout uses the project value, an own value, or two level layers. `layout.soil(project, layout)`
 gives it as the `Soil` of the library, and is the only place that decides. IEEE 80 uses the upper layer; the
-current density uses the layer of the electrode (`geometry.layers`), and the lower limit for one in both. Line
+current density checks the part of an electrode in each layer against the limit there (`results.densities`). Line
 impedances always use the project value. The number of elements is limited by the images that the library needs
 for the two layers (`solver.MAX_IMAGES`). A vertical plate must be completely in one layer.
 

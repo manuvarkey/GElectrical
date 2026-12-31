@@ -890,7 +890,7 @@ def test_report_of_two_soil_layers(runtime, site):
     html = _report(runtime)
     for text in ('Soil resistivity of the upper layer', 'Depth of the upper layer', 'Section through the soil',
                  '1 of 2 electrodes reach the lower layer.', 'calculated for soil in two layers',
-                 'Permissible current density at electrodes in the lower layer', 'with the lower limit of the two'):
+                 'Permissible current density at electrodes in the lower layer', 'The part of an electrode in each soil layer', 'Soil layer'):
         assert text in html, text
     assert 'uniform soil' not in html and 'Soil resistivity (uniform)' not in html
 

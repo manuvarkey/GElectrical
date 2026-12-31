@@ -50,8 +50,9 @@ DENSITY_NOTE = ('The average is the current of the electrode divided by its surf
                 'the resistance of the electrode rises.')
 DENSITY_PEAK_NOTE = ('The highest value is that of one element, near the ends and edges. It depends on the element size and '
                      'is not compared with the limit.')
-LAYERS_NOTE = ('Each electrode is compared with the limit of the soil layer in which it lies, and an electrode in both layers '
-               'with the lower limit of the two.')
+LAYERS_NOTE = ('The part of an electrode in each soil layer is compared with the limit of that layer, as the current gathers in '
+               'the layer that conducts better. The standards state the limit for a whole electrode, so this is the stricter '
+               'reading.')
 SECTION_NOTE = 'Depths are to scale, horizontal distances are not.'
 PROFILE_NOTE = ('The curve of the touch voltage is for metal at every place along the line. The table and the map count '
                 'only the places where connected metal can be reached.')
@@ -375,19 +376,19 @@ class EarthingDesignSection(SectionKind):
         if density is None:
             return []
         peaks = results.highest_element_densities(layout, solved, layout['currents'])
-        currents = results.electrode_currents(layout, layout['currents'])
+        limits = permissible.density(project, layout)[0]
+        layered = layouts.is_layered(layouts.soil(project, layout))
+        # One row for each electrode; with two soil layers one for its part in each layer
         rows = []
         for k, item in enumerate(layout['electrodes'], 1):
-            value = density['electrodes'].get(item['uid'])
-            if value is None:
-                continue
-            status = '' if density['limit'] is None else 'failed' if item['uid'] in density['over'] else 'passed'
-            rows.append((Cell(k), Cell(item['values']['name'] or layouts.ELECTRODE_TYPES[item['type']].name),
-                         Cell(names[item['network']]), Cell(geometry.surface(item), decimals=3, fixed=True),
-                         Cell(abs(currents[item['uid']]), decimals=1, fixed=True),
-                         Cell(value, decimals=0, fixed=True, status=status),
-                         Cell(peaks.get(item['uid'], 0.0), decimals=0, fixed=True)))
-        limits = permissible.density(project, layout)[0]
+            for layer, part in density['parts'].get(item['uid'], {}).items():
+                status = '' if limits is None else 'failed' if part['value'] > part['limit'] else 'passed'
+                rows.append((Cell(k), Cell(item['values']['name'] or layouts.ELECTRODE_TYPES[item['type']].name),
+                             Cell(names[item['network']]), *([Cell(layer.capitalize())] if layered else []),
+                             Cell(part['surface'], decimals=3, fixed=True),
+                             Cell(part['value']*part['surface'], decimals=1, fixed=True),
+                             Cell(part['value'], decimals=0, fixed=True, status=status),
+                             Cell(peaks[item['uid']][layer], decimals=0, fixed=True)))
         if limits is None:
             notes = [density['note']]
         elif len(limits) == 1:
@@ -397,8 +398,11 @@ class EarthingDesignSection(SectionKind):
                                      % (limits['upper'], limits['lower'])), LAYERS_NOTE]
         return [Heading('Current density of the electrodes', anchor + '-density', 4),
                 Table('design-density', _columns(
-                    ('Sl.No.', 7, False), ('Electrode', 18, False), ('Earth network', 17, False), ('Surface (m²)', 13, True),
-                    ('Current (A)', 13, True), ('Average (A/m²)', 16, True), ('Highest (A/m²)', 16, True)),
+                    ('Sl.No.', 7, False), ('Electrode', 18, False), ('Earth network', 17, False),
+                    *([('Soil layer', 10, False), ('Surface (m²)', 11, True), ('Current (A)', 11, True),
+                       ('Average (A/m²)', 13, True), ('Highest (A/m²)', 13, True)] if layered else
+                      [('Surface (m²)', 13, True), ('Current (A)', 13, True), ('Average (A/m²)', 16, True),
+                       ('Highest (A/m²)', 16, True)])),
                     tuple(rows), style='fixed'), Text((*notes, DENSITY_PEAK_NOTE), 'note')]
 
     def _voltages(self, context, project, layout, solved, names, limits, anchor, with_maps, font):

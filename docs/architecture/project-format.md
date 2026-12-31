@@ -185,7 +185,9 @@ duration `t_s` and `basis`. An outline without a network is isolated metal or on
 without this key gets the default of its kind. The soil of a layout (`soil`) is `Project value`, `Own value` (`rho`) or `Two layers` (`rho_upper`,
 `rho_lower`, `layer_depth`; [ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md)); a file without these gets their defaults, and its results do not change.
 `measurements` of a layout holds the readings of its soil (`values`, `readings`, `used`;
-[ADR 0103](../decisions/0103-earthing-soil-measurements.md)); a file without it has none, and a reading that is not valid is left out. A file without designs has no such
+[ADR 0103](../decisions/0103-earthing-soil-measurements.md)); a file without it has none, and a reading that is not valid is left out.
+With two soil layers `layers` of the solution holds the current and surface of each electrode in each layer; without it the solution is out of date
+([ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md) D3). A file without designs has no such
 member. A member of an unknown module or of a newer schema is kept as stored.
 Program versions before the module ignore the members and drop them on save.
 

@@ -122,11 +122,15 @@ export interface LayoutResult {
   density: Density | null;
 }
 
-/** Average current density of each electrode (A/m²) against the limit. */
+export type SoilLayer = "upper" | "lower";
+
+/** Average current density of each electrode (A/m²) against the limit. With two soil layers that of its worst part. */
 export interface Density {
   electrodes: Record<string, number>;
-  /** Limit of each electrode, which depends on its soil layer; null if there is none. */
+  /** Limit of each electrode, which depends on the soil layer; null if there is none. */
   limits: Record<string, number> | null;
+  /** Layer of the worst part of each electrode. Uniform soil counts as the upper layer. */
+  layers: Record<string, SoilLayer>;
   /** The worst electrode, which is nearest to its limit or furthest above it, with its value and limit. */
   value: number;
   electrode: string;

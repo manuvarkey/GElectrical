@@ -16,7 +16,7 @@
         :data-tooltip="densityText"
         data-testid="density"
       >
-        Current density <strong>{{ short(density.value) }} A/m²</strong> ({{ electrodeName }}){{
+        Current density <strong>{{ short(density.value) }} A/m²</strong> ({{ place }}){{
           density.limit === null
             ? ", no limit"
             : `, ${density.ok ? "within" : "above"} the limit of ${short(density.limit)} A/m²`
@@ -54,16 +54,24 @@ const electrodeName = computed(
   () => props.layout.electrodes.find((item) => item.uid === density.value?.electrode)?.title ?? "",
 );
 const layered = computed(() => props.layout.soil.layer_depth !== null);
+/** The worst electrode; with two soil layers also in which one. */
+const place = computed(() =>
+  layered.value
+    ? `${electrodeName.value}, ${density.value!.layers[density.value!.electrode]} layer`
+    : electrodeName.value,
+);
 const densityText = computed(() => {
   const limit = density.value?.limit;
   return [
     layered.value
-      ? "Current of the electrode that is worst against its limit, divided by its surface in the soil."
+      ? "For the electrode part that is worst against its limit: its current divided by its surface in the soil."
       : "Highest current of an electrode divided by its surface in the soil.",
     limit
       ? `Limit of ${density.value!.standard} for this soil${layered.value ? " layer" : ""} and fault duration. Above it the soil dries out during the fault, and the resistance rises.`
       : "",
-    limit && layered.value ? "An electrode in both soil layers has the lower of the two limits." : "",
+    limit && layered.value
+      ? "The part in each layer is checked against the limit there. The standards state the limit for a whole electrode, so this is the stricter reading."
+      : "",
   ]
     .filter(Boolean)
     .join("\n");
