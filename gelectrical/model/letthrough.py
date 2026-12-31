@@ -51,8 +51,8 @@ The rules check reads the values as ``p`` in its rule expressions
 from ..core import constants
 from ..core.equipment import OPEN_ZERO_SEQUENCE
 from ..core.expressions import ExpressionError
-from .protectionduty import (curve_clearing_time, earth_fault_at, largest, largest_fault, node_faults,
-                             result_value)
+from .protectionduty import (across_transformer, curve_clearing_time, earth_fault_at, largest, largest_fault,
+                             node_faults, result_value)
 from .shortcircuitdata import CURVE_TIME_LIMIT, device_sc_data, prospective_i2t
 from .ruleinfo import MissingData
 from .topology import CLEARING, OVERCURRENT
@@ -97,28 +97,17 @@ class LetThrough:
         element = self.network.base_elements[ekey]
         if element.code not in constants.LINE_ELEMENT_CODES:
             return None
-        # Step 1: the device that clears a fault on this line. The line
-        # protection rule uses the same one.
+        # Step 1: the device that clears a fault on this line, and its maker's data. The line
+        # protection rule uses the same device.
         topology = self.network.topology
-        devices = topology.devices_above(ekey, OVERCURRENT)
-        # With several devices in parallel it is not known how the fault
-        # current divides between them, so no let-through can be read
-        if len(devices) != 1:
+        device_key = min(topology.devices_above(ekey, OVERCURRENT), default=None)
+        found = self._makers_data(ekey, device_key)
+        if found is None:
             return None
-        ((device_key, device),) = devices.items()
-        up_nodes = node_faults(self.node_results, topology.sides(ekey).source, element)
-        vn_line = largest(node.vn_kv for node in up_nodes)
-        vn_device = result_value(device.res_fields, 'vn_kv')
-        # The maker's data holds for a fault at the voltage of the device. It is
-        # not used for a line on the other side of a transformer.
-        across = earth_fault_at(topology, ekey, device_key).transformed
-        if across or not vn_line or not vn_device or abs(vn_line/vn_device - 1) > 1e-9:
-            return None
-        sc = device_sc_data(device, vn_device, self.frequency_hz)
-        model = getattr(device, 'line_protection_model', None)
-        if sc is None or not sc.has_i2t and not sc.has_ipk or model is None or model.polygon is None:
-            return None
+        sc, model = found
         # Step 2: the largest fault currents (kA) at the start of the line
+        up_nodes = node_faults(self.node_results, topology.sides(ekey).source, element)
+        ik = largest_fault(up_nodes) or 0
         ik3 = largest(node.between_max for node in up_nodes) or 0
         ik1 = largest(node.ik1_max for node in up_nodes) or 0
         ikn = largest(node.ikn_max for node in up_nodes) or 0
@@ -126,15 +115,12 @@ class LetThrough:
         parallel = element.fields.get('parallel', {}).get('value') or 1
         out = {'note': sc.note}
 
-        # Step 3: the phase conductors. The let-through energy is used only if
-        # the device clears the largest fault in less than 0.1 s.
-        ik = largest_fault(up_nodes) or 0
-        t = curve_clearing_time(model, ik*1000) if ik > 0 else None
-        # Smaller faults take 0.1 s or longer to clear. The trip curve is still
-        # checked for these, up to the current that is cleared in 0.1 s.
+        # Step 3: the phase conductors. The trip curve is still checked for smaller faults that
+        # take 0.1 s or longer to clear, up to the current that is cleared in 0.1 s.
         currents = model.get_current(CURVE_TIME_LIMIT)
-        if sc.has_i2t and t is not None and t < CURVE_TIME_LIMIT and sc.i2t_limited(ik) is not None and currents:
-            out['i2t_phase'] = sc.i2t_limited(ik)
+        energy = _fast_energy(sc, model, ik)
+        if energy is not None and currents:
+            out['i2t_phase'] = energy
             out['i2t_3ph'] = sc.i2t_limited(ik3) if ik3 > 0 else None
             out['i2t_1ph'] = sc.i2t_limited(ik1) if ik1 > 0 else None
             # Shown where this fault decides
@@ -147,11 +133,10 @@ class LetThrough:
         # maker's data is for a trip of the line curve. If only the earth fault release is that
         # fast, L-05 takes its time instead. Below an RCCB this value is left out as well: the
         # RCCB clears the fault, and L-05 takes its time.
-        clears = ik1 > 0 and device_key in topology.devices_above(ekey, CLEARING)
-        t = curve_clearing_time(model, ik1*1000) if clears else None
-        if sc.has_i2t and t is not None and t < CURVE_TIME_LIMIT and sc.i2t_limited(ik1) is not None:
-            out['i2t_pe'] = sc.i2t_limited(ik1)
-            out['i2t_1ph'] = out['i2t_pe']
+        clears = device_key in topology.devices_above(ekey, CLEARING)
+        energy = _fast_energy(sc, model, ik1) if clears else None
+        if energy is not None:
+            out['i2t_pe'] = out['i2t_1ph'] = energy
             rating = element.fields['cpe_sc_current_rating']['value']*1000*parallel
             out['k2s2_pe'] = rating**2
 
@@ -163,20 +148,29 @@ class LetThrough:
                 out['ip_cut'] = min(ipk*1000, ip3*1000) if ip3 else ipk*1000
         return out if len(out) > 1 else None
 
-    def energy(self, ekey, device_key, i_ka):
-        """Let-through energy (A²s) of a device for the fault ``i_ka`` (kA) on a line it
-        feeds. None where there is no value to use: no maker's data, the device is on the
-        other side of a transformer or has another in parallel, or it takes 0.1 s or longer."""
+    def _makers_data(self, ekey, device_key):
+        """``(maker's data, trip curve)`` of the device that clears the faults on a line, or None if
+        they cannot be used: the device is on the other side of a transformer, as the data holds for a
+        fault at its own voltage, or has another in parallel, as the current then divides in a way that
+        is not known"""
         topology = self.network.topology
-        device = self.network.base_elements[device_key]
-        vn_line = largest(node.vn_kv for node in node_faults(self.node_results, topology.sides(ekey).source))
-        vn_device = result_value(device.res_fields, 'vn_kv')
-        model = getattr(device, 'line_protection_model', None)
-        if len(topology.devices_above(ekey, OVERCURRENT)) != 1 or model is None or not vn_line or not vn_device \
-                or abs(vn_line/vn_device - 1) > 1e-9 or earth_fault_at(topology, ekey, device_key).transformed:
+        if len(topology.devices_above(ekey, OVERCURRENT)) != 1:
             return None
-        sc, t = device_sc_data(device, vn_device, self.frequency_hz), curve_clearing_time(model, i_ka*1000)
-        return sc.i2t_limited(i_ka) if sc is not None and sc.has_i2t and t is not None and t < CURVE_TIME_LIMIT else None
+        vn_line = largest(node.vn_kv for node in node_faults(self.node_results, topology.sides(ekey).source))
+        if across_transformer(topology, topology.fault_nodes(ekey), vn_line, device_key):
+            return None
+        device = self.network.base_elements[device_key]
+        sc = device_sc_data(device, result_value(device.res_fields, 'vn_kv'), self.frequency_hz)
+        model = getattr(device, 'line_protection_model', None)
+        if sc is None or not sc.has_i2t and not sc.has_ipk or model is None or model.polygon is None:
+            return None
+        return sc, model
+
+    def energy(self, ekey, device_key, i_ka):
+        """Let-through energy (A²s) of a device for the fault ``i_ka`` (kA) on a line it feeds.
+        None where there is no value to use (:meth:`_makers_data`), or the device takes 0.1 s or longer"""
+        found = self._makers_data(ekey, device_key)
+        return None if found is None else _fast_energy(*found, i_ka)
 
     def missing_energy(self, ekey):
         """What is missing to show that a line withstands its largest fault, in
@@ -219,6 +213,13 @@ class LetThrough:
     def view(self, ekey):
         """The values of one element as the rules read them (``p``)"""
         return LetThroughView(self, ekey)
+
+
+def _fast_energy(sc, model, i_ka):
+    """Let-through energy (A²s) of a device for the fault ``i_ka`` (kA). None if it takes 0.1 s or longer to
+    clear it, as the maker's data does not hold then, or without a value in the data"""
+    t = curve_clearing_time(model, i_ka*1000) if i_ka > 0 else None
+    return sc.i2t_limited(i_ka) if sc.has_i2t and t is not None and t < CURVE_TIME_LIMIT else None
 
 
 # Rule expressions (``p``)

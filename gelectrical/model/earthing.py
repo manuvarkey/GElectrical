@@ -126,22 +126,10 @@ class EarthingModel:
         return self.default_system if value == constants.EARTHING_DEFAULT else value
 
     def anchors(self):
-        """All sources that set an earthing system, as :class:`Anchor`.
-
-        A grid or generator is anchored at its own node, a transformer at
-        each of its secondary winding nodes."""
-        net = self.network
-        anchors = []
-        for ekey, element in sorted(net.base_elements.items()):
-            gnodes = net.element_nodes(ekey)
-            if element.code in ('element_grid', 'element_generator') and gnodes:
-                anchors.append(Anchor(gnodes[0], ekey, self.source_system(element.fields['earthing_system']['value'])))
-            elif element.code in ('element_transformer', constants.TRAFO_1PH_CODE) and len(gnodes) == 2:
-                anchors.append(Anchor(gnodes[1], ekey, self.source_system(element.fields['earthing_system']['value'])))
-            elif element.code == 'element_transformer3w' and len(gnodes) == 3:
-                anchors.append(Anchor(gnodes[1], ekey, self.source_system(element.fields['earthing_system_mv']['value'])))
-                anchors.append(Anchor(gnodes[2], ekey, self.source_system(element.fields['earthing_system_lv']['value'])))
-        return anchors
+        """The sources that set an earthing system (:meth:`NetworkModel.source_windings`), as :class:`Anchor`"""
+        elements = self.network.base_elements
+        return [Anchor(gnode, ekey, self.source_system(elements[ekey].fields['earthing_system' + suffix]['value']))
+                for gnode, ekey, suffix in self.network.source_windings()]
 
     def busbar_overrides(self):
         """``[(ekey, gnode, system)]`` of the busbars that set their own system"""

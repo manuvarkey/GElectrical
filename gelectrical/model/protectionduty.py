@@ -362,6 +362,15 @@ def earth_fault_at(topology, ekey, device_key):
     return carried_to(topology, FaultCurrent(0, None), topology.fault_nodes(ekey), device_key)
 
 
+def across_transformer(topology, gnodes, vn_kv, device_key):
+    """True if a transformer lies between the nodes ``gnodes``, at the voltage ``vn_kv``, and a
+    device above them. True as well where one of the voltages is not known."""
+    vn_device = result_value(topology.network.base_elements[device_key].res_fields, 'vn_kv')
+    if not vn_device or not vn_kv or not math.isclose(vn_device, vn_kv, rel_tol=1e-6):
+        return True
+    return carried_to(topology, FaultCurrent(0, vn_kv), gnodes, device_key).transformed
+
+
 # Clearing and operating
 
 def curve_clearing_time(model, current):

@@ -156,7 +156,7 @@ class TwoWireCircuits:
         # Step 2: what feeds or takes power at each node, apart from the loads
         supplies = {}
         for ekey, element in network.base_elements.items():
-            if element.code in ('element_grid', 'element_generator', *THREE_PHASE_TRAFO_CODES):
+            if element.code in (*constants.SOURCE_ELEMENT_CODES, *THREE_PHASE_TRAFO_CODES):
                 for gnode in network.element_nodes(ekey):
                     supplies.setdefault(gnode, set()).add(ekey)
         primaries = {network.element_nodes(ekey)[0] for ekey in transformers}
