@@ -27,8 +27,8 @@ from ..document import stored_elements
 from ..protocol import json_safe, validation, invalid, not_found
 from ..registry import query, command
 from .common import (sheet_index, find_element, find_elements, require_number, require_int, require_str,
-                     require_bool, require_choice, require_point, require_uid, require_uid_list,
-                     require_values, set_values_after_change, validate_field_value)
+                     require_bool, require_choice, require_point, require_uid_list, require_values,
+                     set_values_after_change, validate_field_value)
 
 ORIENTATIONS = ('vertical', 'horizontal')
 RENUMBER_MODES = ('All', 'New elements only', 'Selected elements only')
@@ -44,8 +44,6 @@ def _select(project, elements):
     """Engine selection (selection order = list order) for engine methods
     that act on the selection; selection is not document state"""
     project.de_select_all()
-    for drawing_model in project.drawing_models:
-        drawing_model.selected_ports = []
     for element in elements:
         element.set_selection(True)
 

@@ -18,10 +18,10 @@
 #  
 # 
 
-import os, math
+import math
 
 # local files import
-from ..core import constants, style
+from ..core import constants
 from ..core.equipment import LoadData, MotorData, PhaseLoadData, SinglePhaseLoadData
 from ..core.paths import abs_path, open_library
 from ..core.fields import phase_field, supply_type_field
@@ -333,7 +333,6 @@ Creates a generic three phase motor element.
 
     def update_symbol(self):
         """Fixed motor symbol (do not use the load label update)"""
-        pass
 
     def symbol_active(self):
         return bool(self.fields['in_service']['value'])
@@ -429,7 +428,6 @@ Creates a generic single phase motor element.
 
     def update_symbol(self):
         """Fixed motor symbol (do not use the load label update)"""
-        pass
 
     def symbol_active(self):
         return bool(self.fields['in_service']['value'])

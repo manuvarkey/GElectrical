@@ -20,7 +20,7 @@
 
 import copy, logging
 import numpy as np
-from shapely import Polygon, Point, LineString
+from shapely import Polygon, LineString
 from shapely.affinity import translate
 # from scipy.interpolate import interp1d
 
@@ -32,8 +32,7 @@ from shapely.affinity import translate
 # local files import
 from ..core import constants
 from ..core.expressions import ExpressionNotAllowed, evaluate
-from ..core.fields import FieldDict, FIELD_POLICY, get_fields_from_params, update_params_from_fields, update_params_from_params
-from ..core.interpolation import log_interpolate_piecewise
+from ..core.fields import FieldDict, FIELD_POLICY, get_fields_from_params, update_params_from_params
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -225,9 +224,6 @@ class ProtectionModel():
             
     def update_parameters(self, parameters):
         update_params_from_params(self.data_struct['parameters'], parameters)
-
-    def update_parameters_from_fields(self, fields):
-        update_params_from_fields(self.data_struct['parameters'], fields)
 
     def evaluate_curves(self, fields, data_fields=None, scale=1):
         
@@ -436,7 +432,7 @@ class ProtectionModel():
                             curve_t += t_array
                         except ExpressionNotAllowed:
                             raise  # possible code injection: reported, never skipped
-                        except Exception as e:
+                        except Exception:
                             log.exception('Error evaluating curve - data skipped')
                     # Handle case when parameters are passed as list
                     else:
@@ -447,7 +443,7 @@ class ProtectionModel():
                             curve_t += t_array
                         except ExpressionNotAllowed:
                             raise  # possible code injection: reported, never skipped
-                        except Exception as e:
+                        except Exception:
                             log.exception('Error evaluating curve - data skipped')
                     
             curve = (np.array([curve_i, curve_t]).T)*[scale, 1]
@@ -623,7 +619,6 @@ class ProtectionModel():
 
         if linestring and geometry:
             i0 = linestring.xy[0][0]
-            t0 = linestring.xy[1][0]
             i1 = linestring.xy[0][-1]
             t1 = linestring.xy[1][-1]
             if direction == 'right':

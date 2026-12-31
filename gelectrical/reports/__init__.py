@@ -21,8 +21,8 @@
 #  MA 02110-1301, USA.
 #
 
-"""Reports and exports: report HTML/PDF, drawing PDF, report tables,
-graphs (Matplotlib without GUI backend) and spreadsheets. No GTK imports."""
+"""Reports and exports: report HTML/PDF, drawing PDF, tables of the
+selection for spreadsheets and graphs. No GTK imports."""
 
 from .export import (export_power_network, export_earth_network, export_json, export_pdf_report,
                      export_drawing)

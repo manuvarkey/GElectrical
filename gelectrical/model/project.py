@@ -212,18 +212,6 @@ class ProjectModel:
         # Undo action
         self.update_report_definition(old_report)
         
-    def prepare_protection_coordination(self):
-        """Selected protection/damage elements with up-to-date voltages for
-        the protection coordination view; empty list if none selected"""
-        selected_elements = self.get_selected(codes=constants.PROTECTION_ELEMENT_CODES + constants.DAMAGE_ELEMENT_CODES + ('element_display_node',))
-        if selected_elements:
-            # Populate voltage levels for breakers
-            if self.status['power_results'] == False or self.stack.haschanged():
-                self.setup_base_model(add_node_elements=False)  # Do not generate node elements
-                self.build_power_model(which='load_flow')  # Build element voltages
-                self.update_results(update_node_elements=False)  # Update element voltages. Do not overwrite node results.
-        return selected_elements
-        
     def default_earthing_system(self):
         """Project default earthing system (*Earthing* settings page)"""
         return self.fields.get('Earthing', {}).get('default_earthing_system', {}).get('value', 'TN-S')
@@ -354,7 +342,7 @@ class ProjectModel:
             model.fields['date_of_issue']['value'] = datetime.datetime.today().strftime('%Y-%m-%d')
         sheet_name = "Sheet " + str(self.get_page_nos() + 1)
         model.set_sheet_name(sheet_name)
-        add_slno = self.add_page(slno, model)
+        self.add_page(slno, model)
     
     @undoable
     def add_page(self, slno, model):

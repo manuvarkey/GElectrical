@@ -24,15 +24,14 @@
 """Engine constants: program identity, element-code groups, units, paper sizes,
 analysis modes, graph types and file version.
 
-Immutable values only. Process-wide drawing style (colours, fonts) that the
-GTK application changes at start-up lives in :mod:`gelectrical.core.style`.
+Immutable values only. The drawing style (colours, fonts), which the program
+settings change, is in :mod:`gelectrical.core.style`.
 """
 
 # Program name
 PROGRAM_NAME = 'GElectrical'
 PROGRAM_AUTHOR = 'kavilgroup'
 PROGRAM_VER = '1'
-APPID = "com.kavilgroup.gelectrical"
 # Error codes used for displaying info in main window
 ERROR = -1
 WARNING = -2
@@ -43,14 +42,6 @@ STROKE_WIDTH_NORMAL = 0.5/0.3527
 STROKE_WIDTH_THIN = 0.25/0.3527
 STROKE_WIDTH_THICK = 0.7/0.3527
 STROKE_WIDTH_EXTRATHICK = 1.4/0.3527
-STROKE_WIDTH_GRID = 1
-STROKE_WIDTH_SELECTED = 3
-STROKE_WIDTH_SELECTION_BAND = 2
-RECTANGLE_RADIUS = 5
-# Timeout for killing Latex subprocess
-PROCESS_TIMEOUT = 300 # 5 minutes
-# Timeout of auto hiding message
-MESSAGE_TIMEOUT = 10
 # String used for checking file version. Version 1 changed the earthing
 # inputs (ADR 0043), version 2 made the earth networks a project list that
 # elements connect to (ADR 0047). Older files are migrated on load
@@ -67,19 +58,7 @@ SELECT_PORT_RECT = 16
 # Font weights (numeric values of Pango.Weight.MEDIUM and Pango.Weight.HEAVY)
 SCHEM_FONT_WEIGHT = 500
 SCHEM_FONT_WEIGHT_BOLD = 900
-SELECT_DRAW_PATTERN = (30,10)
-WIRE_ADD_DRAW_PATTERN = (5,5)
 GROUP_DRAW_PATTERN = (20,5,5,5)
-FIELD_CAPTION_WIDTH = 100
-FIELD_DIALOG_CAPTION_WIDTH = 300
-FIELD_UNIT_WIDTH = 25
-WINDOW_WIDTH = 1600
-WINDOW_HEIGHT = 900
-# Status codes for drawing view
-MODE_DEFAULT = 0
-MODE_SELECTION = 1
-MODE_INSERT = 2
-MODE_ADD_WIRE = 3
 # Graph codes
 ## graph types
 GRAPH_DATATYPE_FREE = 0
@@ -105,7 +84,7 @@ ADVANCED_ELEMENTS = ('element_asymmetric_load', 'element_ward', 'element_xward',
                      'element_transformer3w', 'element_impedance', 'element_shunt')
 REFERENCE_CODES = ('element_reference', 'element_reference_box')
 LOADPROFILE_CODES = ('element_load', 'element_asymmetric_load', 'element_single_phase_load', 
-                     'element_staticgenerator', 'element_single_phase_staticgenerator', 'element_async_motor',
+                     'element_staticgenerator', 'element_single_phase_staticgenerator',
                      'element_async_motor_3ph', 'element_async_motor_1ph')
 LINE_ELEMENT_CODES = ('element_line', 'element_line_cable', 'element_line_custom', 'element_line_bus')
 TRAFO_1PH_CODE = 'element_transformer_1ph'
@@ -137,7 +116,7 @@ SINGLE_PHASE_CODES = ('element_single_phase_load', 'element_async_motor_1ph', 'e
                       TRAFO_1PH_CODE)
 # What takes power from a circuit or feeds it, and so has to fit its phases
 CIRCUIT_LOAD_CODES = (*LOAD_ELEMENT_CODES, 'element_staticgenerator', 'element_single_phase_staticgenerator',
-                      'element_async_motor', 'element_shunt', 'element_shunt_cap', 'element_ward', 'element_xward',
+                      'element_shunt', 'element_shunt_cap', 'element_ward', 'element_xward',
                       TRAFO_1PH_CODE)
 # Earthing systems (ADR 0037)
 EARTHING_SYSTEMS = ('TN-S', 'TN-C', 'TN-C-S', 'TT', 'IT')
@@ -164,8 +143,6 @@ VECTOR_GROUP_CURRENTS = {'Dyn': _DELTA, 'Yzn': _DELTA,
                          'Yyn': ((2/3, -1/3, -1/3), (-1/3, 2/3, -1/3), (-1/3, -1/3, 2/3)),
                          'YNyn': ((1, 0, 0), (0, 1, 0), (0, 0, 1))}
 EARTHING_IT_FIELDS = ('imd_provided', 'z_imd_ohm', 'it_c_leak_uf', 'neutral_distributed')  # Shown only for IT sources
-# Sources that define the earthing system of their zone
-EARTHING_SOURCE_CODES = ('element_grid', 'element_generator', *TRAFO_ELEMENT_CODES)
 # Earthing inputs (ADR 0043). RE: substation earth (HV side and source
 # body); RB: LV neutral earth where separate from RE; RA: earth of the
 # exposed parts of an LV installation.
@@ -181,13 +158,10 @@ NEUTRAL_SIMPLE_VALUES = (NEUTRAL_ISOLATED, NEUTRAL_SOLID)
 # Version 1 inputs, read by the migration to version 2 only (ADR 0047)
 NEUTRAL_BODY_LINKED = 'Linked'      # neutral earthed through RE
 NEUTRAL_BODY_SEPARATE = 'Separate'  # neutral has its own electrode RB
-NEUTRAL_BODY_VALUES = (NEUTRAL_BODY_LINKED, NEUTRAL_BODY_SEPARATE)
 EARTH_IDEAL = 'Ideal'
 EARTH_ELECTRODE = 'Electrode'
-EARTH_VALUES = (EARTH_IDEAL, EARTH_ELECTRODE)
 ELECTRODE_NONE = 'No local electrode'
 ELECTRODE_LOCAL = 'Local electrode'
-ELECTRODE_VALUES = (ELECTRODE_NONE, ELECTRODE_LOCAL)
 # Earth network connection of an element (ADR 0047): the uid of a network
 # of the project list, or this value for no connection
 EARTH_NETWORK_NONE = ''
@@ -236,10 +210,6 @@ paper_sizes = {'A4 Landscape': (297, 210),
                'A2': (594, 420),
                'A1': (841, 594),
                'A0': (1189, 841), }
-# Field sources used by report tables
-ELEMENT_FIELD = 0
-ELEMENT_RESULT = 1
-ELEMENT_PLACEHOLDER = 2
 
 
 def default_load_profile():

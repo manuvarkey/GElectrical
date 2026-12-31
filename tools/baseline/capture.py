@@ -546,29 +546,21 @@ def render_drawings(session, folder):
     """Rasterize each sheet like ``reports.export.export_drawing`` (PNG)."""
     import cairo
     project = session.project
-    misc = session.misc
     files = []
-    dark_mode = misc.check_dark_mode()
-    if dark_mode:
-        misc.reset_dark_mode_drawing_values()
-    try:
-        scale = DRAWING_DPI / 72.0
-        for page, drawing_model in enumerate(project.drawing_models):
-            width = int(round(drawing_model.fields['page_width']['value'] * scale))
-            height = int(round(drawing_model.fields['page_height']['value'] * scale))
-            surface = cairo.ImageSurface(cairo.FORMAT_RGB24, width, height)
-            context = cairo.Context(surface)
-            context.set_source_rgb(1, 1, 1)
-            context.paint()
-            context.scale(scale, scale)
-            drawing_model.export_drawing(context)
-            surface.flush()
-            name = 'drawing_%d.png' % page
-            surface.write_to_png(os.path.join(folder, name))
-            files.append(name)
-    finally:
-        if dark_mode:
-            misc.set_dark_mode_drawing_values()
+    scale = DRAWING_DPI / 72.0
+    for page, drawing_model in enumerate(project.drawing_models):
+        width = int(round(drawing_model.fields['page_width']['value'] * scale))
+        height = int(round(drawing_model.fields['page_height']['value'] * scale))
+        surface = cairo.ImageSurface(cairo.FORMAT_RGB24, width, height)
+        context = cairo.Context(surface)
+        context.set_source_rgb(1, 1, 1)
+        context.paint()
+        context.scale(scale, scale)
+        drawing_model.export_drawing(context)
+        surface.flush()
+        name = 'drawing_%d.png' % page
+        surface.write_to_png(os.path.join(folder, name))
+        files.append(name)
     return files
 
 
@@ -1062,7 +1054,6 @@ def main(argv):
         session = legacy.LegacySession()
         try:
             manifest['registered_element_codes'] = sorted(session.project.element_models)
-            manifest['dark_mode'] = misc.check_dark_mode()
             from gelectrical.symbols.text import get_text_backend
             manifest['text_backend'] = get_text_backend().name
         finally:

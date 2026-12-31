@@ -22,18 +22,15 @@
 #  
 # 
 
-import logging, copy
-from math import sin, cos, acos, asin, exp, log, log10
+import logging
 
 # local files import
 from ..core import constants, style
 from ..core.fields import get_field_dict, get_fields_trunc, update_fields
 from ..core.undoable import group, undoable
-from ..symbols.render import draw_line, draw_rectangle
-from ..elementmodel.element import ElementModel, ElementGroup
+from ..elementmodel.element import ElementGroup
 from ..elementmodel.template import Template, TitleBlock
 from ..elementmodel.elementassembly import ElementAssembly
-from ..elementmodel.reference import Reference
 from ..elementmodel.wire import Wire
 from .clipboard import encode_elements, decode_elements
 
@@ -55,8 +52,6 @@ class DrawingModel:
         self.element_models = parent.element_models
         self.floating_model = None
         self.wire_points = []
-        self.selected_ports = []
-        self.selected_port_color = style.COLOR_SELECTED
         self.stack = parent.stack
         self.assembly_dict = dict()
         self.element_gid_mapping = dict()  # Element slno -> gid mapping
@@ -98,7 +93,7 @@ class DrawingModel:
         return self.gid
     
     def export_drawing(self, context):
-        self.draw_model(context, select=False)
+        self.draw_model(context)
     
     def get_model(self):
         """Get storage model"""
@@ -174,8 +169,6 @@ class DrawingModel:
             self.grid_width = constants.GRID_WIDTH
             self.floating_model = None
             self.wire_points = []
-            self.selected_ports = []
-            self.selected_port_color = style.COLOR_SELECTED
             self.models_drawn = False
             
     ## Update functions
@@ -226,13 +219,6 @@ class DrawingModel:
         self.fields['name']['value'] = sheet_name
         
     ## Query Functions
-    
-    def get_sheet_name(self):
-        return self.fields['name']['value']
-    
-    def get_page_field(self, code):
-        if code in self.fields:
-            return self.fields[code]
     
     def get_selected(self, assembly_info=False, codes=None, with_time_stamp=False):
         selected = dict()  # Timestamp -> Element mapping
@@ -381,18 +367,6 @@ class DrawingModel:
         self.update_elements()
 
     @undoable            
-    def update_element_field_at_index(self, index, code, data):
-        element = self.elements[index]
-        data_old = element.fields[code]['value']
-        element.set_text_field_value(code, data)
-        self.update_elements()
-            
-        yield "Update draw element at '{}'".format(index)
-        # Undo action
-        self.update_element_field_at_index(index, code, data_old)
-        self.update_elements()
-            
-    @undoable            
     def insert_element_at_index(self, element, index=None):
         if index:
             self.elements.insert(index, element)
@@ -423,55 +397,6 @@ class DrawingModel:
         self.update_elements()
             
                 
-    def add_element(self, x, y, code, grid_constraint=False, select=False):
-        if code is not None:
-            if grid_constraint:  # Modify x,y to correspond to grid
-                x,y = self.get_grid_point(x,y)
-            model = self.element_models[code]
-            element = model((x, y), project_settings=self.parent.fields)
-            if select:
-                element.set_selection(True)
-            with group(self, 'Add element'):
-                if hasattr(self.parent, 'assign_element_networks'):
-                    self.parent.assign_element_networks(element)
-                self.insert_element_at_index(element)
-            
-    def deselect_all(self):
-        for element in self.elements:
-            element.set_selection(False)
-        self.selected_ports = []
-        self.selected_port_color = style.COLOR_SELECTED
-            
-    def select_all(self):
-        for element in self.elements:
-            element.set_selection(True)
-            
-    def select_ports(self, nodes, color=style.COLOR_SELECTED):
-        """Add selection nodes"""
-        self.selected_ports = nodes
-        self.selected_port_color = color
-            
-    def update_select(self, x, y, w=0, h=0, retain_selection=True, whitelist=None):
-        selected = False
-        x = int(x)
-        y = int(y)
-        w = int(w)
-        h = int(h)
-        rect = (x, y, w, h)  # selection rectangle
-        for elno, element in enumerate(self.elements):
-            if (whitelist and (elno in whitelist)) or whitelist is None:
-                # Check for selection
-                if element.check_overlap(rect):
-                    if element.get_selection() == True:
-                        element.set_selection(False)
-                        selected = True
-                    else:
-                        element.set_selection(True)
-                        selected = True
-                elif retain_selection is False:
-                    element.set_selection(False)
-        return selected
-    
     def update_title_block(self):
         title_fields = dict()
         title_fields['page_width'] = self.fields['page_width']
@@ -528,10 +453,6 @@ class DrawingModel:
                     element.set_gid_assembly(gid_assembly)
             self.insert_element_at_index(assembly)
         
-    def delete_selected_rows(self):
-        selected = self.get_selected_codes()
-        self.delete_rows(selected)
-
     def clear_results(self, clear_elements=True):
         rows = []
         for el_no, element in enumerate(self.elements):
@@ -560,14 +481,6 @@ class DrawingModel:
         """Add a floating model"""
         self.floating_model = ElementGroup()
         self.floating_model.add_elements(elements, assembly_dict)
-        
-    def rotate_floating_model(self):
-        if self.floating_model:
-            self.floating_model.rotate_model()
-                
-    def modify_fm_attachment_port(self):
-        if self.floating_model:
-            self.floating_model.modify_attachment_port()
         
     def reset_floating_model(self):
         """Reset floating model"""
@@ -616,9 +529,6 @@ class DrawingModel:
             x,y = self.get_grid_point(x,y)
         self.wire_points.append((x,y))
         
-    def get_num_wire_points(self):
-        return len(self.wire_points)
-        
     def reset_wire_points(self):
         self.wire_points = []
         
@@ -630,75 +540,14 @@ class DrawingModel:
     
     ## Draw functions
     
-    def draw_gridlines(self, context):
-        """Draw grid lines"""
-        page_width = self.fields['page_width']['value']
-        page_height = self.fields['page_height']['value']
-        grid_width = self.grid_width
-        
-        context.save()
-        (r,g,b,a) = style.hex2rgb(style.COLOR_GRID)
-        context.set_source_rgba(r, g, b, a)
-        context.set_line_width(0.2)
-        for x in range(0, int(page_width), int(grid_width)):
-            for y in range(0, int(page_height), int(grid_width)):
-                # Draw horizontal lines
-                context.move_to(0, y)
-                context.line_to(page_width, y)
-            # Draw vertical ines
-            context.move_to(x, 0)
-            context.line_to(x, page_height)
-        context.stroke()
-        context.restore()
-        
-    def draw_model(self, context, select=False, whitelist=None):
+    def draw_model(self, context):
         """Draw the schematic model"""
         self.title_block.draw(context, override_color=style.COLOR_NORMAL)
         self.template.draw(context, override_color=style.COLOR_NORMAL)
-        for elno, element in enumerate(self.elements):
-            # Draw considering whitelist
-            if whitelist is not None and (elno not in whitelist):
-                element.draw(context, select, override_color=style.COLOR_INACTIVE)
+        for element in self.elements:
+            # If reference not linked display error
+            if element.code in constants.REFERENCE_CODES and element.fields['ref']['value'] in ('', '?', 'CR?'):
+                element.draw(context, override_color=style.COLOR_SELECTED_WARNING)
             else:
-                # If reference not linked display error
-                if element.code in constants.REFERENCE_CODES and element.fields['ref']['value'] in ('', '?', 'CR?'):
-                    element.draw(context, select, override_color=style.COLOR_SELECTED_WARNING)
-                else:
-                    element.draw(context, select, override_color=style.COLOR_NORMAL)
-        self.draw_selected_ports(context)
+                element.draw(context, override_color=style.COLOR_NORMAL)
         self.models_drawn = True
-            
-    def draw_selected_ports(self, context):
-        for port in self.selected_ports:
-            draw_rectangle(context,
-                                port[0] - constants.SELECT_PORT_RECT/2, 
-                                port[1] - constants.SELECT_PORT_RECT/2,
-                                constants.SELECT_PORT_RECT,
-                                constants.SELECT_PORT_RECT,
-                                color=self.selected_port_color, 
-                                stroke_width=constants.STROKE_WIDTH_SELECTED)
-        
-    def draw_floating_model(self, context, x, y, grid_constraint=True):
-        """Draw the selected schematic model"""
-        if self.floating_model is not None:
-            if grid_constraint:  # Modify x,y to correspond to grid
-                x,y = self.get_grid_point(x,y)
-            # Modify coordinates for attachment point
-            self.floating_model.set_coordinates(x,y)
-            for element in self.floating_model.elements:
-                element.draw(context)
-            
-    def draw_wire(self, context, x, y, grid_constraint=True, color=style.COLOR_NORMAL):
-        """Draw the saved wire"""
-        if self.wire_points:
-            # Draw wire
-            if len(self.wire_points) > 1:
-                element = Wire(self.wire_points)
-                element.draw(context)
-            # Draw leading line
-            if grid_constraint:  # Modify x,y to correspond to grid
-                x,y = self.get_grid_point(x,y)
-            draw_line(context, *self.wire_points[-1], x, y, 
-                           color = color, 
-                           dash_pattern = constants.WIRE_ADD_DRAW_PATTERN, 
-                           stroke_width = constants.STROKE_WIDTH_NORMAL)

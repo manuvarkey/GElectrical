@@ -21,7 +21,6 @@
 # 
 
 import logging, copy
-from math import sin, cos, acos, asin, exp, log, log10
 
 # local files import
 from ..core import constants, style
@@ -126,16 +125,5 @@ class ElementAssembly(ElementModel):
             self.element_rect_height = rheight + 20
             self.extents_stale = True
             
-    def delete_child(self, child_code):
-        """Setup model"""
-        if child_code in self.children_codes:
-            self.children_codes.remove(child_code)
-            
-    def add_child(self, child_code):
-        """Setup model"""
-        self.children_codes.append(child_code)
-        
     def get_children(self):
         return self.children_codes
-        
-        

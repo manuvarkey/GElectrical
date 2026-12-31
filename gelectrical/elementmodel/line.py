@@ -18,10 +18,11 @@
 #  
 # 
 
-import os, math, copy
+import math
+import copy
 
 # local files import
-from ..core import constants, standards, style
+from ..core import constants, standards
 from ..core import equipment
 from ..core.equipment import EARTH, PHASE, LineData, Section, earth_coupling_per_km, section_from_loop, section_from_split
 from ..core.fields import circuit_phases_field, set_field_selection_list
@@ -115,7 +116,6 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         sc_rho = data['short_circuit_resistivity']
         self.conductor_delta20_dict = {m: 1/c/1000 for m, c in sc_rho['conductivity_m_per_ohm_mm2'].items()}
         self.conductor_delta20_dict['Steel'] = sc_rho['Steel_rho20_ohm_mm']
-        self.conductor_ultimate_working_temp_dict = {m: v['final_temperature_bare_degC'] for m, v in materials.items()}
         
         self.insulation_materials = ['PVC', 'XLPE/EPR', 'Air']
         self.material_code = {'Copper':'Cu','Aluminium':'Al','Steel':'Fe'}
@@ -1283,7 +1283,6 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         self.update_soil_resistivity_field()
         self.update_circuit_spacing_field()
         Sph = self.fields['conductor_cross_section']['value']
-        L = self.fields['length_km']['value']
         x_1 = self.fields['x_ohm_per_km']['value']
         open_imp_value = 10000
         
@@ -1303,7 +1302,6 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         code_laying_sub_type = self.fields['laying_type_sub']['selection_list'].index(self.fields['laying_type_sub']['value'])
         code_no_in_group = self.fields['no_in_group']['selection_list'].index(self.fields['no_in_group']['value'])
         code_no_of_layers = self.fields['no_of_layers']['selection_list'].index(self.fields['no_of_layers']['value'])
-        code_insulation_material = self.fields['insulation_material']['selection_list'].index(self.fields['insulation_material']['value'])
         code_soil_thermal_resistivity = self.fields['soil_thermal_resistivity']['selection_list'].index(self.fields['soil_thermal_resistivity']['value'])
         code_ambient_temp = self.fields['ambient_temp']['selection_list'].index(self.fields['ambient_temp']['value'])
         code_ground_temp = self.fields['ground_temp']['selection_list'].index(self.fields['ground_temp']['value'])
@@ -1933,7 +1931,6 @@ Use this element for overhead lines where parameters of the line are not known b
         # Get field values
         f_hz = self.kwargs['project_settings']['Simulation']['grid_frequency']['value']
         Sph = self.fields['conductor_cross_section']['value']
-        L = self.fields['length_km']['value']
         phase_material = self.fields['conductor_material']['value']
         code_laying_type = self.fields['laying_type']['selection_list'].index(self.fields['laying_type']['value'])
         phase_working_temp = self.fields['working_temp_degree']['value']

@@ -63,7 +63,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | Engineering engine | `gelectrical/` (headless) | Element definitions, field semantics, calculations, connectivity, pandapower models, protection curves, rules | Import GTK, Tauri, Vue, MCP or transport code |
 | Persistence | `gelectrical/persistence/` | `.gepro` read/write, migrations, atomic save | Depend on services or UI |
-| Reports/exports | `gelectrical/reports/` | HTML/PDF report, drawing PDF, JSON, spreadsheets | Depend on GTK |
+| Reports/exports | `gelectrical/reports/` | HTML/PDF report, drawing PDF, JSON | Depend on GTK |
 | Application services | `modern/backend/services/` | Sessions, validated commands, transactions, undo/redo, revisions, change events, analysis jobs | Duplicate engine logic |
 | Desktop transport | `modern/backend/` + `modern/src-tauri/` | JSON Lines protocol, process lifecycle | Make domain decisions |
 | MCP adapter | `modern/backend/mcp/` | Tool schemas, permissions, resources/skills | Write project state except through services |
@@ -93,7 +93,7 @@ GElectrical/
 │   ├── symbols/                 # declarative symbol definitions and geometry
 │   ├── model/                   # project, drawing, network, powerengine (pandapower), zonesolver, studies, results, protection, rules
 │   ├── persistence/             # .gepro format and migrations
-│   ├── reports/                 # report, drawing PDF, spreadsheet exports
+│   ├── reports/                 # report, drawing PDF, graphs
 │   ├── analysis/                # analysis pipeline and rules check
 │   ├── design/                  # design modules: registry, earthing/
 │   ├── vendor/                  # local copies of libraries (earthing)

@@ -18,7 +18,6 @@
 #  
 # 
 
-import os
 
 # local files import
 from ..core.equipment import ImpedanceData

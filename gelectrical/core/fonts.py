@@ -50,7 +50,6 @@ BUNDLED_FONTS = {
     'osifont': [('osifont.ttf', 400, 'normal')],
     'Iosevka': [('Iosevka-Regular.ttf', 400, 'normal'), ('Iosevka-Bold.ttf', 700, 'normal')],
 }
-GENERIC_FAMILIES = ('monospace', 'sans-serif', 'serif')
 
 _registered = {}   # renderer -> registered (each renderer once)
 _lock = threading.Lock()   # the backend warm-up thread may register concurrently

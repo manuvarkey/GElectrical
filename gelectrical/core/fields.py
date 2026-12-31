@@ -26,7 +26,6 @@ stored values, parameter tables and default settings. No GUI imports."""
 
 import copy
 from collections.abc import MutableMapping
-from uuid import uuid4 as uuid
 
 from . import constants, style
 from .expressions import ExpressionError, Policy, evaluate_numeric
@@ -95,10 +94,6 @@ def element_attribute(obj, name):
 
 FIELD_POLICY = Policy(attributes={FieldDict: field_dict_attribute})
 """Expressions over field dictionaries (``f.In * d.i_r``)"""
-
-def get_uid():
-    """Get unique id as identifier"""
-    return str(uuid())
 
 # Field handling functions
 
@@ -174,14 +169,6 @@ def earthing_source_fields(suffixes=('',), values=constants.EARTHING_OWN_SOURCE_
     fields['neutral_distributed'] = get_field_dict('bool', 'Neutral distributed (IT)', '', False,
                                                    status_inactivate=False, status_enable=False)
     return fields
-
-def positive_number(value):
-    """Validation of a value that must be above 0 (electrode resistances).
-    Text is evaluated like any numeric field entry."""
-    number = float(evaluate_numeric(value)) if isinstance(value, str) else float(value)
-    if not number > 0:
-        raise ValueError('must be greater than 0')
-    return number
 
 # Earthing inputs (ADR 0043, 0047). The field codes are permanent (project
 # format section 4); which ones are shown follows from the selections, see
@@ -382,7 +369,6 @@ def get_fields_from_params(parameters, modify_code=''):
                 default_values: parameter_key -> default value of parameter [if None, parameter is disabled]
     """
     fields = dict()
-    default_parameter_dict = dict()  # default_values_dict combined for all active parameters
     
     def get_validation_func(decimal, min, max):
         def validation_func(text):

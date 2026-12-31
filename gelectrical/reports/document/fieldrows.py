@@ -36,8 +36,9 @@ CURVE_SIZE = (200, 200)   # pixels
 
 def _graph(options, title, models, font, size=CURVE_SIZE):
     from ..graph import GraphImage
-    xlim, ylim, xlabel, ylabel, graph_params = options
-    image = GraphImage(xlim, ylim, format_ranges(title), xlabel, ylabel, graph_params, font=font)
+    # The report draws field graphs without the graph parameters of the field (ADR 0032)
+    xlim, ylim, xlabel, ylabel, _graph_params = options
+    image = GraphImage(xlim, ylim, format_ranges(title), xlabel, ylabel, font=font)
     image.add_plots(models)
     return Figure(image.data_url(figsize=size))
 

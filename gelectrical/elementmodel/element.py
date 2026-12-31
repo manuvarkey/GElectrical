@@ -69,7 +69,6 @@ class ElementModel:
         # State variables
         self.selected = False
         self.model_loading = False  # Flag set during model loading stage
-        self.selected_color = style.COLOR_SELECTED
         self.draw_schem_color = style.COLOR_NORMAL
         self.text_extends = []
         self.schem_extends = []
@@ -124,14 +123,10 @@ class ElementModel:
         if code in self.fields:
             return self.fields[code]
         
-    def get_res_field(self, code):
-        if code in self.res_fields:
-            return self.res_fields[code]
-
-    def draw(self, context, select=False, override_color=None):
+    def draw(self, context, override_color=None):
         """Draw the schematic model (rendering lives in gelectrical.symbols)"""
         from ..symbols.render import draw_element
-        draw_element(context, self, select, override_color)
+        draw_element(context, self, override_color)
     
     def check_overlap(self, rect):
         """Check whether the passed rectangle (x, y, w, h) is within element limits"""
@@ -283,19 +278,11 @@ class ElementModel:
         """Get selection"""
         return self.selected
     
-    def set_selection(self, select=True, color=style.COLOR_SELECTED):
+    def set_selection(self, select=True):
         """Set selection"""
         self.selected = select
         self.selected_timestamp = ElementModel.timestamp
         ElementModel.timestamp += 1
-        self.selected_color = color
-        
-    def set_draw_color(self, color=style.COLOR_SELECTED):
-        """Set draw color"""
-        self.draw_schem_color = color
-        
-    def reset_draw_color(self):
-        self.draw_schem_color = style.COLOR_NORMAL
         
     ## Private Functions
     
@@ -317,7 +304,6 @@ class ElementModel:
     
     def update_symbol(self):
         """Update symbol data (schem_model, text_model, ports) from fields"""
-        pass
     
     def update_earthing_label(self, index=None):
         """Label line with the earthing system set on a source (ADR 0037):
@@ -360,10 +346,6 @@ class ElementModel:
         from ..symbols.geometry import layout_element
         layout_element(self)
     
-    def modify_extends(self):
-        """Recompute the model size (kept for compatibility)"""
-        self.layout()
-        
     def get_nodes(self, code):
         """Return nodes for analysis"""
         #
@@ -376,21 +358,6 @@ class ElementModel:
         nodes = tuple()
         return nodes
         
-    def get_sysdesign_model(self, code):
-        """Return system design model for analysis"""
-        #
-        # System design model tuple definition reference
-        #
-        # sysdesign_model = (('code:p0', 'code:p1', sysdesign_model),
-        #                           ...  )
-        #
-        # sysdesign_model = (('model_code', ('code:p0', 'code:p1' ... ), model_dict),  ; dict of parameter arguments for system design element creation
-        #                ... )
-        #
-        sysdesign_model = tuple()
-        return sysdesign_model
-        
-    
     def assign_tootltips(self):
         if self.code in self.element_tooltips:
             code_tooltips = self.element_tooltips[self.code]

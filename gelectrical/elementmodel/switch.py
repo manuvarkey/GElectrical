@@ -18,12 +18,10 @@
 #  
 # 
 
-import os, math
-import numpy as np
-from shapely import Polygon, Point, LineString
+import math
 
 # local files import
-from ..core import constants, style
+from ..core import constants
 from ..core.equipment import SwitchData
 from ..core.fields import FieldDict, circuit_phases_field, circuit_type_field, get_blank_data_struct, set_field_selection_list
 from ..core.interpolation import trip_curve_points
@@ -500,7 +498,6 @@ Adds a fuse element used for the protection of circuit elements.
         f = FieldDict(self.fields)
         In = f.In
         Un = f.Un
-        Isc = f.Isc        
 
         curve_u = []
         curve_l = []

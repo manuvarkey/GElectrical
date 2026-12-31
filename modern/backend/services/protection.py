@@ -148,10 +148,8 @@ def _snapshot_voltages(session):
 
 def _voltages(ctx, elements):
     """Voltages of ``elements`` for scaling the coordination curves to one
-    voltage base. The legacy view first refreshed the element voltages from
-    the power flow model (``prepare_protection_coordination``); analysis runs
-    on detached copies here, so the live elements carry no voltages and the
-    refresh is done on a copy of the committed state.
+    voltage base. Analysis runs on detached copies, so the live elements carry
+    no voltages and they are worked out on a copy of the committed state.
 
     Returns the list of voltages and that of :func:`curves_voltage`, or None for both."""
     codes = constants.CURVE_ELEMENT_CODES

@@ -18,10 +18,9 @@
 #  
 # 
 
-import os
 
 # local files import
-from ..core import constants, style
+from ..core import constants
 from ..core.equipment import GridData
 from ..core.paths import abs_path
 from ..core.fields import earthing_source_fields, grid_neutral_fields

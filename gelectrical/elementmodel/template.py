@@ -20,8 +20,7 @@
 #  
 # 
 
-import logging, copy
-from math import sin, cos, acos, asin, exp, log, log10
+import logging
 
 # local files import
 from ..core import constants, style

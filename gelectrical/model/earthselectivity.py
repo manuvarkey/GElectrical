@@ -19,7 +19,6 @@ already covers the L-G fault for it.
 All currents are in A, at the lower device.
 """
 
-import math
 from dataclasses import dataclass, field
 from typing import Optional
 

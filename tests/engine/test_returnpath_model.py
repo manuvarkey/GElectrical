@@ -17,6 +17,7 @@ from gelectrical.core.equipment import BOND, COUPLED, EARTH, PHASE, ZERO, Sectio
 from gelectrical.model.zonesolver import ZoneEarth, ZoneModel
 
 from .test_earthing import Net, new, radial, set_v1
+from .zone_cases import zone_earth
 
 F = 50
 RHO = 100
@@ -277,7 +278,7 @@ def test_return_layer_fault_takes_no_phase_current():
     from gelectrical.core.equipment import EARTH, Section
     nodes = [0, 1]
     line = Section(EARTH, 0.2+0.4j)
-    model = zonesolver.ZoneModel(nodes, [(0, 1, line)], zonesolver.zone_earth(nodes, {}, {0: 0.5, 1: 0.5}))
+    model = zonesolver.ZoneModel(nodes, [(0, 1, line)], zone_earth(nodes, {}, {0: 0.5, 1: 0.5}))
     solved = model.return_layer_fault(0)
     assert solved.dz[0] == pytest.approx(0.5)
     assert solved.voltages[0] == {0: pytest.approx(0.5), 1: pytest.approx(0)}
@@ -289,7 +290,7 @@ def test_return_layer_fault_shares_with_a_return_conductor():
     from gelectrical.core.equipment import COUPLED, Section
     nodes = [0, 1]
     line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
-    model = zonesolver.ZoneModel(nodes, [(0, 1, line)], zonesolver.zone_earth(nodes, {}, {0: 0.5, 1: 0.5}))
+    model = zonesolver.ZoneModel(nodes, [(0, 1, line)], zone_earth(nodes, {}, {0: 0.5, 1: 0.5}))
     solved = model.return_layer_fault(0)
     z_far = line.z_ss + 0.5
     z_re = 0.5*z_far/(0.5 + z_far)
@@ -304,7 +305,7 @@ def test_return_layer_fault_on_an_ideal_earth():
     from gelectrical.core.equipment import COUPLED, Section
     nodes = [0, 1]
     line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
-    model = zonesolver.ZoneModel(nodes, [(0, 1, line)], zonesolver.zone_earth(nodes, {1: 2}, {0: 0}))
+    model = zonesolver.ZoneModel(nodes, [(0, 1, line)], zone_earth(nodes, {1: 2}, {0: 0}))
     solved = model.return_layer_fault(0)
     assert solved.dz[0] == 0 and solved.voltages[0] == {0: 0, 1: 0}
 
@@ -313,7 +314,7 @@ def test_return_layer_fault_without_earth():
     """A return part with no earth: no place to enter, no result"""
     from gelectrical.core.equipment import ZERO_SECTION
     nodes = [0, 1, 2]
-    model = zonesolver.ZoneModel(nodes, [(1, 2, ZERO_SECTION)], zonesolver.zone_earth(nodes, {}, {0: 0.5}))
+    model = zonesolver.ZoneModel(nodes, [(1, 2, ZERO_SECTION)], zone_earth(nodes, {}, {0: 0.5}))
     assert model.return_layer_fault(2) is None
 
 
@@ -341,7 +342,7 @@ def test_network_currents_of_a_return_layer_fault():
     from gelectrical.core.equipment import COUPLED, Section
     nodes = [0, 1]
     line = Section(COUPLED, 0.3+0.5j, 0.4+0.6j, 0.05+0.3j)
-    earth = zonesolver.zone_earth(nodes, {}, {0: 0.5, 1: 0.5})
+    earth = zone_earth(nodes, {}, {0: 0.5, 1: 0.5})
     solved = zonesolver.ZoneModel(nodes, [(0, 1, line)], earth).return_layer_fault(0)
     from gelectrical.model.zonesolver.solver import soil_currents
     currents = {uid: -i for uid, i in soil_currents(solved.networks[0], earth).items()}

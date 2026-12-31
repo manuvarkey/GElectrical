@@ -216,7 +216,7 @@ def _halo_text(attrs, color, text):
 class GraphImage():
     """Class for handling graph image"""
 
-    def __init__(self, xlim, ylim, title='', xlabel='', ylabel='', inactivate=False, graph_params={}, font=None):
+    def __init__(self, xlim, ylim, title='', xlabel='', ylabel='', graph_params={}, font=None):
         self.xlim = xlim
         # ``(family, size)`` of the report definition (ADR 0032); default:
         # the program report graph font
@@ -246,12 +246,6 @@ class GraphImage():
         the top. Labels that do not fit are left out."""
         self.marks += list(marks)
         self.spans += list(spans)
-
-    def clear_plots(self):
-        self.models.clear()
-        self.marks.clear()
-        self.spans.clear()
-        self.model = None
 
     # SVG
 
@@ -571,12 +565,6 @@ class GraphImage():
         add('</g>')
 
     # Output
-
-    def save_image(self, filename, figsize=(512, 384), file_format='svg'):
-        if file_format != 'svg':
-            raise ValueError('GraphImage writes SVG only, not ' + str(file_format))
-        with open(filename, 'w', encoding='utf-8') as fp:
-            fp.write(self.render_svg(figsize))
 
     def data_url(self, figsize=(512, 384)):
         """The graph as a ``data:`` URL for an image of ``figsize`` pixels"""
