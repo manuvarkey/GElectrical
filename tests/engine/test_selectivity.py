@@ -261,41 +261,6 @@ def test_short_time_delay_caps_is_at_icw():
     assert selectivity_limit(down, Device(acb), 10000).result == 'Total'
 
 
-@pytest.mark.parametrize('icw, is_a', [
-    ({'ka': 8, 't_s': 0.5}, 8000),                       # the delay is shorter
-    ({'ka': 8, 't_s': 0.4}, 8000),                       # and just as long
-    ({'ka': 8, 't_s': 0.1}, 4000),                       # four times as long: half the current
-    ({'ka': 8}, 8000),                                   # no time given: 1 s
-])
-def test_icw_counts_for_the_time_the_upper_breaker_may_need_to_trip(icw, is_a):
-    # The upper curve of the breaker: 0.4 s, with tolerance and opening time
-    acb = model([(700, 7200), (3000, 0.4), (200000, 0.4)], [(600, 7200), (2500, 0.2), (200000, 0.2)])
-    up = Device(acb, ShortCircuitData(block(limiting=False, charts=[], icw=icw), 800, 0.415))
-    down = Device(model(*MCB_C16), isc_a=15000)
-    result = selectivity_limit(down, up, 10000)
-    assert (result.method, result.result) == ('Short-time delay', 'Partial')
-    assert result.is_a == pytest.approx(is_a)
-    # The status over the current agrees
-    parts = selectivity.status_intervals(down, up, 10000)
-    assert parts[-1].method == 'Short-time delay' and parts[-1].i_lo == pytest.approx(is_a, rel=1e-3)
-    # The reason is given only where the current was lowered
-    lowered = 'Icw of the upstream device, 8 kA for 0.1 s, lowered to 4 kA as it may take 0.4 s to trip'
-    assert result.note == (lowered if is_a < 8000 else None)
-    # Behind a transformer the limit is a current of the lower device
-    assert selectivity.Pair(down, up, ratio=0.5).icw_limit == pytest.approx(2*is_a)
-
-
-@pytest.mark.parametrize('delay, is_a', [(0.4, 10000), (0.5, 10000*math.sqrt(0.5/0.6))])
-def test_library_dpx3_1600_icw_against_its_delay(delay, is_a):
-    # Icw 10 kA for 0.5 s; the curve adds 20 % to the delay, 0.48 and 0.6 s
-    cb = _library_pick('element_circuitbreaker', 'MCCB - Legrand DPX3', '800A, MP-Sg, DPX3 1600')
-    cb.fields['pcurve_l']['value']['parameters']['t_m'][2] = delay
-    cb.calculate_parameters()
-    up = Device(cb.line_protection_model, device_sc_data(cb, 0.415, 50))
-    result = selectivity_limit(Device(model(*MCB_C16), isc_a=25000), up, 20000)
-    assert result.method == 'Short-time delay' and result.is_a == pytest.approx(is_a)
-
-
 def test_fault_is_capped_at_the_breaking_capacity():
     result = selectivity_limit(Device(model(*MCB_C16), isc_a=6000), Device(model(*MCCB_250)), 9000)
     assert result.ik_max_a == 6000

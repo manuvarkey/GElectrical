@@ -22,7 +22,7 @@ evidence in the [validation log](migration/validation.md).
 | 1 | **Built and merged 2026-12-30.** Devices and lines with a supply on both sides, with one list of the parts of the network and their sources ([ADR 0098](decisions/0098-supply-configurations.md) parts 1 and 2) | C155, C83, C165 |
 | 2 | **Built 2026-12-30, merged 2026-12-31** ([ADR 0099](decisions/0099-results-that-could-be-wrong.md)). Other results that can be wrong | C169, C40, C101, C96. A message in place of an unreliable result: C36, C37, C38, C99, C125. Library items of 110 kV and above are taken out: C86, C108, C162 |
 | 3 | **Built and merged 2026-12-31.** Simplify the code. No result moves ([validation log](migration/validation.md)) | C166, C159 and other tools without a use, functions that are hard to read, this page reduced to what is open |
-| 3a | **Built 2026-12-31, waits for the review of the owner** ([ADR 0101](decisions/0101-icw-for-the-time-of-the-delay.md)). Short-time rating of a breaker compared with its delay | C177 |
+| 3a | **Started 2026-12-31.** Short-time rating of a breaker compared with its delay | C177 |
 | 3b | New earthing inputs: two-layer soil, soil measurements, backfill. After 3a (owner, 2026-12-31). The owner reviews each part before the next | E08 |
 | 4 | Release close-out. **On hold: starts only when the owner says so**, as the owner first reviews and adds items | R01 to R03. Signing and stores (R04) wait until the owner calls the application stable |
 
@@ -60,6 +60,7 @@ Values that are missing, or that a better model would change. The text says wher
 | C171 | Trip time with the sustained current of a generator from the time it flows. The checks use the lowest current for the whole fault, which is on the safe side. | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) |
 | C172 | Exact L-L and L-G faults of a generator beside a grid or another set. The smallest faults are up to 14 % too low and the largest up to 21 % too high, both on the safe side. | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) |
 | C174 | Devices fed from both sides: the smallest earth fault from each side, selectivity for earth faults, and the part of each incoming breaker are not worked out. No rule passes wrongly, but P-01 and P-02 can fail without need. | [ADR 0098](decisions/0098-supply-configurations.md) |
+| C177 | Is of a breaker with a short-time delay is limited to its Icw, but the time of the Icw is not compared with the delay. This matters for the Legrand DPX3 1600, whose Icw holds for 0.5 s, if its delay is longer. Found 2026-12-31. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 
 ## Robustness
 

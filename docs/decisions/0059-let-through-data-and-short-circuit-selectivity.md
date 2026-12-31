@@ -93,8 +93,6 @@ result, so that maker tables can later be looked up in front of it.
      **peak**: downstream cut-off peak < √2 × upstream Ii min, with Ii min
      from the data or read from the lower curve (Im − 20 %);
    - breaker with `icw`, **short-time delay**: Is is at most Icw.
-     Where the breaker may take longer to trip than the time of its Icw, Is
-     is at most a lower current ([ADR 0101](0101-icw-for-the-time-of-the-delay.md)).
    Is is the largest current up to which the method holds, found by log
    steps of 5 % and then halving (the last current that holds is kept, on
    the safe side). It is searched up to the breaking capacity of the device.

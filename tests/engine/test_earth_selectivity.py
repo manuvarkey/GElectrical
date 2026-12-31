@@ -99,17 +99,6 @@ def test_line_releases_below_100_ms_use_the_let_through_data():
     assert result.result == 'Partial'
 
 
-@pytest.mark.parametrize('t_s, limit', [(1, 4000), (0.1, 2000)])
-def test_icw_ends_the_selective_range_for_earth_faults(t_s, limit):
-    # Line releases of the upper breaker: 0.2 to 0.4 s. An Icw of 4 kA for 0.1 s is 2 kA for 0.4 s
-    line = model([(700, 7200), (1000, 0.4), (50000, 0.4)], [(600, 7200), (900, 0.2), (50000, 0.2)])
-    sc = ShortCircuitData(block(limiting=False, charts=[], icw={'ka': 4, 't_s': t_s}), 800, 0.415)
-    result = check(Device(model(*MCB_C16), isc_a=10000), Device(line, sc, ground=model(*GROUND_04)), 500, 6000)
-    assert spans(result) == ['selective', 'not_selective'] and result.result == 'Partial'
-    assert result.intervals[-1].method == 'Short-time delay'
-    assert result.intervals[-1].i_lo == pytest.approx(limit, rel=1e-3)
-
-
 def test_rcds_in_series():
     lower = Device(None, ground=rcd(0.03, False))
     # A Selective 300 mA RCD waits 0.06 s; the 30 mA one has cleared in 0.04 s from 0.25 A

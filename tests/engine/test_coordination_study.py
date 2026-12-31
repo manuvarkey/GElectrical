@@ -70,8 +70,7 @@ def test_overlap_at_long_times_ends_again():
 
 def test_short_time_withstand_ends_the_selective_range():
     down = Device(model(*MCB_C16), isc_a=50000)
-    # A short-time delay of 0.2 to 0.4 s, for which the Icw for 1 s holds
-    up = Device(model([(300, 3600), (2000, 0.4), (100000, 0.4)], [(250, 3600), (1500, 0.2), (100000, 0.2)]),
+    up = Device(model([(300, 3600), (100000, 0.4)], [(250, 3600), (100000, 0.2)]),
                 ShortCircuitData(block(charts=[], limiting=False, icw={'ka': 20, 't_s': 1}), 250, 0.415))
     parts = status_intervals(down, up, 30000)
     assert spans(parts) == [('selective', 'Curves'), ('not_selective', 'Short-time delay')]
