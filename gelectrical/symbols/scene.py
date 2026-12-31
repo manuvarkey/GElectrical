@@ -189,16 +189,24 @@ def transform(element):
     return 'translate(%s %s)' % (_num(element.x), _num(element.y))
 
 
+def model_layers(models, element=None):
+    """Scene layers of ``(kind, model, tone)`` with kind ``'schem'`` or
+    ``'text'``. ``element``: the network element whose values the labels show;
+    None for a drawing that belongs to no element, such as a section through
+    the soil"""
+    layers = []
+    for kind, model, tone in models:
+        if kind == 'schem':
+            layers.append({'kind': 'schem', 'tone': tone, 'items': path_items(model)})
+        elif kind == 'text':
+            layers.append({'kind': 'text', 'tone': tone, 'lines': text_lines(element, model)})
+    return layers
+
+
 def element_layers(element, tone='normal'):
     """Symbol layers of an element as scene layers (also updates extents)"""
-    layers = []
-    for kind, model, color in layout_element(element):
-        layer_tone = tone_of(color, tone)
-        if kind == 'schem':
-            layers.append({'kind': 'schem', 'tone': layer_tone, 'items': path_items(model)})
-        elif kind == 'text':
-            layers.append({'kind': 'text', 'tone': layer_tone, 'lines': text_lines(element, model)})
-    return layers
+    return model_layers([(kind, model, tone_of(color, tone)) for kind, model, color in layout_element(element)],
+                        element)
 
 
 def element_tone(element):
@@ -281,7 +289,18 @@ DEFAULT_COLORS = {
     'overlay-bg': lambda: style.COLOR_OVERLAY_BG,
     'overlay-text': lambda: style.COLOR_OVERLAY_TEXT,
     'selected': lambda: style.COLOR_SELECTED,
+    # Filled areas behind other things, such as the layers of the soil
+    'area-1': lambda: style.COLOR_AREA_1,
+    'area-2': lambda: style.COLOR_AREA_2,
 }
+# Things that are told apart by colour, such as earth networks: 'series-1' to 'series-8'
+SERIES_COLORS = ('#2563eb', '#d97706', '#16a34a', '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#9f1239')
+DEFAULT_COLORS.update({'series-%d' % k: lambda color=color: color for k, color in enumerate(SERIES_COLORS, 1)})
+
+
+def series_tone(index):
+    """Tone of the thing with this index (from 0); those after the eighth share one"""
+    return 'series-%d' % (index + 1) if index < len(SERIES_COLORS) else 'inactive'
 
 
 def _svg_color(tone, colors=None):

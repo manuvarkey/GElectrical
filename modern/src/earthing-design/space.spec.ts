@@ -1,10 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
-import { projectPoint, type EuiCamera } from "@kavilgroup/engineering-ui/drawing";
-import { elementAt, elementShape, itemAt, slices, surface, surfaceAt } from "./space";
+import { projectPoint, type EuiCamera, type EuiPoint3 } from "@kavilgroup/engineering-ui/drawing";
+import { elementAt, elementShape, itemAt, partAtHeight, slices, surface, surfaceAt } from "./space";
 import type { ElementMesh, LayoutDetail, VoltageMap } from "./types";
 
 const top: EuiCamera = { yaw: 0, pitch: Math.PI / 2, scale: 10, tx: 0, ty: 0 };
+
+describe("partAtHeight", () => {
+  it("divides a rod where the lower soil layer starts", () => {
+    const rod: EuiPoint3[] = [
+      [1, 2, -0.5],
+      [1, 2, -6.5],
+    ];
+    const heights = (side: "above" | "below") => partAtHeight(rod, -3, side).map((point) => point[2]);
+    expect([Math.max(...heights("above")), Math.min(...heights("above"))]).toEqual([-0.5, -3]);
+    expect([Math.max(...heights("below")), Math.min(...heights("below"))]).toEqual([-3, -6.5]);
+    expect(partAtHeight(rod, -8, "below")).toEqual([]);
+    expect(partAtHeight(rod, -8, "above")).toEqual(rod);
+  });
+});
 
 describe("surface of a map", () => {
   const map = { x0: 0, y0: 0, spacing: 1, nx: 3, ny: 2, max: 10 } as VoltageMap;

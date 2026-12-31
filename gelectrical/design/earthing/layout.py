@@ -51,6 +51,7 @@ import math
 import numbers
 from dataclasses import dataclass
 
+import earthing as library
 import numpy as np
 
 from ...core import constants
@@ -74,6 +75,7 @@ BASIS_DESIGN = 'Earthing design'   # basis of a calculated earth resistance
 
 SOIL_PROJECT = 'Project value'
 SOIL_OWN = 'Own value'
+SOIL_TWO_LAYERS = 'Two layers'
 TIME_FAULT = 'Fault of the analysis'
 TIME_OWN = 'Value entered here'
 CONDUCTOR_STRIP = 'Strip'
@@ -165,6 +167,10 @@ def _own_soil(values):
     return values['soil'] == SOIL_OWN
 
 
+def _two_layers(values):
+    return values['soil'] == SOIL_TWO_LAYERS
+
+
 def _ieee80(values):
     return values['limit'] in (LIMIT_IEEE80_50, LIMIT_IEEE80_70)
 
@@ -172,9 +178,18 @@ def _ieee80(values):
 LAYOUT_FIELDS = (
     Value('name', 'str', 'Name', '', 'Layout'),
     Value('soil', 'str', 'Soil resistivity from', '', SOIL_PROJECT, 'The project value is on the Earthing page of the '
-          'project settings.', choices=(SOIL_PROJECT, SOIL_OWN)),
+          'project settings.\nTwo layers: the resistivity changes at a depth, as soil measurements often show.',
+          choices=(SOIL_PROJECT, SOIL_OWN, SOIL_TWO_LAYERS)),
     Value('rho', 'float', 'Soil resistivity', 'Ohm.m', 100.0, 'Resistivity of the soil at the depth of the electrodes. '
           'The soil is taken as uniform.', 0.1, 1e5, used=_own_soil),
+    # Both layers start with the same value, so that no difference is assumed that nobody has measured
+    Value('rho_upper', 'float', 'Resistivity of the upper layer', 'Ohm.m', 100.0, 'Resistivity of the soil from the '
+          'ground surface down to the depth below. The limits of IEEE 80 use it, because people stand on this layer.',
+          0.1, 1e5, used=_two_layers),
+    Value('rho_lower', 'float', 'Resistivity of the lower layer', 'Ohm.m', 100.0, 'Resistivity of all the soil below the '
+          'upper layer.', 0.1, 1e5, used=_two_layers),
+    Value('layer_depth', 'float', 'Depth of the upper layer', 'm', 3.0, 'Depth below the ground surface at which the '
+          'lower layer starts.', 0.1, 1000.0, used=_two_layers),
     Value('element_size', 'float', 'Element size', 'm', 0.5, 'Length of the pieces the electrodes are divided into for '
           'the calculation. A short electrode gets smaller ones, about 10 along it.', 0.05, 10.0),
     Value('limit', 'str', 'Limits', '', LIMIT_IS3043, 'Standard of the permissible touch and step voltage.',
@@ -510,11 +525,32 @@ def locked_networks(project):
     return {uid: layout for layout in layouts(project) for uid in layout['networks']}
 
 
-def soil_resistivity(project, layout):
-    """Soil resistivity (Ohm.m) used for a layout"""
-    if layout['values']['soil'] == SOIL_OWN:
-        return layout['values']['rho']
-    return float(project.fields['Earthing']['soil_resistivity']['value'])
+def soil(project, layout):
+    """Soil of a layout, as the ``Soil`` of the library. ``rho`` (Ohm.m) is that of the upper layer, or of uniform soil.
+    ``rho_lower`` and ``layer_depth`` (m) are None for uniform soil."""
+    values = layout['values']
+    if values['soil'] == SOIL_TWO_LAYERS:
+        return library.Soil(values['rho_upper'], values['rho_lower'], values['layer_depth'])
+    if values['soil'] == SOIL_OWN:
+        return library.Soil(values['rho'])
+    return library.Soil(float(project.fields['Earthing']['soil_resistivity']['value']))
+
+
+def is_layered(soil):
+    return soil.layer_depth is not None
+
+
+def soil_text(soil):
+    """The soil in words"""
+    if not is_layered(soil):
+        return 'Uniform soil of %s Ω·m' % plain(soil.rho)
+    return 'Soil in two layers: %s Ω·m down to %s m, %s Ω·m below' % tuple(
+        plain(value) for value in (soil.rho, soil.layer_depth, soil.rho_lower))
+
+
+def plain(value):
+    """A number with four digits, never with an exponent such as 1e+04"""
+    return '%.6g' % float('%.4g' % value)
 
 
 def element_size(layout, electrode):
@@ -539,7 +575,9 @@ def geometry_hash(project, layout):
     another hash is out of date."""
     electrodes = [dict(item, values={k: v for k, v in item['values'].items() if k != 'name'})
                   for item in layout['electrodes']]
-    data = [soil_resistivity(project, layout),
+    ground = soil(project, layout)
+    # Uniform soil is one number, as before there were layers, so that the stored solutions stay valid
+    data = [[ground.rho, ground.rho_lower, ground.layer_depth] if is_layered(ground) else ground.rho,
             sorted(([item, element_size(layout, item)] for item in electrodes), key=lambda pair: pair[0]['uid'])]
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode('utf-8')).hexdigest()
 

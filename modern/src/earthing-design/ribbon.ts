@@ -21,6 +21,8 @@ export interface DesignRibbonState {
   space: boolean;
   grid: boolean;
   lines: boolean;
+  /** The lower soil layer is shown in the 3D view. */
+  soil: boolean;
   /** The current density of the elements is shown in the 3D view. */
   density: boolean;
   /** Outlines are drawn as thin lines only. */
@@ -42,6 +44,7 @@ export function designRibbonTab(state: DesignRibbonState): EuiRibbonTab {
   const { layout, list } = state;
   const blocked = !state.connected || !state.editable;
   const noLayout = blocked || !layout;
+  const layered = !!layout && layout.soil.layer_depth !== null;
 
   return {
     id: "design",
@@ -218,6 +221,17 @@ export function designRibbonTab(state: DesignRibbonState): EuiRibbonTab {
             pressed: state.space,
             disabled: !layout,
             tooltip: "Show the electrodes below the ground and the voltage above it, in place of the plan",
+          },
+          {
+            id: "design-soil",
+            label: "Soil layers",
+            icon: "layers",
+            small: true,
+            pressed: state.soil && state.space && layered,
+            disabled: !state.space || !layered,
+            tooltip: layered
+              ? "Show in the 3D view where the lower soil layer starts. Electrodes are darker below it."
+              : "For a layout with soil in two layers, which is chosen in its design data",
           },
           {
             id: "design-plain",

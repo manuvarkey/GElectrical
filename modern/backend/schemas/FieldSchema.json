@@ -31,6 +31,9 @@
         }
       ]
     },
+    "drawing": {
+      "type": "object"
+    },
     "editable": {
       "type": "boolean"
     },
@@ -73,6 +76,20 @@
           "type": "null"
         }
       ]
+    },
+    "message": {
+      "properties": {
+        "status": {
+          "enum": [
+            "info",
+            "warning"
+          ]
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "type": "object"
     },
     "project_list": {
       "anyOf": [

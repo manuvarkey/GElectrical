@@ -13,7 +13,7 @@
     class="space"
     :area="area"
     :layers="layers"
-    :depth="lowest"
+    :depth="depth"
     :height="picture ? surfaceHeight : 0"
     :ground-fill="!plain && !densityShown"
     :grid="grid"
@@ -75,6 +75,8 @@ const props = defineProps<{
   plain: boolean;
   /** Contour lines on the surface. */
   lines: boolean;
+  /** Show where the lower soil layer starts, if there is one. */
+  soil: boolean;
   /** Grid on the ground. */
   grid: boolean;
   /** Pixels at the right that panels cover. */
@@ -120,6 +122,16 @@ const lowest = computed(() =>
   ),
 );
 
+/** Height where the lower soil layer starts (m, below 0); null if it is not shown. */
+const lowerLayer = computed(() =>
+  props.soil && props.layout.soil.layer_depth ? -props.layout.soil.layer_depth : null,
+);
+/** Lowest point that the view is fitted to. A layer far below the layout would make everything else tiny. */
+const depth = computed(() => {
+  const [x0, y0, x1, y1] = area.value;
+  return Math.min(lowest.value, Math.max(lowerLayer.value ?? 0, -Math.max(x1 - x0, y1 - y0) / 2));
+});
+
 const drawnMesh = computed(() => (props.elements ? props.mesh : null));
 /** The elements are drawn in the colours of their current density. */
 const densityShown = computed(() => !!drawnMesh.value && !!props.densityBands);
@@ -138,6 +150,7 @@ const layers = computed(() => {
     mesh: drawnMesh.value,
     // Only while the elements are drawn in them
     densityBands: drawnMesh.value ? props.densityBands : null,
+    soil: lowerLayer.value === null ? null : { z: lowerLayer.value, area: area.value },
     selection: selection.value,
   });
 });
@@ -147,7 +160,7 @@ const badges = computed(() => {
   const picture = props.picture;
   const height = (voltage: number) =>
     picture?.map.max && voltage ? (voltage / picture.map.max) * surfaceHeight.value : 0;
-  return layoutBadges(
+  const items = layoutBadges(
     props.layout,
     props.styles,
     picture,
@@ -158,6 +171,26 @@ const badges = computed(() => {
     // The symbols of the outlines lie on the ground (spaceDrawing.ts)
     false,
   );
+  const z = lowerLayer.value;
+  if (z !== null) {
+    // At the corner of the lower layer that is lowest on the screen, clear of the electrodes
+    const [x0, y0, x1, y1] = area.value;
+    const corners = [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+    ].map(([x, y]) => projectPoint(view, [x!, y!, z]));
+    const corner = corners.reduce((best, p) => (p.y > best.y ? p : best));
+    items.push({
+      key: "soil",
+      x: corner.x,
+      y: corner.y + 6,
+      text: `Lower layer from ${short(-z)} m`,
+      color: "var(--eui-text-muted)",
+    });
+  }
+  return items;
 });
 
 // -- What is under the pointer ---------------------------------------------------------

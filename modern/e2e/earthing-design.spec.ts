@@ -496,3 +496,65 @@ test("the 3D view gets the elements after a new calculation of an unchanged layo
   await command(page, "design-solve").click();
   await expect(panel).not.toContainText("not in memory");
 });
+
+test("soil in two layers: the section among the fields, the results and the 3D view", async ({ page }) => {
+  await startApp(page);
+  const session = await activeSession(page.request);
+  const call = <T>(method: string, params: Record<string, unknown>) =>
+    backend<T>(page.request, method, params, session);
+  await call("earthnetworks.set", { networks: [{ name: "Site earth", r_earth: 10, notes: "" }], links: [] });
+  const [network] = await call<{ uid: string }[]>("earthnetworks.get", {});
+  const { value: layout } = await call<{ value: string }>("earthing_design.add_layout", { name: "Site" });
+  await call("earthing_design.add_network", { layout, network: network!.uid });
+  const corners = [0, 20].flatMap((x) => [0, 20].map((y) => ({ x, y })));
+  await call("earthing_design.add", {
+    layout,
+    electrodes: [
+      { type: "mesh", network: network!.uid, values: { length_x: 20, length_y: 20, n_x: 5, n_y: 5 } },
+      ...corners.map((place) => ({ type: "rod", network: network!.uid, values: { ...place, length: 6 } })),
+    ],
+  });
+  await page.getByRole("tab", { name: "Design", exact: true }).click();
+
+  // The soil is chosen with the keyboard; each value is one undo step
+  await command(page, "design-data").click();
+  const data = page.getByTestId("design-data");
+  await expect(data.getByRole("img", { name: /Uniform soil of 100/ })).toBeVisible();
+  await data.getByRole("combobox", { name: "Soil resistivity from" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const depth = data.getByRole("textbox", { name: "Depth of the upper layer (m)" });
+  await expect(depth).toBeVisible();
+  await expect(data).toContainText("Both layers have the same resistivity");
+  for (const [name, value] of [
+    ["Resistivity of the upper layer (Ohm.m)", "103"],
+    ["Resistivity of the lower layer (Ohm.m)", "462"],
+    ["Depth of the upper layer (m)", "3.14"],
+  ] as const) {
+    const box = data.getByRole("textbox", { name });
+    await box.fill(value);
+    await box.press("Enter");
+    await expect(box).toHaveValue(value);
+  }
+  await expect(data.getByRole("img", { name: /103 Ω·m down to 3.14 m, 462 Ω·m below/ })).toBeVisible();
+  await expect(data).toContainText("4 of 5 electrodes reach the lower layer.");
+  await page.getByRole("button", { name: "Close", exact: true }).last().click();
+
+  await command(page, "design-solve").click();
+  await expect.poll(async () => (await layoutOf(page)).result?.r[0]?.[0] ?? 0).toBeCloseTo(5.3, 1);
+
+  // The switch belongs to the 3D view and is on at first
+  const soil = command(page, "design-soil");
+  await expect(soil).toBeDisabled();
+  await command(page, "design-3d").click();
+  await expect(soil).toBeEnabled();
+  await expect(soil).toHaveAttribute("aria-pressed", "true");
+  const badge = page.getByTestId("earthing-3d").locator('[data-badge="soil"]');
+  await expect(badge).toHaveText("Lower layer from 3.14 m");
+  await soil.click();
+  await expect(badge).toHaveCount(0);
+  await soil.click();
+  await expect(badge).toBeVisible();
+});

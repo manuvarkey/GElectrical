@@ -5,7 +5,7 @@
 - Related: replaces D4 of [ADR 0080](0080-earthing-design-module.md) (local copy) and adds to its D5 (element size) and D6 (isolated metal).
   [ADR 0015](0015-python-and-pandapower-versions.md), [ADR 0028](0028-report-graphs-plain-svg.md)
 
-No new inputs, functions or interface. The new functions of the library (two soil layers, soil measurements, backfill) are not used.
+No new inputs, functions or interface. The new functions of the library (two soil layers, soil measurements, backfill) are not used. Two soil layers followed with [ADR 0102](0102-earthing-soil-in-two-layers.md).
 
 ## 1. Decision
 
@@ -24,6 +24,14 @@ No new inputs, functions or interface. The new functions of the library (two soi
 | `get_mesh` | Without `normal`, `area` and `radius`, which GElectrical does not use. With `surface`, which it now uses |
 | Line sources, `generate_model_fast(lines=True)` | The default of `generate_model` |
 | Calculation in blocks | One piece at a time. See section 4 |
+
+### Version 3.1.0 (2026-12-31)
+
+The pinned version is now 3.1.0. It adds `resistance_rod_backfill` and `max_current_concrete`, and lists `ElectrodesTouchError` in `__all__`. The code of the
+calculation is the same. 12 layouts were compared bit by bit (1212 arrays: resistances, currents, densities, limits, maps, voltages along a line): no difference.
+
+Stored solutions stay valid. This is on purpose: the version is stored with a solution, but does not decide whether it is out of date, and the hash of the geometry does not contain it.
+A later version that moves results has to make the solutions out of date in the hash, as the shortest piece did (section 3).
 
 ## 2. Matplotlib
 

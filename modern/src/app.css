@@ -20,6 +20,11 @@ textarea,
   user-select: text;
 }
 
+/* Texts of small drawings among fields (EuiDrawing) in the drawing font, which they are measured with */
+:root {
+  --eui-drawing-font: var(--gel-drawing-font, osifont), osifont, sans-serif;
+}
+
 /* Fonts bundled with GElectrical (A11; gelectrical/fonts/README.md): the
    drawing default osifont and the report default Iosevka, so the window draws
    the same text as the PDF output whether or not they are installed. */

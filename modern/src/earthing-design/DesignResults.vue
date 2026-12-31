@@ -74,7 +74,7 @@ const result = computed(() => props.layout.result);
 const about = computed(() => {
   const item = result.value;
   if (!item) return "";
-  const lines = [`Uniform soil of ${short(props.layout.rho)} Ω·m, ${item.elements} elements.`];
+  const lines = [`${props.layout.soil.text}, ${item.elements} elements.`];
   if (item.check !== null)
     lines.push(`With elements of twice the size the resistances differ by up to ${short(100 * item.check, 2)} %.`);
   if (item.networks.length > 1)

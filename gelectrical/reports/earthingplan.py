@@ -34,9 +34,10 @@ from shapely import affinity
 
 from ..design.earthing import geometry, styles
 from ..design.earthing.layout import OUTLINE_KINDS
+from ..symbols import scene
 
 # Colours of the earth networks in the order of the layout, as on the screen
-NETWORK_COLORS = ('#2563eb', '#d97706', '#16a34a', '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#9f1239')
+NETWORK_COLORS = scene.SERIES_COLORS
 OTHER_COLOR = '#5f5f65'
 INK = '#1f2937'
 METAL = '#64748b'       # buildings, equipment and fences without a connection
@@ -84,6 +85,14 @@ def band_colors(bands):
             share = single if count == 1 else first + (last - first)*k/(count - 1)
             colors.append('#%02x%02x%02x' % tuple(round(c*share + 255*(1 - share)) for c in hue))
     return colors
+
+
+def soil_svg(drawing, font):
+    """Section through the soil (:func:`gelectrical.design.earthing.soilsection.drawing`) as an SVG image"""
+    width, height = drawing['width'], drawing['height']
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="%g %g %g %g" width="%g" height="%g" font-family="%s">%s</svg>'
+            % (drawing['x'], drawing['y'], width, height, width, height, escape(font),
+               ''.join(scene.layers_svg(drawing['layers']))))
 
 
 def _number(value):

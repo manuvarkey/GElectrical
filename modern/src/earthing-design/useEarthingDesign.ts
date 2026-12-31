@@ -74,6 +74,9 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
   const summary = ref(false);
   const grid = ref(viewSize("design_grid", 1) === 1);
   const lines = ref(viewSize("design_lines", 1) === 1);
+  /** The lower soil layer is shown in the 3D view. */
+  const soilLayers = ref(viewSize("design_soil", 1) === 1);
+  watch(soilLayers, (value) => setView("design_soil", value ? 1 : 0));
   watch(grid, (value) => setView("design_grid", value ? 1 : 0));
   watch(lines, (value) => setView("design_lines", value ? 1 : 0));
   // Plain outlines (thin lines only) are a setting of their own for the plan alone and for the plan with colours of
@@ -499,7 +502,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       item.electrodes.map((e) => [e.network, e.shape]),
       item.outlines.map((o) => [o.kind, o.network, o.isolated, o.points]),
       mapKind.value === "touch" ? network.value : null,
-      [item.rho, item.values.element_size, item.values.limit, item.limits, item.duration],
+      [item.soil, item.values.element_size, item.values.limit, item.limits, item.duration],
       [map_margin, map_steps],
     ]);
   });
@@ -718,6 +721,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
       space: space.value,
       grid: grid.value,
       lines: lines.value,
+      soil: soilLayers.value,
       density: space.value && showDensity.value,
       plain: plain.value,
       profile: tool.value.mode === "draw" && tool.value.what === "profile",
@@ -765,6 +769,9 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
         case "design-results":
           if (summary.value) closeResults();
           else summary.value = true;
+          break;
+        case "design-soil":
+          soilLayers.value = !soilLayers.value;
           break;
         case "design-grid":
           grid.value = !grid.value;
@@ -869,6 +876,7 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     closeResults,
     grid,
     lines,
+    soilLayers,
     askAnalysis,
     runAnalysis,
     dataOpen,

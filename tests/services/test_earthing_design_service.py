@@ -824,6 +824,77 @@ def test_currents_of_a_fault_are_stored(runtime, site, tmp_path):
     assert layouts.shown_currents({'x': [-3, 4], 'y': -2.5}) == {'x': -5, 'y': -2.5}
 
 
+def _two_layers(runtime, site, **values):
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'values': dict(
+        {'soil': 'Two layers', 'rho_upper': 103, 'rho_lower': 462, 'layer_depth': 2}, **values)})
+
+
+def test_two_soil_layers(runtime, site):
+    """One edit is one undo step; the stored resistance and the soil coupling of the analysis are those of the layers"""
+    _solve(runtime, site)
+    uniform = _layout(runtime, site['uid'])
+    assert uniform['soil'] == {'rho': 100.0, 'rho_lower': None, 'layer_depth': None, 'text': 'Uniform soil of 100 Ω·m'}
+    _two_layers(runtime, site)
+    layout = _layout(runtime, site['uid'])
+    assert layout['soil']['text'] == 'Soil in two layers: 103 Ω·m down to 2 m, 462 Ω·m below'
+    assert not layout['result']['current']
+    runtime.call('history.undo')
+    assert _layout(runtime, site['uid']) == uniform
+    runtime.call('history.redo')
+
+    _solve(runtime, site)
+    network = library.Network(103, 1, 462, 2)
+    network.add_mesh([0, 0, -.5], 10, 10, 3, 3, .05)
+    network.add_subnet(0)
+    network.add_rod([15, 5, -.5], .008, 3, size=.3)
+    network.generate_model(.5)
+    network.solve_model()
+    r = network.resistance_matrix()
+    assert np.array(_layout(runtime, site['uid'])['result']['r']) == pytest.approx(r)
+    assert _networks(runtime)[site['a']]['r_earth'] == pytest.approx(r[0, 0], abs=1e-6)
+    couplings = runtime.call('earthnetworks.couplings')
+    assert [item['r_ohm'] for item in couplings] == [pytest.approx(r[0, 1], abs=1e-6)]
+
+
+def test_soil_fields_and_their_section(runtime, site):
+    fields = {field['code']: field for field in _layout(runtime, site['uid'])['field_schema']}
+    shown = [code for code in ('rho', 'rho_upper', 'rho_lower', 'layer_depth', 'soil_section') if fields[code]['enabled']]
+    assert shown == ['soil_section'] and 'message' not in fields['soil_section']
+    assert 'project settings' in fields['soil']['message']['text']
+    _two_layers(runtime, site)
+    fields = {field['code']: field for field in _layout(runtime, site['uid'])['field_schema']}
+    assert not fields['rho']['enabled'] and fields['rho_lower']['enabled']
+    section = fields['soil_section']
+    assert section['type'] == 'drawing' and section['message']['text'] == '1 of 2 electrodes reach the lower layer.'
+    assert [layer['tone'] for layer in section['drawing']['layers']] == [
+        'area-1', 'area-2', 'normal', 'series-1', 'series-2', 'normal']
+    # The other fields have neither
+    assert not {'message', 'drawing'} & set(fields['map_steps'])
+
+
+def test_plate_in_both_soil_layers_has_a_warning(runtime, site):
+    plate, = _value(runtime, 'earthing_design.add', layout=site['uid'], electrodes=[
+        {'type': 'plate', 'network': site['a'], 'values': {'x': -5, 'y': 0, 'depth': 2}}])
+    assert _layout(runtime, site['uid'])['warnings'] == []
+    _two_layers(runtime, site)
+    warning, = _layout(runtime, site['uid'])['warnings']
+    assert warning['uids'] == [plate] and warning['text'].startswith('One plate reaches both soil layers.')
+    state = _finished(runtime, 'earthing_design.solve', layout=site['uid'])
+    assert state['status'] == 'failed' and 'reaches both soil layers' in state['error']['message']
+
+
+def test_report_of_two_soil_layers(runtime, site):
+    _two_layers(runtime, site)
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 200, site['b']: 5}})
+    _solve(runtime, site)
+    html = _report(runtime)
+    for text in ('Soil resistivity of the upper layer', 'Depth of the upper layer', 'Section through the soil',
+                 '1 of 2 electrodes reach the lower layer.', 'calculated for soil in two layers',
+                 'Permissible current density at electrodes in the lower layer', 'with the lower limit of the two'):
+        assert text in html, text
+    assert 'uniform soil' not in html and 'Soil resistivity (uniform)' not in html
+
+
 def _report(runtime):
     state = _finished(runtime, 'report.preview')
     assert state['status'] == 'finished', state

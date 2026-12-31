@@ -53,6 +53,12 @@ export function surface(map: VoltageMap, values: Float32Array, height: number, c
   return pieces;
 }
 
+/** The part of a line or polygon that is not below (or not above) the height z (m); empty if there is none. */
+export function partAtHeight(points: EuiPoint3[], z: number, side: "above" | "below"): EuiPoint3[] {
+  const corners = points.map((point) => ({ point, value: point[2] }));
+  return cut(corners, z, side === "above" ? 1 : -1).map((corner) => corner.point);
+}
+
 type Corner = { point: EuiPoint3; value: number };
 
 /** The part of a polygon on one side of a level: `sign` 1 keeps the values above it, -1 those below. */

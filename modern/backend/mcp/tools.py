@@ -225,11 +225,13 @@ def compact_field(schema):
         out['readonly'] = True
     if schema.get('alter_structure'):
         out['changes_ports'] = True
+    if schema.get('message'):
+        out['message'] = schema['message']['text']
     return out
 
 
 def compact_fields(schemas):
-    return [compact_field(s) for s in schemas if s.get('type') != 'heading']
+    return [compact_field(s) for s in schemas if s.get('type') not in ('heading', 'drawing')]
 
 
 def element_ref(element):

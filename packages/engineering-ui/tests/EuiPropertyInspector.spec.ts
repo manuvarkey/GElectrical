@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
 import EuiPropertyInspector from "../src/inspectors/EuiPropertyInspector.vue";
+import { section } from "../stories/fixtures/drawing";
 import { loadFields, loadValues } from "../stories/fixtures/fields";
 import { mountEui } from "./helpers";
 
@@ -32,6 +33,23 @@ describe("EuiPropertyInspector", () => {
     ];
     const wrapper = setup({ fields, values: { a: "x", b: "y" } });
     expect(wrapper.findAll("h3").map((item) => item.text())).toEqual(["Shown"]);
+  });
+
+  it("shows messages and drawings among the fields", () => {
+    const fields = [
+      { code: "a", type: "str", caption: "A", message: { status: "warning", text: "Check A" } },
+      { code: "b", type: "str", caption: "B" },
+      { code: "c", type: "drawing", caption: "C", drawing: section, message: { status: "info", text: "About C" } },
+      { code: "d", type: "drawing", caption: "D", drawing: section, enabled: false },
+    ];
+    const wrapper = setup({ fields, values: { a: "x", b: "y" } });
+    expect(wrapper.findAll(".eui-verdict").map((item) => [item.attributes("data-status"), item.text()])).toEqual([
+      ["warning", "Check A"],
+      ["info", "About C"],
+    ]);
+    expect(wrapper.findAll("svg[role='img']")).toHaveLength(1);
+    // Nothing to type into and nothing to reach with Tab
+    expect(wrapper.get('[data-field="c"]').findAll("input, button, [tabindex]")).toHaveLength(0);
   });
 
   it("labels controls from their captions", () => {

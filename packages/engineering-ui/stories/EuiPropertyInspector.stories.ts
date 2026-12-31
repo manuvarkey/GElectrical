@@ -4,6 +4,7 @@ import { ref } from "vue";
 import { expect, fn, userEvent, within } from "storybook/test";
 import EuiPropertyInspector from "../src/inspectors/EuiPropertyInspector.vue";
 import type { EuiFieldChange, EuiFieldValue } from "../src/inspectors/types";
+import { section } from "./fixtures/drawing";
 import { loadFields, loadValues, manyFields, manyValues } from "./fixtures/fields";
 
 const meta = {
@@ -99,6 +100,41 @@ export const FontsAndSelectionImages: Story = {
   },
 };
 export const FontsAndSelectionImagesDark: Story = { ...FontsAndSelectionImages, globals: { theme: "dark" } };
+export const MessagesAndDrawing: Story = {
+  args: {
+    fields: [
+      {
+        code: "source",
+        type: "str" as const,
+        caption: "Values from",
+        selection_list: ["Project", "Own"],
+        message: { status: "info" as const, text: "For this tank only." },
+      },
+      {
+        code: "depth",
+        type: "float" as const,
+        caption: "Depth of the water",
+        unit: "m",
+        message: { status: "warning" as const, text: "One probe ends less than 0.5 m above the brine." },
+      },
+      {
+        code: "section",
+        type: "drawing" as const,
+        caption: "Section",
+        tooltip: "Depths are to scale.",
+        drawing: section,
+        message: { status: "info" as const, text: "1 of 3 probes reaches the brine." },
+      },
+    ],
+    values: { source: "Own", depth: 2.5 },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("img", { name: /Section through a tank/ })).toBeVisible();
+    await expect(canvas.getByRole("status")).toHaveTextContent("One probe ends");
+  },
+};
+export const MessagesAndDrawingDark: Story = { ...MessagesAndDrawing, globals: { theme: "dark" } };
 export const Empty: Story = { args: { fields: [], values: {} } };
 export const Narrow: Story = {
   render: (args) => ({

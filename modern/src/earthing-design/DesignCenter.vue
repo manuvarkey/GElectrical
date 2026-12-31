@@ -16,6 +16,7 @@
       :styles="styles"
       :plain="design.plain"
       :lines="design.lines"
+      :soil="design.soilLayers"
       :grid="design.grid"
       :inset="inset"
       :dark="dark"

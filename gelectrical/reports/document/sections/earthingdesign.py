@@ -27,12 +27,13 @@ from types import SimpleNamespace
 import numpy as np
 
 from ....core import constants, style
-from ....design.earthing import geometry, layout as layouts, permissible, results, solver, voltagemaps
+from ....design.earthing import geometry, layout as layouts, permissible, results, soilsection, solver, \
+    voltagemaps
 from ....design.registry import readable
 from ..content import Cell, Figure, Heading, KeyValues, Row, Table, TableColumn, Text
 from .base import Option, SectionKind
 
-METHOD_NOTE = ('The resistances are calculated for uniform soil, with each earth network at one voltage throughout. The '
+METHOD_NOTE = ('The resistances are calculated for %s, with each earth network at one voltage throughout. The '
                'resistance of an earth network is to remote earth, with the other earth networks of the layout in '
                'place but without a current of their own.')
 TRANSFER_NOTE = ('The transfer resistance is the voltage that 1 A in one earth network causes in the other one through '
@@ -45,10 +46,13 @@ ISOLATED_NOTE = ('Isolated metal has no connection to an earth network. Its volt
 UNEARTHED_NOTE = ('Equipment is listed as isolated metal. Electrical equipment must be earthed, because a fault inside it '
                   'can put a much higher voltage on it.')
 DENSITY_NOTE = ('The average is the current of the electrode divided by its surface in the soil. Limit of %s for the soil '
-                'resistivity and the fault duration above: %.0f A/m². Above it the soil dries out during the fault, and '
+                'resistivity and the fault duration above: %s. Above it the soil dries out during the fault, and '
                 'the resistance of the electrode rises.')
 DENSITY_PEAK_NOTE = ('The highest value is that of one element, near the ends and edges. It depends on the element size and '
                      'is not compared with the limit.')
+LAYERS_NOTE = ('Each electrode is compared with the limit of the soil layer in which it lies, and an electrode in both layers '
+               'with the lower limit of the two.')
+SECTION_NOTE = 'Depths are to scale, horizontal distances are not.'
 PROFILE_NOTE = ('The curve of the touch voltage is for metal at every place along the line. The table and the map count '
                 'only the places where connected metal can be reached.')
 STALE_NOTE = ('The layout has changed since the last calculation. Its results are left out until the calculation is run '
@@ -198,20 +202,31 @@ class EarthingDesignSection(SectionKind):
         # Step 1: design data
         limits = permissible.voltages(project, layout)
         t_s, basis = layouts.fault_time(layout)
-        rows = [Row('Soil resistivity (uniform)', Cell(layouts.soil_resistivity(project, layout), 'Ohm.m')),
-                Row('Limits of the touch and step voltage', Cell(values['limit'])),
-                Row('Fault duration', Cell(layouts.time_text(t_s))), Row('Fault duration from', Cell(basis))]
+        ground = layouts.soil(project, layout)
+        layered = layouts.is_layered(ground)
+        if layered:
+            rows = [Row('Soil resistivity of the upper layer', Cell(ground.rho, 'Ohm.m')),
+                    Row('Soil resistivity of the lower layer', Cell(ground.rho_lower, 'Ohm.m')),
+                    Row('Depth of the upper layer', Cell(ground.layer_depth, 'm'))]
+        else:
+            rows = [Row('Soil resistivity (uniform)', Cell(ground.rho, 'Ohm.m'))]
+        rows += [Row('Limits of the touch and step voltage', Cell(values['limit'])),
+                 Row('Fault duration', Cell(layouts.time_text(t_s))), Row('Fault duration from', Cell(basis))]
         if limits['touch'] is not None:
             rows.append(Row('Permissible touch voltage', Cell(limits['touch'], 'V', decimals=0)))
         if limits['step'] is not None:
             rows.append(Row('Permissible step voltage', Cell(limits['step'], 'V', decimals=0)))
-        limit = permissible.density(project, layout)[0]
-        if limit is not None:
-            rows.append(Row('Permissible current density at the electrodes', Cell(limit, 'A/m²', decimals=0)))
+        for layer, limit in (permissible.density(project, layout)[0] or {}).items():
+            where = 'the electrodes' if not layered else 'electrodes in the %s layer' % layer
+            rows.append(Row('Permissible current density at %s' % where, Cell(limit, 'A/m²', decimals=0)))
         if values['surface_layer'] and values['limit'] in (layouts.LIMIT_IEEE80_50, layouts.LIMIT_IEEE80_70):
             rows.append(Row('Surface layer', Cell('%g Ohm.m, %g m thick' % (values['surface_rho'],
                                                                            values['surface_thickness']))))
         blocks = [Heading(values['name'], anchor), KeyValues(tuple(rows))]
+        if layered:
+            blocks += [Heading('Section through the soil', anchor + '-soil', 4),
+                       Figure(earthingplan.data_url(earthingplan.soil_svg(soilsection.drawing(layout, ground), font))),
+                       Text((soilsection.reach_text(layout, ground), SECTION_NOTE), 'note')]
 
         # Step 2: plan and electrodes
         if layout['electrodes'] or layout['outlines']:
@@ -231,7 +246,7 @@ class EarthingDesignSection(SectionKind):
             return blocks + [Text(('The earth resistances of this layout have not been calculated.',), 'placeholder')]
         if not layouts.is_current(project, layout):
             return blocks + [Text((STALE_NOTE,), 'placeholder')]
-        blocks += [Heading('Earth resistances', anchor + '-resistances', 4), *self._resistances(context, layout, names)]
+        blocks += [Heading('Earth resistances', anchor + '-resistances', 4), *self._resistances(context, layout, names, layered)]
         if any(layouts.phasors(layout['currents']).values()):
             # The solution in memory, or worked out again (only the matrix is stored in the project)
             solved = solver.remembered(solution['hash'])
@@ -242,7 +257,7 @@ class EarthingDesignSection(SectionKind):
             blocks += self._voltages(context, project, layout, solved, names, limits, anchor, with_maps, font)
         return blocks
 
-    def _resistances(self, context, layout, names):
+    def _resistances(self, context, layout, names, layered):
         solution = layout['solution']
         uids, r = solution['networks'], solution['r']
         currents = layouts.shown_currents(layout['currents'])
@@ -273,7 +288,7 @@ class EarthingDesignSection(SectionKind):
             accuracy += ' With elements of twice the size the resistances differ by up to %.2g %%.' % (100*check)
         if check is None or check > solver.CHECK_LIMIT:
             accuracy += ' The result still depends on the element size: use a smaller one.'
-        return blocks + [Text((METHOD_NOTE, accuracy), 'note')]
+        return blocks + [Text((METHOD_NOTE % ('soil in two layers' if layered else 'uniform soil'), accuracy), 'note')]
 
     def _metal_parts(self, layout, names, found, limit):
         """Highest touch voltage of each outline that is checked"""
@@ -318,13 +333,19 @@ class EarthingDesignSection(SectionKind):
                          Cell(abs(currents[item['uid']]), decimals=1, fixed=True),
                          Cell(value, decimals=0, fixed=True, status=status),
                          Cell(peaks.get(item['uid'], 0.0), decimals=0, fixed=True)))
-        note = (DENSITY_NOTE % (density['standard'], density['limit']) if density['limit'] is not None
-                else density['note'])
+        limits = permissible.density(project, layout)[0]
+        if limits is None:
+            notes = [density['note']]
+        elif len(limits) == 1:
+            notes = [DENSITY_NOTE % (density['standard'], '%.0f A/m²' % limits['upper'])]
+        else:
+            notes = [DENSITY_NOTE % (density['standard'], '%.0f A/m² in the upper and %.0f A/m² in the lower layer'
+                                     % (limits['upper'], limits['lower'])), LAYERS_NOTE]
         return [Heading('Current density of the electrodes', anchor + '-density', 4),
                 Table('design-density', _columns(
                     ('Sl.No.', 7, False), ('Electrode', 18, False), ('Earth network', 17, False), ('Surface (m²)', 13, True),
                     ('Current (A)', 13, True), ('Average (A/m²)', 16, True), ('Highest (A/m²)', 16, True)),
-                    tuple(rows), style='fixed'), Text((note, DENSITY_PEAK_NOTE), 'note')]
+                    tuple(rows), style='fixed'), Text((*notes, DENSITY_PEAK_NOTE), 'note')]
 
     def _voltages(self, context, project, layout, solved, names, limits, anchor, with_maps, font):
         """Touch and step voltages for the earth currents of the layout"""

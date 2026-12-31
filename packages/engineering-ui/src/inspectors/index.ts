@@ -4,6 +4,7 @@ export type { EuiPropertyInspectorProps } from "./EuiPropertyInspector.vue";
 export type {
   EuiFieldAction,
   EuiFieldChange,
+  EuiFieldMessage,
   EuiFieldOption,
   EuiFieldSchema,
   EuiFieldType,

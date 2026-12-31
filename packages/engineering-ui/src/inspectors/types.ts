@@ -3,6 +3,8 @@
 //
 // Field schema for schema-driven inspectors. The shape follows the backend
 // FieldSchema contract (snake_case keys) so hosts can pass it unchanged.
+import type { EuiVerdictStatus } from "../controls/EuiVerdict.vue";
+import type { EuiDrawingData } from "../drawing/drawingData";
 import type { EuiIconName } from "../icons/iconPaths";
 
 export type EuiFieldType =
@@ -17,7 +19,15 @@ export type EuiFieldType =
   | "path"
   | "heading"
   /** Embedded image as a `data:` URL (choose and remove buttons with a thumbnail). */
-  | "image";
+  | "image"
+  /** Read-only drawing (`drawing`) over the whole width, without a value. */
+  | "drawing";
+
+/** Message under a field: a hint or a warning of the host. */
+export interface EuiFieldMessage {
+  status: EuiVerdictStatus;
+  text: string;
+}
 
 /** Selection entry with a stored value and a shown caption. */
 export interface EuiFieldOption {
@@ -47,6 +57,10 @@ export interface EuiFieldSchema {
   click_to_edit_message?: string | null;
   /** Changing this field changes the field structure (host refetches; ignored here). */
   alter_structure?: boolean;
+  /** Shown under the field. An error of a typed value goes into `errors` of the inspector instead. */
+  message?: EuiFieldMessage | null;
+  /** The drawing of a field of type "drawing". */
+  drawing?: EuiDrawingData | null;
 }
 
 export type EuiFieldValue = string | number | boolean | null;

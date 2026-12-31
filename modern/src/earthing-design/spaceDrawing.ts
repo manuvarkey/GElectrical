@@ -7,7 +7,7 @@ import type { EuiCamera, EuiPoint3, EuiSpaceLayer } from "@kavilgroup/engineerin
 import { projectPoint } from "@kavilgroup/engineering-ui/drawing";
 import type { ColoredBand, MapPicture } from "./mapPicture";
 import { bandIndex, fenceTicks, networkColor, outlineLineColor } from "./plan";
-import { elementShape, slices, type SurfacePiece } from "./space";
+import { elementShape, partAtHeight, slices, type SurfacePiece } from "./space";
 import type { ElementMesh, LayoutDetail, Outline, OutlineStyle } from "./types";
 
 export interface SpaceScene {
@@ -25,6 +25,8 @@ export interface SpaceScene {
   /** Elements of the calculation; null if they are not shown. */
   mesh: ElementMesh | null;
   densityBands: ColoredBand[] | null;
+  /** Height where the lower soil layer starts (m, below 0) and the area to show it in; null if it is not shown. */
+  soil: { z: number; area: readonly [x0: number, y0: number, x1: number, y1: number] } | null;
   /** Uids of the selected items. */
   selection: string[];
 }
@@ -48,6 +50,13 @@ export function spaceLayers(scene: SpaceScene): EuiSpaceLayer[] {
     draw: (context, camera) => painter(context, camera, scene)[name](),
   });
   return [
+    ...(scene.soil
+      ? [
+          layer("electrodes-lower", "below", "lowerElectrodes"),
+          layer("elements-lower", "below", "lowerElements"),
+          layer("soil", "below", "soil"),
+        ]
+      : []),
     layer("electrodes", "below", "electrodes"),
     layer("elements", "below", "elements"),
     layer("outlines", "above", "outlines"),
@@ -69,47 +78,103 @@ function painter(context: CanvasRenderingContext2D, view: EuiCamera, scene: Spac
     });
     if (close) context.closePath();
   };
-  return { electrodes, elements, outlines, voltage, selection };
+  return {
+    electrodes: () => electrodes("above"),
+    elements: () => elements("above"),
+    lowerElectrodes: () => electrodes("below"),
+    lowerElements: () => elements("below"),
+    soil,
+    outlines,
+    voltage,
+    selection,
+  };
 
-  function electrodes() {
+  /** Where the lower soil layer starts. Only its edge while the elements have the colours of their current density,
+   *  because a filling would change these. */
+  function soil() {
+    const { z, area } = scene.soil!;
+    const [x0, y0, x1, y1] = area;
+    context.fillStyle = color(style, "--eui-area-2");
+    context.strokeStyle = color(style, "--eui-text-muted");
+    line(
+      [
+        [x0, y0, z],
+        [x1, y0, z],
+        [x1, y1, z],
+        [x0, y1, z],
+      ],
+      true,
+    );
+    if (!scene.densityBands) {
+      context.globalAlpha = 0.55;
+      context.fill();
+      context.globalAlpha = 1;
+    }
+    context.lineWidth = 0.8;
+    context.stroke();
+  }
+
+  /** What is in the lower soil layer gets a dark veil in its own shape, drawn by `paint`. */
+  function darken(paint: () => void) {
+    context.fillStyle = context.strokeStyle = "#000";
+    context.globalAlpha = 0.4;
+    paint();
+    context.globalAlpha = 1;
+  }
+
+  /** Electrodes, or the part of them on one side of the place where the lower soil layer starts. */
+  function electrodes(side: "above" | "below") {
     // The elements stand for the electrodes: a line of the electrode would hide their colours
     if (scene.mesh) return;
-    context.lineWidth = scene.mesh ? 1.2 : 2.5;
+    context.lineWidth = 2.5;
     for (const item of layout.electrodes) {
-      context.strokeStyle = context.fillStyle = color(style, networkColor(layout, item.network));
+      const own = color(style, networkColor(layout, item.network));
+      const part = (points: EuiPoint3[]) => (scene.soil ? partAtHeight(points, scene.soil.z, side) : points);
       for (const [x1, y1, z1, x2, y2, z2] of item.shape.lines) {
-        line([
+        context.strokeStyle = own;
+        const points = part([
           [x1, y1, z1],
           [x2, y2, z2],
         ]);
+        if (!points.length) continue;
+        line(points);
         context.stroke();
+        if (side === "below") darken(() => context.stroke());
       }
-      for (const corners of item.shape.plates) {
+      for (const plate of item.shape.plates) {
+        context.strokeStyle = context.fillStyle = own;
+        const corners = part(plate);
+        if (!corners.length) continue;
         line(corners, true);
         context.globalAlpha = 0.35;
         context.fill();
         context.globalAlpha = 1;
         context.stroke();
+        if (side === "below") darken(() => context.stroke());
       }
     }
   }
 
   /** Elements of the calculation in the colours of their current density, or of their earth network without currents. */
-  function elements() {
+  function elements(side: "above" | "below") {
     if (!scene.mesh) return;
-    const { density, network } = scene.mesh;
+    const { density, network, loc } = scene.mesh;
     const bands = density && scene.densityBands;
     const hues = new Map(layout.networks.map(({ uid }) => [uid, color(style, networkColor(layout, uid))]));
     // The thin edge shows the division, and keeps light colours apart from the background
     const edge = color(style, "--eui-text-muted");
     context.lineWidth = 0.5;
     network.forEach((uid, index) => {
+      // Each element is in one layer: the calculation divides the electrodes there
+      if (scene.soil && loc[index]![2] < scene.soil.z !== (side === "below")) return;
       const points = elementShape(scene.mesh!, index, view);
       context.fillStyle = bands ? bands[bandIndex(bands, density[index]!)]!.color : hues.get(uid)!;
       context.beginPath();
       points.forEach(({ x, y }, k) => (k ? context.lineTo(x, y) : context.moveTo(x, y)));
       context.closePath();
       context.fill();
+      // The colours of the current density must stay as they are in the legend
+      if (side === "below" && !bands) darken(() => context.fill());
       context.strokeStyle = edge;
       context.stroke();
     });

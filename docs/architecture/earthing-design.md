@@ -5,7 +5,8 @@ Status: **current** (2026-12-31, backlog E08), except [section 8](#8-open). Deci
 [ADR 0081](../decisions/0081-soil-coupling-of-earth-networks.md) (soil coupling),
 [ADR 0082](../decisions/0082-touch-voltage-basis-of-rule-e-14.md) (rule E-14, *proposed*),
 [ADR 0089](../decisions/0089-earthing-design-display.md) (display of outlines, maps and results),
-[ADR 0100](../decisions/0100-earthing-library-as-a-dependency.md) (library). Navigation:
+[ADR 0100](../decisions/0100-earthing-library-as-a-dependency.md) (library),
+[ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md) (soil in two layers). Navigation:
 [index](../README.md) · [design services](design-services.md) ·
 [ADR 0047](../decisions/0047-earth-networks.md) · [project format](project-format.md) ·
 [frontend](frontend.md) · [MCP](mcp.md).
@@ -35,7 +36,13 @@ the last network analysis. The return path model gives the current from each ear
 network into the soil for each line-to-earth fault (`network_currents`). This is an
 extra output: no other result of the analysis depends on it.
 
-Soil is uniform, and each earth network is at one voltage. The result says how
+**Soil** (ADR 0102). A layout uses the project value, an own value, or two level layers. `layout.soil(project, layout)`
+gives it as the `Soil` of the library, and is the only place that decides. IEEE 80 uses the upper layer; the
+current density uses the layer of the electrode (`geometry.layers`), and the lower limit for one in both. Line
+impedances always use the project value. The number of elements is limited by the images that the library needs
+for the two layers (`solver.MAX_IMAGES`). A vertical plate must be completely in one layer.
+
+Each earth network is at one voltage. The result says how
 much the resistances change with elements twice as long; more than 3 % gives a
 warning. Method and element types: ADR 0080 D5. The element size of each electrode comes from
 `layout.element_size`, not from the default of the library (ADR 0100).
@@ -68,6 +75,7 @@ analysis and of the layout agree:
 | `gelectrical/design/earthing/permissible.py` | Permissible touch and step voltage and current density |
 | `gelectrical/design/earthing/voltagemaps.py` | Surface potential, touch and step voltage; isolated metal; colour bands |
 | `gelectrical/design/earthing/results.py` | Voltages, currents and current densities of earth networks, electrodes and elements |
+| `gelectrical/design/earthing/soilsection.py` | Section through the soil and the messages of the soil fields, for the design data and the report |
 | `gelectrical/design/earthing/contours.py` | Colour bands and contour lines of a map as vector shapes |
 | `gelectrical/design/earthing/styles.py` | Symbol and hatching of each kind of outline, for the screen and the report |
 | `modern/backend/services/earthing_design.py` | Commands, queries and jobs `earthing_design.*` |
@@ -106,10 +114,10 @@ to it while it is shown.
 
 | Area | Content |
 | --- | --- |
-| Ribbon | Switchers of the design module and the layout; new layout, design data, *Earth networks* dialog; copy, paste, delete; calculate; summary, maps, current density and voltages along a line; 3D view, plain outlines, contour lines, grid |
+| Ribbon | Switchers of the design module and the layout; new layout, design data, *Earth networks* dialog; copy, paste, delete; calculate; summary, maps, current density and voltages along a line; 3D view, soil layers, plain outlines, contour lines, grid |
 | Left panel | *Elements*: earth networks of the layout (the active one takes new electrodes), electrodes, outlines. *Layouts*: add, copy, rename, delete |
 | Centre | Plan (`PlanView.vue`) or 3D view (`View3D.vue` on `EuiSpaceView`); results panel (`DesignResults.vue`, sections in `results/`): warnings; table of the earth networks; voltage shown with its currents, verdict, colours and steps; colours and steps of the current density (3D); *Checks* (touch voltage of the outlines, current density). Verdicts are `EuiVerdict` lines. The panels can be moved by their header. Voltages along a line in a dialog (`ProfileDialog.vue`, chart data in `profile.ts`) |
-| Inspector | *Properties* of the selection, of an electrode being placed, or of the layout with its earth currents as fields (read-only for a fault). *Results* of the selected electrode or outline, or of the active earth network. A map switches to it |
+| Inspector | *Properties* of the selection, of an electrode being placed, or of the layout with its earth currents as fields (read-only for a fault), with the section through the soil below the soil fields (`EuiDrawing`, described by Python). *Results* of the selected electrode or outline, or of the active earth network. A map switches to it |
 
 **Plan.** World unit 1 mm, y upwards. The grid is 0.1 m when zoomed in and
 steps through 0.5, 1, 5, 10, 50 and 100 m when lines would be closer than 6 px.
@@ -156,6 +164,9 @@ first planned: nothing in the scene has to be hidden pixel by pixel, there is no
 new dependency, and it does not need WebGL, whose support in WebKitGTK was the main
 risk.
 
+With two soil layers *Soil layers* (on by default) shows the surface where the lower layer starts, with a badge; electrodes are
+darker below it (`partAtHeight` divides them there). Over the colours of the current density only its edge is drawn.
+
 **Maps** come from Python as Base64 `float32` values for the pointer and the 3D surface,
 with colour bands and contour lines as SVG paths. The path of a band covers everything from
 its lower edge upwards; the higher bands are drawn over it, so there are no gaps. The screen
@@ -185,7 +196,7 @@ of the layout; neither changes the resistances.
 
 ## 7. Report and MCP
 
-- Section kind `earthing_design`: design data, plan, electrodes, resistances, current densities,
+- Section kind `earthing_design`: design data (with two soil layers their values and the section through the soil), plan, electrodes, resistances, current densities,
   highest voltages against the limits, voltages along a line through the place of
   the highest touch voltage, and maps (optional). A project without layouts has
   no such section. Out-of-date results are left out with a notice.
@@ -202,6 +213,6 @@ of the layout; neither changes the resistances.
 | Item | Note |
 | --- | --- |
 | Rule E-14 | Uses UE only. ADR 0082 (*proposed*): nearby earths, the touch voltage of the layout, and stated measures |
-| Two-layer soil | In the library first |
+| Soil measurements, backfill | Parts 2 and 3 of the new inputs, after the review of two-layer soil (backlog E08) |
 | Voltage drop along conductors of large grids | In the library first |
 | Packaged application | The frozen backend runs the module on Linux; the desktop window and Windows are not tried yet |
