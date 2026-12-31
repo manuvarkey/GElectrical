@@ -6764,7 +6764,7 @@ Beside this, old and new code were compared directly:
 
 | Part | Cases | Difference |
 | --- | --- | --- |
-| *Line (IEC Cable)* and *Line (Custom Geometry)*: 200,000 changes of inputs in sequence, with the values of all fields, which of them are in use, and the unrounded short circuit values | 200,000 | None |
+| *Line (IEC Cable)* and *Line (Custom Geometry)*: 144,000 changes of inputs in sequence, with the values of all fields, which of them are in use, and the unrounded short circuit values | 144,000 | None |
 | New element of each of the 32 types: fields with all their attributes, symbol, text, ports, nodes | 32 | None |
 | Let-through view of the library devices | 2448 | None |
 | Protection curves of the library, trip times and currents | 7485 | None |
