@@ -1,6 +1,6 @@
 # 0100. The `earthing` library as a dependency
 
-- Status: Built 2026-12-31 on `claude/earthing-library-3`. The moved results wait for approval by the owner
+- Status: Built 2026-12-31 on `claude/earthing-library-3`. Moved results approved by the owner the same day
 - Date: 2026-12-31
 - Related: replaces D4 of [ADR 0080](0080-earthing-design-module.md) (local copy) and adds to its D5 (element size) and D6 (isolated metal).
   [ADR 0015](0015-python-and-pandapower-versions.md), [ADR 0028](0028-report-graphs-plain-svg.md)

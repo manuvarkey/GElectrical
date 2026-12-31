@@ -231,7 +231,7 @@ In priority order:
   current density of the electrodes against IS 3043 or ENA EREC S34.
 - **Open, decision written:** [ADR 0082](decisions/0082-touch-voltage-basis-of-rule-e-14.md) (*proposed*),
   touch voltage basis of rule E-14.
-- **Built 2026-12-31, moved results wait for approval ([ADR 0100](decisions/0100-earthing-library-as-a-dependency.md)):** the
+- **Built 2026-12-31, moved results approved ([ADR 0100](decisions/0100-earthing-library-as-a-dependency.md)):** the
   library is the package `earthing` 3.0.0, and the local copy is deleted.
 - **Open:** two-layer soil, voltage drop along conductors, a regression project with a layout, the DC offset
   with the IEEE 80 limits, a try in the packaged desktop application.
@@ -430,7 +430,7 @@ Each changes engineering results or adds a model, so each needs an ADR.
 | C172 | **Exact L-L and L-G faults with a generator beside a grid or another set.** (Z1 + Z2)/2 stands for both, so the smallest faults are up to 14 % too low beside a grid. The largest ones use X''d as X2 there, and the L-G current is up to 21 % too high | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) stage 2 | **Proposal**, low, as both are on the safe side. A separate run for Z2, and `BusFault` with its own Z2 |
 | C173 | *Ik min* of devices and in the reports does not say where it is too high because the lowest current of a generator is missing. Only the node has the note | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) stage 2 | **Proposal**, low |
 | C174 | **Parts of a fault current that are not worked out** where a device is fed from both sides: the smallest earth fault from each side (rules cannot pass, only fail), the selectivity for earth faults, the part of each incoming breaker for a fault behind an outgoing one (P-04 compares at the whole current, safe side), and *Ik min* of such a device (the lowest fault at its place, not through it). P-01 and P-02 of a circuit directly below two incoming breakers count also the terminals of the sources as part of its zone, and can fail there without need | [ADR 0098](decisions/0098-supply-configurations.md#as-built) | Low, no wrong pass. Needs the zero sequence division between the sides |
-| C175 | Matplotlib is in the development and test environments only because the package `earthing` requires it. If the library makes it an optional extra, the line `matplotlib-base` in `pixi.toml` can go | [ADR 0100](decisions/0100-earthing-library-as-a-dependency.md) | **Open**. Needs a new version of the library |
+| C175 | Matplotlib is in the development and test environments only because the package `earthing` requires it. If the library makes it an optional extra, the line `matplotlib-base` in `pixi.toml` can go | [ADR 0100](decisions/0100-earthing-library-as-a-dependency.md) | **Decided by the owner 2026-12-31**: leave Matplotlib out. Asked for in the library; done here as soon as that version is on PyPI |
 | C176 | Earthing design: for a rod or pipe about 2 to 6 times as long as wide, the change with elements twice as long is 3 to 10 %, so the message *Use a smaller element size* appears, but a smaller size changes nothing. The resistance itself is within 3 % | [ADR 0100](decisions/0100-earthing-library-as-a-dependency.md) | **Open**. Small: such pipes are rare |
 
 ## Q. Quality foundations
