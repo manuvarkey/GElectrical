@@ -7,6 +7,7 @@ import threading
 import zipfile
 from types import SimpleNamespace
 
+import earthing as library
 import numpy as np
 import pytest
 
@@ -14,7 +15,6 @@ from conftest import RADIAL, ROOT, SAMPLE, wait_job
 from gelectrical.core import constants
 from gelectrical.core.standards import permissible_touch_voltage
 from gelectrical.design.earthing import layout as layouts, permissible, solver
-from gelectrical.vendor import earthing as library
 from modern.backend.protocol import ServiceError
 
 
@@ -71,7 +71,7 @@ def test_solve_writes_the_resistances(runtime, site):
     network.add_mesh([0, 0, -.5], 10, 10, 3, 3, .05)
     network.add_subnet(0)
     network.add_rod([15, 5, -.5], .008, 3, size=.3)     # 10 pieces, as 0.5 m is long for it
-    network.generate_model_fast(.5, lines=True)
+    network.generate_model(.5)
     network.solve_model()
     r = network.resistance_matrix()
     result = _layout(runtime, site['uid'])['result']
@@ -88,6 +88,14 @@ def test_solve_writes_the_resistances(runtime, site):
     assert _layout(runtime, site['uid'])['result'] is None
     runtime.call('history.redo')
     assert _layout(runtime, site['uid'])['result']['current']
+
+
+def test_progress_in_whole_percents(runtime, site, events):
+    """The library reports each of its elements, up to thousands"""
+    _solve(runtime, site)
+    parts = [e['fraction'] for e in events if e.get('event') == 'progress' and e['kind'] == 'earthing_solve']
+    whole = [int(100*part) for part in parts]
+    assert 10 < len(whole) == len(set(whole)) and whole == sorted(whole)
 
 
 def test_geometry_change_makes_the_result_out_of_date(runtime, site):

@@ -6748,3 +6748,63 @@ The highest voltage left is 33 kV; there were no items between 33 and 110 kV. Th
 * `npm run check`: its parts pass (format, boundaries, licences, tools, types, 99 application tests, build). The 327 browser tests of EngineeringUI pass with the Chromium of the container, as the pinned version is not installed.
 * `npm run build-storybook` passes. `npm run e2e`: 50 passed.
 * Not run: the sidecar bundle, the packaged application and a build of the user manual.
+
+## 2026-12-31: the `earthing` library as a dependency (ADR 0100, branch `claude/earthing-library-3`)
+
+`earthing` 3.0.0 from PyPI replaces the copy in `gelectrical/vendor/`. No sample or test project has an earthing layout, so no stored result can move by it.
+The values below are from 32 designs written for this comparison, run with the code before and after: resistance matrix, shares and current densities of the electrodes, the three maps, touch voltage of the outlines, and voltages along a line.
+
+**The library alone:** all values agree to 2.3e-12 of the largest value, and the number of elements is the same in each design.
+
+### Moves by the shortest piece (100 Ohm.m, top 0.5 m deep)
+
+*Settled* is an independent calculation with charge on rings around the pipe, without end faces; the end faces take off another 0.2 to 2.4 %. It agrees with Smythe's formula for a cylinder as long as wide.
+
+| Pipe | Before | Now | Settled | Highest density for 100 A, before and now |
+| --- | --- | --- | --- | --- |
+| 2 m, 500 mm | 18.066 Ohm (+3.4 %) | 17.540 Ohm (+0.4 %) | 17.464 | 99 and 52 A/m² |
+| 1 m, 200 mm | 36.103 (-0.5 %) | 36.522 (+0.6 %) | 36.301 | 376 and 259 |
+| 0.5 m, 100 mm | 69.385 (-0.4 %) | 70.098 (+0.7 %) | 69.641 | 1455 and 1013 |
+| 0.5 m, 200 mm | 51.305 (-1.2 %) | 52.416 (+1.0 %) | 51.917 | 1144 and 415 |
+| 0.3 m, 100 mm | 91.189 (+0.2 %) | 91.294 (+0.3 %) | 91.033 | 3413 and 1519 |
+| 1 m, 1000 mm | 15.831 (-10.6 %) | 17.959 (+1.4 %) | 17.715 | 205 and 32 |
+| 3 m, 100 mm, 0.04 m entered | 21.896 (-0.2 %) | 21.941 (0.0 %) | 21.941 | 497 and 283 |
+
+| Strip at 0.5 m | Before | Now | Settled (plate of small discs) |
+| --- | --- | --- | --- |
+| 1 m, 500 mm | 37.220 (+0.6 %) | 36.606 (-1.1 %) | 37.013 |
+| 0.5 m, 500 mm | 47.396 (-6.9 %) | 50.790 (-0.2 %) | 50.896 |
+
+The highest touch voltage of these pipes moves by -3 % to +16 %, the highest step voltage by -23 % to -1 %.
+In three pipes and one strip the resistance before was slightly nearer, as two errors cancelled. The highest density was wrong in all of them, because the elements had only 40 to 70 % of the surface.
+
+### Moves by the voltage of isolated metal
+
+| Design | Metal, before / now / settled | Highest touch voltage |
+| --- | --- | --- |
+| Mesh and rod, fence | 241.07 / 241.27 / 241.27 V | 87.39, now 87.19 V |
+| Mesh and rod, equipment | 194.25 / 194.04 / 194.04 V | 39.24, now 39.45 V |
+| The same with phase angles, fence | 216.18 / 216.35 / 216.35 V | 208.42, now 208.36 V |
+| The same with phase angles, equipment | 212.35 / 212.97 / 212.97 V | 95.13, now 93.81 V |
+| Mesh 30 m x 30 m with rods, fence | 1155.92 / 1156.20 / 1156.20 V | 258.70, now 258.98 V |
+| Three networks, fence | 134.05 / 134.17 / 134.17 V | 56.40, now 56.28 V |
+| Three networks, equipment | 118.85 / 118.81 / 118.81 V | 24.70, now 24.74 V |
+
+### Checks of the library
+
+- Its own test file, from the source package: 112 passed.
+- The 217 cases of `tests/earthing_validation/` with 3.0.0, before they were deleted: 216 passed with its defaults. The other one, touch voltage at the mesh centre of IEEE 80 example 3, is 10.4 % low with lines (limit 10 %).
+  The copy gives the same with lines (465.24 V, 3.0.0 465.26 V, published 519.4 V). With discs, as before, all numerical cases pass.
+
+### Application
+
+- Sidecar built on Linux: 545 MB, no file of Matplotlib, `--check-imports` passes. A layout was calculated and a touch voltage map drawn in the frozen backend. `sidecar-smoke`: ready 0.44 and 0.46 s, OK.
+- Backend start in the development environment: 0.33 s before and after. `import pandapower`: 1.0 s, now 1.2 to 1.3 s, as it loads Matplotlib.
+
+### Tests
+
+- `tests/engine`, in two parts: 3236 passed, 24 expected failures. `tests/test_*.py` (baseline): 84 passed, no stored result moves.
+- `tests/services`, in two parts: 551 passed, 2 skipped, 4 failed: `test_analysis_baseline.py` for `cov_impedance`, `cov_trafo3w` and `cov_xward`, and `test_analysis_reports.py` for `cov_impedance`.
+  The same four fail without this change: they expect an analysis that stops with an error, and it finishes since ADR 0099.
+- `modern/e2e/earthing-design.spec.ts`: 4 passed, with the Chromium of the container. `pixi run headless sample_files/sample.gepro` passes.
+- Not run: `npm run check`, the other browser tests, Storybook and `cargo check` (no change there), Windows and macOS, the packaged desktop application.

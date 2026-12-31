@@ -1,10 +1,11 @@
 # Earthing design module
 
-Status: **current** (2026-12-26, backlog E08), except [section 8](#8-open). Decisions:
+Status: **current** (2026-12-31, backlog E08), except [section 8](#8-open). Decisions:
 [ADR 0080](../decisions/0080-earthing-design-module.md) (module),
 [ADR 0081](../decisions/0081-soil-coupling-of-earth-networks.md) (soil coupling),
 [ADR 0082](../decisions/0082-touch-voltage-basis-of-rule-e-14.md) (rule E-14, *proposed*),
-[ADR 0089](../decisions/0089-earthing-design-display.md) (display of outlines, maps and results). Navigation:
+[ADR 0089](../decisions/0089-earthing-design-display.md) (display of outlines, maps and results),
+[ADR 0100](../decisions/0100-earthing-library-as-a-dependency.md) (library). Navigation:
 [index](../README.md) · [design services](design-services.md) ·
 [ADR 0047](../decisions/0047-earth-networks.md) · [project format](project-format.md) ·
 [frontend](frontend.md) · [MCP](mcp.md).
@@ -36,7 +37,8 @@ extra output: no other result of the analysis depends on it.
 
 Soil is uniform, and each earth network is at one voltage. The result says how
 much the resistances change with elements twice as long; more than 3 % gives a
-warning. Method and element types: ADR 0080 D5.
+warning. Method and element types: ADR 0080 D5. The element size of each electrode comes from
+`layout.element_size`, not from the default of the library (ADR 0100).
 
 **Coupling in the network analysis** (*current*,
 [ADR 0081](../decisions/0081-soil-coupling-of-earth-networks.md)). The return path model uses
@@ -58,7 +60,7 @@ analysis and of the layout agree:
 
 | Path | Contents |
 | --- | --- |
-| `gelectrical/vendor/earthing/` | Local copy of the owner's library with fixes to be upstreamed; its README lists each change |
+| `earthing` (PyPI, [repository](https://github.com/manuvarkey/Earthing)) | The owner's library, a dependency with a pinned version (ADR 0100). `solver.LIBRARY_VERSION` is stored with each solution |
 | `gelectrical/design/registry.py` | Design modules: load, store and migrate their data |
 | `gelectrical/design/earthing/layout.py` | Stored records, their fields and checks, geometry hash, currents |
 | `gelectrical/design/earthing/geometry.py` | Lines and plates of the electrodes (for the calculation and the drawing), surface, extent |
@@ -202,5 +204,4 @@ of the layout; neither changes the resistances.
 | Rule E-14 | Uses UE only. ADR 0082 (*proposed*): nearby earths, the touch voltage of the layout, and stated measures |
 | Two-layer soil | In the library first |
 | Voltage drop along conductors of large grids | In the library first |
-| Upstream | Bring the changes of the local copy into the `earthing` library |
 | Packaged application | The frozen backend runs the module on Linux; the desktop window and Windows are not tried yet |

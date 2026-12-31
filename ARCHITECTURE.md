@@ -96,7 +96,6 @@ GElectrical/
 │   ├── reports/                 # report, drawing PDF, spreadsheet exports
 │   ├── analysis/                # analysis pipeline and rules check
 │   ├── design/                  # design modules: registry, earthing/
-│   ├── vendor/                  # local copies of libraries (earthing)
 │   ├── database/, templates/, fonts/, icons/
 │   └── undo.py                  # vendored undo library
 ├── modern/

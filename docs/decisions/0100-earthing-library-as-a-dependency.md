@@ -1,0 +1,84 @@
+# 0100. The `earthing` library as a dependency
+
+- Status: Built 2026-12-31 on `claude/earthing-library-3`. The moved results wait for approval by the owner
+- Date: 2026-12-31
+- Related: replaces D4 of [ADR 0080](0080-earthing-design-module.md) (local copy) and adds to its D5 (element size) and D6 (isolated metal).
+  [ADR 0015](0015-python-and-pandapower-versions.md), [ADR 0028](0028-report-graphs-plain-svg.md)
+
+No new inputs, functions or interface. The new functions of the library (two soil layers, soil measurements, backfill) are not used.
+
+## 1. Decision
+
+`earthing` 3.0.0 comes from PyPI, and the copy in `gelectrical/vendor/` and its validation cases in `tests/earthing_validation/` are deleted.
+3.0.0 has every change of the copy. The version is pinned, as a new one can move results.
+
+| Change of the copy | In 3.0.0 |
+| --- | --- |
+| Pieces that lie on each other are counted once | Same rule |
+| Distance to a disc from its normal, mirrored normal of the image | Same |
+| At least one piece for each dimension | Same |
+| Potential at the row's piece for the current of the column's piece | Same |
+| `ElectrodesTouchError`, `ValueError` for a solution that is not physical | Same. The error class is documented, but not in `__all__` |
+| Matplotlib only in the plotting functions, `points_in_polygon` | Same |
+| `resistance_matrix`, `set_currents`, `surface_potential_map` and `_points`, `touch_voltage_map`, `step_voltage_map`, `size`, `id` | Same |
+| `get_mesh` | Without `normal`, `area` and `radius`, which GElectrical does not use. With `surface`, which it now uses |
+| Line sources, `generate_model_fast(lines=True)` | The default of `generate_model` |
+| Calculation in blocks | One piece at a time. See section 4 |
+
+## 2. Matplotlib
+
+The package requires Matplotlib, but loads it only for its plots. GElectrical does not use them.
+
+- **Application:** the sidecar spec leaves Matplotlib out, and `--check-imports` fails if it is loaded. The built sidecar has no file of it.
+- **Development and test environments** now contain it (7 packages with `earthing`, about 40 MB). pandapower loads it if it is installed, which adds 0.2 to 0.3 s to its import.
+  The backend starts as fast as before, as it loads pandapower later in the background.
+- It comes from conda-forge, as it is compiled. All other packages keep their versions.
+
+This part of ADR 0028 (no Matplotlib in the environments) therefore no longer holds. It holds again when the library makes Matplotlib an optional extra (backlog C175).
+
+## 3. Results that move
+
+The library alone moves nothing: 32 designs agree to 2.3e-12. Two changes in GElectrical move results. Values are in the [validation log](../migration/validation.md).
+
+**Shortest piece.** Pieces shorter than the radius count as lying on each other, so of a short thick pipe up to 60 % of the surface was left out. Its resistance was up to 12 % too low,
+and its highest current density up to 6 times too high. A piece is now at least 1.5 times the radius long, also where a smaller size is entered.
+The resistance is then 0.2 to 3 % above an independent calculation. Only rods and pipes shorter than about 7.5 diameters, and strips shorter than about 4 widths, are concerned.
+A stored solution with such an electrode counts as out of date and has to be calculated again. All other stored solutions stay valid.
+
+**Isolated metal.** Its voltage is the average along the outline from `isolated_metal_voltage` of the library. Before, it was interpolated between the points of the map. It moves by at most 0.3 %, and is nearer to the settled value in each case.
+The highest touch voltage at such metal moves by at most 1.4 %, up or down.
+
+**Element size stays in GElectrical.** The library now also uses at least 10 pieces (`min_pieces`), but this rule is not used, because GElectrical gives each electrode its own size:
+
+- the check with pieces twice as long needs sizes that follow the check;
+- the library counts 10 pieces for each side of a strip drawn point by point, and GElectrical for the whole strip. A ring with 180 sides would have 1800 pieces in place of 180, for a resistance that differs by 0.01 %;
+- the size is part of the hash of a stored solution. With the other rule all stored solutions would be out of date.
+
+## 4. Time and limit
+
+The limit of 12000 pieces stays. No layout has more pieces than before, so none reaches it now that did not before.
+
+| Mesh 60 m x 60 m | Calculation | Map of 21000 points |
+| --- | --- | --- |
+| 2976 pieces | 1.8 s, now 2.0 s | 0.7 s, now 1.7 s |
+| 6848 pieces, longer than deep | 9.0 s, now 12.3 s | 18.3 s, now 5.7 s |
+| 11080 pieces | 23 s, now 31 s | 2.1 s, now 7.0 s |
+
+The memory is the same (2.0 GB at 11080 pieces). The library reports each piece, so `Job.report` sends progress in whole percents only.
+
+## 5. Accuracy against IEEE 80
+
+The validation cases of the copy used discs, but GElectrical uses lines. With lines the resistance agrees with Annex B within 1.2 %, but the touch voltage at the centre of the corner mesh
+is below the published values: 6.4 % (example 1), 8.2 % (example 2) and 10.4 % (example 3). This is not new, and the copy gives the same values.
+An independent solution of example 1 gave 921.5 V, as the lines do (ADR 0080 work, 2026-12-24), against 984.3 V in the standard.
+
+## 6. Tests
+
+The library has its own tests and validation cases. GElectrical keeps `tests/engine/test_earthing_library.py`: layouts against the rod and strip formulas and IEEE 80 examples 1 and 2,
+thick pipes against the independent calculation, and what the design module needs from the library.
+
+## Alternatives considered
+
+- **A new copy of 3.0.0.** No Matplotlib in the environments, but 3000 lines of foreign code, and changes that can drift apart again.
+- **Leave Matplotlib out of the environments.** pixi can override a requirement, but not leave it out.
+- **Shortest piece of 2 radii, as `min_pieces` of the library.** Up to 4.8 % above the independent calculation.

@@ -252,6 +252,10 @@ ELECTRODE_TYPES = {
 # Values with the size of an electrode, for the size of its pieces
 _EXTENT = {'rod': ('length',), 'plate': ('width', 'height'), 'mesh': ('length_x', 'length_y')}
 MIN_PIECES = 10
+# Shortest piece of a rod or conductor, in times its radius. Two pieces shorter than the radius count as lying on each
+# other, and one of them would be left out of the calculation. 1.5 gives 0.2 to 3 % too much for pipes 1 to 10 times
+# as long as wide (ADR 0100).
+SHORTEST_PIECE = 1.5
 
 
 # Records -------------------------------------------------------------------
@@ -516,15 +520,18 @@ def soil_resistivity(project, layout):
 def element_size(layout, electrode):
     """Length (m) of the pieces an electrode is divided into: its own value, or that of the layout with at least about
     MIN_PIECES along the electrode (along the shorter side of a plate or mesh). A 0.6 m plate would else have only
-    4 pieces of 0.5 m, and a resistance that is 3 % high."""
+    4 pieces of 0.5 m, and a resistance that is 3 % high. A thick conductor has a least size, SHORTEST_PIECE."""
     values = electrode['values']
-    if values['element_size']:
-        return values['element_size']
     if electrode['type'] == 'strip':
         extent = sum(math.dist(a, b) for a, b in zip(electrode['points'], electrode['points'][1:]))
     else:
         extent = min(values[code] for code in _EXTENT[electrode['type']])
-    return min(layout['values']['element_size'], extent/MIN_PIECES)
+    size = values['element_size'] or min(layout['values']['element_size'], extent/MIN_PIECES)
+    if electrode['type'] == 'plate':
+        return size
+    # A thin strip acts as a round conductor with a quarter of its width as radius
+    radius = values['width']/4000 if values.get('conductor') == CONDUCTOR_STRIP else values['diameter']/2000
+    return max(size, SHORTEST_PIECE*radius)
 
 
 def geometry_hash(project, layout):

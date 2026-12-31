@@ -25,7 +25,7 @@ A06 and A07. Do not start migration milestone work unless the user asks.
 | EngineeringUI | [EngineeringUI](docs/architecture/engineering-ui.md), [packages/engineering-ui/AGENTS.md](packages/engineering-ui/AGENTS.md) |
 | Schematic editor, symbols | [schematic editor](docs/architecture/schematic-editor.md) |
 | Charts, protection, load profiles | [graphing](docs/architecture/graphing.md) |
-| Earthing design module | [earthing design](docs/architecture/earthing-design.md); library changes also in `gelectrical/vendor/earthing/README.md` |
+| Earthing design module | [earthing design](docs/architecture/earthing-design.md); the library is the package `earthing` ([ADR 0100](docs/decisions/0100-earthing-library-as-a-dependency.md)) |
 | MCP tools, skills | [MCP](docs/architecture/mcp.md) |
 | Packaging, release | [packaging](docs/architecture/packaging.md) |
 | Coding style, tests | [development guidelines](docs/development-guidelines.md), [testing](docs/testing.md) |
@@ -99,9 +99,10 @@ A06 and A07. Do not start migration milestone work unless the user asks.
   system Python lacks the pinned packages.
 - Add dependencies with `pixi add <pkg>` and commit `pixi.toml` and
   `pixi.lock`. Never use pip or MSYS2. Only pure-Python packages missing on
-  conda-forge may use `pixi add --pypi` (now pandapower and WeasyPrint;
+  conda-forge may use `pixi add --pypi` (now pandapower, WeasyPrint and earthing;
   [ADR 0015](docs/decisions/0015-python-and-pandapower-versions.md),
-  [ADR 0016](docs/decisions/0016-weasyprint-windows-executable.md)); mirror
+  [ADR 0016](docs/decisions/0016-weasyprint-windows-executable.md),
+  [ADR 0100](docs/decisions/0100-earthing-library-as-a-dependency.md)); mirror
   its dependency bounds in `[dependencies]` when conda-forge solves them.
   One exception, accepted by the owner: `dss-python` (OpenDSS, compiled) in the
   `test` environment only. It checks the zone solver, and is never shipped or
