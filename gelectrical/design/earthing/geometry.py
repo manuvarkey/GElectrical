@@ -58,6 +58,11 @@ class Plate:
                 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
 
 
+def is_round(electrode):
+    """True for a rod or a round conductor"""
+    return electrode['type'] == 'rod' or electrode['values'].get('conductor') == layouts.CONDUCTOR_ROUND
+
+
 def _conductor_width(values):
     """Width of the strip used for a conductor (m)"""
     if values['conductor'] == layouts.CONDUCTOR_ROUND:
@@ -120,7 +125,7 @@ def points(part):
 
 
 def surface(electrode):
-    """Surface of an electrode in the soil (m²): the round surface of a rod or
+    """Surface of the metal of an electrode (m²), which is that in the soil without backfill: the round surface of a rod or
     round conductor, and both faces of a strip or plate. Ends and edges are
     left out, which is small and on the safe side for the current density."""
     total = 0.0

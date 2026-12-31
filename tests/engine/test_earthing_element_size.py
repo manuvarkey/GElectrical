@@ -43,7 +43,7 @@ def test_default_size_is_fine_enough(kind, fine):
 def test_size_of_each_electrode():
     def size(**values):
         return layouts.element_size({'values': {'element_size': 0.5}},
-                                    {'type': 'rod', 'values': dict({'length': 3.0, 'diameter': 16.0, 'element_size': 0.0}, **values)})
+                                    {'type': 'rod', 'values': dict({'length': 3.0, 'diameter': 16.0, 'element_size': 0.0, 'backfill': 'None'}, **values)})
     assert size(length=1.2) == pytest.approx(0.12)
     assert size(length=20.0) == 0.5
     # The value of the electrode is used as it is
