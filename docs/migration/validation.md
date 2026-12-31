@@ -6748,3 +6748,41 @@ The highest voltage left is 33 kV; there were no items between 33 and 110 kV. Th
 * `npm run check`: its parts pass (format, boundaries, licences, tools, types, 99 application tests, build). The 327 browser tests of EngineeringUI pass with the Chromium of the container, as the pinned version is not installed.
 * `npm run build-storybook` passes. `npm run e2e`: 50 passed.
 * Not run: the sidecar bundle, the packaged application and a build of the user manual.
+
+## 2026-12-31 — Code simplified, step 3 of the current order (branch `claude/simplify-step-3`)
+
+*Current.* No result, verdict, reason, message or stored value moves. `tests/baseline/` is not touched.
+
+### How it was compared
+
+All 25 projects of `sample_files/` and `tests/` ran before and after in all six runs (balanced or unbalanced; power flow, with diversity, time series).
+The 546 files hold every value at full precision: element and node results, corrections of the earth fault runs, verdicts with reasons and messages, curves and
+coordination graphs, the reports, the saved project and the renumbered references. **All are identical, also in the last digit.** One difference is wanted:
+the lists of element codes of the rules no longer name `element_async_motor`, which no project can contain.
+
+Beside this, old and new code were compared directly:
+
+| Part | Cases | Difference |
+| --- | --- | --- |
+| *Line (IEC Cable)* and *Line (Custom Geometry)*: 200,000 changes of inputs in sequence, with the values of all fields, which of them are in use, and the unrounded short circuit values | 200,000 | None |
+| New element of each of the 32 types: fields with all their attributes, symbol, text, ports, nodes | 32 | None |
+| Let-through view of the library devices | 2448 | None |
+| Protection curves of the library, trip times and currents | 7485 | None |
+
+The comparison found two mistakes of this work before they were committed: an assembly got a node of the network, and *Return conductor* of a line could not be edited.
+
+### Size
+
+Engine code (`gelectrical/` and `modern/backend/`, without the earthing library copy): lines without comments and blank lines 42,254 before and 40,320 after; without docstrings 34,941 and 33,107;
+all lines 56,170 and 53,914.
+
+### Tests
+
+- All pytest suites in four parallel parts: 3842 passed, 24 expected failures, 2 skipped, 5 failed. The five are in `test_returnpath.py`: its stand-in for an
+  element lacked the new method `is_in_service`. Corrected; the 64 tests of the file pass.
+- `npm run check`: its parts pass (format, boundaries, licences, tools, types, 99 application tests, build), and the 327 browser tests of EngineeringUI with the
+  Chromium of the container, as the pinned version is not installed. No file of the frontend changed.
+- `npm run e2e`: 48 passed, 2 failed (`labels.spec.ts`, label widths). The commit before this work fails the same two with the same values on this machine.
+- Every module of the engine and the backend can be imported. The sidecar specification collects them by itself and names no removed module.
+- Each commit of the second half was also compared alone on four projects (84 files each): no difference. The full comparison ran on the first half and on the end state.
+- Not run: the sidecar bundle, the packaged application, a build of the user manual.

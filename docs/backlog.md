@@ -24,7 +24,7 @@ evidence in the [validation log](migration/validation.md).
 | 3 | **Built 2026-12-31, waits for review.** Simplify the code. No result moves ([validation log](migration/validation.md)) | C166, C159 and other tools without a use, functions that are hard to read, this page reduced to what is open |
 | 4 | Release close-out. **On hold: starts only when the owner says so**, as the owner first reviews and adds items | R01 to R03. Signing and stores (R04) wait until the owner calls the application stable |
 
-**Deferred:** saved supply configurations and their report (C176), the fault current field of inverters (C177), stages 3 and 5 of [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) (C100 and C99),
+**Deferred:** saved supply configurations and their report (C178), the fault current field of inverters (C179), stages 3 and 5 of [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) (C100 and C99),
 new rules and studies (C13, C110, C128, C133, Q03), more library data (C102 to C104, C109), and refinements that are on the safe side already (C171 to C173).
 
 ## Results
@@ -66,7 +66,7 @@ Values that are missing, or that a better model would change. The text says wher
 | C171 | Trip time with the sustained current of a generator from the time it flows. The checks use the lowest current for the whole fault, which is on the safe side. | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) |
 | C172 | Exact L-L and L-G faults of a generator beside a grid or another set. The smallest faults are up to 14 % too low and the largest up to 21 % too high, both on the safe side. | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) |
 | C174 | Devices fed from both sides: the smallest earth fault from each side, selectivity for earth faults, and the part of each incoming breaker are not worked out. No rule passes wrongly, but P-01 and P-02 can fail without need. | [ADR 0098](decisions/0098-supply-configurations.md) |
-| C175 | Is of a breaker with a short-time delay is limited to its Icw, but the time of the Icw is not compared with the delay. This matters for the Legrand DPX3 1600, whose Icw holds for 0.5 s, if its delay is longer. Found 2026-12-31. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
+| C177 | Is of a breaker with a short-time delay is limited to its Icw, but the time of the Icw is not compared with the delay. This matters for the Legrand DPX3 1600, whose Icw holds for 0.5 s, if its delay is longer. Found 2026-12-31. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 
 ## Robustness
 
@@ -105,8 +105,8 @@ New work. It starts only when the owner asks for it.
 | C128 | Overcurrent detection in the neutral where IEC 60364-4-43 431.2 needs it. The owner first decides which edition applies (2008 or 2023). Needs an input on the device. | [ADR 0091](decisions/0091-each-fault-with-the-curve-that-detects-it.md) |
 | C133 | Checks of medical IT systems (IEC 60364-7-710). Needs the text of the standard. | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
 | C137 | An input that a line is protected against overload by another device, or needs no such protection (IEC 60364-4-43 433.2, 433.3). Without it L-04 can fail without need. | [ADR 0093](decisions/0093-cable-damage-curve-beyond-5-s.md) |
-| C176 | Saved supply configurations and their report. Deferred by the owner. | [ADR 0098](decisions/0098-supply-configurations.md) |
-| C177 | Fault current of inverters. Deferred by the owner; today a message says that it is not calculated. | [ADR 0098](decisions/0098-supply-configurations.md) |
+| C178 | Saved supply configurations and their report. Deferred by the owner. | [ADR 0098](decisions/0098-supply-configurations.md) |
+| C179 | Fault current of inverters. Deferred by the owner; today a message says that it is not calculated. | [ADR 0098](decisions/0098-supply-configurations.md) |
 | E09 | Touch voltage basis of rule E-14. The decision is written and *proposed*. | [ADR 0082](decisions/0082-touch-voltage-basis-of-rule-e-14.md) |
 | Q03 | Rules I_B ≤ I_n ≤ I_z, loading and ratings of busbars and trunking, Icw ≥ I_th, adiabatic checks at both ends of a cable. Joined with C09. |  |
 | Q04 | Report appendix with the assumptions: voltage factors, temperatures, X0/X1, reduction factors. The earthing assumptions are in the report. |  |
