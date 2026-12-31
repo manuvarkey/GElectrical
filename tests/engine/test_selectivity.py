@@ -20,7 +20,7 @@ from gelectrical.model.disconnection import Disconnection
 from gelectrical.model.faultzones import FaultZones
 from gelectrical.model.letthrough import LetThrough
 from gelectrical.model.networkselectivity import Selectivity
-from gelectrical.model.protectionduty import largest, node_faults
+from gelectrical.model.protectionduty import curve_clearing_time, largest, node_faults
 from gelectrical.model.selectivity import Device, selectivity_limit
 from gelectrical.model.shortcircuitdata import (ShortCircuitData, device_sc_data, log_interpolate, select_chart,
                                                validate_let_through)
@@ -769,6 +769,30 @@ def test_library_legrand_dpx3_electronic_carry_their_charts(item, i2t_at_50, ipk
     # The 630 frame does not limit below 5 kA: no value there
     if 'DPX3 630' in item:
         assert sc.i2t(4) is None and sc.ipk(4) is None
+
+
+@pytest.mark.parametrize('item, ii_a', [
+    # Technical sheets F01959EN/03 page 18 and F01964EN/02 pages 4 to 6 and 19. The value belongs to
+    # the frame: a 250 A breaker of the 630 frame has 5 kA, a 630 A breaker of the 1600 frame 15 kA
+    ('250A, MP-Sg, DPX3 630', 5000),
+    ('630A, MP-Sg, DPX3 630', 5000),
+    ('500A, MP-Sg, DPX3 1600', 15000),
+    ('630A, MP-Sg, DPX3 1600', 15000),
+    ('800A, MP-Sg, DPX3 1600', 15000),
+    ('1000A, MP-Sg, DPX3 1600', 15000),
+    ('1250A, MP-Sg, DPX3 1600', 15000),
+    ('1600A, MP-Sg, DPX3 1600', 20000),
+])
+def test_library_legrand_dpx3_electronic_have_the_instantaneous_trip_of_their_frame(item, ii_a):
+    cb = _library_pick('element_circuitbreaker', 'MCCB - Legrand DPX3', item)
+    cb.fields['pcurve_l']['value']['parameters']['t_m'][2] = 0.3
+    cb.calculate_parameters()
+    curves = cb.line_protection_model
+    # Ii has a tolerance of 20 %: the delay holds below 0.8 Ii, and the trip is instantaneous above 1.2 Ii
+    assert curve_clearing_time(curves, 1.19 * ii_a) > 0.3
+    assert curve_clearing_time(curves, 1.21 * ii_a) <= 0.01
+    vertical = [i_a for i_a, t_s in curves.linestring_lower.coords if t_s < 0.05]
+    assert min(vertical) == pytest.approx(0.8 * ii_a, rel=1e-3)
 
 
 def test_library_legrand_dpx3_charts_apply_at_400_v_but_not_at_690_v():

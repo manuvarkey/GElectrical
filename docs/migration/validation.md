@@ -6891,3 +6891,38 @@ for a rod in two layers agrees within 10 %, which is the accuracy of the formula
 - `bundle-backend` and `sidecar-smoke` pass on Linux. The sidecar contains no file of Matplotlib.
 - Looked at in the browser in both themes: soil fields, section, 3D view and current density. The new browser test chooses the soil and enters the values with the keyboard.
 - Not run: Windows, macOS, `cargo check` (no change there), the packaged desktop window.
+
+## Instantaneous trip of the electronic Legrand DPX3 breakers (2026-12-31)
+
+*Current.* Library correction ([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)), and backlog C177 closed as no error.
+Sources: Legrand technical sheets F01959EN/03 (DPX3 630) and F01964EN/02 (DPX3 1600).
+
+| Breaker | Ii before | Ii now |
+| --- | ---: | ---: |
+| DPX3 630, 250 A | 4 kA | 5 kA |
+| DPX3 1600, 500 and 630 A | 5 kA | 15 kA |
+| DPX3 1600, 800 to 1250 A | 20 kA | 15 kA |
+| DPX3 630, 320 to 630 A | 5 kA | 5 kA |
+| DPX3 1600, 1600 A | 20 kA | 20 kA |
+| DPX3 250 (not confirmed, C180) | 4 kA | 4 kA |
+
+What follows with a short-time delay of 0.5 s, I²t off (Is above a C16 miniature circuit breaker; longest time to clear the current):
+
+| Breaker | Is before | Is now | Time before | Time now |
+| --- | ---: | ---: | --- | --- |
+| 250 A, DPX3 630 | 3.2 kA | 4 kA | 0.01 s at 5 kA | 0.6 s at 5 kA |
+| 500 and 630 A, DPX3 1600 | 4 kA | 10 kA (Icw) | 0.01 s at 8 to 15 kA | 0.6 s at 8 to 15 kA |
+| 800 A, DPX3 1600 | 10 kA (Icw) | 10 kA (Icw) | 0.6 s at 20 kA | 0.01 s at 20 kA |
+| 1000 and 1250 A, DPX3 1600 | 15 kA (Icw) | 12 kA | 0.6 s at 20 kA | 0.01 s at 20 kA |
+
+Cable check (rule L-04), same delay:
+
+| Breaker, cable withstand for 1 s | Fault | Before | Now |
+| --- | ---: | --- | --- |
+| 630 A DPX3 1600, 11.28 kA | 5, 8, 10 kA | passed | passed |
+| 630 A DPX3 1600, 11.28 kA | 15 kA | passed (wrong) | failed: 0.6 s, the cable withstands 0.566 s |
+| 1000 A DPX3 1600, 14.1 kA | 15 kA | passed | passed |
+| 1000 A DPX3 1600, 14.1 kA | 20 kA | failed: 0.6 s, the cable withstands 0.497 s | passed |
+
+Existing projects keep their copy of the curve until the device is chosen from the library again.
+No project in `sample_files/` or `tests/projects/` has a Legrand breaker. `tests/baseline/` is unchanged.

@@ -22,7 +22,7 @@ evidence in the [validation log](migration/validation.md).
 | 1 | **Built and merged 2026-12-30.** Devices and lines with a supply on both sides, with one list of the parts of the network and their sources ([ADR 0098](decisions/0098-supply-configurations.md) parts 1 and 2) | C155, C83, C165 |
 | 2 | **Built 2026-12-30, merged 2026-12-31** ([ADR 0099](decisions/0099-results-that-could-be-wrong.md)). Other results that can be wrong | C169, C40, C101, C96. A message in place of an unreliable result: C36, C37, C38, C99, C125. Library items of 110 kV and above are taken out: C86, C108, C162 |
 | 3 | **Built and merged 2026-12-31.** Simplify the code. No result moves ([validation log](migration/validation.md)) | C166, C159 and other tools without a use, functions that are hard to read, this page reduced to what is open |
-| 3a | **Started 2026-12-31.** Instantaneous trip current of the Legrand DPX3 1600 with electronic release, wrong in the library, and a check of the other electronic Legrand breakers | C177 (found to be no error), library data |
+| 3a | **Built 2026-12-31** ([ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md)). Instantaneous trip current of the Legrand DPX3 1600 with electronic release, wrong in the library, and a check of the other electronic Legrand breakers | C177 (found to be no error), library data. Open from the check: C180, C181 |
 | 3b | New earthing inputs: two-layer soil, soil measurements, backfill. The owner reviews each part before the next. **Two-layer soil merged 2026-12-31**, soil measurements started ([ADR 0102](decisions/0102-earthing-soil-in-two-layers.md)) | E08 |
 | 4 | Release close-out. **On hold: starts only when the owner says so**, as the owner first reviews and adds items | R01 to R03. Signing and stores (R04) wait until the owner calls the application stable |
 
@@ -60,7 +60,6 @@ Values that are missing, or that a better model would change. The text says wher
 | C171 | Trip time with the sustained current of a generator from the time it flows. The checks use the lowest current for the whole fault, which is on the safe side. | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) |
 | C172 | Exact L-L and L-G faults of a generator beside a grid or another set. The smallest faults are up to 14 % too low and the largest up to 21 % too high, both on the safe side. | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) |
 | C174 | Devices fed from both sides: the smallest earth fault from each side, selectivity for earth faults, and the part of each incoming breaker are not worked out. No rule passes wrongly, but P-01 and P-02 can fail without need. | [ADR 0098](decisions/0098-supply-configurations.md) |
-| C177 | Is of a breaker with a short-time delay is limited to its Icw, but the time of the Icw is not compared with the delay. This matters for the Legrand DPX3 1600, whose Icw holds for 0.5 s, if its delay is longer. Found 2026-12-31. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 
 ## Robustness
 
@@ -121,6 +120,8 @@ Mostly waits for data sheets of the makers.
 | C103 | Equipment without verified data: soft starters, solar inverters, ABB and Siemens breaker curves, aR and gR fuses, K-1 transformers, 33/11 kV transformers of 16 and 20 MVA, three-phase medical transformers. | [ADR 0088](decisions/0088-equipment-library-sources-and-user-items.md) |
 | C104 | AAAC conductors: need an aluminium alloy with a source for its data, then IS 398 (Part 4). | [ADR 0088](decisions/0088-equipment-library-sources-and-user-items.md) |
 | C109 | Library rows with *edition not recorded* or *origin not recorded*: compare them with the catalogues. | [ADR 0088](decisions/0088-equipment-library-sources-and-user-items.md) |
+| C180 | Fixed instantaneous trip of the electronic Legrand DPX3 250: the library has 4 kA. Sheet F01362EN/07 gives 3 kA (S2) and 5 kA (Sg) in the text, and its curve drops between 3 and 4 kA. Ask Legrand. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
+| C181 | Electronic Legrand DPX3 with short-time delay 0: the library clears in up to 0.01 s, the curves in the sheets show about 0.07 s. A cable check with this setting can be on the unsafe side. Also in the sheets and not in the library: time 25 s for the DPX3 1600; only 3 to 15 s for the DPX3 250. | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 
 ## Release
 
@@ -270,6 +271,7 @@ Step 4 of the current order, on hold until the owner says so.
 | C167 | Rating of small aluminium cables in the ground | 2026-12-30 |
 | C169 | IT second fault with both faults below one device | [ADR 0099](decisions/0099-results-that-could-be-wrong.md) |
 | C170 | Times above the last current of a trip curve | 2026-12-30 |
+| C177 | Icw time against the short-time delay of the breaker: no error, as the Icw test covers the longest delay setting | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | Q01 | Data tables with their sources | 2026-12-09 |
 | Q02 | Tests against worked examples of the standards | 2026-12-09 |
 | R05 | Milestone table of the roadmap | 2026-12-14 |
