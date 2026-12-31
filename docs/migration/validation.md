@@ -6956,3 +6956,12 @@ Example with a DPX3 250 of 100 A, Ir 40 A, and a 6 mm² copper cable (0.69 kA fo
 
 Message on opening: the 15 electronic DPX3 rows with the curves from before both corrections are all named.
 The 24 projects of `sample_files/` and `tests/projects/` give no message; 23 of their protection devices come from the library. The comparison takes less than 0.01 s for each of them.
+
+Tests:
+
+- Engine 3282 passed, 24 expected failures; services 560 passed, 2 skipped; baseline and the other project suites 84 passed.
+- All results of the projects in `sample_files/` and `tests/projects/` are identical at full precision before and after. `tests/baseline/` is unchanged.
+- The parts of `npm run check` pass, with 337 tests of EngineeringUI and 101 of the application. Storybook builds.
+- Browser tests: 49 passed, 2 failed (`labels.spec.ts`, label widths), the same two as in the entry on earthing soil in two layers above.
+- The message was looked at in the browser in both themes. It stays until the user closes it.
+- Not run: sidecar and desktop checks.
