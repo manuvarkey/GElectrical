@@ -30,16 +30,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Optional
 
-from .protectionduty import NO_TRIP_TIME, curve_clearing_time, limits_current
+from .protectionduty import NO_TRIP_TIME, curve_clearing_time, limits_current, within_half_cycle
 from .selectivitytables import table_limit
 from .shortcircuitdata import CURVE_TIME_LIMIT, NOTE_DERIVED_PREARC
 
-# A breaker whose lower curve reaches this time or less trips instantaneously
-INSTANTANEOUS_TIME = 0.05
-# The search finds the start of the overlap only to within its step size. An
-# overlap that starts up to this fraction below the instantaneous trip current is
-# still taken as being in the instantaneous zone.
-INSTANTANEOUS_MARGIN = 0.02
+# The search looks at each point of the curves, and this fraction of the current below and above it
+BESIDE_POINT = 1e-6
 # Search over the current: look at steps of this factor and at each point of the
 # curves, then halve the step with the change this many times to find the limit
 GRID_FACTOR = 1.05
@@ -139,11 +135,12 @@ def instantaneous_pickup(device):
 
     This is ``ii_min`` of the maker's data if given, else it is read from the
     lower trip curve, which already includes the tolerance (for example
-    Im - 20 %). None if the breaker has no instantaneous trip."""
+    Im - 20 %). None if the breaker has no instantaneous trip: its lower curve
+    does not come down to half a cycle."""
     if device.sc is not None and device.sc.ii_min_ka:
         return device.sc.ii_min_ka*1000
     pickup = device.model.instantaneous_pickup()
-    if pickup is None or pickup[1] > INSTANTANEOUS_TIME:
+    if pickup is None or not within_half_cycle(pickup[1]):
         return None
     return pickup[0]
 
@@ -289,8 +286,9 @@ def _peak_method(pair, i_curve):
     peak of its lowest trip current (sqrt 2 x Ii min)."""
     d = pair.down.sc
     i_i = instantaneous_pickup(pair.up)
-    # Below the instantaneous trip another release acts, and the peak says nothing
-    if not i_i or d is None or not d.has_ipk or i_curve*pair.ratio < i_i*(1 - INSTANTANEOUS_MARGIN):
+    # Below the instantaneous trip another release acts, and the peak says nothing. The search
+    # may have found the current just below that point of the curve
+    if not i_i or d is None or not d.has_ipk or i_curve*pair.ratio < i_i*(1 - 2*BESIDE_POINT):
         return None
     threshold = math.sqrt(2)*i_i
 
@@ -326,7 +324,7 @@ def split_range(status_at, i_lo, i_hi, breaks=()):
     steps = max(1, math.ceil(math.log(i_hi/i_lo)/math.log(GRID_FACTOR)))
     currents = {i_lo*(i_hi/i_lo)**(step/steps) for step in range(steps + 1)} | {i_lo, i_hi}
     for current in breaks:
-        currents |= {c for c in (current*(1 - 1e-6), current, current*(1 + 1e-6)) if i_lo < c < i_hi}
+        currents |= {c for c in (current*(1 - BESIDE_POINT), current, current*(1 + BESIDE_POINT)) if i_lo < c < i_hi}
     currents = sorted(c for c in currents if i_lo <= c <= i_hi)
     # Step 2: where the status changes between two of them, find the place by
     # halving. More than one change in a step is followed one after the other.
