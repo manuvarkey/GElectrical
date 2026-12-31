@@ -132,11 +132,28 @@ describe("table field", () => {
     expect(focused()).toBe("0.length");
   });
 
+  it("goes to the empty row with Add row, and locks a row that is off", async () => {
+    const { wrapper, cell, sent, paste } = setup([
+      { use: true, length: 1, mass: 2, share: 2 },
+      { use: false, length: 2, mass: 4, share: 2 },
+    ]);
+    await wrapper.get('[data-action="add-row"]').trigger("click");
+    await nextTick();
+    expect(focused()).toBe("2.length");
+    expect(sent()).toHaveLength(0);
+    expect(cell("0.mass").attributes("readonly")).toBeUndefined();
+    expect(cell("1.mass").attributes("readonly")).toBeDefined();
+    await paste("1.length", "7\t8");
+    expect(sent()).toHaveLength(0);
+    await cell("1.use").setValue(true);
+    expect(cell("1.mass").attributes("readonly")).toBeUndefined();
+  });
+
   it("has no empty row when it is full", () => {
     const rows = Array.from({ length: 100 }, (_item, index) => ({ use: true, length: index + 1, mass: 1, share: 1 }));
     const { wrapper } = setup(rows);
     expect(wrapper.findAll("tbody tr")).toHaveLength(100);
-    expect(wrapper.text()).toContain("at most 100 rows");
+    expect(wrapper.get('[data-action="add-row"]').attributes("disabled")).toBeDefined();
   });
 
   it("removes a row and keeps the focus in the table", async () => {

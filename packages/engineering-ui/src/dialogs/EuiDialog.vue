@@ -38,6 +38,17 @@
     >
       <header class="eui-dialog__header" @pointerdown="startMove">
         <h2 :id="`${uid}-title`" class="eui-dialog__title">{{ title }}</h2>
+        <span
+          v-if="help"
+          class="eui-dialog__help"
+          tabindex="0"
+          role="img"
+          :aria-label="`About ${title}`"
+          :data-tooltip-heading="title"
+          :data-tooltip="help"
+        >
+          <EuiIcon name="help" :size="16" />
+        </span>
         <button
           type="button"
           class="eui-dialog__close eui-plain-button"
@@ -88,6 +99,8 @@ import EuiIcon from "../icons/EuiIcon.vue";
 export interface EuiDialogProps {
   modelValue: boolean;
   title: string;
+  /** Explanation behind a "?" in the title bar, for text that is not needed each time. */
+  help?: string;
   /** Label of the primary button; omit for dialogs with custom actions or none. */
   applyLabel?: string;
   cancelLabel?: string;
@@ -106,6 +119,7 @@ export interface EuiDialogProps {
 }
 
 const props = withDefaults(defineProps<EuiDialogProps>(), {
+  help: "",
   applyLabel: "",
   cancelLabel: "Cancel",
   closeLabel: "Close dialog",
@@ -278,6 +292,15 @@ function keydown(event: KeyboardEvent) {
   font-weight: 600;
   line-height: var(--eui-line-height);
   letter-spacing: normal;
+}
+.eui-dialog__help {
+  display: flex;
+  padding: var(--eui-space-2);
+  border-radius: var(--eui-radius);
+  color: var(--eui-icon);
+}
+.eui-dialog__help:focus-visible {
+  outline: var(--eui-focus-width) solid var(--eui-focus-ring);
 }
 .eui-dialog__close {
   display: flex;

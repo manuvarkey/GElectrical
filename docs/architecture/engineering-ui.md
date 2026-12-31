@@ -49,7 +49,7 @@ packages/engineering-ui/
 │   ├── navigation/         # EuiHeaderBar, EuiApplicationMenu, EuiRibbon (commands, choice menus with a switcher and an add style, status read-out panels with detail lines), EuiCommandPalette, EuiDocumentRail
 │   ├── workspace/          # EuiWorkspace (panels/splitters), EuiStatusBar, EuiNotifications
 │   ├── datagrid/           # EuiDataGrid (Tabulator adapter), cell navigation helpers
-│   ├── inspectors/         # EuiPropertyInspector (schema-driven; image fields, messages under fields, drawing fields, table fields, defaults and reset), EuiResultList, EuiMessageList
+│   ├── inspectors/         # EuiPropertyInspector (schema-driven; image fields, messages under fields, drawing fields, table fields (height limit with `--eui-table-field-height`), defaults and reset), EuiResultList, EuiMessageList
 │   ├── charts/             # EuiChart (ECharts adapter), EuiLogLogPlot, EuiStackedLogPlot, EuiCurveEditor, EuiSeriesChart
 │   ├── drawing/            # viewport (zoom/pan), grid, snapping, selection, SVG symbol sprite; EuiDrawing (small read-only drawing from data); space/ (EuiSpaceView: 3D view with camera, ground, grid, axes and host layers)
 │   ├── composables/        # useShortcuts, useResizeObserver, useFocusTrap, useKeyboardList

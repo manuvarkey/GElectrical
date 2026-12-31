@@ -54,7 +54,7 @@ export interface EuiTableColumn {
   /** Value in a new row. */
   default?: EuiFieldValue;
   tooltip?: string;
-  /** Yes/no column that switches its row: rows that are off are drawn muted. */
+  /** Yes/no column that switches its row: rows that are off are grey and locked. */
   dims?: boolean;
 }
 

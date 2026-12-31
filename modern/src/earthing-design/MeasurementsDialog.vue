@@ -6,14 +6,11 @@
   <EuiDialog
     v-model="design.measurementsOpen"
     title="Soil measurements"
+    :help="help"
     :width="1040"
     resizable
     close-label="Close window"
   >
-    <template #description>
-      Readings of the four-pin test (Wenner): four pins in a line at equal distances, the current through the outer
-      ones, the voltage between the inner ones.
-    </template>
     <div v-if="design.layout && found" class="measured" data-testid="soil-measurements">
       <EuiPropertyInspector
         :key="design.layout.uid"
@@ -66,9 +63,6 @@
             {{ message.text }}
           </EuiVerdict>
         </div>
-        <template v-if="found.soil">
-          <p v-for="note in found.notes" :key="note" class="eui-hint">{{ note }}</p>
-        </template>
       </section>
     </div>
     <template #actions>
@@ -102,6 +96,12 @@ const props = defineProps<{ design: EarthingDesign }>();
 
 const exportPdf = useChartExport();
 const found = computed(() => props.design.layout?.measurements ?? null);
+const help = computed(() =>
+  [
+    "Readings of the four-pin test (Wenner): four pins in a line at equal distances, the current through the outer ones, the voltage between the inner ones.",
+    ...(found.value?.notes ?? []),
+  ].join("\n\n"),
+);
 const chart = computed(() => (found.value ? measurementChart(found.value) : null));
 </script>
 
@@ -116,6 +116,13 @@ const chart = computed(() => (found.value ? measurementChart(found.value) : null
 @media (max-width: 860px) {
   .measured {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Many readings scroll in the table, so that the chart and the soil stay in view. The rest of the window (title, fields
+   above the table, buttons) takes about 430 px */
+@media (min-width: 861px) {
+  .measured__readings {
+    --eui-table-field-height: max(220px, calc(100vh - 430px));
   }
 }
 .measured__result {

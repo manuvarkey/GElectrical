@@ -9,7 +9,11 @@
   `code[row].column`. Until then the typed text stays, also when it is wrong.
 
   The last row is always empty: a new row is typed or pasted there. It is no
-  row of the host until its numbers are filled in.
+  row of the host until its numbers are filled in. A row that is switched off
+  (`dims`) is grey and locked.
+
+  The host can limit the height with the CSS property
+  `--eui-table-field-height`: the rows then scroll below the headings.
 
   Keyboard: Tab goes through the cells and the buttons that remove a row; Enter
   goes to the next row; the up and down arrows change the row; Escape takes back
@@ -78,7 +82,7 @@
                 class="eui-input eui-table-field__input"
                 v-bind="cellAttributes(index, column)"
                 :value="row[column.code]"
-                :disabled="readonly"
+                :disabled="isLocked(index)"
                 @change="setCell(index, column, ($event.target as HTMLSelectElement).value)"
                 @paste="paste($event, index, column)"
                 @keydown="keydown($event, index, column)"
@@ -95,7 +99,7 @@
                 v-bind="cellAttributes(index, column)"
                 :inputmode="isNumber(column) ? 'decimal' : undefined"
                 :value="textOf(index, column)"
-                :readonly="readonly"
+                :readonly="isLocked(index)"
                 @input="typing = { index, code: column.code, text: ($event.target as HTMLInputElement).value }"
                 @blur="commit"
                 @focus="($event.target as HTMLInputElement).select()"
@@ -129,12 +133,19 @@
         </tbody>
       </table>
     </div>
-    <div v-if="!readonly" class="eui-table-field__hint">
-      {{
-        full
-          ? `The table is full: at most ${table.max_rows} rows.`
-          : "Type in the last row to add one, or paste rows from a spreadsheet."
-      }}
+    <div v-if="!readonly">
+      <button
+        type="button"
+        class="eui-plain-button eui-table-field__button eui-table-field__add"
+        :disabled="full"
+        :data-tooltip="
+          full ? `At most ${table.max_rows} rows` : 'Rows copied in a spreadsheet can be pasted in a cell.'
+        "
+        data-action="add-row"
+        @click="addRow"
+      >
+        <EuiIcon name="plus" :size="14" /> Add row
+      </button>
     </div>
     <div v-for="text in otherErrors" :key="text" class="eui-table-field__error" role="alert">{{ text }}</div>
     <div aria-live="polite">
@@ -297,6 +308,12 @@ function stateOf(column: EuiTableColumn): "all" | "some" | "none" {
   return on === 0 ? "none" : on === filled.value.length ? "all" : "some";
 }
 
+/** Goes to the empty row at the end, or to the new row that is not finished yet. */
+function addRow() {
+  const index = drafts.value.length ? sentRows.value.length : rows.value.length - 1;
+  focusCell(index, firstBlank(index) ?? textColumns()[0]);
+}
+
 function removeRow(index: number) {
   const count = sentRows.value.length;
   take(
@@ -359,7 +376,7 @@ function escape(event: KeyboardEvent, index: number, column: EuiTableColumn) {
 }
 
 function paste(event: ClipboardEvent, index: number, column: EuiTableColumn) {
-  const block = props.readonly ? null : parseBlock(event.clipboardData?.getData("text/plain") ?? "");
+  const block = isLocked(index) ? null : parseBlock(event.clipboardData?.getData("text/plain") ?? "");
   if (!block) return; // a single value goes into the cell
   event.preventDefault();
   const from = props.table.columns.indexOf(column);
@@ -383,6 +400,9 @@ function paste(event: ClipboardEvent, index: number, column: EuiTableColumn) {
     });
   });
   take(all, sentRows.value.length);
+  // Show the end of what was pasted
+  const last = cellId(index + read.rows.length - 1, column);
+  void nextTick(() => document.getElementById(last)?.scrollIntoView?.({ block: "nearest" }));
   if (read.notice) notice.value = { status: "info", text: read.notice };
 }
 
@@ -405,6 +425,13 @@ function calculated(index: number, column: EuiTableColumn): string {
 
 function isOff(row: RowCells): boolean {
   return props.table.columns.some((column) => column.dims && row[column.code] === false);
+}
+
+/** A row that is off is locked, except for a wrong value: that must be possible to correct. */
+function isLocked(index: number): boolean {
+  if (props.readonly) return true;
+  const wrong = props.table.columns.some((column) => errorOf(index, column));
+  return index < sentRows.value.length && isOff(rows.value[index]!) && !wrong;
 }
 
 function cellAttributes(index: number, column: EuiTableColumn) {
@@ -458,9 +485,12 @@ function optionValue(column: EuiTableColumn, text: string): string {
   gap: var(--eui-space-1);
   min-width: 0;
 }
-/* A narrow panel scrolls the table, not the page */
+/* A narrow panel scrolls the table, not the page. With a height of the host the rows scroll as well; a cell that gets the
+   focus stays clear of the headings */
 .eui-table-field__scroll {
-  overflow-x: auto;
+  max-height: var(--eui-table-field-height, none);
+  overflow: auto;
+  scroll-padding-top: calc(3lh + var(--eui-space-3));
 }
 .eui-table-field__caption {
   padding: var(--eui-space-1) 0;
@@ -474,7 +504,11 @@ function optionValue(column: EuiTableColumn, text: string): string {
   vertical-align: middle;
 }
 .eui-table-field__table thead th {
-  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--eui-panel);
+  box-shadow: inset 0 calc(-1 * var(--eui-border-width)) var(--eui-border-soft);
   vertical-align: bottom;
   overflow-wrap: normal;
 }
@@ -486,6 +520,7 @@ function optionValue(column: EuiTableColumn, text: string): string {
 }
 .eui-table-field__number {
   width: 1px;
+  white-space: nowrap;
   color: var(--eui-text-muted);
   font-size: var(--eui-font-size-caption);
 }
@@ -529,7 +564,6 @@ td.eui-table-field__calculated {
 .eui-table-field__row--off .eui-table-field__input,
 .eui-table-field__row--off .eui-table-field__calculated {
   color: var(--eui-text-muted);
-  text-decoration: line-through;
 }
 .eui-table-field__table .eui-table-field__remove-cell {
   width: 1px;
@@ -545,9 +579,9 @@ td.eui-table-field__calculated {
   border-radius: var(--eui-radius);
   color: var(--eui-icon);
 }
-.eui-table-field__hint {
-  color: var(--eui-text-muted);
-  font-size: var(--eui-font-size-caption);
+.eui-table-field__add {
+  padding: 0 var(--eui-space-3);
+  color: var(--eui-accent);
 }
 .eui-table-field__button:disabled {
   opacity: 0.4;

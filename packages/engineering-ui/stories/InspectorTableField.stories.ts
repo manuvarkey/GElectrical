@@ -23,10 +23,15 @@ const meta = {
         errors.value = "errors" in answer ? answer.errors : {};
         if ("rows" in answer) table.value = { ...table.value, rows: answer.rows };
       }
-      return { args, fields, errors, take, width: `${parameters.width}px` };
+      const style = {
+        width: `${parameters.width}px`,
+        border: "1px solid var(--eui-border)",
+        "--eui-table-field-height": parameters.tableHeight as string | undefined,
+      };
+      return { args, fields, errors, take, style };
     },
     template:
-      '<div :style="{ width, border: \'1px solid var(--eui-border)\' }"><EuiPropertyInspector v-bind="args" :fields="fields" :errors="errors" @rows="take" /></div>',
+      '<div :style="style"><EuiPropertyInspector v-bind="args" :fields="fields" :errors="errors" @rows="take" /></div>',
   }),
 } satisfies Meta<typeof EuiPropertyInspector>;
 
@@ -71,12 +76,40 @@ const manyRows = Array.from({ length: 100 }, (_item, index) => ({
 }));
 export const ManyRows: Story = { args: { fields: [tableField(manyRows)] } };
 
+/** With a height of the host the rows scroll: the headings and Add row stay in view. */
+export const Scrolling: Story = {
+  args: { fields: [tableField(manyRows.slice(0, 30))] },
+  parameters: { tableHeight: "260px" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const inside = (element: HTMLElement) => {
+      const [box, area] = [element, canvasElement.querySelector(".eui-table-field__scroll")!].map((item) =>
+        item.getBoundingClientRect(),
+      );
+      return box!.top >= area!.top && box!.bottom <= area!.bottom + 1;
+    };
+    await userEvent.click(canvas.getByRole("button", { name: "Add row" }));
+    const last = canvas.getByRole("textbox", { name: "Length (m), row 31" });
+    await expect(last).toHaveFocus();
+    await expect(inside(last)).toBe(true);
+    await expect(inside(canvas.getByRole("columnheader", { name: /Length/ }))).toBe(true);
+    // Upwards, the row with the focus is not under the headings
+    for (let row = 31; row > 12; row -= 1) await userEvent.keyboard("{ArrowUp}");
+    const cell = canvas.getByRole("textbox", { name: "Length (m), row 12" });
+    await expect(cell).toHaveFocus();
+    const heading = canvas.getByRole("columnheader", { name: /Length/ });
+    await expect(cell.getBoundingClientRect().top).toBeGreaterThanOrEqual(heading.getBoundingClientRect().bottom);
+  },
+};
+
 const typeWrong: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const length = await canvas.findByRole("textbox", { name: "Length (m), row 2" });
   await userEvent.clear(length);
   await userEvent.type(length, "-3{Enter}");
-  const mass = canvas.getByRole("textbox", { name: "Mass (kg), row 3" });
+  // Row 3 is off, so it is locked
+  await expect(canvas.getByRole("textbox", { name: "Mass (kg), row 3" })).toHaveAttribute("readonly");
+  const mass = canvas.getByRole("textbox", { name: "Mass (kg), row 4" });
   await userEvent.clear(mass);
   await userEvent.type(mass, "abc{Enter}");
   await expect(await canvas.findByText("Mass: expected a number")).toBeVisible();
