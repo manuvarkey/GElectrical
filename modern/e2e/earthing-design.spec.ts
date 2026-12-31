@@ -12,6 +12,11 @@ interface Layout {
   result: { current: boolean; r: number[][] } | null;
 }
 
+interface MeasuredLayout {
+  values: { soil: string };
+  measurements: { readings: { use: boolean }[] };
+}
+
 async function layoutOf(page: Page): Promise<Layout> {
   const session = await activeSession(page.request);
   const { layouts } = await backend<{ layouts: { uid: string }[] }>(
@@ -557,4 +562,89 @@ test("soil in two layers: the section among the fields, the results and the 3D v
   await expect(badge).toHaveCount(0);
   await soil.click();
   await expect(badge).toBeVisible();
+});
+
+test.describe("soil measurements", () => {
+  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+  test("readings by keyboard and paste, the soil found, and taking it as one undo step", async ({ page }) => {
+    await startApp(page);
+    const session = await activeSession(page.request);
+    await backend(page.request, "earthing_design.add_layout", { name: "Site" }, session);
+    const detail = () => layoutOf(page) as unknown as Promise<MeasuredLayout>;
+    await page.getByRole("tab", { name: "Design", exact: true }).click();
+    await command(page, "design-data").click();
+    const data = page.getByTestId("design-data");
+    await data.getByRole("button", { name: /^Soil measurements…/ }).click();
+    const window = page.getByTestId("soil-measurements");
+    const take = page.getByTestId("use-measurements");
+    const cell = (name: string, row: number) => window.getByRole("textbox", { name: `${name}, row ${row}` });
+    const spacing = (row: number) => cell("Spacing (m)", row);
+    const resistance = (row: number) => cell("Resistance (Ω)", row);
+    await expect(take).toBeDisabled();
+
+    // Step 1: two readings with the keyboard alone. The first one is stored when both values are there
+    await window.getByRole("button", { name: "Add row" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(spacing(1)).toBeFocused();
+    await page.keyboard.type("1");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("16.4");
+    await page.keyboard.press("Enter");
+    await expect(spacing(2)).toBeFocused();
+    await page.keyboard.type("2");
+    await page.keyboard.press("Enter");
+    await expect(resistance(2)).toBeFocused();
+    await page.keyboard.type("9.2");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await detail()).measurements.readings.length).toBe(2);
+    await expect(window).toContainText("Use readings of at least 3 different spacings");
+    await expect(take).toBeDisabled();
+
+    // Step 2: the others from a spreadsheet that shows decimal commas
+    await page.evaluate(() => navigator.clipboard.writeText("4\t5,95\r\n8\t4,35\r\n16\t3,1\r\n32\t1,94\r\n"));
+    await expect(spacing(3)).toBeFocused();
+    await page.keyboard.press("Control+V");
+    await expect(window).toContainText("Commas were read as decimal signs: 5,95 as 5.95.");
+    const soil = page.getByTestId("measurements-soil");
+    await expect(soil).toContainText("103.1");
+    await expect(soil).toContainText("461.7");
+    await expect(soil).toContainText("1.9 %");
+    await expect(page.getByTestId("measurements-chart").locator("canvas")).toBeVisible();
+    expect((await detail()).values.soil).toBe("Project value");
+
+    // Step 3: wrong text stays with its error, and Escape takes it back without closing the window
+    await resistance(3).fill("-5");
+    await resistance(3).press("Enter");
+    await expect(resistance(3)).toHaveAttribute("aria-invalid", "true");
+    await expect(resistance(3)).toHaveValue("-5");
+    await resistance(3).press("Escape");
+    await expect(resistance(3)).toHaveValue("5.95");
+    await expect(resistance(3)).not.toHaveAttribute("aria-invalid");
+
+    // Step 4: the box in the heading switches all readings
+    const all = window.getByRole("checkbox", { name: "Use, all rows" });
+    await all.uncheck();
+    await expect(take).toBeDisabled();
+    await all.check();
+    await window.getByRole("checkbox", { name: "Use, row 6" }).uncheck();
+    await expect(all).toHaveJSProperty("indeterminate", true);
+    await expect(soil).toContainText("450.5");
+
+    // Step 5: the layers become the soil of the layout, and one undo takes them back
+    await take.click();
+    await expect(window).toBeHidden();
+    await expect(data).toContainText("The soil values are from the soil measurements.");
+    const lower = data.getByRole("textbox", { name: "Resistivity of the lower layer (Ohm.m)" });
+    await expect(lower).toHaveValue("450.5");
+    expect((await detail()).values.soil).toBe("Two layers");
+    await lower.fill("400");
+    await lower.press("Enter");
+    await expect(data).toContainText("The soil values were changed by hand");
+    await backend(page.request, "history.undo", {}, session);
+    await backend(page.request, "history.undo", {}, session);
+    const undone = await detail();
+    expect(undone.values.soil).toBe("Project value");
+    expect(undone.measurements.readings.map((item) => item.use)).toEqual([true, true, true, true, true, false]);
+  });
 });

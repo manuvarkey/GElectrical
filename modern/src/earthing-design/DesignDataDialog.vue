@@ -10,7 +10,9 @@
         :values="design.layout.values"
         :errors="design.errors"
         :label="`Design data of ${design.layout.name}`"
+        edit-label="Soil measurements…"
         @change="design.setLayoutField"
+        @edit="design.measurementsOpen = true"
       />
       <h3 class="data__heading">Earth currents</h3>
       <CurrentsTable :design="design" :layout="design.layout" />

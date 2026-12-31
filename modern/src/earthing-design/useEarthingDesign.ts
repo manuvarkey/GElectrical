@@ -3,7 +3,7 @@
 // selection, the active earth network, the tool and the voltage map. Python
 // owns the layouts; they are read again whenever the project changes.
 import { computed, reactive, ref, shallowRef, watch } from "vue";
-import type { EuiFieldChange, EuiRibbonTab, EuiStatusItem } from "@kavilgroup/engineering-ui";
+import type { EuiFieldChange, EuiRibbonTab, EuiStatusItem, EuiTableRow } from "@kavilgroup/engineering-ui";
 import type { EuiViewport } from "@kavilgroup/engineering-ui/drawing";
 import { BackendError } from "../services/backend";
 import type { Editor } from "../composables/useEditor";
@@ -96,6 +96,9 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
   const colored = computed(() => !!mapKind.value || (space.value && showDensity.value));
   const plain = computed(() => (colored.value ? plainOverResults.value : plainAlone.value));
   const dataOpen = ref(false);
+  /** The window of the soil measurements, and the errors of its values. */
+  const measurementsOpen = ref(false);
+  const measurementErrors = ref<Record<string, string>>({});
   const plan = shallowRef<PlanHandle | null>(null);
   const pointer = shallowRef<PlanPoint | null>(null);
   const pointerValue = ref<number | null>(null);
@@ -152,6 +155,8 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     copied.value = [];
     tool.value = SELECT;
     errors.value = {};
+    measurementsOpen.value = false;
+    measurementErrors.value = {};
     map.value = null;
     mapError.value = "";
     profileLine.value = null;
@@ -226,6 +231,43 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     await run("set_layout", { values: { [code]: value } }, "Could not change", code);
   }
   const setLayoutField = (change: EuiFieldChange) => setLayoutValue(change.code, changedValue(change));
+
+  // Soil measurements. A reading can be entered before the answer to the one before it has come: the commands wait for
+  // each other, because each one names the revision it changes
+  let measuring: Promise<unknown> = Promise.resolve();
+  function changeMeasurements(
+    params: Record<string, unknown>,
+    errorsOf: (error: BackendError) => Record<string, string>,
+  ) {
+    const next = measuring.then(async () => {
+      const uid = layout.value?.uid;
+      if (!uid) return;
+      measurementErrors.value = {};
+      const title = "Could not change the soil measurements";
+      await editor.run("earthing_design.set_measurements", { layout: uid, ...params }, title, (error) => {
+        measurementErrors.value = errorsOf(error);
+        return true;
+      });
+    });
+    measuring = next;
+    return next;
+  }
+  const setMeasurementField = (change: EuiFieldChange) =>
+    changeMeasurements({ values: { [change.code]: changedValue(change) } }, (error) => ({
+      [change.code]: error.message,
+    }));
+  /** All readings after an edit of the table. The errors are shown at their cells. */
+  const setReadings = (readings: EuiTableRow[]) =>
+    changeMeasurements({ readings }, (error) => {
+      const { errors: cells } = (error.details ?? {}) as { errors?: Record<string, string> };
+      return cells ?? { readings: error.message };
+    });
+
+  /** Sets the soil of the layout to the two layers found from the measurements. */
+  async function useMeasurements() {
+    await measuring;
+    if (await run("use_measurements", {}, "Could not use the soil measurements")) measurementsOpen.value = false;
+  }
 
   async function setCurrent(uid: string, value: number) {
     const currents = { ...layout.value?.currents, [uid]: value };
@@ -880,6 +922,8 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     askAnalysis,
     runAnalysis,
     dataOpen,
+    measurementsOpen,
+    measurementErrors,
     space,
     showDensity,
     plain,
@@ -912,6 +956,9 @@ export function createEarthingDesign(workspace: Workspace, editor: Editor, notif
     addNetwork,
     removeNetwork,
     setLayoutField,
+    setMeasurementField,
+    setReadings,
+    useMeasurements,
     setLayoutValue,
     setCurrent,
     setCurrentSource,

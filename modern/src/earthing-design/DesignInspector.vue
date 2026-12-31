@@ -25,7 +25,9 @@
           :errors="design.errors"
           :readonly="!design.editable"
           :label="`Properties of ${title}`"
+          edit-label="Soil measurements…"
           @change="onChange"
+          @edit="design.measurementsOpen = true"
         />
         <p v-if="design.errors.points" class="inspector__note inspector__note--error">{{ design.errors.points }}</p>
         <PointsTable
