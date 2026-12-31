@@ -3,6 +3,7 @@
 
 import math
 import re
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -158,6 +159,33 @@ def test_the_dc_part_in_the_cable_check(i_sc, kappa, status):
     # The protective conductor and the smallest faults in the same way
     line.fields['cpe_sc_current_rating']['value'] = i_sc
     assert [rule_result(net, nodes, rule, 'W1', k) for rule in ('L-05', 'L-06', 'L-09')] == [status]*3
+
+
+@pytest.mark.parametrize('i_ka', [3, 6, 10])
+def test_a_slow_breaker_fails_also_beyond_the_end_of_the_damage_curve(i_ka):
+    """The damage curve of the cable (0.3 kA for 1 s) ends at 3 kA and 0.01 s. No let-through energy is
+    asked for, as a breaker that takes 0.02 s does not limit the current"""
+    breaker = _library_pick('element_circuitbreaker', 'MCCB - L&T DSINE', '25A, TM, DN0')
+    net, k, nodes, _line = line_below(breaker, 28.75, 0.3, i_ka, 1.2)
+    status, reason = verdict(net, k, nodes)
+    assert status == 'failed' and 'takes up to 0.02 s to clear %d A' % (i_ka*1000) in reason
+
+
+def test_the_slow_part_below_the_limited_currents_counts():
+    """Faults from 4 to 10 kA, all beyond the damage curve. The NSX takes 0.055 s up to 7.5 kA and limits the
+    current only from there, so the let-through energy at 10 kA alone does not show that the cable is protected"""
+    breaker = _library_pick('element_circuitbreaker', 'MCCB - Schneider NSX', '250A, Micrologic')
+    curve = Curve(breaker.line_protection_model, 1, FaultHeating(1.02, 50))
+    line = new('element_line_cable')
+    line.fields['phase_sc_current_rating']['value'], line.fields['parallel']['value'] = 0.35, 1
+    line.calculate_damage_curve()
+    protection = LineProtection(type('N', (), {'base_elements': {1: line}})(), None, None)
+    faults_range = FaultRange(LINE_LINE, 4000, 10000, 1, Trip([[curve]]), 4000)
+    assert protection.slowest(1, faults_range) is None
+    found = protection.beyond_damage_curve(1, faults_range, 7500)
+    assert (found.clearing_s, found.withstand_s) == (pytest.approx(0.055), pytest.approx((0.35/4)**2, rel=1e-4))
+    # Where the breaker limits the current the trip curve says nothing
+    assert protection.beyond_damage_curve(1, replace(faults_range, i_lo=8000)) is None
 
 
 def test_no_dc_part_known():

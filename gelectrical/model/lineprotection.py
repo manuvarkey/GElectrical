@@ -65,7 +65,8 @@ from dataclasses import dataclass, replace
 from ..core import constants
 from .faultheating import amperes, heats_like, seconds
 from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, fault_of,
-                             has_virtual_times, largest, node_faults, overload_setting, sure_trip_current)
+                             has_virtual_times, largest, node_faults, overload_setting, sure_trip_current,
+                             within_half_cycle)
 from .ruleinfo import LineNotProtected, MissingData
 from .shortcircuitdata import CURVE_TIME_LIMIT, HALF_CYCLE
 from .studyresults import missing_fault_current
@@ -310,7 +311,7 @@ class LineProtection:
     def _too_slow(self, ekey, ref, ranges, i_end, missing):
         """The worst current at which the device ``ref`` is slower than the damage curve, in
         words, or None. Adds to ``missing`` if this depends on a DC part that is not known"""
-        worst = [self.slowest(ekey, faults, i_end) for faults in ranges]
+        worst = [found(ekey, faults, i_end) for faults in ranges for found in (self.slowest, self.beyond_damage_curve)]
         worst = max((w for w in worst if w is not None), default=None,
                     key=lambda w: (w.clearing_s > w.withstand_s, w.heating_s/w.withstand_s))
         if worst is None or worst.heating_s <= worst.withstand_s:
@@ -367,6 +368,20 @@ class LineProtection:
         if heating <= withstand + TIME_ROUNDING:
             heating = min(heating, withstand)
         return Slowest(faults.kind, 10**x, 10**clearing, 10**heating, 10**withstand)
+
+    def beyond_damage_curve(self, ekey, faults, i_end=math.inf):
+        """The :class:`Slowest` of the currents of a :class:`FaultRange` beyond the end of the damage
+        curve, at their start, or None if there are none or the device limits the current there. Only
+        the let-through energy can tell something about a device that does (ADR 0077)."""
+        line = self.network.base_elements[ekey]
+        start = max(math.log10(faults.i_lo), Curve(line.damage_model).x[-1])
+        if start > min(math.log10(min(faults.i_hi, i_end)), faults.trip.end):
+            return None
+        x = start + ROUNDING
+        clearing, heating = faults.trip.above(x)
+        if within_half_cycle(10**clearing):
+            return None
+        return Slowest(faults.kind, 10**x, 10**clearing, 10**heating, line.withstand_time(10**x))
 
     # Faults
 

@@ -403,6 +403,11 @@ selectivity check and the coordination view ask it. Where it is false, bus
 trunking is checked with the peak of the fault itself, and the selectivity
 limit is that of the trip curves.
 
+Beyond the end of the damage curve of a cable (0.01 s) L-04 needs let-through
+data ([ADR 0077](0077-line-rule-beyond-the-damage-curve.md)). This now
+holds only for a device that limits the current. A slower one fails there, as
+I² × t is above k²S² for certain.
+
 A limit of 0.06 s was proposed first and dropped by the owner: it was fitted
 to the library data.
 
