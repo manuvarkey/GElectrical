@@ -179,7 +179,8 @@ baseline not updated until the owner approves it).
   selectivity table of the report gives them at the largest fault after
   each device.
 - In the checks every let-through value is clamped to min(chart,
-  prospective). The peak uses κ of the short-circuit result at the node
+  prospective). *Since 2026-12-31 the I²t of this limit has the DC part of the
+  fault in it (B1).* The peak uses κ of the short-circuit result at the node
   (κ = ip / (√2 · I"k3) of the three phase maximum case) instead of n;
   where the node has no peak result, n is used. Clamped: the downstream
   device's I²t and peak in the energy and peak methods, the I²t of the
@@ -391,7 +392,7 @@ The longest time of its trip curve at the fault current decides:
 
 | Longest clearing time t | Heating of the conductors |
 | --- | --- |
-| up to 0.01 s | the maker's let-through I²t (as before) |
+| up to 0.01 s | the maker's let-through I²t, not above what the fault carries in half a cycle |
 | above 0.01 s, below 0.1 s | I² × (t + t_dc), see B2 |
 | 0.1 s and above | I² × t (as before) |
 
@@ -407,6 +408,16 @@ Beyond the end of the damage curve of a cable (0.01 s) L-04 needs let-through
 data ([ADR 0077](0077-line-rule-beyond-the-damage-curve.md)). This now
 holds only for a device that limits the current. A slower one fails there, as
 I² × t is above k²S² for certain.
+
+The maker's I²t has the DC part of the fault in it. So the most that the fault
+can carry in half a cycle is I² × (0.01 s + t_dc), with κ as in B2
+(`shortcircuitdata.prospective_i2t`). The limit was I² × 0.01 s before, which
+cut the DC part off again: the chart of the Schneider NSX gives 11.6 ms at
+5 kA. If κ is not known, the largest DC part is taken (I² × 0.03 s), not the
+factor n of IEC 60947-2: n is a value for tests, and κ can be larger. The
+line in the let-through graph is this largest value, as it is drawn without
+a fault. The report still gives Ik max² × 0.01 s and says that the DC part
+is left out.
 
 A limit of 0.06 s was proposed first and dropped by the owner: it was fitted
 to the library data.
@@ -430,7 +441,12 @@ a time that is added to the clearing time:
   fault): the largest DC part is tried. If the line withstands this too, it
   passes, else the rule is *Not checked*.
 - Up to half a cycle nothing is added. A breaker without a chart is then
-  checked with I² × 0.01 s, as before.
+  checked with I² × 0.01 s, as before. This leaves out the DC part (backlog
+  C189, waits for the owner).
+- On a sloping part of a trip curve the DC part is looked at where it starts
+  and ends to count (0.1 s and half a cycle). Between the two the heat can be
+  up to 8.5 % higher, for a κ of 1.89 and one slope. No library curve has
+  such a part, and up to a κ of 1.5 there is no error.
 
 **Fuses.** Nothing is added to the time of a fuse. The short times of a fuse
 curve are virtual times, I²t / I² (IEC 60050-441-18-37), so they have the DC

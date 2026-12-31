@@ -116,8 +116,8 @@ def test_all_rules_use_the_same_answer(subtype):
     # The RCCB takes more than half a cycle, so the DC part heats the conductor too (kappa 1.746, by hand 0.0709 s)
     if subtype == 'RCCB':
         assert rules['L-05', 'W1'] == ('failed', 'An earth fault of 13912 A takes up to 0.04 s to clear. With the DC part of the '
-                                       'fault current this heats the protective conductor like 0.0709 s. It withstands the '
-                                       'fault for 0.0664 s')
+                                       'fault current this heats the protective conductor like 0.0709 s. The protective '
+                                       'conductor withstands it for 0.0664 s')
     else:
         assert rules['L-05', 'W1'][0] == 'passed'
     assert context.earthing.fault_duration((0, 2), 3, faults[0, 1].i_ka)[0] == pytest.approx(RELEASES[subtype])

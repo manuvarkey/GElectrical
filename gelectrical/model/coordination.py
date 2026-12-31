@@ -314,7 +314,7 @@ def prospective_items():
     from .shortcircuitdata import prospective_i2t, prospective_peak_points
     low, high = LT_CURRENT_LIMITS
     xval, yval = prospective_peak_points(low, high)
-    return {'energy': _curve('Largest I²t of the fault in half a cycle, with its DC part (Ik² × 0.03 s)', [low, high],
+    return {'energy': _curve('Largest I²t in half a cycle, with DC part (Ik² × 0.03 s)', [low, high],
                              [prospective_i2t(i_a/1000, None, 50) for i_a in (low, high)]),
             'peak': _curve('Prospective peak (n × √2 × Ik)', xval, yval)}
 

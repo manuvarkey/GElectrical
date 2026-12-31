@@ -7108,8 +7108,23 @@ Selectivity of 4622 pairs of library devices (upper breaker from 100 A): the hal
 and the Schneider curve gives it back or makes them selective by the curves. Both together: 180 pairs move, all with an NSX Micrologic below. 61 of them go from partial to total, none from total to partial.
 Is of 27 pairs gets smaller, by up to 24 %. The limit for an instantaneous trip moves no pair.
 
+Limit of the let-through energy with the DC part (`prospective_i2t`), after the parts above: no project and no selectivity pair moves.
+In the library count, now with κ of 1.2 and 1.9, 4 of 31024 verdicts move: L-09 fails for the 20 A miniature circuit breakers of L&T and Legrand (B and C curve) at 1.8 kA,
+which let through up to 0.028 s × I², and the cable withstands 0.0255 s.
+
+Not built: the same DC part for a breaker at 0.01 s without let-through data (backlog C189). A trial moves 844 of the 31024 verdicts (154 devices, mostly miniature circuit breakers)
+and rules L-04, L-05 and L-09 in most test projects.
+
+Only two added points on a sloping trip curve in place of 11: no verdict of the library count and no project moves.
+On all 406 library breakers, for κ from 1.5 to 1.95, the largest error is 0.
+
+W5 in `cov_generator_supply`: 25.2 kA to earth at its origin, κ 1.61. The breaker takes 0.055 s, the DC part adds 0.020 s, and the protective conductor withstands 0.0533 s. It fails without the DC part too.
+
 Tests:
 
-- On the branch with master merged in: engine 3343 passed, 24 expected failures. New: `tests/engine/test_fault_heating.py`; the time of the DC part is compared with the integral of the DC part.
-- Services 564 passed, 2 skipped, 1 failed; baseline and the other project suites 83 passed, 1 failed. Both failures are `cov_generator_supply` with the values above. `tests/baseline/` is not changed.
-- Not run: frontend, sidecar and desktop checks (no change there).
+- Engine 3344 passed, 24 expected failures. New: `tests/engine/test_fault_heating.py`; the time of the DC part is compared with the integral of the DC part.
+- `cov_generator_supply` fails in the baseline and the services suite with the values above.
+- The note below the selectivity table of the report has a new sentence (the I²t given there is without the DC part). For this the wording check of 8 projects fails, and 2 report tests of the services. No value moves with it.
+- All other tests pass: services 562 passed, 2 skipped; baseline and the other project suites 75 passed. `tests/baseline/` is not changed.
+- `npm run check` passes (373 and 103 tests).
+- Not run: Storybook build, browser tests, sidecar and desktop checks.
