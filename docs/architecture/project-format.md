@@ -187,7 +187,10 @@ without this key gets the default of its kind. The soil of a layout (`soil`) is 
 `measurements` of a layout holds the readings of its soil (`values`, `readings`, `used`;
 [ADR 0103](../decisions/0103-earthing-soil-measurements.md)); a file without it has none, and a reading that is not valid is left out.
 With two soil layers `layers` of the solution holds the current and surface of each electrode in each layer; without it the solution is out of date
-([ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md) D3). A file without designs has no such
+([ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md) D3). The schema is 2 since the backfill of electrodes
+([ADR 0104](../decisions/0104-earthing-backfill.md)): `backfill` (`None`, `Bentonite`, `Concrete`, `Own value`), `bentonite_rho`, `concrete_rho`, `backfill_rho` (Ω·m, 0 is not given),
+`hole_diameter`, `trench_width`, `trench_height` (mm), `pit_width`, `pit_height`, `pit_thickness` (m). `alone` of the solution holds the resistance of each electrode with backfill as if it were the
+only one, with and without it. A file of schema 1 has no backfill, and its results stay valid. A file without designs has no such
 member. A member of an unknown module or of a newer schema is kept as stored.
 Program versions before the module ignore the members and drop them on save.
 

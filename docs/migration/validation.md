@@ -7075,3 +7075,74 @@ Tests:
 - Browser tests: 49 passed, 2 failed (`labels.spec.ts`, label widths), the same two as in the entry on earthing soil in two layers above.
 - The message was looked at in the browser in both themes. It stays until the user closes it.
 - Not run: sidecar and desktop checks.
+
+## Earthing design: backfill around electrodes (2026-12-31)
+
+*Current.* [ADR 0104](../decisions/0104-earthing-backfill.md), backlog 3b and E08. Library `earthing` 3.2.0.
+
+### Nothing moves without backfill
+
+Six layouts (a grid, and all electrode types in two earth networks; uniform soil, and a lower layer that conducts better or worse) before and after:
+resistances, hashes, current densities, maps, voltages along a line, shapes and the section, 8303 values, all identical at full precision. New are only the keys `backfill`, `metal` and `alone`.
+`tests/baseline/` is unchanged.
+
+### Against own calculations
+
+The own values come from finite volume calculations that do not use the library. They have the true shape of the backfill.
+
+Rod of 3 m x 20 mm, 0.5 m deep, hole of 150 mm (Ω). Eq. (58) of IEEE 80 is for a rod from the ground surface:
+
+| Backfill (Ω·m) | Soil (Ω·m) | Own | Library | Eq. (58) |
+| ---: | --- | ---: | ---: | ---: |
+| none | 100 | 30.30 | 30.63 | 32.31 |
+| 2.5 | 100 | 19.87 | 20.01 | 21.89 |
+| 90 | 100 | 29.27 | 29.75 | 31.24 |
+| 300 | 100 | 50.36 | 52.30 | 53.69 |
+| 2.5 | 100 to 1.5 m, 400 below | 42.75 | 43.10 | |
+| 90 | 100 to 1.5 m, 400 below | 55.33 | 56.25 | |
+| 2.5 | 100 to 1.5 m, 20 below | 5.536 | 5.589 | |
+| 90 | 100 to 1.5 m, 20 below | 15.44 | 16.03 | |
+| 300 | 100 to 1.5 m, 20 below | 34.93 | 38.96 | |
+
+Strip of 50 mm in a trench of 300 mm x 200 mm, 0.5 m deep, soil 100 Ω·m: change of resistance times length by the backfill (Ω·m):
+
+| Backfill (Ω·m) | Own | Library |
+| ---: | ---: | ---: |
+| 2.5 | −37.24 | −37.29 |
+| 90 | −3.67 | −3.82 |
+| 300 | 71.8 | 76.5 |
+
+A trench of 1000 mm x 100 mm with 2.5 Ω·m: −47.9 own, −41.3 library, so the resistance is too high. A trench that reaches both soil layers (contrast up to 10): mostly up to 6 %, at worst
+about 10 % too low, and at most 41 % too high, with the boundary 1 cm below the conductor.
+
+Plate of 0.6 m x 0.6 m, 1.5 m deep, pit of 0.9 m x 0.9 m x 0.3 m (Ω):
+
+| Backfill (Ω·m) | Soil (Ω·m) | Own | Library | Difference |
+| ---: | --- | ---: | ---: | ---: |
+| none | 100 | 38.4 | 39.0 | +1.6 % |
+| 2.5 | 100 | 20.91 | 20.92 | 0 % |
+| 20 | 100 | 24.73 | 24.16 | −2.3 % |
+| 90 | 100 | 36.80 | 37.11 | +0.8 % |
+| 300 | 100 | 68.0 | 76.0 | +11.8 % |
+| 2.5 | 100 to 1.5 m, 400 below | 39.17 | 39.52 | +0.9 % |
+| 2.5 | 100 to 1.5 m, 20 below | 6.912 | 6.786 | −1.8 % |
+| 2.5, pit 1.5 x 1 x 0.2 m | 100 | 18.25 | 17.73 | −2.8 % |
+
+This fits the 1 to 6 % that the author of the library states. Too low is the unsafe side (ADR 0104, *Accuracy*).
+
+Limiting cases in `tests/engine/test_earthing_backfill.py`: backfill like the soil gives the plain result within 3 %; a rod in a perfect conductor is a rod of the size of the hole within 0.01 %; a pit of a perfect conductor lies between the
+spheres inside and around it.
+
+### Elements and time
+
+A plate in a pit has 360 elements and takes 0.1 s (0.2 s in two layers); a mesh of 40 m x 40 m has 1440 elements and takes 0.6 s (1.6 s), and the two values of the line *This mesh alone* 0.8 s (2.5 s) more.
+
+### Tests
+
+- `pixi run -e test test`: 4042 passed, 2 skipped, 24 expected failures (engine 3390, services 568, baseline and the other project suites 84). A small change of the cache of `solver.py` came
+  after the engine part of this run; the earthing tests of the engine (261) and all service tests were run again after it and pass.
+- `npm run check` passes, with 373 tests of EngineeringUI and 106 of the application. Storybook builds.
+- Browser tests: 53 passed, 2 failed (`labels.spec.ts`, label widths), the same two as before. A new one enters backfill with the keyboard and follows it through the plan, results and 3D view.
+- The sidecar was built on Linux and its smoke test passes.
+- Inputs, results, 3D view, section and report were looked at in the browser, the workbench in both themes.
+- Not run: the desktop window and Windows.
