@@ -75,6 +75,12 @@ export interface ProjectState {
   analysis: AnalysisSummary | null;
 }
 
+/** Answer of `project.open`. */
+export interface OpenedProject extends ProjectState {
+  /** What the user should know about the opened project. */
+  warning: string | null;
+}
+
 export interface SessionList {
   sessions: ProjectState[];
   active: string | null;

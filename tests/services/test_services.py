@@ -536,3 +536,29 @@ def test_palette_icons_are_svg_files(runtime):
     types = runtime.call('catalog.element_types', {'advanced': True})['types']
     assert {t['icon'] for t in types if t['icon']} <= set(icons)
     assert all(text.lstrip().startswith(('<?xml', '<svg')) for text in icons.values())
+
+
+def test_open_names_devices_with_a_curve_that_differs_from_the_library(runtime, tmp_path):
+    """The message on opening. The stored curve and the project stay as they are"""
+    def breaker():
+        return next(e for e in runtime.get_session().project.all_elements() if e.code == 'element_circuitbreaker')
+
+    path = str(tmp_path / 'legrand.gepro')
+    runtime.call('project.new')
+    sheet = runtime.call('project.state')['sheets'][0]['uid']
+    result = runtime.call('drawing.insert', {'sheet': sheet, 'code': 'element_circuitbreaker', 'x': 800, 'y': 400})
+    uid = result['value']['uids'][0]
+    runtime.call('library.apply', {'uid': uid, 'category': 'MCCB - Legrand DPX3', 'item': '630A, MP-Sg, DPX3 1600'})
+    runtime.call('project.save_as', {'path': path})
+    assert runtime.call('project.open', {'path': path})['warning'] is None
+
+    # A project from before the correction of the instantaneous trip
+    curve = breaker().fields['pcurve_l']['value']
+    old = '(4000 if f.In<=250 else (5000 if f.In<=630 else 20000))'
+    curve['data'] = json.loads(json.dumps(curve['data']).replace('(15000)', old))
+    before = json.dumps(curve['data'])
+    runtime.call('project.save')
+    opened = runtime.call('project.open', {'path': path})
+    assert opened['warning'].startswith('The trip curve stored for %s differs' % breaker().fields['ref']['value'])
+    assert opened['dirty'] is False
+    assert json.dumps(breaker().fields['pcurve_l']['value']['data']) == before

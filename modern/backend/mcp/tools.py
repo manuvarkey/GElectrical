@@ -973,6 +973,7 @@ def project_tool(owner, args):
     require(not args.get('preview'), 'preview applies to set_settings only', field='preview')
     session = require_session(owner)
     session.check_revision(args.get('if_revision'))
+    opened = {}
     if action in ('new', 'open') and session.dirty and args.get('discard_changes') is not True:
         raise ToolError('conflict', 'The project has unsaved changes', field='discard_changes',
                         hint='Save first, or ask the user and pass discard_changes=true.')
@@ -981,7 +982,7 @@ def project_tool(owner, args):
     elif action == 'open':
         path = _absolute_path(args.get('path'))
         require(path.endswith('.gepro'), 'Expected a .gepro file', field='path')
-        owner.call('project.open', {'path': path})
+        opened = {'warning': owner.call('project.open', {'path': path})['warning']}
     elif action == 'save':
         owner.call('project.save')
     else:
@@ -992,7 +993,7 @@ def project_tool(owner, args):
         owner.call('project.save_as', {'path': path})
     state = session.state()
     return {'path': state['path'], 'dirty': state['dirty'], 'revision': state['revision'],
-            'sheets': state['sheets']}
+            'sheets': state['sheets'], **opened}
 
 
 @tool('history', 'Undo or redo the last change (desktop and AI changes share one history).',
