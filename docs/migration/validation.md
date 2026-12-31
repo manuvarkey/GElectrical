@@ -6926,3 +6926,7 @@ Cable check (rule L-04), same delay:
 
 Existing projects keep their copy of the curve until the device is chosen from the library again.
 No project in `sample_files/` or `tests/projects/` has a Legrand breaker. `tests/baseline/` is unchanged.
+
+Tests: engine 3269 passed, 24 expected failures; services 559 passed, 2 skipped; baseline and the other project suites 84 passed.
+All results of the projects in `sample_files/` and `tests/projects/` are identical at full precision before and after.
+Not run: frontend, sidecar and desktop checks (no change there).
