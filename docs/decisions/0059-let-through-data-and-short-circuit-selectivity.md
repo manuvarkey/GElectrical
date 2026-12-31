@@ -452,8 +452,9 @@ fields only, no special fields or special-cased device types.
     `legrand_sg_l.json` served all three frames, so the rows now use one
     copy per frame and, for the DPX3 1600, per Icw group.
   - Fixed instantaneous trip Ii of the same breakers (current, corrected
-    2026-12-31): 5 kA for every rating of the DPX3 630 (F01959EN/03
-    page 18), 15 kA for the DPX3 1600 up to 1250 A and 20 kA at 1600 A
+    2026-12-31): 5 kA for every rating of the DPX3 630 (F01959EN/04
+    page 19; section 7 of that sheet lists the values of the DPX3 1600
+    instead), 15 kA for the DPX3 1600 up to 1250 A and 20 kA at 1600 A
     (F01964EN/02 pages 4 to 6 and 19), tolerance 20 %. Until then the
     library chose Ii by the rated current alone: 4 kA for the 250 A
     breaker of the DPX3 630, 5 kA for the 500 and 630 A and 20 kA for the
@@ -461,6 +462,23 @@ fields only, no special fields or special-cased device types.
     sheet F01362EN/07 contradicts itself (backlog C180). The Ii settings
     of the DMX3 agree with F02194EN/04. Existing projects keep their copy
     of the curve until the device is chosen from the library again (§1).
+  - Short-time delay setting 0 of the same breakers (current, corrected
+    2026-12-31): 0.07 s between Isd and Ii, as the three sheets draw it
+    (F01362EN/07 pages 12 and 13, F01959EN/04 pages 18 and 19,
+    F01964EN/02 page 19), and with I²t on 0.07 s at 12 × Ir on a sloping
+    line. Until then the library had no delay (0.001 to 0.01 s). The
+    sheets give no tolerance on time, so the 20 % of the other settings is
+    used: 0.056 to 0.084 s. For cables the longer time is on the safe side.
+    For selectivity it is the shorter one: Is rests on 0.056 s being
+    certain. An older Legrand brochure gives 0.01 s for this setting. The
+    earth fault delay tg starts at 0.1 s, so it has no setting 0.
+- Message on opening (current, 2026-12-31): a project keeps its copy of a
+  curve, so opening it names the library devices whose stored curve differs
+  from the library (`model/librarycheck.py`), and asks to choose them from
+  the library again. No value changes. A device is compared with the rows of
+  the same type, subtype, trip unit and rated current. The settings, the
+  breaking capacity and the let-through data are not compared. A device
+  that the user renamed or gave another rating is not compared.
 - Generic fuses (current, `Fuse.generic_let_through`, computed from the
   fields): gG as before; aM: the IEC 60269-2 Table C maximum operating
   I²t (K × In², K = 18 up to 400 V, 24 up to 500 V, 35 up to 690 V) from

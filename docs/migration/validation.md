@@ -6930,3 +6930,29 @@ No project in `sample_files/` or `tests/projects/` has a Legrand breaker. `tests
 Tests: engine 3269 passed, 24 expected failures; services 559 passed, 2 skipped; baseline and the other project suites 84 passed.
 All results of the projects in `sample_files/` and `tests/projects/` are identical at full precision before and after.
 Not run: frontend, sidecar and desktop checks (no change there).
+
+## Delay setting 0 of the electronic Legrand DPX3 breakers, and a message on opening (2026-12-31)
+
+*Current.* [ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md), backlog C181.
+Sources: Legrand technical sheets F01362EN/07 (DPX3 250), F01959EN/04 (DPX3 630) and F01964EN/02 (DPX3 1600).
+
+With short-time delay 0, between Isd and the instantaneous trip current, the trip takes 0.056 to 0.084 s (0.07 s ± 20 %). Before it was 0.001 to 0.01 s.
+Other settings of the delay and all other library devices are unchanged.
+
+Is above a C16 miniature circuit breaker, delay 0, Ir = In, Isd = 6 Ir:
+
+| Breaker | Is before | Is now |
+| --- | ---: | ---: |
+| DPX3 250, 100 A | 0.54 kA | 3.2 kA |
+| DPX3 250, 250 A | 1.35 kA | 3.2 kA |
+| DPX3 630, 400 A | 2.16 kA | 4 kA |
+| DPX3 1600, 630 A | 3.4 kA | 10 kA (Icw) |
+| DPX3 1600, 1000 A | 5.4 kA | 12 kA |
+| DPX3 1600, 1600 A | 8.64 kA | 16 kA |
+
+Cable check (rule L-04), delay 0: **no verdict moves**, as the rule takes the let-through chart of the maker below 0.1 s.
+The chart holds only for a trip without delay, so a cable can still pass wrongly (backlog C182).
+Example with a DPX3 250 of 100 A, Ir 40 A, and a 6 mm² copper cable (0.69 kA for 1 s): at 3 kA the breaker takes up to 0.084 s and the cable withstands 0.053 s, but the rule passes.
+
+Message on opening: the 15 electronic DPX3 rows with the curves from before both corrections are all named.
+The 24 projects of `sample_files/` and `tests/projects/` give no message; 23 of their protection devices come from the library. The comparison takes less than 0.01 s for each of them.
