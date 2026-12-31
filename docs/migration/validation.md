@@ -6965,3 +6965,19 @@ Known limit: the end face of a rod is left out, so a part shorter than about the
 - `bundle-backend` and `sidecar-smoke` pass on Linux. The sidecar contains no file of Matplotlib.
 - Looked at in the browser: plan, 3D view and Design data in light; window and table field in both themes.
 - Not run: Windows, macOS, `cargo check` (no change there), the packaged desktop window, a screen reader, pasting from a real spreadsheet program.
+
+### Table scrolling and step voltage in the background
+
+No Python code changed, so no calculated value moves and the Python suites were not run again.
+
+| Layout | Calculate | Touch voltage of the outlines | Step voltage map |
+| --- | ---: | ---: | ---: |
+| Mesh 20 m x 20 m, 4 rods, uniform soil | 0.15 s | 0.09 s | 0.55 s |
+| The same, two layers | 0.28 s | 0.69 s | 3.6 s |
+| Mesh 60 m x 60 m, 8 rods, uniform soil | 0.73 s | 0.16 s | 1.3 s |
+| The same, two layers | 2.7 s | 0.97 s | 7.2 s |
+
+- Single runs on 4 cores. Nearly all the time is the surface potential: 444 elements, 32,761 points and up to 35 images make about 500 million distances. The voltage differences take 0.005 s.
+- Highest step voltage with other spacings of the points, two layers: 20 m site 244.8 V at 0.2 m, 246.6 V at 0.25 m, 257.0 V at 0.5 m; 60 m site 88.4 V at 0.5 m (used there), 84.9 V at 0.25 m.
+- Tests: 197 unit tests and 175 story tests of EngineeringUI, 102 of the application; format, boundaries, licences, types, build and Storybook pass. Browser tests: 51 passed, the same 2 of `labels.spec.ts` failed.
+- The image test of `EuiPropertyInspector.spec.ts` that failed at times waited a fixed 20 ms for a file. It now waits until the file is read.
