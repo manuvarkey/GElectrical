@@ -18,10 +18,10 @@ import pytest
 from dss import DSS
 
 from gelectrical.core.equipment import PEN_NEUTRAL, SourceNetwork
-from gelectrical.model.zonesolver import Load, ZoneModel, zone_earth
+from gelectrical.model.zonesolver import Load, ZoneModel
 
 from .zone_cases import (ALL, E, FEEDER_LOADS, SECOND_LOADS, U_N, line, line_without_neutral, load_flow, pen_line,
-                         transformer, zone)
+                         transformer, zone, zone_earth)
 
 TERMINAL = {c: k for k, c in enumerate(ALL, 1)}
 KM = 0.15

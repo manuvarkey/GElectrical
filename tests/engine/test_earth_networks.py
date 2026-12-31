@@ -7,9 +7,8 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import zonesolver
 from gelectrical.model.earthnetworks import BODY, NEUTRAL, build_earth_model, electrode_entries
 from gelectrical.core.equipment import EARTH, PHASE, Section
-from gelectrical.model.zonesolver import ZoneEarth, ZoneModel, node_earths, zone_earth
+from gelectrical.model.zonesolver import ZoneEarth, ZoneModel, node_earths
 
-from gelectrical.model import earthingrules as er
 
 from .test_earthing import V1_CODES, Net, new, radial, set_v1
 
@@ -166,10 +165,8 @@ def test_node_earths_from_networks():
     assert unbonded == {1}
 
 
-def test_per_node_earths_give_one_network_each():
-    earth = zone_earth([0, 1], {0: 5, 1: 20}, {0: 3}, {0})
-    assert earth.networks == {'S:0': 3, 'E:0': 5, 'E:1': 20}
-    assert set(earth.body) == {(0, 'E:0'), (1, 'E:1')} and earth.neutral == ((0, 'S:0'),)
+def test_a_separate_neutral_earth_is_in_the_loop():
+    earth = ZoneEarth(frozenset({0, 1}), {'RB': 3, 'E0': 5, 'E1': 20}, ((0, 'E0'), (1, 'E1')), ((0, 'RB'),))
     dz = ZoneModel([0, 1], [(0, 1, Section(EARTH, Z_CC))], earth).solve().dz
     assert dz[1] == pytest.approx(3 + 20)
 

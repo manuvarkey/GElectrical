@@ -20,6 +20,7 @@ from gelectrical.model.earthselectivity import EarthSelectivity
 from gelectrical.model.faultzones import FaultZones
 from gelectrical.model.letthrough import LetThrough
 from gelectrical.model.networkselectivity import Selectivity
+from gelectrical.model.ruleinfo import MissingData, NoCurve
 
 from .test_earthing import new, project_settings
 from .test_network_lookup import network
@@ -37,7 +38,7 @@ def parts(net, nodes, earthing=None, it_faults=None):
     disconnection = Disconnection(net.model, zones, earthing, it_faults)
     return SimpleNamespace(
         ik_min=zones.ik_min, node_min_faults=zones.node_min_faults, selectivity=pairs.result, let_through=lines.values,
-        faults=disconnection.faults, time=disconnection.time, trip=disconnection.trip_check,
+        faults=disconnection.faults, time=disconnection.time, trip=disconnection.trip_values,
         write=lambda: protectionresults.write_element_results(net.model, zones, pairs, earth_pairs, disconnection, lines))
 
 
@@ -205,14 +206,17 @@ def test_the_trip_check_compares_the_current_at_the_time_limit_with_the_fault():
     x1 = net.model.base_elements[k['X1']]
     # No time limit, no check
     x1.res_fields = {}
-    assert parts(net, nodes).trip(k['X1'], k['Q2']) == (None, None)
+    with pytest.raises(MissingData):
+        parts(net, nodes).trip(k['X1'], k['Q2'])
     x1.res_fields = {'disc_time_limit': {'value': 0.4}}
     i_a, fault_a = parts(net, nodes).trip(k['X1'], k['Q2'])
     assert i_a == max(q2.line_protection_model.get_current(0.4)) and fault_a == pytest.approx(1000)
     # A device that is not above the element has no fault to clear here
-    assert parts(net, nodes).trip(k['X1'], k['Q1']) == (None, None)
+    with pytest.raises(MissingData):
+        parts(net, nodes).trip(k['X1'], k['Q1'])
     q2.line_protection_model = q2.ground_protection_model = None
-    assert parts(net, nodes).trip(k['X1'], k['Q2']) == (None, None)
+    with pytest.raises(NoCurve):
+        parts(net, nodes).trip(k['X1'], k['Q2'])
 
 
 # Results

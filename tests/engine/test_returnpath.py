@@ -10,10 +10,11 @@ from gelectrical.model import project  # noqa: F401  (import order: model before
 from gelectrical.model import earthnetworks, earthvoltages, zonesolver
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.core.equipment import COUPLED, EARTH, PHASE, ZERO, Section
-from gelectrical.model.zonesolver import ZoneModel, zone_earth
+from gelectrical.model.zonesolver import ZoneModel
 from gelectrical.elementmodel import registry
 
 from .helpers import pandapower_values
+from .zone_cases import zone_earth
 
 F = 50
 RHO = 100

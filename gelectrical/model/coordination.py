@@ -506,11 +506,6 @@ def project_dataset(project, elements, voltages=None, result_nodes=(), disc_limi
                                 element_results, base_kv, curves_voltages)
 
 
-def legacy_graph_models(graph):
-    """Graph models of a graph, in the order in which they are drawn"""
-    return [item['model'] for item in graph['items']]
-
-
 # Let-through data of one curve field (properties pane, ADR 0059)
 
 def _voltage_text(un_kv):

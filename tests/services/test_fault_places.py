@@ -233,6 +233,7 @@ def test_unsolved_return_path_gives_no_earth_fault_value(tmp_path, monkeypatch):
     alone: Ik min of Q1 is not known, and the rule is not checked."""
     from gelectrical.analysis import pipeline
     from gelectrical.model import earthvoltages
+    from gelectrical.model.ruleinfo import MissingData
     from gelectrical.model.zonesolver import solver
     model = _project(tmp_path)
     monkeypatch.setattr(solver.ZoneModel, 'solve', lambda self: None)
@@ -246,7 +247,8 @@ def test_unsolved_return_path_gives_no_earth_fault_value(tmp_path, monkeypatch):
     assert context.fault_zones.ik_min(refs['Q2']) is None
     t_s, basis = context.disconnection.time(refs['W2'])
     assert t_s is None and basis == 'Earth fault current not solved: not checked'
-    assert context.disconnection.trip_check(refs['W2'], refs['Q1']) == (None, None)
+    with pytest.raises(MissingData):
+        context.disconnection.trip_values(refs['W2'], refs['Q1'])
     # P-01 for W2 has no fault current to compare: it is not checked, and the
     # message names the missing earth fault current
     messages = pipeline.run_rules_check(model)

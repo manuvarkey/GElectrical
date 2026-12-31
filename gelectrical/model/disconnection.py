@@ -286,14 +286,6 @@ class Disconnection:
         raise MissingData('smallest earth fault current in the circuit of %s' % ', '.join(self.network.base_elements[dkey].fields['ref']['value']
                                                      for dkey in unknown))
 
-    def trip_check(self, ekey, device_key):
-        """:meth:`trip_values`, or ``(None, None)`` if the check cannot be made
-        (no curve or no data)"""
-        try:
-            return self.trip_values(ekey, device_key)
-        except (MissingData, NoCurve):
-            return None, None
-
 
 # Rule expressions (``d``)
 

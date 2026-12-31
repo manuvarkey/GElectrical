@@ -12,7 +12,7 @@ from gelectrical.core.fields import get_field_dict
 from gelectrical.model import coordinationstudy
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.protectionduty import LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NodeFaults, sure_trip_current
-from gelectrical.model.ruleinfo import MissingData, TooSmallToTrip, split_message
+from gelectrical.model.ruleinfo import MissingData, TooSmallToTrip
 from gelectrical.model.rulescheck import HEATING, electrical_rules_check, rules_check
 from gelectrical.reports.document.sections import rulescheck as report_rules
 
@@ -265,7 +265,6 @@ def test_the_message_of_a_fault_that_is_too_small():
     assert text.split('\n')[1:] == ['Standard: IEC 60364-4-43 434.5.2, 431.2',
                                     'Found: The smallest L-L short circuit (21 A) may not trip Q1, which is sure to trip '
                                     'only from 23.2 A. The fault can then stay on for good', 'Elements: W1']
-    assert split_message(text) == (HEATING, 'W1')
     # The coordination study gives it as the reason, and not as missing data
     context = AnalysisContext(net.model)
     electrical_rules_check(context, {}, {})

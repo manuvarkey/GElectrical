@@ -22,7 +22,9 @@
 #  
 # 
 
-import itertools, logging, math, re
+import itertools
+import logging
+import re
 
 # local files import
 from ..core import constants
@@ -41,9 +43,9 @@ from . import letthrough
 from . import loadvoltage
 from .topology import CLEARING, OVERCURRENT, SECOND_EARTH_FAULT
 from . import ruleinfo
-from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, FAIL, OVERCURRENT_DEVICE, SECOND_FAULT_DEVICE, SELF, UPSTREAM, UPSTREAM_NODE,
-                       WARNING, Each, FailsRule, GeneratorNotAsRated, LineNotProtected, MissingData, Rule, RuleResult, TooSmallToTrip,
-                       VoltageOutsideLimits, group_enabled, rule_message)
+from .ruleinfo import (CLEARING_DEVICE, DOWNSTREAM, DOWNSTREAM_NODE, OVERCURRENT_DEVICE, SECOND_FAULT_DEVICE, SELF, UPSTREAM, UPSTREAM_NODE, WARNING,
+                       Each, FailsRule, GeneratorNotAsRated, LineNotProtected, MissingData, Rule, RuleResult, TooSmallToTrip, VoltageOutsideLimits,
+                       group_enabled, rule_message)
 # Get logger object
 log = logging.getLogger(__name__)
 
@@ -970,22 +972,6 @@ def inverters_left_out(network, ekey):
     inverters = {key for gnode in network.element_nodes(ekey) for key in network.topology.supplies_of(gnode).inverters}
     refs = ', '.join(sorted(network.base_elements[key].fields['ref']['value'] for key in inverters))
     return ruleinfo.INVERTERS_LEFT_OUT % refs if refs else None
-
-
-def earthing_rules_check(context):
-    """Run only the earthing rules on an :class:`AnalysisContext` (for tests
-    and checks of one model).
-
-    Returns ``{caption: {'level': 'fail'|'warning', 'pass': set(ekey),
-    'fail': set(ekey), 'not_checked': {ekey: reason}}}``. A caption appears
-    only if the rule applied to at least one element."""
-    passed, failed, not_checked = rules_check(context, {}, {}, earthingrules.earthing_rules)
-    results = dict()
-    for caption in earthingrules.earthing_rules:
-        if caption in passed or caption in failed or caption in not_checked:
-            results[caption] = {'level': earthingrules.earthing_rules[caption].level, 'pass': passed.get(caption, set()),
-                                'fail': failed.get(caption, set()), 'not_checked': not_checked.get(caption, {})}
-    return results
 
 
 def electrical_rules_check(context, sim_settings, rules_settings):

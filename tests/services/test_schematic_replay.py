@@ -95,10 +95,10 @@ class Legacy:
         dm = self.project.drawing_models[page]
         dm.set_floating_model_from_code(code)
         if orientation == 'horizontal':  # R while inserting
-            dm.rotate_floating_model()
+            dm.floating_model.rotate_model()
         for _ in range(attachment_port):  # C while inserting
-            dm.modify_fm_attachment_port()
-        # draw_floating_model snaps the pointer to the grid; the click takes a nearby port
+            dm.floating_model.modify_attachment_port()
+        # The pointer snaps to the grid; the click takes a nearby port
         dm.floating_model.set_coordinates(*dm.get_grid_point(x, y))
         dm.make_floating_model_permenant(dm.get_port_around_coordinate(x, y, ignore_display_elements=True))
         dm.reset_floating_model()
@@ -129,9 +129,9 @@ class Legacy:
         elements, assembly_dict = dm.elements_from_clipboard(text)
         dm.add_floating_model(elements, assembly_dict)
         if orientation == 'horizontal':
-            dm.rotate_floating_model()
+            dm.floating_model.rotate_model()
         for _ in range(attachment_port):
-            dm.modify_fm_attachment_port()
+            dm.floating_model.modify_attachment_port()
         dm.floating_model.set_coordinates(*dm.get_grid_point(x, y))
         dm.make_floating_model_permenant(dm.get_port_around_coordinate(x, y, ignore_display_elements=True))
         dm.reset_floating_model()
@@ -143,11 +143,11 @@ class Legacy:
         # Select, then MainWindow.on_draw_addassembly (a new assembly is appended)
         page = self.locate(uids[0])[0]
         dm = self.project.drawing_models[page]
-        dm.deselect_all()
+        self.project.de_select_all()
         for key in uids:
             self.element(key).set_selection(True)
         dm.add_assembly_from_selection()
-        dm.deselect_all()
+        self.project.de_select_all()
         self.created += 1
         self.ids[page].append('new%d' % self.created)
 

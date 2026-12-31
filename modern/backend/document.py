@@ -405,7 +405,3 @@ def diff(before, after):
     if removed:
         changes.append({'kind': 'element_removed', 'uids': removed})
     return changes
-
-
-def same_state(before, after):
-    return not diff(before, after)
