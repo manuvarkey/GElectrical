@@ -449,7 +449,7 @@ margin of 2 % below the instantaneous trip current is gone: the search finds
 the points of the curves themselves (backlog C96). Only the 10⁻⁶ by which it
 looks beside a point is left.
 
-Known limit (backlog C185): just below its instantaneous trip current, the DC
+Known limit (backlog C187): just below its instantaneous trip current, the DC
 peak of a fault can trip the upper breaker, although the curves show
 selectivity.
 
@@ -465,7 +465,7 @@ their copy of the curve until the device is chosen from the library again.
 The same guide has a chart of the reflex tripping (page 177) with longer
 times: 10 ms is reached at about 10 kA (NSX100 and 160), 12 kA (NSX250),
 33 kA (NSX400) and 43 kA (NSX630). The trip curve is followed, as the
-energy chart of the maker holds for these currents too (backlog C186).
+energy chart of the maker holds for these currents too (backlog C188).
 
 All other library breakers with a chart come down to 0.01 s.
 
