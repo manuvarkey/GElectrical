@@ -35,13 +35,19 @@ sheets give no Icw (icw null).
 Ii cannot be set by the user. It depends on the frame, and not on the rating
 alone, as a 500 or 630 A breaker exists in two frames:
 
-- DPX3 630: 5 kA at every rating (F01959EN/03 page 18, drawn curve; the same in
-  the DPX3 catalogue);
+- DPX3 630: 5 kA at every rating (F01959EN/04 page 19, in words and in the curve). Section 7
+  of that sheet lists the values of the DPX3 1600 instead (15 and 20 kA, ratings up to 1600 A);
 - DPX3 1600: 15 kA up to 1250 A and 20 kA at 1600 A (F01964EN/02 pages 4 to 6 and 19);
 - DPX3 250: 4 kA, **not confirmed**. F01362EN/07 gives 3 kA for the S2 release and
   5 kA for the Sg release, and its curve for both (page 13) drops between 3 and 4 kA.
 
 The tolerance of Ii is 20 % and that of Isd 10 % (the same sheets, not DPX3 250).
+
+Short-time delay tsd = 0: the breaker does not trip at once. All three sheets draw this
+setting at 0.07 s between Isd and Ii (F01362EN/07 pages 12 and 13, F01959EN/04 pages 18 and
+19, F01964EN/02 page 19). With I²t on they draw a sloping line of 0.07 s at 12 x Ir, as for
+the other settings. The shared file therefore has ``max(d.t_m, 0.07)`` for the delay, with
+the same 20 % on the time as for the other settings (the sheets give no tolerance on time).
 
 Files: ``mccb_legrand/legrand_sg_l.json`` is the shared trip curve of all
 MP-Sg rows, with the Ii of the DPX3 250. This tool writes one copy per frame

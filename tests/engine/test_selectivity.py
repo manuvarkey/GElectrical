@@ -772,7 +772,7 @@ def test_library_legrand_dpx3_electronic_carry_their_charts(item, i2t_at_50, ipk
 
 
 @pytest.mark.parametrize('item, ii_a', [
-    # Technical sheets F01959EN/03 page 18 and F01964EN/02 pages 4 to 6 and 19. The value belongs to
+    # Technical sheets F01959EN/04 page 19 and F01964EN/02 pages 4 to 6 and 19. The value belongs to
     # the frame: a 250 A breaker of the 630 frame has 5 kA, a 630 A breaker of the 1600 frame 15 kA
     ('250A, MP-Sg, DPX3 630', 5000),
     ('630A, MP-Sg, DPX3 630', 5000),
@@ -793,6 +793,32 @@ def test_library_legrand_dpx3_electronic_have_the_instantaneous_trip_of_their_fr
     assert curve_clearing_time(curves, 1.21 * ii_a) <= 0.01
     vertical = [i_a for i_a, t_s in curves.linestring_lower.coords if t_s < 0.05]
     assert min(vertical) == pytest.approx(0.8 * ii_a, rel=1e-3)
+
+
+@pytest.mark.parametrize('item, i_a', [
+    # A current between Isd and Ii with Ir = In and Isd = 6 Ir
+    ('100A, MP-Sg, DPX3 250', 2000), ('400A, MP-Sg, DPX3 630', 3500), ('630A, MP-Sg, DPX3 1600', 10000)])
+def test_library_legrand_dpx3_electronic_take_70_ms_at_the_delay_setting_0(item, i_a):
+    """The sheets draw the setting 0 at 0.07 s: F01362EN/07 pages 12 and 13, F01959EN/04 pages 18 and 19,
+    F01964EN/02 page 19. The time has the 20 % of the other settings"""
+    cb = _library_pick('element_circuitbreaker', 'MCCB - Legrand DPX3', item)
+    cb.fields['pcurve_l']['value']['parameters']['t_m'][2] = 0
+    cb.calculate_parameters()
+    assert cb.line_protection_model.get_time(i_a) == pytest.approx((0.07*0.8, 0.07*1.2))
+    # Above Ii the trip stays instantaneous
+    assert curve_clearing_time(cb.line_protection_model, 26000) <= 0.01
+
+
+def test_library_legrand_dpx3_electronic_delay_setting_0_with_i2t():
+    """With I²t on, the sheets draw a sloping line of 0.07 s at 12 x Ir"""
+    cb = _library_pick('element_circuitbreaker', 'MCCB - Legrand DPX3', '630A, MP-Sg, DPX3 1600')
+    parameters = cb.fields['pcurve_l']['value']['parameters']
+    parameters['t_m'][2] = 0
+    parameters['i2t_on'][2] = True
+    cb.calculate_parameters()
+    at_8_ir = 0.07*(12/8)**2
+    assert cb.line_protection_model.get_time(8*630) == pytest.approx((0.8*at_8_ir, 1.2*at_8_ir), rel=0.01)
+    assert cb.line_protection_model.get_time(11000) == pytest.approx((0.07*0.8, 0.07*1.2))
 
 
 def test_library_legrand_dpx3_charts_apply_at_400_v_but_not_at_690_v():
