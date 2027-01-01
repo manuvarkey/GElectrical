@@ -132,7 +132,7 @@ addendum B, C182), accepted by the owner on 2026-12-31. The values before and af
 
 | File | Change |
 | --- | --- |
-| `rules.json`, `results.json`, `report.txt` of `cov_generator_supply` | L-05 of W5 from passed to failed. No let-through results of W3, W4 and W5. Is of Q5 from 10.437 to 10.200 kA |
+| `rules.json`, `results.json`, `report.txt` of `cov_generator_supply` | L-05 of W5 from passed to failed. No let-through results of W3, W4 and W5. Is of Q5 from 10.437 to 10.200 kA. In the coordination study Q1 above Q3, Q4 and Q5 goes from total to partial selectivity, Is 20.40 kA |
 | `report.txt` of the projects with a selectivity table | The note says that the I²t there is without the DC part. Wording only (section 6.2) |
 
 Before that:

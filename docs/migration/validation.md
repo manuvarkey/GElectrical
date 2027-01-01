@@ -7088,6 +7088,7 @@ Projects in `sample_files/` and `tests/projects/`, compared at full precision. O
 | Half a cycle | L-05 of W5 passed | failed: its breaker takes 0.055 s by the curve stored in the project |
 | Half a cycle | W3, W4 and W5 have let-through results (`i2t_lt_3ph`, `i2t_lt_1ph`, `k2s2_ph`, `k2s2_pe`) | none |
 | Half a cycle | Q5: Is 10.437 kA, from the peak | 10.200 kA (−2.27 %), from the curves |
+| Half a cycle | Q1 above Q3, Q4 and Q5 in the coordination study of the report: total selectivity, Is 30.57, 30.57 and 36.00 kA | partial selectivity, Is 20.40 kA for each (Ik max 25.20 kA). The rule on selectivity does not move. Found on 2027-01-01 |
 | DC part | | nothing moves |
 | Limit in the selectivity check | | nothing moves |
 | Schneider curve | | nothing moves by itself. With the breakers chosen from the library again, W5 passes L-05 |
@@ -7128,6 +7129,10 @@ Tests:
 - All other tests pass: services 562 passed, 2 skipped; baseline and the other project suites 75 passed. `tests/baseline/` is not changed.
 - `npm run check` passes (373 and 103 tests).
 - Not run: Storybook build, browser tests, sidecar and desktop checks.
+
+After the merge with the unit symbols and backfill (2027-01-01): engine 3430 passed, 24 expected failures; services 565 passed, 2 skipped; baseline and the other project suites 75 passed.
+The same 12 tests as above fail until the stored baseline is updated. In a copy with the update, all tests of the baseline, the service analysis and the reports pass (122, 2 skipped).
+No value or verdict moves by the merge, only unit texts. `npm run check` passes (373 and 106 tests).
 
 ## Units with their symbols (2026-12-31, branch `claude/unit-symbols`)
 
