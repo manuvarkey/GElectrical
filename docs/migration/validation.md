@@ -7317,7 +7317,7 @@ of the 9 projects above. `npm run check` passes (373 and 106 tests). Not run: St
 
 ## 2027-01-01 — Current density at the metal and at the edge of the soil (branch `claude/earthing-330`)
 
-*Proposed.* [ADR 0105](../decisions/0105-current-density-at-the-metal-and-in-the-soil.md). `tests/baseline/` is not touched. No resistance, voltage or current changes, and stored solutions stay valid.
+*Current, accepted by the owner on 2027-01-01.* [ADR 0105](../decisions/0105-current-density-at-the-metal-and-in-the-soil.md). `tests/baseline/` is not touched. No resistance, voltage or current changes, and stored solutions stay valid.
 27 cases before (`1f7914a`) and after. Rods are 3 m x 20 mm with the top at 0.5 m if nothing else is given, backfill in a hole of 150 mm, IS 3043, soil 100 Ω·m, fault of 1 s. Values in A/m²; *split* is the former warning by Figure 26 of IEEE 80.
 
 | Case | Before | After, worst place | Verdict |
@@ -7376,7 +7376,7 @@ minute for the calculation at a ratio of 10. Not measured: another computer, and
 
 ## 2027-01-01 — Standard of the current density as an input (branch `claude/earthing-330`)
 
-*Proposed.* [ADR 0105](../decisions/0105-current-density-at-the-metal-and-in-the-soil.md) D7. `tests/baseline/` is not touched.
+*Current, accepted by the owner on 2027-01-01.* [ADR 0105](../decisions/0105-current-density-at-the-metal-and-in-the-soil.md) D7. `tests/baseline/` is not touched.
 
 - The 27 cases of the entry for ADR 0105 above were run again. With IS 3043, and ENA EREC S34 for the three cases with the limits of ENA TS 41-24 as the loader sets it for older files, all values, limits and verdicts are the same as there.
 - With IEEE 142 all 22 cases with a cleared fault pass, also the 7 that fail by IS 3043 or ENA EREC S34. Limits for 1 s: 3630 A/m² in soil of 100 Ω·m (IS 3043: 757), 22,958 A/m² at metal in bentonite (4788),

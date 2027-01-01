@@ -9,7 +9,7 @@ Status: **current** (2026-12-31, backlog E08), except [section 8](#8-open). Deci
 [ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md) (soil in two layers),
 [ADR 0103](../decisions/0103-earthing-soil-measurements.md) (soil measurements),
 [ADR 0104](../decisions/0104-earthing-backfill.md) (backfill),
-[ADR 0105](../decisions/0105-current-density-at-the-metal-and-in-the-soil.md) (current density, *proposed*). Navigation:
+[ADR 0105](../decisions/0105-current-density-at-the-metal-and-in-the-soil.md) (current density). Navigation:
 [index](../README.md) · [design services](design-services.md) ·
 [ADR 0047](../decisions/0047-earth-networks.md) · [project format](project-format.md) ·
 [frontend](frontend.md) · [MCP](mcp.md).

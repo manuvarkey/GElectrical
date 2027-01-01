@@ -163,7 +163,7 @@ value is used, 0.5 s by default. Before, the entered value was always used: 199 
 
 ### D7. Current density of the electrodes
 
-*Replaced by [ADR 0105](0105-current-density-at-the-metal-and-in-the-soil.md) (proposed): also at the metal in backfill, and a limit for faults that are not cleared.*
+*Replaced by [ADR 0105](0105-current-density-at-the-metal-and-in-the-soil.md): also at the metal in backfill, and a limit for faults that are not cleared.*
 
 (Owner, 2026-12-25.) Above a limit the soil at an electrode dries out during the fault, and its
 resistance rises.

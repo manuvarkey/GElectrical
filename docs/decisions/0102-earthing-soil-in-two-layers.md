@@ -34,7 +34,7 @@ The schema of the module stays 1: it is not released yet, and old records are re
 | Line impedances with earth return | Project value, uniform |
 | Formulas for a first estimate | The application has none |
 
-*D3 is replaced by [ADR 0105](0105-current-density-at-the-metal-and-in-the-soil.md) (proposed): a part shorter than 1 m is judged over 1 m.*
+*D3 is replaced by [ADR 0105](0105-current-density-at-the-metal-and-in-the-soil.md): a part shorter than 1 m is judged over 1 m.*
 
 **D3. Current density.** Changed 2026-12-31. The part of an electrode in each layer, its current divided by its surface there, is checked against the limit of that layer, and the worst part counts.
 The current gathers in the layer that conducts better. The standards state the limit for a whole electrode, so checking each part is the stricter reading.

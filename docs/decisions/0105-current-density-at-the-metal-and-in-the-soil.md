@@ -1,6 +1,6 @@
 # 0105. Earthing design: one check of the current density, at the metal and at the edge of the soil
 
-- Status: Proposed. Built 2027-01-01 on `claude/earthing-330`; the changed results wait for the approval of the owner
+- Status: Accepted by the owner, 2027-01-01, with the changed results in the validation log
 - Date: 2027-01-01
 - Related: replaces D7 of [ADR 0080](0080-earthing-design-module.md), D3 of [ADR 0102](0102-earthing-soil-in-two-layers.md), and D6 and D7 of
   [ADR 0104](0104-earthing-backfill.md)
