@@ -18,16 +18,17 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-"""Limits of a layout (ADR 0080 D6 and D7): permissible touch and step voltage,
+"""Limits of a layout (ADR 0080 D6 and ADR 0105): permissible touch and step voltage,
 and permissible current density at the electrodes. They depend on the standard
 chosen in the layout, its soil and the fault duration."""
 
 import math
+from dataclasses import dataclass
 
 import earthing as library
 
 from ...core import constants, standards
-from .layout import LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, fault_time, is_layered, soil
+from .layout import LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, fault_time, soil
 
 # Fault durations (s) that the body current formula of IEEE 80 is for
 IEEE80_SHORTEST_S, IEEE80_LONGEST_S = 0.03, 3.0
@@ -69,22 +70,33 @@ def voltages(project, layout, t_s=None):
     return {'touch': float(touch(rho, *surface, t)), 'step': float(step(rho, *surface, t)), 'note': ''}
 
 
-def density(project, layout, t_s=None):
-    """``({layer: A/m²} or None, note)``: highest current density at the surface of an electrode in each soil layer
-    (``upper`` and ``lower``; only ``upper`` for uniform soil), for the fault duration of the layout, or for ``t_s``.
-    Above it the soil dries out during the fault, and the resistance of the electrode rises. ``note`` says why there
-    is no limit."""
+# Permissible current density for a current that flows for long (A/m²): IS 3043:1987 clause 10.3 a) and the note before
+# clause 5.4.6.3 of ENA TS 41-24
+LONG_DENSITY = 40.0
+
+
+@dataclass(frozen=True)
+class DensityLimit:
+    """Highest permissible current density at a surface that gives current to the material around it. Above it the material
+    dries out during the fault, and the resistance of the electrode rises."""
+    standard: str
+    method: str         # of the library
+    t_s: float          # fault duration
+    note: str = ''
+
+    def at(self, rho):
+        """A/m² in a material of ``rho`` Ω·m: the soil, or the backfill"""
+        if self.t_s >= constants.NEVER_CLEARED_S:
+            return LONG_DENSITY
+        return float(library.max_current_density(rho, self.t_s, self.method))
+
+
+def density(layout, t_s=None):
+    """:class:`DensityLimit` for the fault duration of the layout, or for ``t_s``. The only place that decides on it"""
     t = fault_time(layout)[0] if t_s is None else t_s
+    ena = layout['values']['limit'] == LIMIT_TS4124
     if t >= constants.NEVER_CLEARED_S:
-        return None, ('No protection clears this fault, and the formula for the permissible current density is for faults '
-                      'of limited duration.')
-    method = 'S34' if layout['values']['limit'] == LIMIT_TS4124 else 'IS3043'
-    ground = soil(project, layout)
-    resistivities = {'upper': ground.rho}
-    if is_layered(ground):
-        resistivities['lower'] = ground.rho_lower
-    return {layer: float(library.max_current_density(rho, t, method)) for layer, rho in resistivities.items()}, ''
-
-
-def density_standard(layout):
-    return 'ENA EREC S34' if layout['values']['limit'] == LIMIT_TS4124 else 'IS 3043'
+        standard = 'ENA TS 41-24' if ena else 'IS 3043'
+        return DensityLimit(standard, '', t, 'No protection clears this fault. The limit is that of %s for a current that flows '
+                            'for long, %g A/m².' % (standard, LONG_DENSITY))
+    return DensityLimit('ENA EREC S34', 'S34', t) if ena else DensityLimit('IS 3043', 'IS3043', t)

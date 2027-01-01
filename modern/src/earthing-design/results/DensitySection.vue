@@ -35,7 +35,7 @@ const DENSITY =
   "Current into the soil divided by the surface of the piece. Thin strips and rods are drawn wider than they are.\nRed: above the limit, which is for the average of an electrode. A few pieces near its ends and edges may be above it.";
 const tooltip = computed(() => {
   const text = props.layout.electrodes.some((item) => item.shape.backfill)
-    ? `${DENSITY}\nWith backfill the pieces are those of its edge, where the soil starts.`
+    ? `${DENSITY}\nWith backfill the pieces are those of its edge, where the soil starts. The checks also cover the metal inside.`
     : DENSITY;
   return props.layout.soil.layer_depth === null
     ? text

@@ -8,7 +8,8 @@ Status: **current** (2026-12-31, backlog E08), except [section 8](#8-open). Deci
 [ADR 0100](../decisions/0100-earthing-library-as-a-dependency.md) (library),
 [ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md) (soil in two layers),
 [ADR 0103](../decisions/0103-earthing-soil-measurements.md) (soil measurements),
-[ADR 0104](../decisions/0104-earthing-backfill.md) (backfill). Navigation:
+[ADR 0104](../decisions/0104-earthing-backfill.md) (backfill),
+[ADR 0105](../decisions/0105-current-density-at-the-metal-and-in-the-soil.md) (current density, *proposed*). Navigation:
 [index](../README.md) · [design services](design-services.md) ·
 [ADR 0047](../decisions/0047-earth-networks.md) · [project format](project-format.md) ·
 [frontend](frontend.md) · [MCP](mcp.md).
@@ -50,7 +51,7 @@ The soil of the layout changes only with `earthing_design.use_measurements`.
 
 **Backfill** (ADR 0104). `layout.backfill_of(electrode)` gives the material, resistivity and size of the backfill, for all electrode types; it is the only place that decides.
 `backfill.check(layout)` stops what cannot be calculated and names the electrodes. The mesh of the library then holds the edge of the backfill, not the metal:
-`results.elements` marks these pieces. The current density is judged there; that at the metal is for information. Concrete is checked with Figure 26 of IEEE 80 for soil of 10 to 750 Ω·m only.
+`results.elements` marks these pieces. The current density is judged there and at the metal.
 A plate in a pit that conducts better than the soil can come out 1 to 6 % too low (the unsafe side), a trench through both layers about 10 % too low.
 
 Each earth network is at one voltage. The result says how
@@ -83,7 +84,7 @@ analysis and of the layout agree:
 | `earthing` (PyPI, [repository](https://github.com/manuvarkey/Earthing)) | The owner's library, a dependency with a pinned version (ADR 0100). `solver.LIBRARY_VERSION` is stored with each solution |
 | `gelectrical/design/registry.py` | Design modules: load, store and migrate their data |
 | `gelectrical/design/earthing/layout.py` | Stored records, their fields and checks, geometry hash, currents |
-| `gelectrical/design/earthing/backfill.py` | Space of the backfill, what cannot be calculated, warnings, field messages, check of concrete |
+| `gelectrical/design/earthing/backfill.py` | Space of the backfill, what cannot be calculated, warnings, field messages |
 | `gelectrical/design/earthing/geometry.py` | Lines and plates of the electrodes (for the calculation and the drawing), surface, extent |
 | `gelectrical/design/earthing/solver.py` | Layout to library model, solve, solutions in memory |
 | `gelectrical/design/earthing/permissible.py` | Permissible touch and step voltage and current density |
@@ -212,8 +213,11 @@ of the layout; neither changes the resistances.
   reach of it. The job `earthing_design.outlines` works it out without the map, from the surface
   potential at those points only, so it has the values of the map (ADR 0089 D5). The workbench runs
   it after each change; the inspector and the summary show it.
-- Current density of each electrode (average over its surface) against IS 3043 clause 15.3 or ENA
-  EREC S34 (`results.densities`, ADR 0080 D7).
+- Current density of each electrode (`results.densities`, ADR 0105), against IS 3043 clause 15.3 or ENA EREC S34. `permissible.density` is the only
+  place with the limit. It is judged at the metal with the resistivity of the backfill, and at the edge of the soil with that of each
+  soil layer; the worst place decides. A fault that is not cleared has a limit of 40 A/m².
+- A part of an electrode in a soil layer that is shorter than 1 m is judged over 1 m, together with the part next to it. This length is our choice,
+  not from a standard: the sharp boundary between the layers is only in the model (`results.JUDGED_LENGTH`).
 - Limits: IS 3043 / IEC 61936-1, IEEE 80 (50 and 70 kg, with surface layer),
   ENA TS 41-24.
 

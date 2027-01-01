@@ -716,6 +716,11 @@ def is_layered(soil):
     return soil.layer_depth is not None
 
 
+def layer_resistivities(soil):
+    """``{layer: Ω·m}``. Uniform soil counts as the upper layer, and has None for the lower one"""
+    return dict(zip(LAYERS, (soil.rho, soil.rho_lower)))
+
+
 def soil_text(soil):
     """The soil in words"""
     if not is_layered(soil):

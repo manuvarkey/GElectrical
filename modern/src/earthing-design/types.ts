@@ -130,31 +130,31 @@ export interface LayoutResult {
   electrode_results: Record<string, ResultRow[]>;
   /** Current density of the electrodes for the earth currents of the layout; null without currents. */
   density: Density | null;
-  /** Can the concrete around an electrode split? By electrode in concrete; `ok` is null where it cannot be checked. */
-  concrete: Record<string, { current: number; limit: number | null; ok: boolean | null; text: string }> | null;
 }
 
-export type SoilLayer = "upper" | "lower";
-
-/** Average current density of each electrode (A/m²) against the limit. With two soil layers that of its worst part. */
-export interface Density {
-  electrodes: Record<string, number>;
-  /** At the metal inside a backfill, for information only: the values above are at the edge of the soil. */
-  metal: Record<string, number>;
-  /** Limit of each electrode, which depends on the soil layer; null if there is none. */
-  limits: Record<string, number> | null;
-  /** Layer of the worst part of each electrode. Uniform soil counts as the upper layer. */
-  layers: Record<string, SoilLayer>;
-  /** The worst electrode, which is nearest to its limit or furthest above it, with its value and limit. */
+/** Average current density (A/m²) at one place of an electrode against the limit there. */
+export interface DensityCheck {
+  /** The place in words for a sentence, for example "at the metal"; empty if there is only one. */
+  where: string;
   value: number;
+  limit: number;
+  ok: boolean;
+}
+
+export interface Density {
+  /** Checks of each electrode, the worst first. */
+  checks: Record<string, DensityCheck[]>;
+  /** The worst electrode, which is nearest to its limit or furthest above it, with its worst check. */
   electrode: string;
-  limit: number | null;
-  ok: boolean | null;
+  where: string;
+  value: number;
+  limit: number;
+  ok: boolean;
   /** Electrodes above the limit. */
   over: string[];
-  /** Why there is no limit. */
-  note: string;
   standard: string;
+  /** What to know about the limit; empty for a fault that is cleared. */
+  note: string;
 }
 
 /** earthing_design.layout */
@@ -217,7 +217,7 @@ export interface EarthFault {
   currents: Record<string, number>;
   voltages: Record<string, number> | null;
   /** Highest average current density of an electrode (A/m²); null if the calculation is not up to date. */
-  density: { value: number; limit: number | null; ok: boolean | null } | null;
+  density: { value: number; limit: number; ok: boolean } | null;
 }
 export interface FaultList {
   faults: EarthFault[];

@@ -14,27 +14,19 @@
       {{ stepCheck.text }}
     </EuiVerdict>
     <template v-if="density">
-      <EuiVerdict
-        :status="density.ok === null ? 'info' : density.ok ? 'pass' : 'fail'"
-        :data-tooltip="densityText"
-        data-testid="density"
-      >
-        Current density <strong>{{ short(density.value) }} A/m²</strong> ({{ place }}){{
-          density.limit === null
-            ? ", no limit"
-            : `, ${density.ok ? "within" : "above"} the limit of ${short(density.limit)} A/m²`
-        }}
+      <EuiVerdict :status="density.ok ? 'pass' : 'fail'" :data-tooltip="densityText" data-testid="density">
+        Current density <strong>{{ short(density.value) }} A/m²</strong> ({{ place }}),
+        {{ density.ok ? "within" : "above" }} the limit of {{ short(density.limit) }} A/m²
         <template v-if="density.over.length" #actions>
           <button type="button" class="dr-link" @click="design.selection = density.over">
             Select {{ density.over.length }}
           </button>
         </template>
       </EuiVerdict>
-      <p v-if="density.limit === null" class="dr-warning" role="note">{{ density.note }}</p>
+      <p v-if="density.note" class="dr-warning" role="note">{{ density.note }}</p>
       <EuiVerdict v-if="worse" status="warning">
-        The current density is worse for the fault at {{ worse.name }}: {{ short(worse.density!.value) }} A/m²{{
-          worse.density!.limit === null ? ", no limit" : `, limit ${short(worse.density!.limit)} A/m²`
-        }}.
+        The current density is worse for the fault at {{ worse.name }}: {{ short(worse.density!.value) }} A/m², limit
+        {{ short(worse.density!.limit) }} A/m².
       </EuiVerdict>
     </template>
   </section>
@@ -57,29 +49,14 @@ const density = computed(() => (props.layout.result?.current ? props.layout.resu
 const electrodeName = computed(
   () => props.layout.electrodes.find((item) => item.uid === density.value?.electrode)?.title ?? "",
 );
-const layered = computed(() => props.layout.soil.layer_depth !== null);
-/** The worst electrode; with two soil layers also in which one. */
-const place = computed(() =>
-  layered.value
-    ? `${electrodeName.value}, ${density.value!.layers[density.value!.electrode]} layer`
-    : electrodeName.value,
+/** The worst electrode, and where it is worst. */
+const place = computed(() => [electrodeName.value, density.value!.where].filter(Boolean).join(", "));
+const densityText = computed(() =>
+  [
+    "Where an electrode is worst against its limit: the current divided by the surface there.",
+    `Limit of ${density.value!.standard} for this fault. Above it the material dries out during the fault, and the resistance rises.`,
+  ].join("\n"),
 );
-const densityText = computed(() => {
-  const limit = density.value?.limit;
-  return [
-    layered.value
-      ? "For the electrode part that is worst against its limit: its current divided by its surface in the soil."
-      : "Highest current of an electrode divided by its surface in the soil.",
-    limit
-      ? `Limit of ${density.value!.standard} for this soil${layered.value ? " layer" : ""} and fault duration. Above it the soil dries out during the fault, and the resistance rises.`
-      : "",
-    limit && layered.value
-      ? "The part in each layer is checked against the limit there. The standards state the limit for a whole electrode, so this is the stricter reading."
-      : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-});
 /** Another fault of the analysis with a worse current density than the chosen one, above the limit. */
 const worse = computed(() => {
   const list = props.design.faults;

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Backfill of electrodes in the earthing design (ADR 0104): resistances against a calculation without the ``earthing``
-library, limiting cases, what cannot be calculated, the current density at the edge of the soil and the check of concrete"""
+library, limiting cases, what cannot be calculated, and the current density at the metal and at the edge of the soil"""
 
 import json
 import math
@@ -340,42 +340,63 @@ def _solved(electrodes, *soil, current=50.0, **values):
 def test_density_at_the_edge_of_the_soil_and_at_the_metal(kind, values, edge, metal):
     project, layout, solved = _solved([(kind, _filled(2.5, **values))], 100.0)
     uid, density = layout['electrodes'][0]['uid'], results.densities(project, layout, layout['currents'])
-    part = density['parts'][uid]['upper']
+    checks = {check['where']: check for check in density['checks'][uid]}
+    soil_side, inside = checks['at the edge of the backfill'], checks['at the metal']
     # Where the conductors of a mesh cross, their pieces are counted once
-    assert part['surface'] == pytest.approx(edge, rel=.05 if kind == 'mesh' else 1e-6)
-    assert part['value'] == density['value'] == pytest.approx(50/part['surface'])
-    assert density['metal'] == {uid: pytest.approx(50/metal)}
-    # The limit is for the edge of the soil. A metal density above it is no failure
-    assert part['limit'] == pytest.approx(library.max_current_density(100, .5, 'IS3043')) and density['ok']
+    assert soil_side['surface'] == pytest.approx(edge, rel=.05 if kind == 'mesh' else 1e-6)
+    assert soil_side['value'] == pytest.approx(50/soil_side['surface']) and inside['value'] == pytest.approx(50/metal)
+    # Each against the limit of its own material
+    assert soil_side['limit'] == pytest.approx(7570/math.sqrt(100*.5)) and inside['limit'] == pytest.approx(7570/math.sqrt(2.5*.5))
+    assert density['ok'] and not soil_side['metal'] and inside['metal']
     peaks = results.highest_element_densities(layout, solved, layout['currents'])
-    rows = {row['caption']: row for row in results.electrode_results(layout, {'A': 'A'}, density, peaks)[uid]}
-    assert rows['Current density, metal']['value'] == pytest.approx(50/metal)
-    assert not any('Limit' in caption for caption in rows)
+    rows = {row['caption']: row['value'] for row in results.electrode_results(layout, {'A': 'A'}, density, peaks)[uid]}
+    assert rows['Current density, at the metal'] == inside['value'] and rows['Limit, at the metal'] == inside['limit']
 
 
-def test_metal_above_the_limit_of_the_soil_is_not_failed():
-    project, layout, _model = _solved([('rod', _filled(2.5))], 100.0, current=500.0)
-    density = results.densities(project, layout, layout['currents'])
-    assert next(iter(density['metal'].values())) > 2*density['limit'] and density['ok'] and density['over'] == []
+@pytest.mark.parametrize('values, ohm_m, ground, where', [
+    # Bentonite around the small metal takes a little less current than the larger edge in soil of 100 Ohm.m, but more than in 200
+    (_filled(2.5), 2.5, 100.0, 'at the metal'), (_filled(2.5), 2.5, 200.0, 'at the edge of the backfill'),
+    ({'backfill': 'Concrete'}, 90.0, 100.0, 'at the metal'), (_filled(300.0), 300.0, 100.0, 'at the metal')])
+def test_the_worst_place_decides(values, ohm_m, ground, where):
+    limit = 7570/math.sqrt(.5)*np.array([math.pi*.15*3/math.sqrt(ground), math.pi*.02*3/math.sqrt(ohm_m)])     # A: edge, metal
+    for factor in (.99, 1.01):
+        project, layout, _model = _solved([('rod', values)], ground, current=factor*limit.min())
+        density = results.densities(project, layout, layout['currents'])
+        assert density['where'] == where and density['ok'] == (factor < 1)
+        assert density['over'] == ([] if factor < 1 else [layout['electrodes'][0]['uid']])
 
 
 def test_density_in_two_layers():
     project, layout, _model = _solved([('plate', _filled(2.5))], 100.0, 400.0, 1.5)
     density = results.densities(project, layout, layout['currents'])
-    parts = density['parts'][layout['electrodes'][0]['uid']]
-    # Half of the pit in each layer, each against the limit of its layer
-    assert parts['upper']['surface'] == pytest.approx(1.35) and parts['lower']['surface'] == pytest.approx(1.35)
-    assert parts['upper']['limit'] == pytest.approx(2*parts['lower']['limit'])
-    assert sum(part['value']*part['surface'] for part in parts.values()) == pytest.approx(50, abs=1e-6)
+    checks = {check['where']: check for check in density['checks'][layout['electrodes'][0]['uid']]}
+    # The pit is 0.9 m high, less than the length that is judged: half of it in each layer, so the limit is the average
+    assert set(checks) == {'at the edge of the backfill over the whole electrode', 'at the metal over the whole electrode'}
+    edge, metal = checks['at the edge of the backfill over the whole electrode'], checks['at the metal over the whole electrode']
+    assert edge['surface'] == pytest.approx(2.7) and edge['limit'] == pytest.approx(.75*7570/math.sqrt(50))
+    assert metal['surface'] == pytest.approx(.72) and metal['limit'] == pytest.approx(7570/math.sqrt(1.25))
+    assert edge['value']*edge['surface'] == pytest.approx(metal['value']*metal['surface']) == pytest.approx(50, abs=1e-6)
+
+
+def test_density_at_the_metal_of_a_rod_in_two_layers():
+    """More current leaves the metal in the layer that conducts better, as it does at the edge of the backfill"""
+    project, layout, _model = _solved([('rod', _filled(2.5, length=6.0))], 400.0, 100.0, 3.5)
+    density = results.densities(project, layout, layout['currents'])
+    checks = {check['where']: check for check in density['checks'][layout['electrodes'][0]['uid']]}
+    for layer in ('upper', 'lower'):
+        edge, metal = checks['at the edge of the backfill in the %s layer' % layer], checks['at the metal in the %s layer' % layer]
+        assert metal['value'] == pytest.approx(edge['value']*.15/.02) and metal['surface'] == pytest.approx(math.pi*.02*3)
+    assert checks['at the metal in the lower layer']['value'] > 2*checks['at the metal in the upper layer']['value']
 
 
 def test_other_electrodes_keep_their_surface():
     """One electrode with backfill changes how the solution is stored for all of them"""
     items = [('mesh', {}), ('plate', {'x': 20.0}), ('rod', {'x': 25.0})]
     project, layout, _model = _solved(items + [('rod', _filled(2.5, x=30.0))], 100.0)
-    parts = results.densities(project, layout, layout['currents'])['parts']
+    checks = results.densities(project, layout, layout['currents'])['checks']
     for item in layout['electrodes'][:3]:
-        assert parts[item['uid']]['upper']['surface'] == pytest.approx(geometry.surface(item), rel=.02)
+        check, = checks[item['uid']]
+        assert check['surface'] == pytest.approx(geometry.surface(item), rel=.02)
 
 
 def test_pieces_of_the_pit_are_marked():
@@ -401,46 +422,6 @@ def test_reach_of_the_touch_voltage_does_not_depend_on_the_backfill():
         assert value['metal'] == pytest.approx(10*solved.model.resistance_matrix()[0, 0])
         highest.append((np.count_nonzero(~np.isnan(found['values'])), found['nx'], found['ny']))
     assert highest[0] == highest[1]
-
-
-# Concrete -----------------------------------------------------------------------
-
-def _concrete(current, *soil, kind='rod', **values):
-    project, layout, _model = _solved([(kind, dict(values, backfill='Concrete'))], *soil, current=current)
-    checks = backfill.concrete(project, layout, results.electrode_currents(layout, layout['currents']))
-    return layout, checks[layout['electrodes'][0]['uid']]
-
-
-def test_concrete_can_split():
-    layout, check = _concrete(10.0, 100.0)
-    limit = 36*math.sqrt(100)/layout['solution']['alone'][layout['electrodes'][0]['uid']][0]
-    assert check['limit'] == pytest.approx(limit) and check['ok']
-    assert backfill.concrete_warnings(layout, {layout['electrodes'][0]['uid']: check}) == []
-    # A warning only above the limit, without a margin
-    assert _concrete(.999*limit, 100.0)[1]['ok'] and 'within the highest one' in check['text']
-    layout, check = _concrete(1.001*limit, 100.0)
-    (text, _uids), = backfill.concrete_warnings(layout, {layout['electrodes'][0]['uid']: check})
-    assert not check['ok'] and 'the concrete can split' in text
-
-
-@pytest.mark.parametrize('soil, checked', [((10.0,), True), ((750.0,), True), ((9.0,), False), ((751.0,), False),
-                                           ((100.0, 1000.0, 1.5), False), ((100.0, 1000.0, 5.0), True)])
-def test_figure_is_not_extrapolated(soil, checked):
-    layout, check = _concrete(1e4, *soil)
-    assert (check['limit'] is not None) == checked == (check['ok'] is not None)
-    if not checked:
-        (text, _uids), = backfill.concrete_warnings(layout, {layout['electrodes'][0]['uid']: check})
-        assert 'It is not checked' in text and '10 to 750 Ω·m' in text
-
-
-def test_concrete_in_two_layers_uses_the_lower_resistivity():
-    layout, check = _concrete(10.0, 100.0, 400.0, 1.5)
-    assert check['limit'] == pytest.approx(360/layout['solution']['alone'][layout['electrodes'][0]['uid']][0])
-
-
-def test_other_materials_are_not_checked():
-    project, layout, _model = _solved([('rod', _filled(90.0)), ('rod', {'x': 9.0})], 100.0)
-    assert backfill.concrete(project, layout, results.electrode_currents(layout, layout['currents'])) == {}
 
 
 # Stored data ---------------------------------------------------------------------

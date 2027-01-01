@@ -686,10 +686,11 @@ def test_current_density_against_the_limit(runtime, site):
     surface = {site['rod']: 2*np.pi*.008*3, plate: 2*.8*.5, wire: np.pi*.012*6, site['mesh']: 2*.05*60}
     data = runtime.call('earthing_design.mesh', {'layout': site['uid']})
     for uid, area in surface.items():
-        assert density['electrodes'][uid] == pytest.approx(data['electrode_currents'][uid]/area, rel=1e-5), uid
+        check, = density['checks'][uid]
+        assert check['value'] == pytest.approx(data['electrode_currents'][uid]/area, rel=1e-5), uid
         rows = {row['caption']: row['value'] for row in result['electrode_results'][uid]}
         mine = [k for k, other in enumerate(data['electrode']) if other == uid]
-        assert rows['Current density'] == density['electrodes'][uid]
+        assert rows['Current density'] == check['value'] and rows['Limit'] == check['limit']
         assert rows['Highest density'] == pytest.approx(max(data['density'][k] for k in mine), abs=1e-3)
         assert rows['Highest density'] >= rows['Current density']
         # Elements: current = density times surface. A mesh has fewer pieces where its strips cross
@@ -703,13 +704,13 @@ def test_current_density_against_the_limit(runtime, site):
 
     # IS 3043 clause 15.3: 7.57e3/sqrt(rho t); 0.5 s and 100 Ohm.m
     assert density['limit'] == pytest.approx(7570/50**.5) and density['ok'] and density['over'] == []
-    assert density['value'] == max(density['electrodes'].values())
+    assert density['value'] == max(found[0]['value'] for found in density['checks'].values())
     # A longer fault has a lower limit; the bands of the 3D view then have an edge there
     runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'values': {'fault_time': 100.0}})
     density = _layout(runtime, site['uid'])['result']['density']
     limit = 7570/1e4**.5
     assert density['limit'] == pytest.approx(limit)
-    assert density['over'] == [uid for uid in density['electrodes'] if density['electrodes'][uid] > limit]
+    assert density['over'] == [uid for uid, found in density['checks'].items() if found[0]['value'] > limit]
     assert not density['ok'] and density['electrode'] in density['over']
     bands = runtime.call('earthing_design.mesh', {'layout': site['uid']})['bands']
     assert [band['over'] for band in bands] == [band['from'] >= limit for band in bands]
@@ -750,10 +751,13 @@ def test_fault_with_a_worse_current_density(runtime, monkeypatch):
 
 def test_current_density_of_a_fault_that_is_not_cleared():
     layout = layouts.new_layout('Site')
-    project = SimpleNamespace(fields=None)
-    layout['values'].update(soil=layouts.SOIL_OWN, rho=100.0)
-    limit, note = permissible.density(project, layout, constants.NEVER_CLEARED_S)
-    assert limit is None and 'No protection' in note
+    # The limit for a current that flows for long, in every material
+    limit = permissible.density(layout, constants.NEVER_CLEARED_S)
+    assert limit.at(100.0) == limit.at(2.5) == 40 and 'IS 3043' in limit.note and 'No protection' in limit.note
+    layout['values']['limit'] = layouts.LIMIT_TS4124
+    limit = permissible.density(layout, constants.NEVER_CLEARED_S)
+    assert limit.at(100.0) == 40 and limit.standard == 'ENA TS 41-24'
+    assert permissible.density(layout, 1.0).note == ''
 
 
 def test_currents_of_a_fault_of_the_analysis(runtime):
@@ -887,7 +891,7 @@ def test_report_of_two_soil_layers(runtime, site):
     html = _report(runtime)
     for text in ('Soil resistivity of the upper layer', 'Depth of the upper layer', 'Section through the soil',
                  '1 of 2 electrodes reach the lower layer.', 'calculated for soil in two layers',
-                 'Permissible current density at electrodes in the lower layer', 'The part of an electrode in each soil layer', 'Soil layer'):
+                 'Permissible current density at electrodes in the lower layer', 'each layer is judged by itself', 'In the lower layer'):
         assert text in html, text
     assert 'uniform soil' not in html and 'Soil resistivity (uniform)' not in html
 
@@ -925,21 +929,18 @@ def test_backfill(runtime, site):
     assert _fields(runtime, site, site['rod'])[1]['hole_diameter']['message']['text'] == text
     result = _layout(runtime, site['uid'])['result']
     assert result['r'][1][1] < before['result']['r'][1][1] and result['r'][0][0] == pytest.approx(before['result']['r'][0][0], rel=1e-3)
-    assert result['density']['electrodes'][site['rod']] == pytest.approx(10/(np.pi*.15*3), rel=1e-5)
-    assert result['density']['metal'] == {site['rod']: pytest.approx(10/(np.pi*.016*3), rel=1e-5)}
-    assert result['concrete'] == {} and 'alone' not in result
+    values = {check['where']: check['value'] for check in result['density']['checks'][site['rod']]}
+    assert values == {'at the edge of the backfill': pytest.approx(10/(np.pi*.15*3), rel=1e-5),
+                      'at the metal': pytest.approx(10/(np.pi*.016*3), rel=1e-5)}
+    assert 'alone' not in result
     data = runtime.call('earthing_design.mesh', {'layout': site['uid']})
     assert {uid for uid, edge in zip(data['electrode'], data['backfill']) if edge} == {site['rod']}
-    # Step 4: concrete that is overloaded gives a warning, and is a result of the electrode
+    # Step 4: concrete is judged as any backfill. 7570/sqrt(90 x 0.5) = 1128 A/m² at the metal, which has 0.151 m²
     change(backfill='Concrete')
-    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 100, site['b']: 100}})
-    assert _layout(runtime, site['uid'])['warnings'] == []      # not calculated yet
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 100, site['b']: 180}})
     _solve(runtime, site)
-    layout = _layout(runtime, site['uid'])
-    check = layout['result']['concrete'][site['rod']]
-    assert not check['ok'] and check['limit'] == pytest.approx(360/_fields(runtime, site, site['rod'])[0]['alone'][0])
-    warning, = layout['warnings']
-    assert 'concrete can split' in warning['text'] and warning['uids'] == [site['rod']]
+    density = _layout(runtime, site['uid'])['result']['density']
+    assert density['over'] == [site['rod']] and density['where'] == 'at the metal' and density['limit'] == pytest.approx(7570/45**.5)
 
 
 def test_backfill_that_is_wrong_is_named(runtime, site):
@@ -965,7 +966,7 @@ def test_report_of_backfill(runtime, site):
     runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 100, site['b']: 100}})
     _solve(runtime, site)
     html = _report(runtime)
-    for text in ('Backfill', 'Concrete', 'concrete can split', 'the surface is the edge of the backfill', 'Figure 26'):
+    for text in ('Backfill', 'Concrete', 'At the metal', 'At the edge of the backfill', 'the current density is judged twice'):
         assert text in html, text
 
 

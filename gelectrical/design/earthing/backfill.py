@@ -23,16 +23,11 @@ it. The inputs are in :mod:`.layout`; :mod:`.solver` hands them to the library."
 
 from dataclasses import dataclass
 
-import earthing as library
 import shapely
 
 from . import geometry
-from .layout import BACKFILL_CONCRETE, BACKFILL_NONE, ELECTRODE_TYPES, LayoutError, backfill_of, electrode_name, fields_of, \
-    is_layered, plain, soil
+from .layout import BACKFILL_NONE, ELECTRODE_TYPES, LayoutError, backfill_of, electrode_name, fields_of, is_layered, plain
 
-# Soil resistivities (Ω·m) of Figure 26 of IEEE 80. It is not extrapolated
-FIGURE_26_RHO = (10.0, 750.0)
-FIGURE_26 = 'IEEE 80, Figure 26'
 THIN = 0.001    # m: thickness of a strip or plate where its space is compared with other electrodes
 
 
@@ -81,6 +76,12 @@ def backfill_body(electrode):
     """:class:`Body` of the backfill of an electrode, or None"""
     backfill = backfill_of(electrode)
     return body(electrode, backfill.size) if backfill else None
+
+
+def depths(electrode):
+    """Depth of the top and of the bottom (m) of what is in the soil: the electrode, or its backfill"""
+    space = backfill_body(electrode)
+    return (space.top, space.bottom) if space else geometry.depths(electrode)
 
 
 def _metal_size(electrode):
@@ -242,8 +243,6 @@ def fields(electrode, ground=None, alone=None):
     texts = [wrong] if wrong else warnings(electrode, ground) if ground else []
     if texts:
         result['backfill']['message'] = {'status': 'failed' if wrong else 'warning', 'text': ' '.join(texts)}
-    elif backfill.material == BACKFILL_CONCRETE:
-        result['backfill']['message'] = {'status': 'info', 'text': 'The current is checked so that the concrete does not split.'}
     notes = [alone_text(electrode, alone)] if alone and not wrong else []
     # The library is less accurate here, and too low is the unsafe side (ADR 0104, Accuracy)
     if electrode['type'] == 'plate' and ground and not wrong and backfill.rho < max(_soils(backfill_body(electrode), ground)):
@@ -263,46 +262,3 @@ def left_out(layout):
     items = [item for item in layout['electrodes'] if item['uid'] not in solution['electrodes']]
     return [('%s: in the backfill of another electrode. The calculation counts the place once, so the resistance is a little '
              'too high.' % _names(items), [item['uid'] for item in items])] if items else []
-
-
-# Concrete ------------------------------------------------------------------------
-
-def concrete(project, layout, currents):
-    """Can the concrete around an electrode split? ``{electrode uid: {'current', 'limit' (A), 'ok', 'text'}}`` for the
-    electrodes in concrete, with ``currents`` ``{electrode uid: A}``.
-
-    A very high current turns the moisture in the concrete into steam. The highest current is that of Figure 26 of IEEE 80. It
-    depends on the soil and on the resistance of the electrode alone, not on the time of the fault. In two soil layers the
-    lower resistivity counts, which gives the lower limit. Outside of the resistivities of the figure ``limit`` and ``ok`` are None."""
-    ground, alone, found = soil(project, layout), layout['solution']['alone'], {}
-    for item in layout['electrodes']:
-        backfill = backfill_of(item)
-        if backfill is None or backfill.material != BACKFILL_CONCRETE or item['uid'] not in currents or item['uid'] not in alone:
-            continue
-        soils = _soils(backfill_body(item), ground)
-        inside = FIGURE_26_RHO[0] <= min(soils) and max(soils) <= FIGURE_26_RHO[1]
-        limit = float(library.max_current_concrete(min(soils), alone[item['uid']][0])) if inside else None
-        current = abs(currents[item['uid']])
-        ok = current <= limit if inside else None
-        if not inside:
-            text = 'It is not checked whether the concrete can split. %s is for soil of %g to %g Ω·m only.' % (FIGURE_26, *FIGURE_26_RHO)
-        elif ok:
-            text = 'The current is within the highest one for the concrete, %.3g A (%s).' % (limit, FIGURE_26)
-        else:
-            text = 'The concrete can split: the current is above the highest one for it, %.3g A (%s).' % (limit, FIGURE_26)
-        found[item['uid']] = {'current': current, 'limit': limit, 'ok': ok, 'text': text}
-    return found
-
-
-def concrete_warnings(layout, checks):
-    """``[(text, [electrode uid])]`` of the :func:`concrete` checks that are not passed or could not be made"""
-    items = [item for item in layout['electrodes'] if item['uid'] in checks]
-    results = []
-    split = [item for item in items if checks[item['uid']]['ok'] is False]
-    if split:
-        results.append(('%s: the concrete can split. The current is above the highest one of %s.' % (_names(split), FIGURE_26),
-                        [item['uid'] for item in split]))
-    outside = [item for item in items if checks[item['uid']]['ok'] is None]
-    if outside:
-        results.append(('%s: %s' % (_names(outside), checks[outside[0]['uid']]['text']), [item['uid'] for item in outside]))
-    return results

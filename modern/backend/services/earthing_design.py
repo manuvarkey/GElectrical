@@ -12,7 +12,6 @@ project with one command, unless the layout was changed meanwhile."""
 
 import base64
 import copy
-import math
 from contextlib import contextmanager
 
 import numpy as np
@@ -116,9 +115,9 @@ def _fault_state(session, layout):
     return dict(layout['fault'], current=current)
 
 
-def _warnings(layout, ground, concrete):
-    """``[{'text', 'uids'}]``: what the user should look at in the layout. ``concrete``: checks of the concrete around
-    electrodes, None if the calculation is not up to date"""
+def _warnings(layout, ground, current):
+    """``[{'text', 'uids'}]``: what the user should look at in the layout. ``current``: the
+    calculation is up to date"""
     warnings = []
     copies = layouts.duplicates(layout)
     if copies:
@@ -134,8 +133,8 @@ def _warnings(layout, ground, concrete):
                     'connected to.' % ('One piece of equipment is' if len(loose) == 1
                                        else '%d pieces of equipment are' % len(loose)), 'uids': loose})
     found = backfill.problems(layout) + backfill.layout_warnings(layout, ground)
-    if concrete is not None:
-        found += backfill.left_out(layout) + backfill.concrete_warnings(layout, concrete)
+    if current:
+        found += backfill.left_out(layout)
     return warnings + [{'text': text[0].upper() + text[1:], 'uids': uids} for text, uids in found]
 
 
@@ -159,9 +158,7 @@ def _describe(session, project, layout):
                          'electrodes': sum(1 for item in layout['electrodes'] if item['network'] == uid),
                          'solved': solved})
     names = {item['uid']: item['name'] for item in networks}
-    result = concrete = None
-    if current:
-        concrete = backfill.concrete(project, layout, results.electrode_currents(layout, layout['currents']) or {})
+    result = None
     if solution:
         density = results.densities(project, layout, layout['currents']) if current else None
         solved = solver.remembered(solution['hash']) if density else None
@@ -172,8 +169,8 @@ def _describe(session, project, layout):
                       check_limit=solver.CHECK_LIMIT,
                       check_ok=solution['check'] is not None and solution['check'] <= solver.CHECK_LIMIT,
                       network_results=results.network_results(layout, names),
-                      electrode_results=results.electrode_results(layout, names, density, peaks, concrete)
-                      if current else {}, density=density, concrete=concrete)
+                      electrode_results=results.electrode_results(layout, names, density, peaks)
+                      if current else {}, density=density)
     with _checked():
         limits = permissible.voltages(project, layout)
     t_s, basis = layouts.fault_time(layout)
@@ -188,7 +185,7 @@ def _describe(session, project, layout):
             'lines': layout['lines'], 'measurements': _measurements(layout),
             'currents': layouts.shown_currents(layout['currents']), 'fault': _fault_state(session, layout),
             'extent': geometry.extent(layout), 'result': result, 'limits': limits,
-            'duration': {'text': layouts.time_text(t_s), 'basis': basis}, 'warnings': _warnings(layout, ground, concrete)}
+            'duration': {'text': layouts.time_text(t_s), 'basis': basis}, 'warnings': _warnings(layout, ground, current)}
 
 
 @query('earthing_design.types')
@@ -252,8 +249,7 @@ def faults(ctx, layout):
         margins[fault['node']] = (limit is not None or not highest, -highest/(limit or 1), fault['name'])
     rows.sort(key=lambda row: margins[row['node']])
     # The order is that of the touch voltage. The current density may be worse for another fault
-    shares = {row['node']: math.inf if row['density']['limit'] is None else row['density']['value']/row['density']['limit']
-              for row in rows if row['density']}
+    shares = {row['node']: row['density']['value']/row['density']['limit'] for row in rows if row['density']}
     worst = max(shares, key=shares.get, default=None)
     chosen = shares.get(item['fault']['node']) if item['fault'] else None
     worse = worst if chosen is not None and shares[worst] > max(1, 1.001*chosen) else None
@@ -693,9 +689,10 @@ def mesh(ctx, layout):
     if elements is not None:
         density = results.element_densities(item, solved, item['currents'])
         # Red starts at the lowest limit of the soil layers that the electrodes reach
-        limits, ground = permissible.density(project, item)[0], layouts.soil(project, item)
+        ground = layouts.soil(project, item)
         reached = {layer for electrode in item['electrodes'] for layer in geometry.layers(electrode, ground)}
-        lowest = min(limits[layer] for layer in reached) if limits else None
+        rho = layouts.layer_resistivities(ground)
+        lowest = min(permissible.density(item).at(rho[layer]) for layer in reached)
         bands = [{'from': low, 'to': high, 'over': over} for low, high, over in voltagemaps.map_bands(
             float(density.max()), lowest, item['values']['density_steps'])]
         density = np.round(density, 3)

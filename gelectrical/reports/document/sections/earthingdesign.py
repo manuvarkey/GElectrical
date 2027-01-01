@@ -45,23 +45,19 @@ ISOLATED_NOTE = ('Isolated metal has no connection to an earth network. Its volt
                  'This is an estimate: a touch voltage close to the limit needs a check with the posts as electrodes.')
 UNEARTHED_NOTE = ('Equipment is listed as isolated metal. Electrical equipment must be earthed, because a fault inside it '
                   'can put a much higher voltage on it.')
-DENSITY_NOTE = ('The average is the current of the electrode divided by its surface in the soil. Limit of %s for the soil '
-                'resistivity and the fault duration above: %s. Above it the soil dries out during the fault, and '
-                'the resistance of the electrode rises.')
-DENSITY_PEAK_NOTE = ('The highest value is that of one element, near the ends and edges. It depends on the element size and '
-                     'is not compared with the limit.')
-LAYERS_NOTE = ('The part of an electrode in each soil layer is compared with the limit of that layer, as the current gathers in '
-               'the layer that conducts better. The standards state the limit for a whole electrode, so this is the stricter '
-               'reading.')
+DENSITY_NOTE = ('The average is the current divided by the surface that it leaves. The limit is that of %s for the resistivity there and '
+                'the fault duration above. Above it the soil or the backfill dries out during the fault, and the resistance of the '
+                'electrode rises.')
+DENSITY_PEAK_NOTE = ('The highest value is that of one element at the edge of the soil, near the ends and edges. It depends on the element '
+                     'size and is not compared with the limit.')
+LAYERS_NOTE = ('The current gathers in the soil layer that conducts better, so each layer is judged by itself. A part shorter than '
+               '%g m is judged together with the part next to it, up to this length, because real soil does not change as '
+               'sharply as the calculated one. This length is a choice of the program, not of a standard.' % results.JUDGED_LENGTH)
+METAL_NOTE = ('With backfill the current density is judged twice: at the metal with the resistivity of the backfill or concrete, and '
+              'at the edge of the backfill with that of the soil.')
 BACKFILL_NOTE = ('The resistances are those of each electrode as if it were the only one. The effect of the backfill on the whole '
                  'layout is smaller. A trench is calculated as a round one with the same cross-section. The resistance of a plate in a '
                  'pit can be up to 6 % too low if the backfill conducts better than the soil.')
-METAL_NOTE = ('With backfill the surface is the edge of the backfill, where the soil starts and the limit applies.')
-METAL_VALUE_NOTE = ('The current density at the metal inside the backfill is for information only: the limits of the standards are '
-                    'for soil.')
-CONCRETE_NOTE = ('A very high current turns the moisture in the concrete into steam and can split it. The highest current is that of '
-                 'IEEE 80, Figure 26, for soil of %g to %g Ω·m. It does not depend on the time of the fault.'
-                 % backfills.FIGURE_26_RHO)
 SECTION_NOTE = 'Depths are to scale, horizontal distances are not.'
 PROFILE_NOTE = ('The curve of the touch voltage is for metal at every place along the line. The table and the map count '
                 'only the places where connected metal can be reached.')
@@ -235,9 +231,11 @@ class EarthingDesignSection(SectionKind):
             rows.append(Row('Permissible touch voltage', Cell(limits['touch'], 'V', decimals=0)))
         if limits['step'] is not None:
             rows.append(Row('Permissible step voltage', Cell(limits['step'], 'V', decimals=0)))
-        for layer, limit in (permissible.density(project, layout)[0] or {}).items():
-            where = 'the electrodes' if not layered else 'electrodes in the %s layer' % layer
-            rows.append(Row('Permissible current density at %s' % where, Cell(limit, 'A/m²', decimals=0)))
+        density_limit = permissible.density(layout)
+        for layer, rho in layouts.layer_resistivities(ground).items():
+            if rho is not None:
+                where = 'the electrodes' if not layered else 'electrodes in the %s layer' % layer
+                rows.append(Row('Permissible current density at %s' % where, Cell(density_limit.at(rho), 'A/m²', decimals=0)))
         if values['surface_layer'] and values['limit'] in (layouts.LIMIT_IEEE80_50, layouts.LIMIT_IEEE80_70):
             rows.append(Row('Surface layer', Cell('%g Ω·m, %g m thick' % (values['surface_rho'],
                                                                            values['surface_thickness']))))
@@ -270,7 +268,7 @@ class EarthingDesignSection(SectionKind):
         if not layouts.is_current(project, layout):
             return blocks + [Text((STALE_NOTE,), 'placeholder')]
         blocks += [Heading('Earth resistances', anchor + '-resistances', 4), *self._resistances(context, layout, names, layered),
-                   *self._backfill(project, layout, anchor)]
+                   *self._backfill(layout, anchor)]
         if any(layouts.phasors(layout['currents']).values()):
             # The solution in memory, or worked out again (only the matrix is stored in the project)
             solved = solver.remembered(solution['hash'])
@@ -288,40 +286,19 @@ class EarthingDesignSection(SectionKind):
         return [Text(tuple(text[0].upper() + text[1:] for text in texts), 'note')] if texts else []
 
     @staticmethod
-    def _backfill(project, layout, anchor):
-        """The backfill of the electrodes, its effect, and the check of concrete"""
+    def _backfill(layout, anchor):
+        """The backfill of the electrodes and its effect"""
         items = [(k, item) for k, item in enumerate(layout['electrodes'], 1) if backfills.backfill_of(item)]
         if not items:
             return []
         alone = layout['solution']['alone']
-        # The current density and the check of the concrete need earth currents
-        density = results.densities(project, layout, layout['currents'])
-        checks = backfills.concrete(project, layout, results.electrode_currents(layout, layout['currents']) or {}) if density else {}
-        rows = []
-        for k, item in items:
-            uid = item['uid']
-            cells = [Cell(k), Cell(item['values']['name'] or layouts.ELECTRODE_TYPES[item['type']].name),
-                     Cell(_backfill_text(item)), *(Cell(value, decimals=2, fixed=True) for value in alone[uid])]
-            if density:
-                cells.append(Cell(density['metal'].get(uid, ''), decimals=0, fixed=True))
-            if checks:
-                # A warning only: IEEE 80 gives the highest current as an estimate
-                check = checks.get(uid)
-                status = 'warning' if check and check['ok'] is False else ''
-                limit = '' if check is None else 'not checked' if check['limit'] is None else check['limit']
-                cells += [Cell(check['current'] if check else '', decimals=1, fixed=True, status=status),
-                          Cell(limit, decimals=1, fixed=True)]
-            rows.append(tuple(cells))
-        columns = [('Sl.No.', 7, False), ('Electrode', 16, False),
-                   ('Backfill', 77 - 13*2 - (13 if density else 0) - (24 if checks else 0), False),
+        rows = tuple((Cell(k), Cell(item['values']['name'] or layouts.ELECTRODE_TYPES[item['type']].name), Cell(_backfill_text(item)),
+                      *(Cell(value, decimals=2, fixed=True) for value in alone[item['uid']])) for k, item in items)
+        columns = [('Sl.No.', 7, False), ('Electrode', 16, False), ('Backfill', 51, False),
                    ('With backfill (Ω)', 13, True), ('Without backfill (Ω)', 13, True)]
-        columns += [('At the metal (A/m²)', 13, True)] if density else []
-        columns += [('Current (A)', 11, True), ('Highest, concrete (A)', 13, True)] if checks else []
-        notes = [BACKFILL_NOTE, *([METAL_VALUE_NOTE] if density else []), *([CONCRETE_NOTE] if checks else [])]
-        found = backfills.left_out(layout) + backfills.concrete_warnings(layout, checks)
-        notes += [text[0].upper() + text[1:] for text, _uids in found]
+        notes = [BACKFILL_NOTE, *(text[0].upper() + text[1:] for text, _uids in backfills.left_out(layout))]
         return [Heading('Backfill', anchor + '-backfill', 4),
-                Table('design-backfill', _columns(*columns), tuple(rows), style='fixed'), Text(tuple(notes), 'note')]
+                Table('design-backfill', _columns(*columns), rows, style='fixed'), Text(tuple(notes), 'note')]
 
     def _measurements(self, context, layout, anchor):
         """Readings of the soil with four pins, their chart and the two layers found from them"""
@@ -442,35 +419,23 @@ class EarthingDesignSection(SectionKind):
         if density is None:
             return []
         peaks = results.highest_element_densities(layout, solved, layout['currents'])
-        limits = permissible.density(project, layout)[0]
         layered = layouts.is_layered(layouts.soil(project, layout))
-        # One row for each electrode; with two soil layers one for its part in each layer
         rows = []
         for k, item in enumerate(layout['electrodes'], 1):
-            for layer, part in density['parts'].get(item['uid'], {}).items():
-                status = '' if limits is None else 'failed' if part['value'] > part['limit'] else 'passed'
+            for check in density['checks'].get(item['uid'], ()):
+                where = check['where'] or 'at the electrode'
                 rows.append((Cell(k), Cell(item['values']['name'] or layouts.ELECTRODE_TYPES[item['type']].name),
-                             Cell(names[item['network']]), *([Cell(layer.capitalize())] if layered else []),
-                             Cell(part['surface'], decimals=3, fixed=True),
-                             Cell(part['value']*part['surface'], decimals=1, fixed=True),
-                             Cell(part['value'], decimals=0, fixed=True, status=status),
-                             Cell(peaks[item['uid']][layer], decimals=0, fixed=True)))
-        if limits is None:
-            notes = [density['note']]
-        elif len(limits) == 1:
-            notes = [DENSITY_NOTE % (density['standard'], '%.0f A/m²' % limits['upper'])]
-        else:
-            notes = [DENSITY_NOTE % (density['standard'], '%.0f A/m² in the upper and %.0f A/m² in the lower layer'
-                                     % (limits['upper'], limits['lower'])), LAYERS_NOTE]
-        if density['metal']:
-            notes.append(METAL_NOTE)
+                             Cell(names[item['network']]), Cell(where[0].upper() + where[1:]),
+                             Cell(check['value']*check['surface'], decimals=1, fixed=True),
+                             Cell(check['value'], decimals=0, fixed=True, status='passed' if check['ok'] else 'failed'),
+                             Cell(check['limit'], decimals=0, fixed=True),
+                             Cell('' if check['metal'] else peaks[item['uid']][check['layer']], decimals=0, fixed=True)))
+        notes = [DENSITY_NOTE % density['standard'], *([density['note']] if density['note'] else []), *([LAYERS_NOTE] if layered else []),
+                 *([METAL_NOTE] if any(map(backfills.backfill_of, layout['electrodes'])) else [])]
         return [Heading('Current density of the electrodes', anchor + '-density', 4),
                 Table('design-density', _columns(
-                    ('Sl.No.', 7, False), ('Electrode', 18, False), ('Earth network', 17, False),
-                    *([('Soil layer', 10, False), ('Surface (m²)', 11, True), ('Current (A)', 11, True),
-                       ('Average (A/m²)', 13, True), ('Highest (A/m²)', 13, True)] if layered else
-                      [('Surface (m²)', 13, True), ('Current (A)', 13, True), ('Average (A/m²)', 16, True),
-                       ('Highest (A/m²)', 16, True)])),
+                    ('Sl.No.', 6, False), ('Electrode', 15, False), ('Earth network', 14, False), ('Place', 21, False),
+                    ('Current (A)', 10, True), ('Average (A/m²)', 11, True), ('Limit (A/m²)', 11, True), ('Highest (A/m²)', 12, True)),
                     tuple(rows), style='fixed'), Text((*notes, DENSITY_PEAK_NOTE), 'note')]
 
     def _voltages(self, context, project, layout, solved, names, limits, anchor, with_maps, font):

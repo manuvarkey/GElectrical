@@ -565,7 +565,7 @@ test("soil in two layers: the section among the fields, the results and the 3D v
   await expect(badge).toBeVisible();
 });
 
-test("backfill: its fields by keyboard, the plan, the 3D view, the results and the check of concrete", async ({
+test("backfill: its fields by keyboard, the plan, the 3D view, the results and the current density at the metal", async ({
   page,
 }) => {
   await startApp(page);
@@ -583,7 +583,7 @@ test("backfill: its fields by keyboard, the plan, the 3D view, the results and t
       { type: "plate", network: network!.uid, values: { x: 3, y: 0, backfill: "Bentonite" } },
     ],
   });
-  await call("earthing_design.set_layout", { layout, currents: { [network!.uid]: 60 } });
+  await call("earthing_design.set_layout", { layout, currents: { [network!.uid]: 1500 } });
   await page.getByRole("tab", { name: "Design", exact: true }).click();
   const drawn = page.getByTestId("backfill").locator("path");
   await expect(drawn).toHaveCount(1);
@@ -614,12 +614,13 @@ test("backfill: its fields by keyboard, the plan, the 3D view, the results and t
   await command(page, "design-solve").click();
   await expect.poll(async () => (await layoutOf(page)).result?.current ?? false).toBe(true);
   const panel = page.getByTestId("map-panel");
-  await expect(panel).toContainText("the concrete can split");
+  await expect(panel.getByTestId("density")).toContainText("at the metal), above the limit of");
   await page.getByRole("tab", { name: "Results", exact: true }).last().click();
   const results = page.getByTestId("design-results");
-  await expect(results.getByTestId("component-results")).toContainText("Current density, metal");
-  await expect(results.getByTestId("component-verdict")).toContainText("at the edge of the backfill");
-  await expect(results.getByTestId("concrete-verdict")).toContainText("The concrete can split");
+  await expect(results.getByTestId("component-results")).toContainText("Current density, at the edge of the backfill");
+  await expect(results.getByTestId("component-verdict")).toContainText(
+    "Current density at the metal above the limit of",
+  );
 
   // In 3D the pieces with a current density are those of the edge of the backfill, not of the metal
   await command(page, "design-3d").click();

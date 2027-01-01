@@ -456,7 +456,8 @@ def test_earthing_design_tools(runtime, client):
     detail = client.call('get_earthing_design', {'layout': layout})['data']
     assert detail['soil']['rho_lower'] == 50 and not any(f['type'] == 'drawing' for f in detail['fields'])
     layered = client.call('run_earthing_design', {'layout': layout})['data']
-    assert layered['result']['r'][0][0] < r and layered['result']['density']['limits']
+    assert layered['result']['r'][0][0] < r
+    assert layered['result']['density']['ok'] and layered['result']['density']['limit'] > 0
 
     # Backfill through the same commands; the run tells what needs attention
     client.call('edit_earthing_design', {'ops': [
@@ -466,7 +467,9 @@ def test_earthing_design_tools(runtime, client):
     # Half of the rod is in the layer of 50 Ω·m, which conducts better than the concrete
     assert filled['result']['r'][0][0] > layered['result']['r'][0][0]
     texts = ' '.join(warning['text'] for warning in filled['warnings'])
-    assert 'conducts worse than the soil around it (90 against 50' in texts and 'concrete can split' in texts
+    assert 'conducts worse than the soil around it (90 against 50' in texts
+    density = filled['result']['density']
+    assert not density['ok'] and 'at the metal' in density['where']
 
     # The soil from measurements, stored and taken in one call. The curve is only for the chart
     readings = [{'spacing': a, 'resistance': r} for a, r in ((1, 16.4), (2, 9.2), (4, 5.95), (8, 4.35))]

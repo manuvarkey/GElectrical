@@ -226,7 +226,7 @@ def test_touch_and_step_voltages_use_the_upper_layer(limit):
         assert layered['touch'] != lower['touch']
 
 
-# Current density: the part of an electrode in each layer against the limit of that layer (ADR 0102 D3)
+# Current density: the part of an electrode in each layer against the limit of that layer (ADR 0105)
 
 def _density(electrodes, upper, lower, depth, current):
     """``(density, layout, solution)`` for an earth current, with IS 3043 and a fault of 1 s"""
@@ -239,36 +239,53 @@ def _density(electrodes, upper, lower, depth, current):
 
 @pytest.mark.parametrize('size', [0.3, 0.05])
 @pytest.mark.parametrize('upper, lower, depth, length, current, expected', [
-    # Little of the rod is in the layer that conducts better. Its average against the lower limit was 111 % and 149 %
-    (1000.0, 100.0, 3.14, 3.0, 50.0, {'upper': (111, 239), 'lower': (1394, 757)}),
-    (450.0, 100.0, 3.0, 3.0, 100.0, {'upper': (310, 357), 'lower': (1635, 757)}),
-    # Here the average against the lower limit was too strict (75 %)
-    (103.0, 462.0, 3.14, 6.0, 100.0, {'upper': (464, 746), 'lower': (109, 352)})])
-def test_current_density_of_the_part_in_each_layer(upper, lower, depth, length, current, expected, size):
+    # 0.36 m and 0.5 m of the rod are in the layer that conducts better: judged with the 0.64 m and 0.5 m above
+    (1000.0, 100.0, 3.14, 3.0, 50.0, {'in the upper layer': (111, 239), 'over 1 m with the part in the lower layer': (573, 426)}),
+    (450.0, 100.0, 3.0, 3.0, 100.0, {'in the upper layer': (310, 357), 'over 1 m with the part in the lower layer': (973, 557)}),
+    # Long parts are judged by themselves
+    (103.0, 462.0, 3.14, 6.0, 100.0, {'in the upper layer': (464, 746), 'in the lower layer': (109, 352)}),
+    # A rod shorter than 1 m is judged as a whole: 0.3 m and 0.5 m
+    (100.0, 400.0, 0.8, 0.8, 20.0, {'over the whole electrode': (20/(math.pi*.02*.8), (.3*757 + .5*378.5)/.8)})])
+def test_current_density_in_each_layer(upper, lower, depth, length, current, expected, size):
     rod = ('rod', {'depth': 0.5, 'length': length, 'diameter': 20.0, 'element_size': size})
     density, layout, _solved = _density([rod], upper, lower, depth, current)
     uid = layout['electrodes'][0]['uid']
-    parts = density['parts'][uid]
-    for layer, (value, limit) in expected.items():
-        # Shorter elements move it by up to 3 %, towards the calculation without images (upper 108, lower 1420 A/m²)
-        assert parts[layer]['value'] == pytest.approx(value, rel=.03)
-        assert parts[layer]['limit'] == pytest.approx(limit, abs=.6)
-    # The parts add up to the electrode
-    assert sum(part['value']*part['surface'] for part in parts.values()) == pytest.approx(current)
-    assert sum(part['surface'] for part in parts.values()) == pytest.approx(geometry.surface(layout['electrodes'][0]))
-    # The worst part counts, against its own limit
-    worst = max(parts, key=lambda layer: parts[layer]['value']/parts[layer]['limit'])
-    assert density['layers'] == {uid: worst} and density['value'] == density['electrodes'][uid] == parts[worst]['value']
-    assert density['limit'] == parts[worst]['limit'] and density['ok'] == (density['value'] <= density['limit'])
+    checks = density['checks'][uid]
+    assert {check['where'] for check in checks} == set(expected)
+    for check in checks:
+        value, limit = expected[check['where']]
+        # Shorter elements move it by up to 3 %, towards the calculation without images
+        assert check['value'] == pytest.approx(value, rel=.03)
+        assert check['limit'] == pytest.approx(limit, abs=.6) and check['ok'] == (check['value'] <= check['limit'])
+    # The worst place counts, against its own limit
+    worst = max(checks, key=lambda check: check['value']/check['limit'])
+    assert checks[0] == worst and density['electrode'] == uid
+    assert {key: density[key] for key in ('where', 'value', 'limit', 'ok')} == {key: worst[key] for key in ('where', 'value', 'limit', 'ok')}
+
+
+def test_very_short_part_in_a_layer():
+    """The density of the part alone rises without end as it gets shorter; over 1 m it hardly changes"""
+    shares = []
+    for part in (0.1, 0.05, 0.02):
+        density, *_ = _density([('rod', {'depth': 0.5, 'length': 3.0})], 1000.0, 100.0, 3.5 - part, 50.0)
+        shares.append(density['value']/density['limit'])
+    assert shares[0] == pytest.approx(shares[1], rel=.05) and shares[1] == pytest.approx(shares[2], rel=.05)
+
+
+def test_density_has_no_jump_where_a_part_becomes_shorter_than_the_judged_length():
+    shares = [_density([('rod', {'depth': 0.5, 'length': 3.0})], 1000.0, 100.0, 3.5 - part, 50.0)[0] for part in (1.001, .999)]
+    assert shares[0]['where'] == 'in the lower layer' and shares[1]['where'] == 'over 1 m with the part in the lower layer'
+    assert shares[0]['value']/shares[0]['limit'] == pytest.approx(shares[1]['value']/shares[1]['limit'], rel=.01)
 
 
 def test_current_density_against_a_calculation_without_images():
     """Share of the lower layer in the current of a rod"""
     upper, lower, h, top, length = 1000.0, 100.0, 3.14, 0.5, 3.0
-    density, layout, _solved = _density([('rod', {'depth': top, 'length': length, 'diameter': 20.0})], upper, lower, h, 50.0)
+    _found, layout, _solved = _density([('rod', {'depth': top, 'length': length, 'diameter': 20.0})], upper, lower, h, 50.0)
     middle, currents = _rod_currents(length, .01, upper, lower, h, top)
     expected = 50*currents[middle > h].sum()/currents.sum()/(2*math.pi*.01*(top + length - h))
-    assert density['parts'][layout['electrodes'][0]['uid']]['lower']['value'] == pytest.approx(expected, rel=.03)
+    current, surface = results._electrode_parts(layout, layout['currents'])[layout['electrodes'][0]['uid']]['lower']
+    assert abs(current)/surface == pytest.approx(expected, rel=.03)
 
 
 def test_current_density_of_a_mesh_with_rods():
@@ -277,10 +294,10 @@ def test_current_density_of_a_mesh_with_rods():
     # The conductors of the mesh are added up before dividing: one value, in the layer it lies in
     data = solved.model.get_mesh()
     mine = [uid == mesh for uid in data['id']]
-    assert set(density['parts'][mesh]) == {'upper'}
-    assert density['parts'][mesh]['upper']['value'] == pytest.approx(
+    check, = density['checks'][mesh]
+    assert check['where'] == 'in the upper layer' and check['value'] == pytest.approx(
         500*solved.model.I_unit[mine, 0].sum()/data['surface'][mine].sum())
-    assert all(set(density['parts'][uid]) == {'upper', 'lower'} for uid in rods)
+    assert all({check['where'] for check in density['checks'][uid]} == {'in the upper layer', 'in the lower layer'} for uid in rods)
     assert density['electrode'] in rods and density['ok']
 
 
@@ -288,24 +305,25 @@ def test_the_worst_electrode_is_measured_against_its_own_limit(monkeypatch):
     rods = [('rod', {'depth': 0.5, 'length': 1.0}), ('rod', {'x': 5.0, 'depth': 3.0, 'length': 1.0})]
     project, layout = _site(rods, 100.0, 1000.0, 2.0)
     a, b = (item['uid'] for item in layout['electrodes'])
-    limits = permissible.density(project, layout)[0]
+    limit = permissible.density(layout).at(1000.0)
     # The first rod has the higher density, but the second one is nearer to its limit
-    value = .9*limits['lower']
+    value = .9*limit
     monkeypatch.setattr(results, '_electrode_parts', lambda *_: {a: {'upper': (1.5*value, 1.0)}, b: {'lower': (value, 1.0)}})
     density = results.densities(project, layout, {'A': 1.0})
-    assert density['electrode'] == b and density['limit'] == limits['lower'] and density['ok']
+    assert density['electrode'] == b and density['limit'] == pytest.approx(limit) and density['ok']
 
 
 def test_equal_layers_have_the_density_of_uniform_soil():
     rod = [('rod', {'depth': 0.5, 'length': 3.0})]
-    parts, layout, _solved = _density(rod, 100.0, 100.0, 2.0, 50.0)
+    found, layout, _solved = _density(rod, 100.0, 100.0, 2.0, 50.0)
     project, uniform = _site(rod, 100.0)
     uniform['solution'] = solver.solve(project, uniform).record()
     assert uniform['solution']['layers'] is None
     whole = results.densities(project, uniform, {'A': 50.0})
-    assert set(whole['layers'].values()) == {'upper'}
-    found = parts['parts'][layout['electrodes'][0]['uid']].values()
-    assert sum(part['value']*part['surface'] for part in found)/sum(part['surface'] for part in found) == pytest.approx(whole['value'])
+    assert whole['where'] == ''
+    checks = found['checks'][layout['electrodes'][0]['uid']]
+    assert sum(item['value']*item['surface'] for item in checks)/sum(item['surface'] for item in checks) == pytest.approx(whole['value'])
+    assert all(item['limit'] == pytest.approx(whole['limit']*.5**.5) for item in checks)      # 1 s in place of 0.5 s
 
 
 @pytest.mark.parametrize('change', [lambda s: s.pop('layers'), lambda s: s.update(layers={'x': {'middle': {}}}),

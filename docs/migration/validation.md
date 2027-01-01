@@ -7314,3 +7314,43 @@ of the 24 projects, no verdict, and none of the 4622 selectivity pairs of librar
 
 Tests: engine 3431 passed, 24 expected failures; services 566 passed, 2 skipped, 2 failed; baseline and the other project suites 75 passed, 9 failed. The 11 failures are the report texts
 of the 9 projects above. `npm run check` passes (373 and 106 tests). Not run: Storybook build, browser tests, sidecar and desktop checks.
+
+## 2027-01-01 — Current density at the metal and at the edge of the soil (branch `claude/earthing-330`)
+
+*Proposed.* [ADR 0105](../decisions/0105-current-density-at-the-metal-and-in-the-soil.md). `tests/baseline/` is not touched. No resistance, voltage or current changes, and stored solutions stay valid.
+27 cases before (`1f7914a`) and after. Rods are 3 m x 20 mm with the top at 0.5 m if nothing else is given, backfill in a hole of 150 mm, IS 3043, soil 100 Ω·m, fault of 1 s. Values in A/m²; *split* is the former warning by Figure 26 of IEEE 80.
+
+| Case | Before | After, worst place | Verdict |
+| --- | --- | --- | --- |
+| Rod, 100 A and 150 A; grid 20 m, 5 kA | 531, 796 and 250 of 757 | The same | Same |
+| Rod 6 m, 103 / 462 Ω·m at 3.14 m, 100 A | 464 of 746, upper | The same | Same |
+| Rod, 1000 / 100 at 3.14 m, 30 A | 837 of 757, lower | 344 of 426, over 1 m | **Failed to passed**: 0.36 m is judged over 1 m |
+| The same, 50 A | 1394 of 757, lower | 573 of 426, over 1 m | Failed as before, 135 % in place of 184 % |
+| Rod, 1000 / 100 at 3.45 m, 30 A | 2593 of 757, lower | 242 of 265, over 1 m | **Failed to passed**: 0.05 m is judged over 1 m |
+| Rod 0.8 m, 100 / 400 at 0.8 m, 30 A | 1133 of 757, upper | 597 of 520, whole electrode | Failed as before |
+| Plate, 1000 / 100 at 1.5 m, 300 A | 759 of 757, lower | 417 of 498, whole electrode | **Failed to passed**: the plate is 0.6 m high |
+| Rod, bentonite, 850 A | 601 of 757, edge | 4509 of 4788, metal | Same |
+| Rod, bentonite, 1000 A | 707 of 757, edge | 5305 of 4788, metal | **Passed to failed**: the metal counts now |
+| Rod, bentonite, soil 400 Ω·m, 500 A | 354 of 378, edge | 354 of 379, edge | Same |
+| Plate, bentonite, 1.5 kA | 556 of 757, edge | The same | Same |
+| Rod, bentonite, 1000 / 100 at 3.14 m, 200 A | 790 of 757, lower | 318 of 426, edge over 1 m | **Failed to passed**: judged over 1 m |
+| Rod, own backfill 300 Ω·m, 100 A | 71 of 757, edge | 531 of 437, metal | **Passed to failed**: the metal counts now |
+| Rod, concrete, 25 A and 100 A | 18 and 71 of 757, edge; *split* (12.0 A) | 133 and 531 of 798, metal | **Warning gone**: Figure 26 is no longer used |
+| Rod, concrete, 200 A | 141 of 757, edge; *split* (12.0 A) | 1061 of 798, metal | Passed with warning to **failed** |
+| Rod, concrete, soil 1000 Ω·m, 100 A | 71 of 239, edge; concrete not checked | 531 of 798, metal | Same, concrete is checked now |
+| Grid in concrete, 5 kA | 29 of 757, edge; *split* (160 A) | 250 of 798, metal | **Warning gone** |
+| Rod, TS 41-24 limits, 142.5 A | 756 of 760 | The same | Same, limit of EREC S34 |
+| Rod, TS 41-24 limits, concrete, 200 A | 141 of 760, edge; *split* (12.0 A) | 1061 of 801, metal | Passed with warning to **failed** |
+| Rod, not cleared, 5 A | 27, no limit | 27 of 40 | No verdict to **passed** |
+| Rod, not cleared, 10 A, IS 3043 and TS 41-24 | 53, no limit | 53 of 40 | No verdict to **failed** |
+| Grid, not cleared, 1 kA | 50, no limit | 50 of 40 | No verdict to **failed** |
+| Rod, bentonite, not cleared, 10 A | 7, no limit | 53 of 40, metal | No verdict to **failed** |
+
+### Tests
+
+- Python, full suites: engine 3432 passed, 24 expected failures; services, baseline and the other project suites 651 passed, 2 skipped, 1 failed. The failure was a test of the MCP tools that still expected the former fields and the
+  message of Figure 26. It is corrected, and the 339 engine tests of earthing and the 69 of the earthing service and the MCP tools pass. After the full run only a tooltip and a comment of the engine changed.
+- `npm run check` passes (373 and 106 tests), with the Chromium of the container for the story tests. After it one tooltip changed; type check, application tests and format pass again.
+- Browser tests of earthing: 13 passed. The inspector and the results panel were looked at in the light theme.
+- `bundle-backend` and the smoke test of the sidecar pass on Linux (before the two tooltips).
+- Not run: the other browser tests, Storybook build, the dark theme, the printed layout of the report table, the desktop window, Windows, macOS.

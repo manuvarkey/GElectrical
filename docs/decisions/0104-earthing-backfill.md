@@ -36,6 +36,8 @@ The plates of the application always have a horizontal side, so the stop for pla
 that touches an electrode or backfill of another earth network. The program checks the last one itself, by the real shapes, because the library notices another network only if the middle of an element is
 inside. Electrodes of the same earth network may lie in the backfill of each other. The library counts such a place once, so the resistance is up to about 10 % too high; the results name them.
 
+*D6 and D7 are replaced by [ADR 0105](0105-current-density-at-the-metal-and-in-the-soil.md) (proposed): the metal has a limit too, concrete follows the same rule, and Figure 26 is no longer used.*
+
 **D6. Current density.** It is judged at the edge of the soil, each part against its own soil layer. The value at the metal is shown without limit or verdict. The pieces of the edge are marked
 (`backfill` of `results.elements`), so that no view takes them for metal. The reach of the touch voltage goes from the outlines, as before, and does not depend on the backfill.
 

@@ -57,16 +57,16 @@ fences and areas to check.
   entered here` and `fault_time` in s, and tell the user. Without a fault,
   `fault_time` is used. A limit of null has its reason in `limits.note`.
 - The faults are listed with the worst first, for its voltage and duration.
-- `result.density` is the average current density of each electrode (A/m²) against the
-  `limit` above which the soil dries out during the fault. `over` lists the electrodes above it.
-  With two soil layers the part of an electrode in each layer is checked against the limit of that layer (`parts`); the worst
-  part counts (`electrodes`, `limits`, `layers`). The standards state the limit for a whole electrode, so this is the stricter reading.
-  It is for the chosen fault only: with `faults.worse_density` check that fault as well.
-- With backfill the current density is that at the edge of the soil. `density.metal` is the value at the metal, for information
-  only: it has no limit. `alone` of an electrode is its resistance in Ω with and without backfill as if it were the only one;
+- `result.density` is the average current density of the electrodes (A/m²) against the `limit` above which the soil or the
+  backfill dries out during the fault. `checks` has for each electrode every place that is judged (`where`), the worst first;
+  the worst of all is in `electrode`, `where`, `value` and `limit`, and `over` lists the electrodes above the limit.
+  With backfill or concrete the places are the metal and the edge of the backfill, each with the resistivity of the material
+  there. With two soil layers each layer is judged by itself. A part shorter than 1 m is judged together with what is next to
+  it, up to 1 m: this length is a choice of the program, not of a standard.
+  For a fault that no protection clears the limit is 40 A/m², for a current that flows for long (`note`).
+  The result is for the chosen fault only: with `faults.worse_density` check that fault as well.
+- `alone` of an electrode is its resistance in Ω with and without backfill as if it were the only one;
   the effect on the whole layout is smaller.
-- `result.concrete` tells for each electrode in concrete if its current can split it (IEEE 80, Figure 26, for soil of 10 to 750
-  Ω·m). `ok` of null means that it is not checked, not that it is safe: say so.
 - Read `warnings` of the layout: an electrode exactly on another one has no effect, and some backfill cannot be calculated.
 - An earth network is in one layout only. In a layout its resistance is
   calculated, so `edit_earth_networks` cannot change it.

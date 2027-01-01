@@ -19,7 +19,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 """Results of the earth networks and electrodes of a solved layout, for its
-earth currents: voltages, currents and current densities (ADR 0080 D7).
+earth currents: voltages, currents and current densities (ADR 0105).
 
 Those of whole electrodes come from the stored solution. Those of single
 elements need the solution in memory (:class:`.solver.SolvedLayout`)."""
@@ -28,8 +28,8 @@ import math
 
 import numpy as np
 
-from . import geometry, permissible
-from .layout import SOIL_TWO_LAYERS, backfill_of, phasors, signed
+from . import backfill as backfills, geometry, permissible
+from .layout import backfill_of, is_layered, layer_resistivities, phasors, signed, soil
 from .solver import current_vector
 
 
@@ -53,46 +53,81 @@ def electrode_currents(layout, currents):
 
 # Current density -------------------------------------------------------------
 
+# Shortest length (m) for which the current density is judged. Where a soil layer ends, the calculated density jumps, and in a
+# very short part of an electrode it becomes very high. Real soil changes gradually, and the heat spreads, so such a part is
+# judged together with what is next to it. 1 m is our choice, not from a standard (ADR 0105)
+JUDGED_LENGTH = 1.0
+
+
 def densities(project, layout, currents, t_s=None):
-    """Current density of the electrodes for earth currents, or None if it
-    cannot be worked out: ``{'electrodes': {uid: A/m²}, 'metal': {uid: A/m²}, 'limits': {uid: A/m²}
-    or None, 'layers': {uid: layer}, 'parts': {uid: {layer: {'value', 'surface',
-    'limit'}}}, 'value', 'electrode', 'limit', 'ok', 'over': [uid], 'note'}``.
+    """Current density of the electrodes for earth currents against its limit, or None if it cannot be worked out:
+    ``{'checks': {uid: [check]}, 'electrode', 'where', 'value', 'limit', 'ok', 'over': [uid], 'standard', 'note'}``.
 
-    The value of an electrode is its current divided by its surface. With two
-    soil layers this is done for its part in each layer, against the limit of
-    that layer, because the current gathers in the layer that conducts better
-    (ADR 0102 D3). ``electrodes``, ``limits`` and ``layers`` are those of the
-    worst part. ``electrode`` is the worst one, with its ``value`` and
-    ``limit``: the highest against its limit, or the highest of all without limits.
-
-    With backfill all this is at the edge of the soil, where the limit applies. ``metal`` is the average at the metal inside
-    the backfill. It has no limit, as the formulas of the standards are for soil (ADR 0104 D6)."""
-    if not any(phasors(currents).values()):
+    A check is ``{'where' (words for a sentence), 'layer', 'metal' (True at the metal inside a backfill), 'surface' (m²),
+    'value', 'limit' (A/m²), 'ok'}``, see :func:`_checks`. The worst one is the first of an electrode. ``electrode``,
+    ``where``, ``value`` and ``limit`` are those of the worst check of all, which is the highest against its limit."""
+    limit = permissible.density(layout, t_s)
+    ground = soil(project, layout)
+    parts, checks = _electrode_parts(layout, currents), {}
+    for item in layout['electrodes']:
+        if item['uid'] in parts:
+            checks[item['uid']] = _checks(item, parts[item['uid']], ground, limit)
+    if not any(check['value'] for found in checks.values() for check in found):
         return None
-    limits, note = permissible.density(project, layout, t_s)
-    parts = {}
-    for uid, layers in _electrode_parts(layout, currents).items():
-        parts[uid] = {layer: {'value': abs(current)/surface, 'surface': surface, 'limit': limits[layer] if limits else None}
-                      for layer, (current, surface) in layers.items()}
-    if not any(part['value'] for layers in parts.values() for part in layers.values()):
-        return None
+    electrode = max(checks, key=lambda uid: _severity(checks[uid][0]))
+    worst, over = checks[electrode][0], [uid for uid, found in checks.items() if not found[0]['ok']]
+    return {'checks': checks, 'electrode': electrode, **{key: worst[key] for key in ('where', 'value', 'limit', 'ok')},
+            'over': over, 'standard': limit.standard, 'note': limit.note}
 
-    def severity(part):
-        return (part['value']/part['limit'] if limits else 0, part['value'])
 
-    layers = {uid: max(found, key=lambda layer: severity(found[layer])) for uid, found in parts.items()}
-    worst = {uid: parts[uid][layer] for uid, layer in layers.items()}
-    electrode = max(worst, key=lambda uid: severity(worst[uid]))
-    over = [uid for uid, part in worst.items() if limits and part['value'] > part['limit']]
-    totals = electrode_currents(layout, currents)
-    metal = {item['uid']: abs(totals[item['uid']])/geometry.surface(item) for item in layout['electrodes']
-             if backfill_of(item) and item['uid'] in totals}
-    return {'electrodes': {uid: part['value'] for uid, part in worst.items()}, 'metal': metal,
-            'limits': {uid: part['limit'] for uid, part in worst.items()} if limits else None, 'layers': layers, 'parts': parts,
-            'value': worst[electrode]['value'], 'electrode': electrode, 'limit': worst[electrode]['limit'],
-            'ok': not over if limits else None, 'over': over, 'note': note,
-            'standard': permissible.density_standard(layout)}
+def _severity(check):
+    return check['value']/check['limit']
+
+
+def _checks(electrode, parts, ground, limit):
+    """Checks of one electrode, the worst first. The current must not dry out what is around the metal: that is the soil,
+    or with backfill first the backfill at the metal, and then the soil at the edge of the backfill. Each soil layer that
+    the electrode reaches is judged by itself, because the current gathers in the one that conducts better."""
+    backfill, rho = backfill_of(electrode), layer_resistivities(ground)
+    # Step 1: the surfaces that give current: [(words, is it metal in a backfill, {layer: m²}, {layer: A/m²})]
+    edges = {layer: surface for layer, (_current, surface) in parts.items()}
+    places = [('at the edge of the backfill' if backfill else '', False, edges, {layer: limit.at(rho[layer]) for layer in parts})]
+    if backfill:
+        # The metal is divided between the layers as the edge of the backfill is
+        share = geometry.surface(electrode)/sum(edges.values())
+        places.append(('at the metal', True, {layer: surface*share for layer, surface in edges.items()},
+                       dict.fromkeys(parts, limit.at(backfill.rho))))
+
+    # Step 2: each of them in each layer
+    checks = {}
+    for words, metal, surfaces, limits in places:
+        for layer in parts:
+            shares, over = _judged_with(layer, parts, electrode, ground)
+            surface = sum(share*surfaces[name] for name, share in shares.items())
+            value = sum(share*abs(parts[name][0]) for name, share in shares.items())/surface
+            most = sum(share*surfaces[name]*limits[name] for name, share in shares.items())/surface
+            where = ' '.join(text for text in (words, over) if text)
+            # A short electrode is judged as a whole, which is the same check for both layers
+            checks[where] = {'where': where, 'layer': layer, 'metal': metal, 'surface': surface, 'value': value, 'limit': most,
+                             'ok': value <= most}
+    return sorted(checks.values(), key=_severity, reverse=True)
+
+
+def _judged_with(layer, parts, electrode, ground):
+    """``({layer: share}, words)``: how much of each part of an electrode is judged for the part in ``layer``. That is all of
+    this part. If it is shorter than JUDGED_LENGTH, so much of the part in the other layer is added that both have this
+    length together, or all of it if the electrode is shorter."""
+    if not is_layered(ground):
+        return {layer: 1.0}, ''
+    if len(parts) == 1:
+        return {layer: 1.0}, 'in the %s layer' % layer
+    top, bottom = backfills.depths(electrode)
+    lengths = {'upper': ground.layer_depth - top, 'lower': bottom - ground.layer_depth}
+    other = 'lower' if layer == 'upper' else 'upper'
+    share = min(max(JUDGED_LENGTH - lengths[layer], 0.0)/lengths[other], 1.0)
+    words = ('in the %s layer' % layer if not share else 'over the whole electrode' if share == 1.0
+             else 'over %g m with the part in the %s layer' % (JUDGED_LENGTH, layer))
+    return {layer: 1.0, other: share}, words
 
 
 def _electrode_parts(layout, currents):
@@ -154,43 +189,24 @@ def _row(caption, value, unit, tooltip):
     return {'caption': caption, 'value': value, 'unit': unit, 'tooltip': tooltip}
 
 
-def _density_rows(parts, layered, metal):
-    """Current density of an electrode, with two soil layers for each layer it reaches and with the limit there. ``metal``:
-    that at the metal inside a backfill, or None without backfill"""
-    where = 'electrode' if metal is None else 'edge of the backfill'
-    if not layered:
-        part = parts['upper']
-        text = ('Average over the electrode: its current divided by its surface in the soil of %.3g m².' if metal is None else
-                'Average at the edge of the backfill, where the soil starts: the current of the electrode divided by the surface '
-                'there of %.3g m².')
-        return [_row('Current density', part['value'], 'A/m²', text % part['surface'])]
+def _density_rows(checks, standard):
+    """Current density of an electrode and its limit, for each of its checks"""
     rows = []
-    for layer, part in parts.items():
-        rows.append(_row('Current density, %s layer' % layer, part['value'], 'A/m²', 'Average over the part of the %s in '
-                         'the %s soil layer: the current from this part divided by its surface of %.3g m².'
-                         % (where, layer, part['surface'])))
-        if part['limit'] is not None:
-            rows.append(_row('Limit, %s layer' % layer, part['limit'], 'A/m²', 'Highest permissible current density in the %s '
-                             'soil layer.' % layer))
+    for check in checks:
+        what, place = (', ' + check['where'], ' ' + check['where']) if check['where'] else ('', '')
+        rows += [_row('Current density' + what, check['value'], 'A/m²', 'Average%s: the current divided by the surface there of '
+                      '%.3g m².' % (place, check['surface'])),
+                 _row('Limit' + what, check['limit'], 'A/m²', 'Highest permissible current density%s by %s, for this fault.'
+                      % (place, standard))]
     return rows
 
 
-def _backfill_rows(metal, concrete):
-    """Results inside a backfill. ``concrete``: of :func:`.backfill.concrete` for this electrode, or None"""
-    rows = [_row('Current density, metal', metal, 'A/m²', 'Average at the metal inside the backfill. For information only: the '
-                 'limits of the standards are for soil.')]
-    if concrete and concrete['limit'] is not None:
-        rows.append(_row('IE limit, concrete', concrete['limit'], 'A', 'Highest current of this electrode by IEEE 80, Figure 26. '
-                         'Above it the moisture in the concrete can turn into steam and split it.'))
-    return rows
-
-
-def electrode_results(layout, names, density=None, peaks=None, concrete=None):
+def electrode_results(layout, names, density=None, peaks=None):
     """``{electrode uid: rows}`` of the results of each electrode for the
     earth currents of the layout; a row is ``{'caption', 'value', 'unit',
     'tooltip'}``. ``names``: ``{network uid: name}``; ``density``: result of
     :func:`densities`; ``peaks``: of :func:`highest_element_densities`, None if
-    the elements are not in memory; ``concrete``: of :func:`.backfill.concrete`"""
+    the elements are not in memory"""
     each = electrode_currents(layout, layout['currents'])
     if each is None:
         return {}
@@ -214,15 +230,12 @@ def electrode_results(layout, names, density=None, peaks=None, concrete=None):
         if length:
             rows.append(_row('IE per metre', abs(current)/length, 'A/m', 'Mean current into the soil for each metre of the '
                              'conductor.'))
-        if density and item['uid'] in density['electrodes']:
-            metal = density['metal'].get(item['uid'])
-            rows += _density_rows(density['parts'][item['uid']], layout['values']['soil'] == SOIL_TWO_LAYERS, metal)
+        if density and item['uid'] in density['checks']:
+            rows += _density_rows(density['checks'][item['uid']], density['standard'])
             if peaks and item['uid'] in peaks:
                 rows.append(_row('Highest density', max(peaks[item['uid']].values()), 'A/m²', 'At the element with the highest current '
                                  'density. More current flows into the soil near the ends and edges, so this is above the '
                                  'average. It depends on the element size and is not compared with the limit.'))
-            if metal is not None:
-                rows += _backfill_rows(metal, (concrete or {}).get(item['uid']))
         rows.append(_row('UE', voltages[network], 'V', 'Size of the voltage of %s, and so of this electrode, to remote earth.'
                          % names.get(network, '')))
         results[item['uid']] = rows
