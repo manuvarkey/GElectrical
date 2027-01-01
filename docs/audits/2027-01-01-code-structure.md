@@ -48,7 +48,7 @@ Double arrows go in both directions. The diagram leaves out arrows that only ski
 
 There is no import cycle when modules are loaded. The cycles are between packages.
 
-*F1 to F5 were corrected on 2027-01-01 ([validation log](../migration/validation.md)). The text below describes the state before.*
+*F1 to F5, F8, F10, F12, F13 and F17 were corrected on 2027-01-01 ([validation log](../migration/validation.md)). The text below describes the state before.*
 
 ## 2. The mandatory rules
 
@@ -79,16 +79,16 @@ There is no import cycle when modules are loaded. The cycles are between package
 | F5 | **Done,** also in `get_reference_code`. Renumbering can give a reference twice | `gelectrical/model/project.py:654` | Two devices with one name in messages and reports | `removeprefix` in place of `lstrip` | small | low | no, names only |
 | F6 | Parts of the loader are outside `persistence` | `project.py:779-824`, `line.py:1068-1075`, `earthnetworks.py:418-473` (all in `gelectrical/`) | The order of the migrations is in the project model, and part of it again in `persistence/blocks.py:186` | One function in `persistence` that returns current data | medium | medium | no |
 | F7 | Packages depend on each other in both directions | `elementmodel/switch.py:30-31`, `line.py:31`, `load.py:29`, `transformer.py:30`; `core/fields.py:477`, `core/database.py:260`; `model/project.py:41-42` | Imports inside functions hide it; no test stops new ones | Move the curve modules below the elements, then test the directions | medium | low | no |
-| F8 | Statistics of a time series are written as text and read back from it in two places | written `model/studyresults.py:561`; read `reports/document/formatting.py:37`, `modern/src/format.ts:36` | A change of the wording breaks the report and the app | Send minimum, mean and maximum as numbers beside the text | small | low | no |
+| F8 | **Done.** Statistics of a time series are written as text and read back from it in two places | written `model/studyresults.py:561`; read `reports/document/formatting.py:37`, `modern/src/format.ts:36` | A change of the wording breaks the report and the app | Send minimum, mean and maximum as numbers beside the text | small | low | no |
 | F9 | The combined protection view is worked out twice | `gelectrical/reports/coordinationgraph.py:131-290`, `modern/src/combined.ts:147-302` | Accepted in ADR 0078, held together by a comment ("keep the two alike") | One Python function for axis range, factors and shifts; each side only draws | medium | low | no |
-| F10 | The steps to build a network are written out in six places | `model/project.py:426-431`, `persistence/migrations.py:539-541`, `reports/document/context.py:116-125`, `services/earthnetworks.py`, `services/drawing.py` (twice) | The caller must know the order | One constructor function of `NetworkModel` | small | low | no |
+| F10 | **Done.** The steps to build a network are written out in six places | `model/project.py:426-431`, `persistence/migrations.py:539-541`, `reports/document/context.py:116-125`, `services/earthnetworks.py`, `services/drawing.py` (twice) | The caller must know the order | One constructor function of `NetworkModel` | small | low | no |
 | F11 | `Line` is the base class and also the generic line | `elementmodel/line.py:197`, `243`, `324`, `605`, `613`, `627`, `658` | Seven tests for "am I the generic line?" | A class `GenericLine(Line)` with the same element code | medium | medium | no |
-| F12 | MCP searches the equipment library itself | `modern/backend/mcp/tools.py:440-465` against `services/library.py:38-56` | Two searches that can differ | Let the service accept an element code or a uid | small | low | no |
-| F13 | The service decides when an earthing preset applies | `modern/backend/services/drawing.py:370-374`, `486-490` | The CLI or another caller gets another behaviour | One engine function for "earthing system was set" | small | low | no |
+| F12 | **Done.** MCP searches the equipment library itself | `modern/backend/mcp/tools.py:440-465` against `services/library.py:38-56` | Two searches that can differ | Let the service accept an element code or a uid | small | low | no |
+| F13 | **Done.** The service decides when an earthing preset applies | `modern/backend/services/drawing.py:370-374`, `486-490` | The CLI or another caller gets another behaviour | One engine function for "earthing system was set" | small | low | no |
 | F14 | Positions in a list are used as names of a laying type | `elementmodel/line.py:1188-1193`, `1577-1589`, `1621-1663`, `1683` | The reader must count entries; a new entry in the list shifts the meaning | Named constants | small | low | no |
 | F15 | All curve types are built in one function of about 400 lines with copied tables | `model/protection.py:452-860` | A tolerance changed in one branch is easily missed in another (585/746, 592/850) | Shared parameter groups; one function per type | medium | medium | no |
 | F16 | The list of the parts of a project is repeated | `model/project.py` (load, save, clear), `backend/document.py` (snapshot, compare, restore) | A new part must be added in about eight places; a forgotten one is lost by undo | First a test that changes each part and undoes it; then decide | small | low | no |
-| F17 | Small repetitions in the services and tools | see below | Little each | Do together with other work | small | low | no |
+| F17 | **Done.** Small repetitions in the services and tools | see below | Little each | Do together with other work | small | low | no |
 
 ### F1: the RCCB gives the rated current
 
@@ -161,7 +161,7 @@ Backlog C46 (clipboard elements skip the migrations) becomes simple with one suc
 Each step can be reviewed and merged alone. Steps 1 to 5 move no result.
 
 1. **Small corrections**: F3, F4, F5, each with a test. *Done 2027-01-01.*
-2. **One place for shared steps**: F8, F10, F12, F13 and the services part of F17.
+2. **One place for shared steps**: F8, F10, F12, F13 and F17. *Done 2027-01-01.*
 3. **Loader**: F6, checked by loading every sample and test project before and after.
 4. **Directions**: F7, with the extended layer test.
 5. **Test for F16**, then F14 and F11.
