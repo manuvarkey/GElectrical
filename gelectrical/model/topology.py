@@ -66,6 +66,9 @@ class SupplyPart(NamedTuple):
         return self.grids + self.generators
 
 
+# The devices that start and end a circuit (:meth:`NetworkTopology.circuit_devices`)
+CIRCUIT_DEVICE_CODES = ('element_circuitbreaker', 'element_fuse')
+
 # What :meth:`NetworkTopology.devices_above` looks for
 NEAREST = 'nearest'          # the next device, even one without a tripping curve
 CLEARING = 'clearing'        # the next device that is there to clear a fault
@@ -470,6 +473,32 @@ class NetworkTopology:
             else:
                 found[key] = element
         return found
+
+    def circuit_devices(self, ekey):
+        """The breakers and fuses of the circuit that an element belongs to: ``(above, below)``,
+        each as ``{ekey: element}`` with the nearest first.
+
+        A circuit starts at a breaker or fuse, and ends where the next one starts another circuit.
+        An RCCB does neither, as it gives no overcurrent protection. It is a part of the circuit, and
+        the search goes on behind it. A contactor is a part of the circuit too, also one with an
+        overload relay, and is not listed.
+
+        * ``above``: the breaker or fuse at the start of the circuit, and the RCCBs on the way to it.
+        * ``below``: the breakers and fuses that end the circuit.
+
+        This answer is not kept, as the type of a breaker can change while the graph stays the same."""
+        def found_by(nearest):
+            found, pending = dict(), [ekey]
+            while pending:
+                for key, element in sorted(nearest(pending.pop(0), CIRCUIT_DEVICE_CODES).items()):
+                    if key not in found:
+                        found[key] = element
+                        if only_earth_faults(element):
+                            pending.append(key)
+            return found
+        below = found_by(self.nearest_below)
+        return (found_by(self.nearest_above),
+                {key: element for key, element in below.items() if not only_earth_faults(element)})
 
     @remembered
     def transformers_between(self, gnode, device_key):

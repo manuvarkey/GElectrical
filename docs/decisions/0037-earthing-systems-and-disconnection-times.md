@@ -109,6 +109,8 @@ circuit per IEC 60050-826):
   **distribution circuit**.
 - The rated current of the circuit is In of its protective device, not the
   load current.
+- An RCCB gives no overcurrent protection, so it does not start or end a
+  circuit ([ADR 0106](0106-rated-current-of-a-circuit-with-an-rccb.md)).
 - Table 41.1 applies to final circuits with In ≤ 63 A when any downstream
   load has `supply_type = Socket outlets`, and with In ≤ 32 A when all
   downstream loads are fixed equipment. Other final circuits use the

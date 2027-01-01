@@ -116,6 +116,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0103](0103-earthing-soil-measurements.md) | Earthing design: soil measurements with four pins, table field of the property inspector | Accepted |
 | [0104](0104-earthing-backfill.md) | Earthing design: backfill around electrodes, check of concrete, plates in both soil layers | Accepted |
 | [0105](0105-current-density-at-the-metal-and-in-the-soil.md) | Earthing design: one check of the current density, at the metal and at the edge of the soil; 40 A/m² for faults that are not cleared; the standard is an input (IS 3043, ENA EREC S34, IEEE 142) | Accepted |
+| [0106](0106-rated-current-of-a-circuit-with-an-rccb.md) | An RCCB does not start or end a circuit: the rated current and the disconnection time limit follow from the breaker or fuse above it | Accepted |
 
 ## Template
 

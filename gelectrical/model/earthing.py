@@ -54,7 +54,6 @@ from .topology import CLEARING, RCD
 
 log = logging.getLogger(__name__)
 
-PROTECTIVE_DEVICE_CODES = ('element_circuitbreaker', 'element_fuse')
 FINAL_LIMIT_SOCKETS_A = 63  # IEC 60364-4-41 411.3.2.2
 FINAL_LIMIT_FIXED_A = 32
 
@@ -247,35 +246,34 @@ class EarthingModel:
     # Disconnection time limit (ADR 0037 section 3)
 
     def circuit_class(self, ekey):
-        """``(circuit_type, In, basis)`` of a line or load.
+        """``(circuit_type, In, basis)`` of a line or load (ADR 0106).
 
-        ``In`` is the rating of the circuit's protective device (None if there
-        is none). A circuit type other than *Auto* set on that device decides
-        the type for the whole circuit."""
+        * An RCCB gives no overcurrent protection, so it does not start or end a circuit
+          (:meth:`NetworkTopology.circuit_devices`).
+        * ``In`` is the rated current of the circuit: the lowest one of the breaker or fuse at its
+          start and the RCCBs from there to the element. So an RCCB never raises it. It is None
+          without any of these devices.
+        * A circuit type other than *Auto*, set on one of these devices, holds for all that is
+          below the device in the circuit. If several have one, the nearest to the element counts."""
         net = self.network
         element = net.base_elements[ekey]
 
         # Step 1: find the loads and devices of the circuit
-        if element.code in constants.LOAD_ELEMENT_CODES:
-            loads = {ekey: element}
-            downstream_devices = {}
-        else:
-            loads = net.topology.nearest_below(ekey, constants.LOAD_ELEMENT_CODES)
-            downstream_devices = net.topology.nearest_below(ekey, PROTECTIVE_DEVICE_CODES)
-        devices = net.topology.nearest_above(ekey, PROTECTIVE_DEVICE_CODES)
-        currents = [device.fields['In']['value'] for device in devices.values() if device.fields['In']['value']]
+        loads = ({ekey: element} if element.code in constants.LOAD_ELEMENT_CODES
+                 else net.topology.nearest_below(ekey, constants.LOAD_ELEMENT_CODES))
+        above, below = net.topology.circuit_devices(ekey)
+        currents = [device.fields['In']['value'] for device in above.values() if device.fields['In']['value']]
         i_n = min(currents) if currents else None
 
-        # Step 2: a type set by hand on the device wins
-        manual = next((device.fields['circuit_type']['value'] for _key, device in sorted(devices.items())
-                       if device.fields['circuit_type']['value'] != constants.CIRCUIT_TYPE_AUTO),
-                      constants.CIRCUIT_TYPE_AUTO)
-        if manual != constants.CIRCUIT_TYPE_AUTO:
+        # Step 2: a type set by hand on a device above wins, the nearest first
+        manual = next((device.fields['circuit_type']['value'] for device in above.values()
+                       if device.fields['circuit_type']['value'] != constants.CIRCUIT_TYPE_AUTO), None)
+        if manual:
             return manual, i_n, 'circuit type set'
 
         # Step 3: otherwise classify from what the circuit feeds. A circuit
-        # with more devices below it is a distribution circuit.
-        if downstream_devices or not loads:
+        # that feeds other circuits is a distribution circuit.
+        if below or not loads:
             return constants.CIRCUIT_TYPE_DISTRIBUTION, i_n, 'distribution circuit'
         sockets = any(load.fields['supply_type']['value'] == constants.SUPPLY_TYPE_SOCKETS
                       for load in loads.values())
