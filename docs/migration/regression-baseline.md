@@ -127,8 +127,10 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
 
-**Pending, for approval by the owner:** F5 of the [evaluation of the code structure](../audits/2027-01-01-code-structure.md), on the branch `claude/structure-steps-1-2`. Two references in `renumber.json`, mode
-*Selected elements only*. No calculated value and no verdict moves. Until the update, `test_project_matches_baseline` fails for these two projects.
+No update is pending.
+
+Applied on 2027-01-01, approved by the owner on the same day: F5 of the [evaluation of the code structure](../audits/2027-01-01-code-structure.md), on the branch `claude/structure-steps-1-2`. Two references in `renumber.json`, mode
+*Selected elements only*. No calculated value and no verdict moves.
 
 | Project | Element | Reference before | After | Why |
 | --- | --- | --- | --- | --- |

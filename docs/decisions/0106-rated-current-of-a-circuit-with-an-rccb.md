@@ -1,6 +1,6 @@
 # 0106. Rated current and type of a circuit with an RCCB
 
-- Status: Accepted by the owner, 2027-01-01 (decisions D1 and D3). D2 follows from them and is to be confirmed
+- Status: Accepted by the owner, 2027-01-01 (all decisions)
 - Date: 2027-01-01
 - Related: [evaluation of the code structure](../audits/2027-01-01-code-structure.md) F1, [ADR 0037](0037-earthing-systems-and-disconnection-times.md) section 3,
   [ADR 0092](0092-line-checks-rccb-neutral-and-missing-rating.md)
