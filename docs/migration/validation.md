@@ -7243,3 +7243,32 @@ A plate in a pit has 360 elements and takes 0.1 s (0.2 s in two layers); a mesh 
 
 After the merge with the unit symbols (2027-01-01): the 8303 values without backfill are the same, only the unit text Ohm is now Ω. The earthing, report and return path tests of the engine (544), the service tests of the earthing
 design, MCP, properties and reports (163 passed, 2 skipped), the baseline and its wording tests (84), `npm run check` and the browser tests of earthing (13) pass. The other suites were not run again.
+
+## Prospective peak in the report and the graph (2027-01-01)
+
+*Current on branch `claude/icw-time-c177`, not merged; the owner decides on the moved baseline values.* Backlog C190,
+[ADR 0059 A1](../decisions/0059-let-through-data-and-short-circuit-selectivity.md).
+
+- The factor n of IEC 60947-2 Table 2 is the peak divided by the rms current. The code had √2 a second time.
+- The column *Prospective peak* of the selectivity table uses the peak factor κ of the fault, like the checks, and n × Ik only where κ is not known.
+- Where κ is not known, the checks limit the cut-off peak with the largest peak there can be (κ = 2) in place of n, as n is a value for tests and the real peak can be higher.
+
+Column *Prospective peak* (kA), 49 rows in 9 projects. 45 rows use κ. The 4 rows of `cov_two_wire` use n, as there is no three phase fault there:
+
+| Project | Before → now |
+| --- | --- |
+| `cov_earth_cases` | 15.67 → 9.40 (3 rows), 8.91 → 6.18 |
+| `cov_earth_faults` | 8.96 → 6.22 (5) |
+| `cov_earth_topology` | 5.32 → 3.82 |
+| `cov_earthing` | 15.81 → 9.49 |
+| `cov_generator_supply` | 74.83 → 57.31 (3), 22.48 → 15.56 (3), 10.86 → 8.52, 35.15 → 31.49, 44.92 → 40.23, 2.09 → 2.29 (3), 1.14 → 1.33, 2.45 → 2.77 (2) |
+| `cov_multisheet` | 19.47 → 19.72 (2), 7.09 → 4.96 (3), 8.65 → 6.12 (2) |
+| `cov_neutral_currents` | 7.49 → 5.27 (2), 10.96 → 7.55, 9.16 → 7.02, 3.32 → 3.47, 2.86 → 2.53 (2) |
+| `cov_two_wire` | 1.98 → 1.40 (3), 2.64 → 1.87 |
+| `sample__sample` | 53.65 → 39.25 (4), 11.47 → 7.88 |
+
+The note below the table says how the peak is found. The line of the cut-off peak graph is n × Ik and 29.3 % lower. Nothing else moves: no other file of the capture
+of the 24 projects, no verdict, and none of the 4622 selectivity pairs of library devices.
+
+Tests: engine 3431 passed, 24 expected failures; services 566 passed, 2 skipped, 2 failed; baseline and the other project suites 75 passed, 9 failed. The 11 failures are the report texts
+of the 9 projects above. `npm run check` passes (373 and 106 tests). Not run: Storybook build, browser tests, sidecar and desktop checks.

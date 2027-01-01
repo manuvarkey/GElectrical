@@ -1,6 +1,7 @@
 """Sections of ADR 0071: bill of quantities, schedules, earthing, drawings,
 overlays and graphs. The values are compared with the results they show."""
 
+import math
 import os
 import dataclasses
 import re
@@ -345,3 +346,16 @@ def test_limits_in_the_captions_are_those_of_the_project(sample):
     assert ruleinfo.shown_caption(rules['L-03'], settings) == 'Line loss % < 3 %'
     # Every other caption is printed as it is
     assert all(ruleinfo.shown_caption(rule, settings) == rule.caption for rule in rules.values() if not rule.limits)
+
+
+def test_prospective_peak_uses_the_peak_factor_of_the_fault(sample):
+    from gelectrical.model.shortcircuitdata import n_factor
+    rows = ROWS['schedule_selectivity'](sample)
+    found = [sample.analysis.selectivity.result(key) for key, element in sample.elements.items()
+             if element.code in constants.PROTECTION_ELEMENT_CODES]
+    found = [result for result in found if result]
+    assert len(rows) == len(found) > 0
+    assert sorted(row['peak'] for row in rows) == pytest.approx(
+        sorted(result.ik_max_a/1000*(result.kappa*math.sqrt(2) if result.kappa else n_factor(result.ik_max_a/1000))
+               for result in found))
+    assert all(result.kappa for result in found)

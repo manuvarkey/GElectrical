@@ -41,9 +41,10 @@ SELECTIVITY_NOTE = ('Is is the largest fault current at which a device opens and
                     'the circuit the device protects, line to line or line to earth as the earthing allows. Is '
                     'comes from the trip curves, or above the instantaneous trip of the upstream device from the '
                     'let-through energy (upstream fuse), the cut-off peak (upstream breaker) or the short-time '
-                    'withstand Icw, where the devices have that data. The prospective peak (n × √2 × Ik max, IEC '
-                    '60947-2) and I²t (Ik max² × 0.01 s, without the DC part of the fault current) are what the '
-                    'fault would let through with no limiting device.')
+                    'withstand Icw, where the devices have that data. The prospective peak (κ × √2 × Ik max, '
+                    'with the peak factor κ of the fault; where κ is not known, n × Ik max with the factor n of '
+                    'IEC 60947-2) and I²t (Ik max² × 0.01 s, without the DC part of the fault current) are what '
+                    'the fault would let through with no limiting device.')
 VOLTAGES_NOTE = ('UE: voltage of the earth electrode against remote earth, for an earth fault at the node. UE received: '
                  'the highest for an earth fault at another node. UE permissible: the highest UE that needs no touch '
                  'voltage measures. Uf: voltage on the enclosures of LV equipment for the worst HV earth fault, and UTp '
@@ -257,11 +258,12 @@ def _selectivity_rows(context):
         if found is None:
             continue
         # Prospective (non-limiting) values at Ik max, for reference (ADR 0059
-        # addendum A1): peak n x sqrt 2 x Ik, I2t = Ik2 x 0.01 s, no DC part (kappa 1)
+        # addendum A1): the peak as in the checks, I2t = Ik2 x 0.01 s, no DC part (kappa 1)
         ik_ka = found.ik_max_a/1000
         rows.append({'ref': reference(element),
                      'upstream': reference(context.elements[found.upstream]) if found.upstream in context.elements else Cell(None),
-                     'ik_max': ik_ka, 'ik_min': context.analysis.fault_zones.ik_min(key), 'peak': prospective_peak_ka(ik_ka),
+                     'ik_max': ik_ka, 'ik_min': context.analysis.fault_zones.ik_min(key),
+                     'peak': prospective_peak_ka(ik_ka, found.kappa),
                      'i2t': Cell(prospective_i2t(ik_ka, 1, 50), decimals=0, fixed=True, thousands=True), 'is': found.is_a/1000,
                      'method': '%s, %s' % (found.method, found.note) if found.note else found.method,
                      'selectivity': _selectivity(found.result)})

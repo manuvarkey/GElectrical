@@ -888,7 +888,8 @@ def test_library_tools_are_up_to_date():
 def test_n_factor_by_fault_current(i_ka, n):
     from gelectrical.model.shortcircuitdata import n_factor, prospective_peak_ka
     assert n_factor(i_ka) == n
-    assert prospective_peak_ka(i_ka) == pytest.approx(n*math.sqrt(2)*i_ka)
+    # n is the peak divided by the rms value: 10 kA at cos phi 0.5 has a peak of 17 kA
+    assert prospective_peak_ka(i_ka) == pytest.approx(n*i_ka)
     # kappa of the node result replaces n
     assert prospective_peak_ka(i_ka, kappa=1.8) == pytest.approx(1.8*math.sqrt(2)*i_ka)
 
@@ -904,8 +905,8 @@ def test_let_through_is_limited_to_the_prospective_values():
     # Without a known kappa the largest DC part there can be, 0.02 s
     assert sc.i2t_limited(1, kappa=1.5) == pytest.approx(1e6*0.02082, rel=1e-3)
     assert sc.i2t_limited(1) == pytest.approx(3e4)
-    # Peak at 1 kA: n x sqrt 2 x Ik = 1.994 kA, or kappa x sqrt 2 x Ik
-    assert sc.ipk_limited(1) == pytest.approx(1.41*math.sqrt(2))
+    # Peak at 1 kA: kappa x sqrt 2 x Ik, without a known kappa the largest there can be
+    assert sc.ipk_limited(1) == pytest.approx(2*math.sqrt(2))
     assert sc.ipk_limited(1, kappa=1.8) == pytest.approx(1.8*math.sqrt(2))
     # A chart below the prospective values is used as it is
     sc = ShortCircuitData(block(), 16, 0.415)
@@ -933,12 +934,12 @@ def test_prospective_reference_lines_on_the_let_through_graphs():
     # A step at each change of n, rising throughout
     assert all(b >= a for a, b in zip(peak['xval'], peak['xval'][1:]))
     assert all(b > a for a, b in zip(peak['yval'], peak['yval'][1:]))
-    assert peak['yval'][-1] == pytest.approx(2.2*math.sqrt(2)*peak['xval'][-1])
+    assert peak['yval'][-1] == pytest.approx(2.2*peak['xval'][-1])
 
 
 def test_prospective_peak_line_uses_the_current_at_the_device():
     # Two devices at 415 V drawn at 11 kV: n is that of the fault at 415 V.
-    # 25 kA has n = 2.1, so its peak is 74.2 kA; both are drawn x 0.415/11.
+    # 25 kA has n = 2.1, so its peak is 52.5 kA; both are drawn x 0.415/11.
     from gelectrical.model import coordination
     net, k, nodes = _radial_mcbs(down_block=block())
     q1, q2 = net.model.base_elements[k['Q1']], net.model.base_elements[k['Q2']]
@@ -952,7 +953,7 @@ def test_prospective_peak_line_uses_the_current_at_the_device():
     scale = 0.415/11
     lv = both[1]
     drawn = np.exp(np.interp(math.log(25000*scale), np.log(lv['xval']), np.log(lv['yval'])))
-    assert drawn == pytest.approx(2.1*math.sqrt(2)*25000*scale)
+    assert drawn == pytest.approx(2.1*25000*scale)
     # At one voltage there is one line, the same as before
     assert lines([0.415, 0.415]) == [coordination.prospective_items()['peak']]
 

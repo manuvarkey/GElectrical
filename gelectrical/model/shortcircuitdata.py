@@ -268,8 +268,8 @@ def _same(a, b):
 # Prospective (non-limiting) values (addendum A1)
 
 def n_factor(i_ka):
-    """Peak factor n of IEC 60947-2 Table 2 (IEC 60947-1 Table 16 below
-    4.5 kA) for the rms fault current ``i_ka``"""
+    """Factor n of IEC 60947-2 Table 2 (IEC 60947-1 Table 16 below 4.5 kA) for the
+    fault current ``i_ka``: the peak divided by the rms value, so sqrt 2 is in it"""
     for limit, factor in N_FACTOR:
         if i_ka <= limit*(1 + MATCH_TOLERANCE):
             return factor
@@ -278,10 +278,8 @@ def n_factor(i_ka):
 
 def prospective_peak_ka(i_ka, kappa=None):
     """Prospective peak (kA) of a fault of ``i_ka`` rms: kappa x sqrt 2 x
-    Ik with the kappa of the short-circuit result at the node, else n x
-    sqrt 2 x Ik"""
-    factor = kappa if kappa and kappa > 0 else n_factor(i_ka)
-    return factor*math.sqrt(2)*i_ka
+    Ik with the kappa of the short-circuit result at the node, else n x Ik"""
+    return i_ka*(kappa*math.sqrt(2) if kappa else n_factor(i_ka))
 
 
 def dc_time(t_s, kappa, frequency_hz):
@@ -302,7 +300,7 @@ def prospective_i2t(i_ka, kappa, frequency_hz):
 
 
 def prospective_peak_points(i_lo_a, i_hi_a):
-    """``(xval, yval)`` in A of the n x sqrt 2 x Ik line from ``i_lo_a`` to
+    """``(xval, yval)`` in A of the n x Ik line from ``i_lo_a`` to
     ``i_hi_a``, with a vertical step at each change of n"""
     xval, yval = [i_lo_a], [prospective_peak_ka(i_lo_a/1000)*1000]
     for limit, factor in N_FACTOR[:-1]:
@@ -310,7 +308,7 @@ def prospective_peak_points(i_lo_a, i_hi_a):
         if i_lo_a < current < i_hi_a:
             next_factor = n_factor(limit*(1 + 10*MATCH_TOLERANCE))
             xval += [current, current]
-            yval += [factor*math.sqrt(2)*current, next_factor*math.sqrt(2)*current]
+            yval += [factor*current, next_factor*current]
     xval.append(i_hi_a)
     yval.append(prospective_peak_ka(i_hi_a/1000)*1000)
     return xval, yval
@@ -507,9 +505,10 @@ class ShortCircuitData:
         return None if value is None else min(value, prospective_i2t(i_ka, kappa, self.frequency_hz))
 
     def ipk_limited(self, i_ka, kappa=None):
-        """:meth:`ipk` limited to the prospective peak, or None"""
+        """:meth:`ipk` limited to the prospective peak, or None. If ``kappa`` is None (not known),
+        to the largest peak there can be: n is a value for tests, and the real peak can be higher"""
         value = self.ipk(i_ka)
-        return None if value is None else min(value, prospective_peak_ka(i_ka, kappa))
+        return None if value is None else min(value, prospective_peak_ka(i_ka, kappa or KAPPA_MAX))
 
     def i2t_points(self):
         """``[(kA, A²s)]`` of the I²t to draw: the chart points, or a flat
