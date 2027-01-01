@@ -652,11 +652,10 @@ A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV ca
             self.metallic_values = None
 
     def project_settings_changed(self, project_settings):
-        """Project settings replaced: the earth return of a generic line
-        follows the project frequency and earth resistivity"""
+        """Project settings replaced: the impedances of a line follow the
+        project frequency and earth resistivity"""
         ElementModel.project_settings_changed(self, project_settings)
-        if 'return_distance_mm' in self.fields:
-            self.update_return_fields()
+        self.calculate_parameters()
 
     def choice(self, code):
         """The position of the value of a field in its list of choices"""
@@ -1700,12 +1699,6 @@ Use this element for overhead lines where parameters of the line are not known b
     def set_model_cleanup(self):
         self.calculate_parameters()
 
-    def project_settings_changed(self, project_settings):
-        """Recalculate: the impedances use the project earth resistivity when
-        the line has none of its own"""
-        Line.project_settings_changed(self, project_settings)
-        self.calculate_parameters()
-            
     def calculate_parameters(self):
         self.update_soil_resistivity_field()
         self.update_circuit_spacing_field()
@@ -1982,12 +1975,6 @@ Creates a bus trunking element with known parameters.
         # Step 3: coupled section (bus trunking has no parallel runs)
         return section_from_split(z_ph, z_pe, self.return_distance_mm(), self.fields['length_km']['value'],
                                   f_hz, self.soil_resistivity(rho_ohm_m))
-
-    def project_settings_changed(self, project_settings):
-        """Recalculate: an earth return zero sequence uses the project earth
-        resistivity and frequency"""
-        Line.project_settings_changed(self, project_settings)
-        self.calculate_parameters()
 
     def sc_resistances(self):
         """Resistances (Ohm/km) at 20 degC for the short circuit models,
