@@ -421,14 +421,8 @@ class ProjectModel:
     
     def setup_base_model(self, build_ana_model=True, add_node_elements=True):
         self.clear_status()
-        self.networkmodel = NetworkModel(self)
-        # Setup base elements
-        self.networkmodel.setup_base_elements()
+        self.networkmodel = NetworkModel.of_project(self, connections=build_ana_model)
         if build_ana_model:
-            # Setup node variables
-            self.networkmodel.setup_global_nodes()
-            # Build graph model
-            self.networkmodel.build_graph_model()
             self.status['net_model'] = True
             log.info('ProjectModel - setup_base_model - model generated')
             # Build and add node elements

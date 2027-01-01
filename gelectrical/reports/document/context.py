@@ -109,20 +109,17 @@ class ReportContext:
         from ...model.earthing import EarthingModel
         from ...model.networkmodel import NetworkModel
         settings = project.get_project_fields(full=True)
+        analysed = bool(options.get('powerflow') or options.get('sc_sym') or options.get('sc_gf'))
+        analysis = project.analysis if analysed else None
         # Step 1: a network model of its own lists the elements, with the node
         # elements that the analysis added. The one of the project is not
         # touched, as an export may be reading it.
-        network = NetworkModel(project)
-        network.setup_base_elements()
+        network = NetworkModel.of_project(project, connections=analysis is None)
         elements = network.base_elements
         # Step 2: connections from the analysis, or from the drawing without one
-        analysed = bool(options.get('powerflow') or options.get('sc_sym') or options.get('sc_gf'))
-        analysis = project.analysis if analysed else None
         if analysis is not None:
             network, earthing = analysis.network, analysis.earthing
         else:
-            network.setup_global_nodes()
-            network.build_graph_model()
             earthing = EarthingModel(network, settings)
         return cls(info=project_info(project),
                    elements=MappingProxyType(elements),

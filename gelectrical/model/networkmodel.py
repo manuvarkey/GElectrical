@@ -81,6 +81,17 @@ class NetworkModel:
 
     # Build models
 
+    @classmethod
+    def of_project(cls, project, connections=True):
+        """The network of the sheets of ``project`` as they are now. Without ``connections`` it only lists
+        the elements, and has no nodes and no graph"""
+        network = cls(project)
+        network.setup_base_elements()
+        if connections:
+            network.setup_global_nodes()
+            network.build_graph_model()
+        return network
+
     def setup_base_elements(self):
         """Populate self.base_elements"""
         self.base_elements = dict()

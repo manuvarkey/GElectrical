@@ -535,10 +535,7 @@ def finish_v0_to_v1(project):
     from ..model.networkmodel import NetworkModel  # avoids an import cycle
 
     # Step 1: nodes of the loaded project
-    network = NetworkModel(project)
-    network.setup_base_elements()
-    network.setup_global_nodes()
-    network.build_graph_model()
+    network = NetworkModel.of_project(project)
     graph = network.graph_with_status
     if graph is None:
         return

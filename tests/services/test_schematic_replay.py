@@ -205,9 +205,7 @@ class Legacy:
             raise AssertionError('Scenario command not covered: ' + method)
 
     def connectivity(self):
-        model = NetworkModel(self.project)
-        model.setup_base_elements()
-        model.setup_global_nodes()
+        model = NetworkModel.of_project(self.project)
         members = {}
         for p0, gnode in model.node_mapping.items():
             code, _sep, port = p0.rpartition(':')

@@ -199,10 +199,7 @@ def overlay(ctx):
     networks = _listing(project)
     listed = {item['uid'] for item in networks}
     # Step 1: the topology and earthing zones (for the busbar voltages)
-    networkmodel = NetworkModel(project)
-    networkmodel.setup_base_elements()
-    networkmodel.setup_global_nodes()
-    networkmodel.build_graph_model()
+    networkmodel = NetworkModel.of_project(project)
     earthing = EarthingModel(networkmodel, project.get_project_fields(full=True))
     # Step 2: connection marks of each element and open return conductor ends
     # (worked out in the engine, as the report shows them too)

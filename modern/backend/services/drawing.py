@@ -60,9 +60,7 @@ def node_identities(project, networkmodel=None):
     edits that do not change the node. Uses ``networkmodel`` when given
     (analysis copies), otherwise builds one without touching the project."""
     if networkmodel is None:
-        networkmodel = NetworkModel(project)
-        networkmodel.setup_base_elements()
-        networkmodel.setup_global_nodes()
+        networkmodel = NetworkModel.of_project(project)
     members = {}
     for p0, gnode in networkmodel.node_mapping.items():
         code, _sep, port = p0.rpartition(':')
@@ -191,10 +189,7 @@ def earthing(ctx):
     from gelectrical.model.earthing import EarthingModel
     from gelectrical.model.earthingrules import override_allowed
     project = ctx.project
-    networkmodel = NetworkModel(project)
-    networkmodel.setup_base_elements()
-    networkmodel.setup_global_nodes()
-    networkmodel.build_graph_model()
+    networkmodel = NetworkModel.of_project(project)
     model = EarthingModel(networkmodel, project.get_project_fields(full=True))
     uid = {ekey: getattr(element, 'uid', None) for ekey, element in networkmodel.base_elements.items()}
     # Step 1: group the elements into regions. All elements of a region share
