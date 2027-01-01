@@ -28,13 +28,13 @@ import math
 import re
 from decimal import Decimal
 
+from ...model.studyresults import statistics_text
+
 MISSING = '\u2013'
 NO_RESULT_NOTE = MISSING + ' : the calculation gave no result.'
 
-# Texts of the engine that hold several numbers: "magnitude < angle" of a
-# voltage and "[lowest | mean | highest]" of a time series
+# Text of the engine that holds two numbers: "magnitude < angle" of a voltage
 _POLAR = re.compile(r'(\S+) < (\S+)')
-_RANGE = re.compile(r'\[(\S+) \| \u03bc: (\S+) \| (\S+)\]')
 
 
 def number(value):
@@ -67,29 +67,29 @@ def _plain(value):
     return format(Decimal(text), 'f') if 'e' in text else text
 
 
-def _part(text):
-    """One number of a text with several"""
+def _part(value):
+    """One number of a value with several"""
     try:
-        value = float(text)
+        value = float(value)
     except ValueError:
-        return text
-    return MISSING if math.isnan(value) else _plain(value) if math.isfinite(value) else text
+        return value
+    return MISSING if math.isnan(value) else _plain(value)
 
 
 def has_no_result(cell):
     """Whether the calculation gave no number for the cell"""
     if isinstance(cell.value, float):
         return math.isnan(cell.value)
-    if not isinstance(cell.value, str):
-        return False
-    polar = _POLAR.fullmatch(cell.value)
-    return any('nan' in numbers for numbers in [polar.groups() if polar else (), *_RANGE.findall(cell.value)])
+    if isinstance(cell.value, list):
+        return any(math.isnan(curve[name]) for curve in cell.value for name in ('min', 'avg', 'max'))
+    polar = _POLAR.fullmatch(cell.value) if isinstance(cell.value, str) else None
+    return bool(polar) and 'nan' in polar.groups()
 
 
-def format_ranges(text):
-    """Text with the numbers of its "[lowest | mean | highest]" parts written
-    as the other values (results of a time series, one line for each phase)"""
-    return _RANGE.sub(lambda match: '[%s | \u03bc: %s | %s]' % tuple(map(_part, match.groups())), text)
+def format_statistics(statistics):
+    """Minimum, mean and maximum of a time series, the numbers written as the
+    other values (one line for each curve)"""
+    return statistics_text(statistics, _part)
 
 
 def format_cell(cell):
@@ -105,9 +105,11 @@ def format_cell(cell):
         if cell.fixed:
             return format_number(value, cell.decimals, cell.thousands), cell.unit
         return _plain(round(value, cell.decimals)), cell.unit
+    if isinstance(value, list):
+        return format_statistics(value), cell.unit
     text = str(value)
     polar = _POLAR.fullmatch(text)
     if polar and cell.unit == 'pu < °':
         magnitude, angle = map(_part, polar.groups())
         return (MISSING if MISSING in (magnitude, angle) else '%s pu \u2220 %s\u00b0' % (magnitude, angle)), ''
-    return format_ranges(text), cell.unit
+    return text, cell.unit

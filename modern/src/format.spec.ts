@@ -38,19 +38,20 @@ describe("palette tooltips", () => {
 });
 
 describe("resultSummary", () => {
-  const graph = (text: string) =>
-    ({ code: "p", caption: "P", type: "graph", unit: "MW", decimal: 4, value: [text, []] }) as unknown as ResultField;
-  it("reads min, mean and max of one or several series", () => {
-    expect(resultSummary(graph("[0.04 | μ: 0.07 | 0.09]"))).toEqual([
-      { label: "", min: "0.04", mean: "0.07", max: "0.09" },
+  const graph = (statistics: ResultField["statistics"]) =>
+    ({ code: "p", caption: "P", type: "graph", unit: "MW", value: ["text", []], statistics }) as unknown as ResultField;
+  it("shows min, mean and max of one or several series", () => {
+    expect(resultSummary(graph([{ label: "", min: 0.04, avg: 0.07, max: 12 }]))).toEqual([
+      { label: "", min: "0.04", mean: "0.07", max: "12.0" },
     ]);
-    expect(resultSummary(graph("Pa: [1 | μ: 2 | 3]\nPb: [4 | μ: 5 | 6]"))?.map((row) => row.label)).toEqual([
-      "Pa",
-      "Pb",
+    const phases = ["Pa", "Pb"].map((label) => ({ label, min: 0.00002, avg: null, max: 0 }));
+    expect(resultSummary(graph(phases))).toEqual([
+      { label: "Pa", min: "0.00002", mean: "–", max: "0.0" },
+      { label: "Pb", min: "0.00002", mean: "–", max: "0.0" },
     ]);
   });
-  it("is null for other text and results", () => {
-    expect(resultSummary(graph("no summary"))).toBeNull();
+  it("is null for other results, also with a text that looks like a summary", () => {
+    expect(resultSummary({ ...graph(undefined), value: ["[1 | μ: 2 | 3]", []] })).toBeNull();
     expect(resultSummary({ code: "v", caption: "V", type: "float", value: 1 } as unknown as ResultField)).toBeNull();
   });
 });

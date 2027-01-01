@@ -636,6 +636,8 @@ export interface ResultField {
   decimal: number | null;
   /** Result graphs (time-series results, C05). */
   graph_options?: GraphOptions | null;
+  /** Of each curve of a time series; the label is empty for a single curve. */
+  statistics?: { label: string; min: number | null; avg: number | null; max: number | null }[];
   /** Short description of the result (shown as a tooltip). */
   tooltip?: string;
   /** Heading the result is shown under (Load flow, Short circuit, ...). */

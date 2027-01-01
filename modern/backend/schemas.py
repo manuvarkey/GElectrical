@@ -83,6 +83,10 @@ RESULT_FIELD = _obj({
     'decimal': _nullable(INT), 'graph_options': {'type': 'object'}, 'tooltip': STR,
     # Heading the result is shown under (ADR 0062)
     'category': STR,
+    # Of each curve of a time series; the label is empty for a single curve
+    'statistics': {'type': 'array', 'items': _obj({
+        'label': STR, 'min': _nullable(NUM), 'avg': _nullable(NUM), 'max': _nullable(NUM)},
+        required=('label', 'min', 'avg', 'max'))},
 }, required=('code', 'caption', 'value'))
 
 MESSAGE = _obj({

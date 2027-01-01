@@ -42,6 +42,8 @@ class Figure:
 class Cell:
     """One value of a table.
 
+    * ``value``: a list holds the statistics of a time series, one entry for
+      each curve (``studyresults``).
     * ``decimals``: decimals of a number. ``fixed``: always print that many
       (columns of numbers), otherwise at most that many.
     * ``status``: ``passed``, ``failed``, ``warning`` or ``not_checked``.

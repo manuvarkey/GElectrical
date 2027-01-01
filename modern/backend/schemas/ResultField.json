@@ -24,6 +24,53 @@
     "graph_options": {
       "type": "object"
     },
+    "statistics": {
+      "items": {
+        "properties": {
+          "avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "min",
+          "avg",
+          "max"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
     "tooltip": {
       "type": "string"
     },

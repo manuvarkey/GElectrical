@@ -33,23 +33,21 @@ export interface ResultSummary {
   max: string;
 }
 
-const SUMMARY = /^(?:(.+?): )?\[(.+?) \| μ: (.+?) \| (.+?)\]$/;
+/** A number of a time series: a whole number with one decimal, as in the text above the graph. */
+function statistic(value: number | null): string {
+  if (value === null) return "–";
+  return Number.isInteger(value) ? value.toFixed(1) : String(value);
+}
 
-/**
- * Minimum, mean and maximum of a time-series result, read from the summary
- * text Python writes (`[min | μ: mean | max]`, one line per series); null
- * for other results.
- */
+/** Minimum, mean and maximum of each curve of a time-series result; null for other results. */
 export function resultSummary(field: ResultField): ResultSummary[] | null {
-  const value = field.value;
-  if (field.type !== "graph" || !Array.isArray(value) || typeof value[0] !== "string") return null;
-  const rows: ResultSummary[] = [];
-  for (const line of value[0].split("\n")) {
-    const match = SUMMARY.exec(line.trim());
-    if (!match) return null;
-    rows.push({ label: match[1] ?? "", min: match[2]!, mean: match[3]!, max: match[4]! });
-  }
-  return rows.length ? rows : null;
+  if (!field.statistics) return null;
+  return field.statistics.map((curve) => ({
+    label: curve.label,
+    min: statistic(curve.min),
+    mean: statistic(curve.avg),
+    max: statistic(curve.max),
+  }));
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };

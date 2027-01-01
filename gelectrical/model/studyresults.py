@@ -556,9 +556,13 @@ def _statistics(values, decimals):
             'min': round(min(values), decimals)}
 
 
-def _title(stats):
-    """The statistics as they stand above a graph"""
-    return '[{} | μ: {} | {}]'.format(stats['min'], stats['avg'], stats['max'])
+def statistics_text(statistics, write=str):
+    """The text of ``statistics`` above a graph, one line for each curve. ``write`` makes the text of a number"""
+    lines = []
+    for curve in statistics:
+        numbers = '[%s | μ: %s | %s]' % (write(curve['min']), write(curve['avg']), write(curve['max']))
+        lines.append(curve['label'] + ': ' + numbers if curve['label'] else numbers)
+    return '\n'.join(lines)
 
 
 def _put_statistics(fields, code, caption, unit, decimals, stats, wanted):
@@ -571,19 +575,20 @@ def _put_statistics(fields, code, caption, unit, decimals, stats, wanted):
 
 def _put_graph(fields, curves, values, hours):
     """One graph with a curve for each of ``curves``"""
-    model, titles, lows, highs = [], [], [], []
+    model, statistics, lows, highs = [], [], [], []
     for curve in curves:
         rounded = [round(value, curve.decimals) for value in values[curve.quantity]]
         stats = _statistics(rounded, curve.decimals)
         margin = (stats['max'] - stats['min'])*0.1
-        titles.append(_title(stats) if len(curves) == 1 else curve.caption + ': ' + _title(stats))
+        statistics.append({'label': curve.caption if len(curves) > 1 else '', **stats})
         lows.append(stats['min'] - margin)
         highs.append(stats['max'] + margin)
         model.append({'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': curve.caption, 'xval': hours, 'yval': rounded})
     caption = ', '.join(curve.caption for curve in curves)
     unit = ', '.join(curve.unit for curve in curves)
     code = ','.join(curve.code for curve in curves)
-    fields[code] = get_field_dict('graph', caption, unit, ['\n'.join(titles), model], decimal=curves[-1].decimals)
+    fields[code] = get_field_dict('graph', caption, unit, [statistics_text(statistics), model], decimal=curves[-1].decimals)
+    fields[code]['statistics'] = statistics
     fields[code]['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, (min(lows), max(highs), 0.1), 'Time (h)',
                                      caption + ' (' + unit + ')', {})
 
@@ -593,9 +598,12 @@ def _put_combined(fields, entry, values, hours):
     combined = entry.how(np.array([values[quantity] for quantity in entry.quantities.split()]))
     combined = list(np.round(combined, entry.decimals))
     stats = _statistics(combined, entry.decimals)
+    statistics = [{'label': '', **stats}]
     margin = (stats['max'] - stats['min'])*0.1
     model = [{'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': entry.caption, 'xval': hours, 'yval': combined}]
-    fields[entry.code] = get_field_dict('graph', entry.caption, entry.unit, [_title(stats), model], decimal=entry.decimals)
+    fields[entry.code] = get_field_dict('graph', entry.caption, entry.unit, [statistics_text(statistics), model],
+                                        decimal=entry.decimals)
+    fields[entry.code]['statistics'] = statistics
     fields[entry.code]['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, (stats['min'] - margin, stats['max'] + margin),
                                            'Time (h)', entry.caption + ' (' + entry.unit + ')', {})
     _put_statistics(fields, entry.code, entry.caption, entry.unit, entry.decimals, stats, entry.stats)

@@ -61,7 +61,8 @@ PP_INPUT_TABLES = ('bus', 'line', 'trafo', 'trafo3w', 'switch', 'ext_grid', 'gen
                    'load', 'asymmetric_load', 'shunt', 'ward', 'xward', 'motor')
 PP_INPUTS_AFTER_RUN = ('sgen', 'asymmetric_sgen', 'load', 'asymmetric_load', 'trafo')
 BUS_COLUMNS = ('bus', 'from_bus', 'to_bus', 'hv_bus', 'lv_bus', 'mv_bus')
-FIELD_SKIP_KEYS = ('validation_func', 'tooltip')
+# 'statistics' has the same numbers as the text of the value, which is compared
+FIELD_SKIP_KEYS = ('validation_func', 'tooltip', 'statistics')
 DRAWING_DPI = 150
 
 _HEX_RE = re.compile(r'0x[0-9a-fA-F]+')

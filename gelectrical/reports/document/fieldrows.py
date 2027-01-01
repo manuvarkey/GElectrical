@@ -29,7 +29,7 @@ from ...core import paths
 from ...core.constants import profile_key
 from ...core.fields import get_fields_from_params
 from .content import Cell, Figure, KeyValues, Row
-from .formatting import format_cell, format_ranges
+from .formatting import format_cell, format_statistics
 
 CURVE_SIZE = (200, 200)   # pixels
 
@@ -38,15 +38,19 @@ def _graph(options, title, models, font, size=CURVE_SIZE):
     from ..graph import GraphImage
     # The report draws field graphs without the graph parameters of the field (ADR 0032)
     xlim, ylim, xlabel, ylabel, _graph_params = options
-    image = GraphImage(xlim, ylim, format_ranges(title), xlabel, ylabel, font=font)
+    image = GraphImage(xlim, ylim, title, xlabel, ylabel, font=font)
     image.add_plots(models)
     return Figure(image.data_url(figsize=size))
 
 
+def _title(field):
+    """Text above the graph of a field"""
+    return format_statistics(field['statistics']) if 'statistics' in field else field['value'][0]
+
+
 def field_graph(field, font, size, titled=True):
     """:class:`Figure` of a graph field"""
-    title, models = field['value'][:2]
-    return _graph(field['graph_options'], title if titled else '', models, font, size)
+    return _graph(field['graph_options'], _title(field) if titled else '', field['value'][1], font, size)
 
 
 def _icon(field):
@@ -93,10 +97,9 @@ def _graph_cell(field, graph_font):
     """A graph field: the name of the chosen load profile, or its own graph"""
     if field['selection_list']:
         return Cell(field['selection_list'][profile_key(field['value'], field['selection_list'])][0], field['unit'])
-    title, models = field['value'][:2]
     if graph_font:
-        return Cell(figure=_graph(field['graph_options'], title, models, graph_font))
-    return Cell(title)
+        return Cell(figure=field_graph(field, graph_font, CURVE_SIZE))
+    return Cell(field.get('statistics', field['value'][0]))
 
 
 def field_row(field, graph_font=None):

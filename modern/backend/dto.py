@@ -180,6 +180,8 @@ def result_fields(res_fields):
             record['tooltip'] = plain_text(field['tooltip'])
         if field.get('graph_options'):
             record['graph_options'] = _graph_options(field)   # result graphs (C05)
+        if field.get('statistics'):
+            record['statistics'] = field['statistics']   # numbers of the text above a result graph
         out.append(record)
     return json_safe(out)
 

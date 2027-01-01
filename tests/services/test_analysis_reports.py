@@ -25,6 +25,7 @@ import pytest
 
 from conftest import ROOT, RADIAL, SAMPLE, wait_job
 from gelectrical.reports.document.content import Cell
+from gelectrical.model.studyresults import statistics_text
 from gelectrical.reports.document.formatting import format_cell
 from modern.backend.protocol import ServiceError
 
@@ -310,6 +311,10 @@ def test_time_series_result_graphs_carry_graph_options(runtime):
         assert options['x_label'] == 'Time (h)' and options['y_label'].startswith(field['caption'])
         assert len(options['x_limits']) >= 2 and len(options['y_limits']) >= 2
         assert models[0]['xval'] == list(range(24)) and len(models[0]['yval']) == 24
+        # The numbers of the text above the graph, for the report and the app
+        assert statistics_text(field['statistics']) == title
+        assert [(curve['min'], curve['max']) for curve in field['statistics']] == \
+            [(min(model['yval']), max(model['yval'])) for model in models]
 
 
 # -- B26 message targets ------------------------------------------------------

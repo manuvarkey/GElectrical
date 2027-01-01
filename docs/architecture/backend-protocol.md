@@ -111,6 +111,8 @@ analysis settings` and the run uses the new revision. The live document never re
 elements (E09 *Changed*): `analysis.results` returns result fields per
 element `uid`, a node overlay (node key `N[uid:port|...]`, members, port
 positions, results), diagnostics and rules-check messages with `uids`.
+A result graph of a time series has `statistics`, the minimum, mean and
+maximum of each curve as numbers; the text in its `value` is for display only.
 
 Exports are jobs too and never change the project. Analysis-based exports
 need current results. A run writes no files: each output has its own export,
