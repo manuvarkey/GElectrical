@@ -439,20 +439,20 @@ def _phase_curves(pattern):
 _TRANSFORMER_1PH_SERIES = (
     (_Curve('p_hv_mw', 'P', 'MW', 4, 'p_hv_mw'), _Curve('q_hv_mvar', 'Q', 'MVAr', 4, 'q_hv_mvar')),
     _Combined('pf_hv', 'PF', '', 2, 'p_hv_mw q_hv_mvar', _hourly_power_factor, ('avg', 'min')),
-    *_graph_and_stats(_LOADING, caption='% Loading (max)'), *_LOSS)
+    *_graph_and_stats(_LOADING), *_LOSS)
 _BALANCED_SERIES = {
     **dict.fromkeys(('ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage'), _POWER_SERIES),
     'gen': (*_POWER_SERIES, (_Curve('vm_pu', 'V', 'pu', 3, 'vm_pu'),),
             (_Curve('va_degree', 'V angle', '°', 1, 'va_degree'),)),
     'trafo': ((_Curve('p_hv_mw', 'P', 'MW', 4, 'p_hv_mw'), _Curve('q_hv_mvar', 'Q', 'MVAr', 4, 'q_hv_mvar')),
-              *_graph_and_stats(_LOADING, caption='% Loading (max)'), *_LOSS),
-    'trafo3w': (*_TRANSFORMER_3W_SERIES, *_graph_and_stats(_LOADING, caption='% Loading (max)'), *_LOSS),
+              *_graph_and_stats(_LOADING), *_LOSS),
+    'trafo3w': (*_TRANSFORMER_3W_SERIES, *_graph_and_stats(_LOADING), *_LOSS),
     'trafo_1ph': _TRANSFORMER_1PH_SERIES,
     'impedance': _TWO_PORT_SERIES,
     'dcline': _TWO_PORT_SERIES,
     'line': ((_Curve('p_from_mw', 'P', 'MW', 4, 'p_from_mw'),),
              _Combined('pf', 'PF', '', 2, 'p_from_mw q_from_mvar', _hourly_power_factor),
-             *_graph_and_stats(_LOADING, caption='% Loading (max)'),
+             *_graph_and_stats(_LOADING),
              *_graph_and_stats(_Curve('pl_mw', 'P Loss', 'MW', 5, 'pl_mw')),
              _Combined('pl_perc', '% P Loss', '%', 2, 'pl_mw p_from_mw', _hourly_percentage, ('max',))),
 }

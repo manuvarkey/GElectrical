@@ -102,7 +102,7 @@
   "loading_percent_max": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "% Loading (max) (max)",
+   "caption": "% Loading (max)",
    "click_to_edit_message": null,
    "decimal": 1,
    "max_chars": null,
@@ -513,7 +513,7 @@
   "loading_percent_max": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "% Loading (max) (max)",
+   "caption": "% Loading (max)",
    "click_to_edit_message": null,
    "decimal": 1,
    "max_chars": null,
@@ -1233,7 +1233,7 @@
   "loading_percent_max": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "% Loading (max) (max)",
+   "caption": "% Loading (max)",
    "click_to_edit_message": null,
    "decimal": 1,
    "max_chars": null,
@@ -2136,7 +2136,7 @@
   "loading_percent_max": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "% Loading (max) (max)",
+   "caption": "% Loading (max)",
    "click_to_edit_message": null,
    "decimal": 1,
    "max_chars": null,
@@ -2776,7 +2776,7 @@
   "loading_percent_max": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "% Loading (max) (max)",
+   "caption": "% Loading (max)",
    "click_to_edit_message": null,
    "decimal": 1,
    "max_chars": null,
@@ -3755,7 +3755,7 @@
   "loading_percent_max": {
    "alter_structure": false,
    "alter_values_dict": {},
-   "caption": "% Loading (max) (max)",
+   "caption": "% Loading (max)",
    "click_to_edit_message": null,
    "decimal": 1,
    "max_chars": null,

@@ -1108,7 +1108,7 @@ W1 - LV Cable (IEC)
 | % Loading
 | [9.5 | μ: 9.5 | 9.5]
 | 4
-| % Loading (max) (max)
+| % Loading (max)
 | 9.5 %
 | 5
 | P Loss

@@ -116,18 +116,13 @@
         Results are out of date; run the analysis again.
       </p>
       <table v-if="results.length" class="inspector__results" :aria-label="`Results of ${title}`" data-testid="results">
-        <!-- Fixed column widths: a long text value wraps instead of squeezing the captions -->
-        <colgroup>
-          <col class="inspector__caption-col" />
-          <col />
-        </colgroup>
         <tbody>
           <template v-for="(field, index) in results" :key="field.code">
             <!-- Category heading, where the category changes (the backend sends them in order) -->
             <tr v-if="field.category && field.category !== results[index - 1]?.category" class="inspector__category">
               <th colspan="2" scope="colgroup">{{ field.category }}</th>
             </tr>
-            <tr :data-result="field.code">
+            <tr :data-result="field.code" :class="{ 'inspector__text-row': typeof field.value === 'string' }">
               <th
                 scope="row"
                 :data-tooltip-heading="field.tooltip ? field.caption || field.code : undefined"
@@ -416,40 +411,50 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
   color: var(--eui-warning);
 }
 .inspector__results {
-  width: 100%;
-  border-collapse: collapse;
-  /* Column widths come from the colgroup, not from the longest value, so
-     a long text result cannot squeeze the captions (as in the property
-     inspector, whose captions also keep a fixed share) */
-  table-layout: fixed;
+  container-type: inline-size;
   font-variant-numeric: tabular-nums;
 }
-.inspector__caption-col {
-  width: 42%;
+/* Each row is a line that wraps: a value without room beside its caption goes below it */
+.inspector__results,
+.inspector__results tbody {
+  display: block;
+}
+.inspector__results tr {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
 }
 .inspector__results th,
 .inspector__results td {
+  box-sizing: border-box;
   padding: var(--eui-space-1) var(--eui-space-6);
-  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
   text-align: left;
   font-weight: normal;
 }
+/* Long captions wrap within their column */
 .inspector__results th {
+  flex: 1 0 42%;
+  width: 42%;
   color: var(--eui-text-muted);
-}
-.inspector__results td {
-  text-align: right;
-}
-/* Long captions and text values wrap within their column */
-.inspector__results th,
-.inspector__results td {
   overflow-wrap: anywhere;
+}
+/* A number and its unit never break inside */
+.inspector__results td {
+  flex: 1 0 auto;
+  max-width: 100%;
+  text-align: right;
+  white-space: nowrap;
+}
+/* A long text wraps within its column */
+.inspector__results .inspector__text-row td {
+  flex: 0 0 58%;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 /* Result category headings: the look of the property headings */
 .inspector__results .inspector__category th {
   padding-top: var(--eui-space-3);
   padding-bottom: var(--eui-space-1);
-  border-bottom: var(--eui-border-width) solid var(--eui-border-soft);
   font-size: var(--eui-font-size-small);
   font-weight: 600;
   text-align: left;
@@ -459,7 +464,9 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
 .inspector__result {
   display: inline-flex;
   max-width: 100%;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--eui-space-2);
 }
 .inspector__summary {
@@ -495,6 +502,21 @@ const resultsLabel = computed(() => (props.results.length ? `Results (${props.re
   background: var(--eui-hover);
 }
 .inspector__results .inspector__graph-row td {
+  flex: 0 0 100%;
   padding: 0;
+}
+/* A narrow panel has no room for three numbers side by side: min, mean and
+   max stand below each other, one column for each series */
+@container (max-width: 260px) {
+  .inspector__summary {
+    grid-auto-flow: column;
+    grid-template: repeat(3, auto) / none;
+  }
+  .inspector__summary--labelled {
+    grid-template-rows: repeat(4, auto);
+  }
+  .inspector__summary-label {
+    text-align: right;
+  }
 }
 </style>

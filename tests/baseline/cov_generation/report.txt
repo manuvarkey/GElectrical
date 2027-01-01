@@ -2659,7 +2659,7 @@ W1 - LV Cable (IEC)
 | % Loading
 | [9.5 | μ: 26.8 | 47.9]
 | 4
-| % Loading (max) (max)
+| % Loading (max)
 | 47.9 %
 | 5
 | P Loss
@@ -2705,7 +2705,7 @@ W2 - LV Cable (IEC)
 | % Loading
 | [11.4 | μ: 22.6 | 38.3]
 | 4
-| % Loading (max) (max)
+| % Loading (max)
 | 38.3 %
 | 5
 | P Loss
@@ -2751,7 +2751,7 @@ W3 - LV Cable (IEC)
 | % Loading
 | [1.5 | μ: 4.3 | 7.6]
 | 4
-| % Loading (max) (max)
+| % Loading (max)
 | 7.6 %
 | 5
 | P Loss
@@ -2797,7 +2797,7 @@ W4 - LV Cable (IEC)
 | % Loading
 | [0.0 | μ: 0.0 | 0.0]
 | 4
-| % Loading (max) (max)
+| % Loading (max)
 | 0.0 %
 | 5
 | P Loss

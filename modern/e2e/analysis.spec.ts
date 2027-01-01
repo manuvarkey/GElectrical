@@ -113,6 +113,25 @@ test("time-series results show their graphs in the inspector", async ({ page }) 
   await expect(graph).toBeVisible();
   await expect(graph.locator("canvas, svg").first()).toBeVisible();
   await expect(page.locator(`[data-result="${code}"] td`)).toContainText(/min.*mean.*max/i);
+
+  // In the narrowest panel each number and unit of the table stays whole and visible
+  await page.getByRole("separator", { name: "Resize inspector" }).press("Home");
+  const broken = await page.getByTestId("results").evaluate((table) => {
+    const { left, right } = table.getBoundingClientRect();
+    const words: string[] = [];
+    for (const span of table.querySelectorAll(".inspector__summary span, .inspector__summary-unit")) {
+      for (const { index, 0: word } of span.textContent!.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        const text = document.createTreeWalker(span, NodeFilter.SHOW_TEXT).nextNode()!;
+        range.setStart(text, index);
+        range.setEnd(text, index + word.length);
+        const boxes = [...range.getClientRects()];
+        if (boxes.length !== 1 || boxes[0]!.left < left || boxes[0]!.right > right) words.push(word);
+      }
+    }
+    return words;
+  });
+  expect(broken).toEqual([]);
 });
 
 test("messages select their elements in the warning colour", async ({ page }) => {

@@ -4846,7 +4846,7 @@ Q: [0.0104 | μ: 0.0115 | 0.0129]
 | % Loading
 | [17.9 | μ: 18.6 | 19.4]
 | 3
-| % Loading (max) (max)
+| % Loading (max)
 | 19.4 %
 | 4
 | P loss
@@ -4874,7 +4874,7 @@ W1 - LV Cable (IEC)
 | % Loading
 | [19.2 | μ: 19.2 | 19.2]
 | 4
-| % Loading (max) (max)
+| % Loading (max)
 | 19.2 %
 | 5
 | P Loss
@@ -4920,7 +4920,7 @@ W2 - LV Cable (IEC)
 | % Loading
 | [11.5 | μ: 11.5 | 11.5]
 | 4
-| % Loading (max) (max)
+| % Loading (max)
 | 11.5 %
 | 5
 | P Loss
@@ -4966,7 +4966,7 @@ W12 - LV Cable (IEC)
 | % Loading
 | [19.2 | μ: 19.2 | 19.2]
 | 4
-| % Loading (max) (max)
+| % Loading (max)
 | 19.2 %
 | 5
 | P Loss
@@ -5056,7 +5056,7 @@ W21 - LV Cable (IEC)
 | % Loading
 | [11.5 | μ: 11.5 | 11.5]
 | 4
-| % Loading (max) (max)
+| % Loading (max)
 | 11.5 %
 | 5
 | P Loss

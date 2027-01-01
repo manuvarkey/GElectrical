@@ -301,8 +301,10 @@ def test_chart_pdf_rejects_documents_without_a_size(runtime, tmp_path):
 def test_time_series_result_graphs_carry_graph_options(runtime):
     job = _analyse(runtime, SAMPLE, dict(FILE_MODE, pf_method='Time series', three_phase=False))
     assert job['status'] == 'finished', job
-    graphs = [field for records in runtime.call('analysis.results')['elements'].values()
-              for field in records if field['type'] == 'graph']
+    fields = [field for records in runtime.call('analysis.results')['elements'].values() for field in records]
+    captions = {field['caption'] for field in fields}
+    assert '% Loading (max)' in captions and '% Loading (max) (max)' not in captions
+    graphs = [field for field in fields if field['type'] == 'graph']
     assert graphs
     for field in graphs:
         title, models = field['value']
