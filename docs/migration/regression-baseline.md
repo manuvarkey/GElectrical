@@ -127,8 +127,10 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
 
-**Pending:** let-through data only within half a cycle, and the DC part of the fault current ([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)
-addendum B, C182), accepted by the owner on 2026-12-31. The values before and after are in the [validation log](validation.md):
+No update is pending.
+
+Applied on 2027-01-01: let-through data only within half a cycle, and the DC part of the fault current ([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)
+addendum B, C182), accepted by the owner on 2026-12-31, and for the selectivity of Q1 on 2027-01-01. The values before and after are in the [validation log](validation.md):
 
 | File | Change |
 | --- | --- |

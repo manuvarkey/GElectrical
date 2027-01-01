@@ -3156,7 +3156,7 @@ Selectivity
 | 0.08
 | Curves
 | Not selective
-Is is the largest fault current at which a device opens and the protection device above it stays closed. Selectivity is total when Is is at least Ik max, the largest fault at the device (capped at its breaking capacity), partial otherwise. Ik min is the lowest fault in the circuit the device protects, line to line or line to earth as the earthing allows. Is comes from the trip curves, or above the instantaneous trip of the upstream device from the let-through energy (upstream fuse), the cut-off peak (upstream breaker) or the short-time withstand Icw, where the devices have that data. The prospective peak (n × √2 × Ik max, IEC 60947-2) and I²t (Ik max² × 0.01 s) are what the fault would let through with no limiting device; no let-through value used in the checks exceeds them.
+Is is the largest fault current at which a device opens and the protection device above it stays closed. Selectivity is total when Is is at least Ik max, the largest fault at the device (capped at its breaking capacity), partial otherwise. Ik min is the lowest fault in the circuit the device protects, line to line or line to earth as the earthing allows. Is comes from the trip curves, or above the instantaneous trip of the upstream device from the let-through energy (upstream fuse), the cut-off peak (upstream breaker) or the short-time withstand Icw, where the devices have that data. The prospective peak (n × √2 × Ik max, IEC 60947-2) and I²t (Ik max² × 0.01 s, without the DC part of the fault current) are what the fault would let through with no limiting device.
 Loads
 | Reference
 | Type

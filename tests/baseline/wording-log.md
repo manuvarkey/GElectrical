@@ -29,3 +29,7 @@ Taken in with the update of the baseline for ADR 0091 and C123: `report.txt` of 
 ## 2027-01-01: Units with their symbols (backlog C186)
 
 226 files in 24 projects: cov_advanced, cov_earth_cases, cov_earth_faults, cov_earth_topology, cov_earthing, cov_generation, cov_generator_supply, cov_impedance, cov_multisheet, cov_neutral_currents, cov_radial_lv, cov_static_generation, cov_trafo3w, cov_two_wire, cov_xward, edge__empty, edge__islanded, edge__many_sheets, edge__missing_loadprofile, edge__unconnected, edge__unusual_values, sample__kerala_inspectorate_sample, sample__sample, sample__voltage_test
+
+## 2027-01-01: Note below the selectivity table: I²t is without the DC part (C182)
+
+8 files in 8 projects: cov_earth_cases, cov_earth_faults, cov_earth_topology, cov_earthing, cov_multisheet, cov_neutral_currents, cov_two_wire, sample__sample

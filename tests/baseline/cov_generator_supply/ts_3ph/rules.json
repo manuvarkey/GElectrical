@@ -2,6 +2,23 @@
  "Electrical Rules Check - Failed": [
   [
    {
+    "message": "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W5",
+    "type": "warning"
+   },
+   [
+    [
+     "element",
+     [
+      [
+       0,
+       15
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   {
     "message": "P-01 Automatic disconnection of line within the permitted time\nStandard: IEC 60364-4-41 411.3.2, Table 41.1\nElements: W43",
     "type": "warning"
    },
@@ -1287,7 +1304,7 @@
    ]
   ],
   [
-   "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W52, W44, W45, W43, W3, W4, W1, W5, W7, W54, W6, W8, W13, W9",
+   "L-05 Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)\nStandard: IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2\nElements: W52, W44, W45, W43, W3, W4, W1, W7, W54, W6, W8, W13, W9",
    [
     [
      "element",
@@ -1319,10 +1336,6 @@
       [
        0,
        2
-      ],
-      [
-       0,
-       15
       ],
       [
        0,

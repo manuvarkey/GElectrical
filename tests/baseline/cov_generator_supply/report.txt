@@ -318,8 +318,8 @@ Rules check
 | Rules
 | Elements
 | Failed
-| 4
-| 7
+| 5
+| 8
 | Warnings
 | 4
 | 16
@@ -335,8 +335,8 @@ Overview
 | Rules
 | Elements
 | Failed
-| 4
-| 7
+| 5
+| 8
 | Warnings
 | 4
 | 16
@@ -353,6 +353,11 @@ These checks are not met.
 | Standard
 | Found
 | Elements
+| L-05
+| Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
+| IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
+|
+| W5
 | T-02
 | Transformer protection by upstream breaker
 | IEC 60076-5; IEEE C57.109
@@ -637,7 +642,7 @@ Passed
 | Protective conductor withstands the maximum earth fault at the line origin (let-through I²t)
 | IEC 60364-5-54 543.1.2; IEC 60364-4-43 434.5.2
 |
-| W1, W3, W4, W5, W6, W7, W8, W9, W13, W43, W44, W45, W52, W54
+| W1, W3, W4, W6, W7, W8, W9, W13, W43, W44, W45, W52, W54
 | T-01
 | Transformer loading % < 100%
 | IEC 60076-7
@@ -6481,7 +6486,7 @@ Lines
 | 18.57
 | 1.94
 | 5.00
-| L-06, L-09, P-01
+| L-05
 | W6
 | 3.5x95 A2XFY
 | 9 → 10
@@ -7357,8 +7362,8 @@ Selectivity
 | 1.94
 | 74.83
 | 6,348,781
-| 10.44
-| Peak
+| 10.20
+| Curves
 | Partial
 | Q6
 | Q5
@@ -7468,7 +7473,7 @@ Selectivity
 | 0.13
 | Curves
 | Not selective
-Is is the largest fault current at which a device opens and the protection device above it stays closed. Selectivity is total when Is is at least Ik max, the largest fault at the device (capped at its breaking capacity), partial otherwise. Ik min is the lowest fault in the circuit the device protects, line to line or line to earth as the earthing allows. Is comes from the trip curves, or above the instantaneous trip of the upstream device from the let-through energy (upstream fuse), the cut-off peak (upstream breaker) or the short-time withstand Icw, where the devices have that data. The prospective peak (n × √2 × Ik max, IEC 60947-2) and I²t (Ik max² × 0.01 s) are what the fault would let through with no limiting device; no let-through value used in the checks exceeds them.
+Is is the largest fault current at which a device opens and the protection device above it stays closed. Selectivity is total when Is is at least Ik max, the largest fault at the device (capped at its breaking capacity), partial otherwise. Ik min is the lowest fault in the circuit the device protects, line to line or line to earth as the earthing allows. Is comes from the trip curves, or above the instantaneous trip of the upstream device from the let-through energy (upstream fuse), the cut-off peak (upstream breaker) or the short-time withstand Icw, where the devices have that data. The prospective peak (n × √2 × Ik max, IEC 60947-2) and I²t (Ik max² × 0.01 s, without the DC part of the fault current) are what the fault would let through with no limiting device.
 Loads
 | Reference
 | Type
@@ -7703,24 +7708,24 @@ Q1
 |
 | Selectivity
 | Q3
-| Total selectivity
+| Partial selectivity
 | 5.14
 | 25.20
-| 30.57
+| 20.40
 |
 | Selectivity
 | Q4
-| Total selectivity
+| Partial selectivity
 | 5.14
 | 25.20
-| 30.57
+| 20.40
 |
 | Selectivity
 | Q5
-| Total selectivity
+| Partial selectivity
 | 1.94
 | 25.20
-| 36.00
+| 20.40
 |
 | Protection
 | W1
@@ -7838,7 +7843,7 @@ Q2
 | Partial selectivity
 | 1.94
 | 25.20
-| 10.44
+| 10.20
 |
 | Protection
 | W1
@@ -10422,10 +10427,10 @@ Q5 - Circuit Breaker
 | 1.94 kA
 | 5
 | Is
-| 10.44 kA
+| 10.2 kA
 | 6
 | Is from
-| Peak
+| Curves
 | 7
 | Selectivity
 | Partial
@@ -10930,18 +10935,6 @@ W3 - LV Cable (IEC)
 | 12
 | Disconnection time from
 | Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
-| 13
-| I²t let-through 3ph
-| 2358529.0 A²s
-| 14
-| I²t let-through L-G
-| 2675875.0 A²s
-| 15
-| k²S² phase
-| 3218519824.0 A²s
-| 16
-| k²S² CPE
-| 135443044.0 A²s
 W4 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -10982,18 +10975,6 @@ W4 - LV Cable (IEC)
 | 12
 | Disconnection time from
 | Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
-| 13
-| I²t let-through 3ph
-| 2358529.0 A²s
-| 14
-| I²t let-through L-G
-| 2675875.0 A²s
-| 15
-| k²S² phase
-| 3218519824.0 A²s
-| 16
-| k²S² CPE
-| 135443044.0 A²s
 W5 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -11034,18 +11015,6 @@ W5 - LV Cable (IEC)
 | 12
 | Disconnection time from
 | Not known. Missing data: lowest current of G1, G2 during a short circuit. Enter Ik lowest, from the short circuit curve in the data sheet. The smallest fault current is not known without it
-| 13
-| I²t let-through 3ph
-| 1814802.0 A²s
-| 14
-| I²t let-through L-G
-| 2025019.0 A²s
-| 15
-| k²S² phase
-| 804629956.0 A²s
-| 16
-| k²S² CPE
-| 33860761.0 A²s
 W6 - LV Cable (IEC)
 | Sl.No.
 | Description
