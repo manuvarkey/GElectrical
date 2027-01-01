@@ -81,7 +81,7 @@ DENSITY_K = {DENSITY_IS3043: (7570.0, 7570.0, 0.0),
 # For a current that flows for long (A/m²): ENA TS 41-24 Issue 2 (2018), and IS 3043:1987 clause 10.3 a) for normal service
 LONG_DENSITY = 40.0
 LONG_NOTE = ('No protection clears this fault. The limit is %g A/m², which ENA TS 41-24 gives for a current that flows for long. '
-             'IS 3043:1987 gives the same value for normal service.' % LONG_DENSITY)
+             'IS 3043:1987 gives the same value for normal service. Soil that conducts badly can dry out below it.' % LONG_DENSITY)
 IEEE142_NOTE = ('IEEE 142 allows about five times the current density of IS 3043 in soil and only prevents steam at the rods. Within '
                 'this limit the soil can still dry out, and the resistance of the electrode can rise.')
 

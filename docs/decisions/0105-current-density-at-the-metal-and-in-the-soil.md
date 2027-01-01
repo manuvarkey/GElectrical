@@ -26,6 +26,8 @@ The formulas are for soil. Using them for backfill and concrete is an extension:
 - Read in IS 3043:1987, clause 10.3 a): long-duration loading due to normal unbalance does not cause failure up to 40 A/m² at the surface of the electrode. The clause is based on tests in clay or loam of low resistivity.
 - Read by the author of the library in ENA TS 41-24 Issue 2 (2018), the note before clause 5.4.6.3: 40 A/m² is appropriate for long-term current flows.
 - Not read: whether and where the value stands in IS 3043:2018. The program therefore names the edition of 1987.
+- **Known limit**: the value comes from tests in clay or loam of low resistivity. For a current that flows for long the temperature of the soil follows the voltage of the electrode to remote earth,
+  V²/(2ρλ) with the heat conductivity λ of the soil. For the same current density this voltage rises with the resistivity, so soil that conducts badly can dry out below 40 A/m². The value is kept, and the note that the user sees says this.
 - The value of IS 3043 is for normal service, and ENA TS 41-24 speaks of currents without protection operation. So the program names ENA TS 41-24 as the source for a fault that is not cleared,
   whatever the criterion, and IS 3043:1987 beside it. Its use in backfill is our reading.
 
@@ -71,7 +73,7 @@ Older files: a layout without the field gets ENA EREC S34 if it has the limits o
 - Layouts get one more field. No solution goes out of date. Uniform soil without backfill keeps its values, limits and verdicts for faults that are cleared.
 - Verdicts change for backfill, concrete, short parts in a soil layer and faults that are not cleared. Values are in the [validation log](../migration/validation.md).
 - With bentonite the metal often decides: in soil of 100 Ω·m a rod of 20 mm in a hole of 150 mm may carry 902 A for 1 s at the metal and 1070 A at the edge of the soil.
-- The limit for a fault of known duration can be below 40 A/m², for example 24 A/m² for 100 s in 1000 Ω·m, while a fault that is not cleared gets 40 A/m². The standards leave this gap. It is not changed here.
+- The limit for a fault of known duration can be below 40 A/m², for example 24 A/m² for 100 s in 1000 Ω·m, while a fault that is not cleared gets 40 A/m². This is right for the same reason: in soil that conducts badly 40 A/m² may be too high. It is not changed here.
 
 ## Alternatives considered
 
