@@ -651,7 +651,7 @@ class ProjectModel:
             if mode != "All":
                 for key, start in starts.items():
                     try:
-                        used = int(base_elements[key].fields['ref']['value'].lstrip(start))
+                        used = int(base_elements[key].fields['ref']['value'].removeprefix(start))
                     except ValueError:
                         continue
                     next_numbers[start] = max(next_numbers[start], used + 1)
@@ -716,7 +716,7 @@ class ProjectModel:
             if code in constants.REFERENCE_CODES:
                 ref = model.fields['ref']['value']
                 try:
-                    count = int(ref.lstrip('CR'))
+                    count = int(ref.removeprefix('CR'))
                     counter = max(counter, count+1)
                 except:
                     pass
