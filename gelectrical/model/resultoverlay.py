@@ -112,7 +112,7 @@ QUANTITIES = (
              ELEMENT, ('ik_max_ka',), 'kA', 2, ('field', 'Isc'), 'Breaking capacity Isc of the device',
              constants.PROTECTION_ELEMENT_CODES),
     Quantity('selectivity', PROTECTION, 'Selectivity', 'Selectivity of a device with the nearest device upstream.', ELEMENT,
-             ('sel_result',), '', elements=constants.PROTECTION_ELEMENT_CODES),
+             ('sel_result',), '', elements=constants.PROTECTION_ELEMENT_CODES, why='sel_missing'),
     Quantity('disconnection', PROTECTION, 'Disconnection time', 'Time to clear the lowest fault current of a line or load.',
              ELEMENT, ('disc_time',), 's', 3, ('result', 'disc_time_limit'), 'Longest permitted disconnection time',
              constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES, why='disc_time_from'),
@@ -175,11 +175,11 @@ def _entry(quantity, results, fields, settings):
     None where the quantity does not apply"""
     if quantity.id == 'selectivity':
         result = (results.get('sel_result') or {}).get('value')
-        if not result:
-            return None
-        i_s = _numbers(results, ('sel_is_ka',))
-        note = 'Selective up to Is = %s' % _text(i_s[0], 2, 'kA') if i_s and result == 'Partial' else ''
-        return {'value': None, 'limit': None, 'state': SELECTIVITY_STATES.get(result, UNKNOWN), 'text': result, 'note': note}
+        if result:
+            i_s = _numbers(results, ('sel_is_ka',))
+            note = 'Selective up to Is = %s' % _text(i_s[0], 2, 'kA') if i_s and result == 'Partial' else ''
+            return {'value': None, 'limit': None, 'state': SELECTIVITY_STATES.get(result, UNKNOWN), 'text': result,
+                    'note': note}
     values = _numbers(results, quantity.codes)
     if not values:
         note = (results.get(quantity.why) or {}).get('value') if quantity.why else None

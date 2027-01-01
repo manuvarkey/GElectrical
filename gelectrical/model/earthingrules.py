@@ -161,21 +161,23 @@ RULES = (
     Rule('E-11', E11_NV, _IEC_41 + '411.6.2', ('element_busbar', *SOURCE_CODES),
          when='g.it_checked and g.it_u_touch_v is None',
          check='False', level=WARNING),
-    # Earth potential rise: the voltage against its permissible limit
+    # Earth potential rise: the voltage against its permissible limit. Where a trip curve cannot be
+    # worked out, the limit is that of a fault that is never cleared. So a pass counts, but a
+    # voltage above it is Not checked (*_time_known). E-15 and E-22 do the same
     Rule('E-14', E14, 'IEC 61936-1 10.4; EN 50522 5.4.2', ('element_busbar', *SOURCE_CODES),
          when='g.ue_check is not None',
          inputs={'ue': Each(SELF, {'value_v': 'g.ue_check[0]', 'limit_v': 'g.ue_check[1]'})},
-         check='ue.value_v <= ue.limit_v', smallest_fault=True),
+         check='ue.value_v <= ue.limit_v or not g.ue_time_known', smallest_fault=True),
     Rule('E-15', E15, 'IEC 60364-4-44 442.2', ('element_busbar', *constants.TRAFO_ELEMENT_CODES),
          when='g.uf_check is not None',
          inputs={'uf': Each(SELF, {'value_v': 'g.uf_check[0]', 'limit_v': 'g.uf_check[1]'})},
-         check='g.hv_fault_known and uf.value_v <= uf.limit_v', smallest_fault=True),
+         check='g.hv_fault_known and (uf.value_v <= uf.limit_v or not g.uf_time_known)', smallest_fault=True),
     # Stress voltages on the LV busbars (ADR 0062): U1 inside the substation,
     # U2 elsewhere, against the permissible limit
     Rule('E-22', E22, 'IEC 60364-4-44 442.2, Table 44.A2', ('element_busbar', *constants.TRAFO_ELEMENT_CODES),
          when='g.stress_check is not None',
          inputs={'stress': Each(SELF, {'value_v': 'g.stress_check[0]', 'limit_v': 'g.stress_check[1]'})},
-         check='g.hv_fault_known and stress.value_v <= stress.limit_v', smallest_fault=True),
+         check='g.hv_fault_known and (stress.value_v <= stress.limit_v or not g.stress_time_known)', smallest_fault=True),
     # IT second fault. E-17: every upstream device trips at the fault current
     # within the time limit (as the disconnection rules). E-18: RA x Ia within UL.
     # The trip current Ia is read at the device. It is converted to the current at
@@ -467,6 +469,13 @@ def _voltage_limit(check):
     return None if check is None else (check.value, check.limit)
 
 
+def _time_known(check):
+    """True if it is known how long the fault of a check lasts, else MissingData"""
+    if check.t_f >= constants.UNKNOWN_DURATION_S:
+        raise MissingData('fault duration (%s)' % check.basis)
+    return True
+
+
 def _neutral_without_network(data, ekey):
     """:func:`earthnetworks.neutral_without_network` of an element"""
     networks = getattr(data.network.project, 'earth_networks', None) or {}
@@ -618,6 +627,9 @@ VIEW_VALUES = {
     'it_u_touch_v': _it_u_touch_v,
     # HV earth faults: (voltage, permissible limit), None if the element has no check
     'ue_check': lambda d, k, v: _voltage_limit(d.hv_faults.ue_by_element.get(k)),
+    'ue_time_known': lambda d, k, v: _time_known(d.hv_faults.ue_by_element[k]),
+    'uf_time_known': lambda d, k, v: _time_known(d.hv_faults.uf_by_element[k]),
+    'stress_time_known': lambda d, k, v: _time_known(d.hv_faults.stress_by_element[k]),
     'hv_fault_known': _hv_fault_known,
     'uf_check': lambda d, k, v: _voltage_limit(d.hv_faults.uf_by_element.get(k)),
     'stress_check': lambda d, k, v: _voltage_limit(d.hv_faults.stress_by_element.get(k)),

@@ -35,9 +35,8 @@ from . import ruleinfo, rulescheck
 from .analysiscontext import AnalysisContext
 from .earthselectivity import RESULT_NOT_PROVEN
 from .lineprotection import is_two_wire
-from .protectionduty import (LINE_EARTH, LINE_NEUTRAL, NO_TRIP_TIME, curve_clearing_time, earth_fault_at,
-                             largest, node_faults,
-                             only_switches, refer, result_value)
+from .protectionduty import (LINE_EARTH, LINE_NEUTRAL, NO_TRIP_TIME, curve_clearing_time, curve_unknown, earth_fault_at,
+                             largest, missing_curve, node_faults, only_switches, refer, result_value)
 from .networkselectivity import FAULT_3PH, FAULT_ANY, FAULT_LG
 from .selectivity import (METHOD_CURVES, METHOD_ENERGY, METHOD_PEAK, NOT_PROVEN, RESULT_NONE, RESULT_PARTIAL,
                           RESULT_TOTAL, SEVERITY, combine, curve_currents, instantaneous_pickup, split_range)
@@ -337,10 +336,15 @@ def _selectivity_checks(context, ekey, chosen):
         pair_checks = [(case, case.check()) for case in cases.get(up_key, [])]
         results = [(case, pair_check, pair_check.result()) for case, pair_check in pair_checks if pair_check]
         if not results:
-            has_curve = getattr(network.base_elements[ekey], 'line_protection_model', None) is not None
-            ref = network.base_elements[ekey].fields['ref']['value']
-            checks.append(_check(GROUP_SELECTIVITY, up_key, ekey, ruleinfo.NOT_CHECKED,
-                                 reason=REASON_NO_FAULT if has_curve else '%s has no trip curve' % ref))
+            lower, upper = network.base_elements[ekey], network.base_elements[up_key]
+            unknown = [missing_curve(device) for device in (lower, upper) if curve_unknown(device)]
+            if unknown:
+                reason = 'Missing data: %s' % unknown[0]
+            elif lower.line_protection_model is None:
+                reason = '%s has no trip curve' % lower.fields['ref']['value']
+            else:
+                reason = REASON_NO_FAULT
+            checks.append(_check(GROUP_SELECTIVITY, up_key, ekey, ruleinfo.NOT_CHECKED, reason=reason))
             continue
         # The verdict is that of the worst type of fault, as in the results
         worst = combine([result for _case, _pair_check, result in results])

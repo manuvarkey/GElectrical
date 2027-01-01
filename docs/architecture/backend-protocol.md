@@ -296,7 +296,7 @@ Generated from the service registry
 | `mcp.status` | runtime | - | MCP server state and settings: running, enabled, port, URL, access mode, connection token, request count, last tool, skill libraries and the tools of the access mode |
 | `mcp.stop` | runtime | - | Stop the MCP listener; queued assistant requests are refused |
 | `project.new` | session | - | Replace the document with a new project (history cleared, not undoable) |
-| `project.open` | session | `path` | Open a ``.gepro`` file into this session (history cleared). ``warning`` names the devices whose stored trip curve differs from the library, or is null |
+| `project.open` | session | `path` | Open a ``.gepro`` file into this session (history cleared). ``warning`` names the devices whose stored trip curve has an error or differs from the library, or is null |
 | `project.save` | session | - | Save to the current file (atomic, previous file kept as ``.bak``) |
 | `project.save_as` | session | `path` | Save to a new file (``.gepro`` added when missing) |
 | `project.set_settings` | command | `values?`, `report?`, `preview?`, `if_revision?` | Change project settings (``{page: {code: value}}``) and, with ``report`` (a report definition as in ``report.set_definition``), the report settings; one undo entry |

@@ -375,6 +375,8 @@ def missing_reason(expression, element, over):
             if code in LOAD_FLOW_RESULTS and 'circuit_phases' in element.res_fields:
                 return NO_UNBALANCED_RUN
             return RESULT_NAMES.get(code, code) + whose
+        if code == 'sel_result' and 'sel_missing' in element.res_fields:
+            return element.res_fields['sel_missing']['value']
         if field.get('value') is None:
             return (field.get('caption') or RESULT_NAMES.get(code, code)) + whose
     # Step 3: curves and the earthing values
@@ -596,13 +598,14 @@ ELECTRICAL_RULES = (
     # P-04, P-05: selectivity with the nearest upstream device (ADR 0059), worked
     # out by model/selectivity.py with the analysis results: fails when the
     # curves overlap at 0.1 s or more; a selectivity limit Is below the largest
-    # fault is partial selectivity, a warning
+    # fault is partial selectivity, a warning. The result is there without a value
+    # where a trip curve cannot be worked out: both are then not checked
     Rule('P-04', SELECTIVITY, _SELECTIVITY_CLAUSE, constants.PROTECTION_ELEMENT_CODES,
          when="e.r.sel_result != ''",
          inputs={'selectivity': Each(SELF, 'e.r.sel_result')},
          check="selectivity != 'Not selective'"),
     Rule('P-05', PARTIAL_SELECTIVITY, _SELECTIVITY_CLAUSE, constants.PROTECTION_ELEMENT_CODES,
-         when="e.r.sel_result in ('Total', 'Partial')",
+         when="e.r.sel_result in ('Total', 'Partial', None)",
          inputs={'selectivity': Each(SELF, 'e.r.sel_result')},
          check="selectivity != 'Partial'", level=WARNING),
     # VOLTAGE AND LOADS

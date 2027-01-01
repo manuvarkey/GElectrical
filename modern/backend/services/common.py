@@ -112,6 +112,15 @@ def key_to_uid(project):
 
 # -- field values -------------------------------------------------------------
 
+def refuse_faulty_curve(element, curves, field):
+    """Refuse a command that gave ``element`` a trip curve (``curves``: the curve fields) that
+    cannot be worked out. The session then takes the change back"""
+    faults = getattr(element, 'curve_faults', {})
+    fault = next((faults[curve] for curve in curves if faults.get(curve)), None)
+    if fault:
+        raise validation('The trip curve has an error, so nothing was changed. %s' % fault, field=field)
+
+
 def set_values_after_change(ctx, elements, codes, library_item=None):
     """Set what a new choice of the fields ``codes`` calls for in other fields
     of each element (``values_after_change``), as part of the same command.

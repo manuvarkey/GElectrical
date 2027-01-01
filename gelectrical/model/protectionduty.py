@@ -44,6 +44,7 @@ from dataclasses import dataclass, replace
 from typing import Optional
 
 from ..core import constants
+from .ruleinfo import MissingData, NoCurve
 from .shortcircuitdata import HALF_CYCLE
 
 # Residual current devices (circuit breaker subtypes)
@@ -131,7 +132,39 @@ def releases(device):
 def only_switches(device):
     """True for a contactor without a trip curve (no overload relay). It only
     switches the circuit. The device above it must clear the faults."""
-    return device.code == 'element_contactor' and not releases(device)
+    return device.code == 'element_contactor' and not has_curve(device)
+
+
+# A trip curve that cannot be worked out (Switch.curve_faults) is not used, but the device still
+# trips. So no check may go past it to the next device: the result is not known.
+
+def curve_unknown(device):
+    """True if a trip curve of the device cannot be worked out"""
+    return any(device.curve_faults.values())
+
+
+def has_curve(device):
+    """True if the device has a trip curve, also one that cannot be worked out"""
+    return bool(releases(device)) or curve_unknown(device)
+
+
+def has_line_curve(device):
+    """The same for a line protection curve. An RCCB has none."""
+    return device.line_protection_model is not None or (curve_unknown(device) and not only_earth_faults(device))
+
+
+def missing_curve(device):
+    """What is missing where the trip curve of the device cannot be worked out, in plain words"""
+    return 'trip curve of %s, as the stored curve has an error' % device.fields['ref']['value']
+
+
+def no_curve(device, fails=NoCurve):
+    """The error to raise where a check needs the trip curve of a device and there is none:
+    ``fails``, which fails the rule, or :class:`ruleinfo.MissingData` if there is one that cannot
+    be worked out"""
+    if curve_unknown(device):
+        return MissingData(missing_curve(device))
+    return fails('%s has no trip curve' % device.fields['ref']['value'])
 
 
 # Currents at different voltages

@@ -18,7 +18,8 @@ in the HV lines (:class:`protectionduty.FaultCurrent`).
 
 from dataclasses import dataclass
 
-from .protectionduty import earth_fault_at, largest, node_faults, refer, result_value
+from .protectionduty import (curve_unknown, earth_fault_at, has_line_curve, largest, missing_curve, node_faults, refer,
+                             result_value)
 from .selectivity import Device, Pair, PairCheck, combine
 from .shortcircuitdata import device_sc_data
 from .supplysides import SupplySides
@@ -93,6 +94,15 @@ class Selectivity:
                 result.kappa = case.pair.kappa
                 results.append(result)
         return combine(results)
+
+    def missing(self, ekey):
+        """The trip curve without which the selectivity of a device is not known, in plain words,
+        or None: its own one, or that of a device it is compared with"""
+        elements = self.network.base_elements
+        if not has_line_curve(elements[ekey]):
+            return None
+        pairs = [(elements[ekey], elements[case.upstream]) for case in self.cases(ekey)]
+        return next((missing_curve(device) for pair in pairs for device in pair if curve_unknown(device)), None)
 
     def devices_above(self, ekey):
         """Keys of the devices that a protection device is compared with, sorted"""

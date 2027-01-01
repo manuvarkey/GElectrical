@@ -106,6 +106,7 @@ Two elements that are connected through a closed switche are fused in the power 
                        'name':     self.get_field_dict('str', 'Name', '', ''),
                        'closed':  self.get_field_dict('bool', 'Closed ?', '', True),
                        'circuit_phases': circuit_phases_field()}
+        self.curve_faults = {}  # {curve field: why its curve cannot be worked out, or ''}
         self.text_model = [[(3.5,1.5), "${ref}", True],
                            [(3.5,None), "${name}", True]]
         self.schem_model = [ 
@@ -127,7 +128,9 @@ Two elements that are connected through a closed switche are fused in the power 
         takes their values in place of the settings.
 
         A release that is switched off, or has no curve yet, counts as not there. It is decided
-        only here, so that all checks, plots and reports agree. Its settings stay in the field."""
+        only here, so that all checks, plots and reports agree. Its settings stay in the field.
+
+        The same goes for a curve that cannot be worked out. ``curve_faults`` then says why."""
         field = self.fields[code]
         stored = field['value']
         if self.fields['custom']['value'] is False and curves:
@@ -141,8 +144,10 @@ Two elements that are connected through a closed switche are fused in the power 
                                     let_through=stored.get('let_through'), library=stored.get('library'))
         else:
             field['value'] = None
+            self.curve_faults.pop(code, None)
             return None
         field['value'] = model.get_evaluated_model(self.fields)
+        self.curve_faults[code] = model.fault
         return model if model.has_curve else None
 
 
@@ -345,6 +350,10 @@ class ProtectionDevice(Switch):
 
         self.line_protection_model = self.release('pcurve_l', title + ' - L', *self.get_line_protection_model(), init)
         self.ground_protection_model = self.release('pcurve_g', title + ' - G', *self.get_ground_protection_model(), init)
+        # The first release to trip clears a fault. If one of the curves is not known, it is not known
+        # which one that is, so the device counts as one without curves
+        if any(self.curve_faults.values()):
+            self.line_protection_model = self.ground_protection_model = None
 
 
 class Fuse(ProtectionDevice):
@@ -916,6 +925,8 @@ Adds a contactor element used for on-load switching of loads.
         release = self.release('pcurve_l', title + ' - L', parameters, curves)
         # A custom curve keeps its settings while the trip unit is off
         self.line_protection_model = release if f.trip_unit else None
+        if not f.trip_unit:
+            self.curve_faults.clear()
         self.ground_protection_model = None
 
 
