@@ -10,6 +10,7 @@ from gelectrical import persistence
 from gelectrical.model.drawing import DrawingModel
 from gelectrical.model.project import ProjectModel
 from modern.backend.protocol import ServiceError
+from modern.backend.services import library
 
 from conftest import MULTISHEET, RADIAL, SAMPLE, first_sheet, strip_uids, wait_job
 
@@ -330,6 +331,29 @@ def test_library_catalogue_and_item(runtime):
     assert item['values']
     found = runtime.call('library.catalogue', {'uid': cable['uid'], 'search': category['items'][0]})
     assert any(category['items'][0] in c['items'] for c in found['categories'])
+    # The element type gives the same as an element of it
+    by_type = {'code': 'element_line_cable'}
+    assert runtime.call('library.catalogue', by_type) == catalogue
+    assert runtime.call('library.item', {**by_type, 'category': category['category'], 'item': category['items'][0]}) == item
+    for params, field in (({}, 'uid'), ({'uid': cable['uid'], **by_type}, 'uid'), ({'code': 'nope'}, 'code'),
+                          ({'code': 'element_grid'}, 'code')):
+        assert error_of(runtime.call, 'library.catalogue', params).field == field
+
+
+@pytest.mark.parametrize('search, names, found', [
+    ('6a', ['6A, B Curve', '16A, B Curve', '1.6A, B Curve'], ['6A, B Curve']),
+    ('250kVA', ['250kVA, 11kV/433V', '1250kVA, 11kV/433V'], ['250kVA, 11kV/433V']),
+    ('433v 11KV', ['250kVA, 11kV/433V', '250kVA, 33kV/433V'], ['250kVA, 11kV/433V']),   # any order, no regard to capitals
+    ('mcb b', ['6A, B Curve', '6A, C Curve'], ['6A, B Curve', '6A, C Curve']),   # both in "MCB - Maker"
+    ('mcb maker 6a b+', ['6A, B+', '6A, C'], ['6A, B+']),   # category and item together; signs are only signs
+    ('mcb 7a', ['6A, B Curve'], []),
+    ('a,', ['6A, B', '6'], ['6A, B']),
+    (' \t ', ['6A', '16A'], ['6A', '16A'])])
+def test_library_search_finds_words(runtime, monkeypatch, search, names, found):
+    monkeypatch.setattr(library, 'load_library', lambda path: {'MCB - Maker': dict.fromkeys(names, {})})
+    runtime.call('project.new')
+    categories = runtime.call('library.catalogue', {'code': 'element_circuitbreaker', 'search': search})['categories']
+    assert categories == ([{'category': 'MCB - Maker', 'items': found}] if found else [])
 
 
 def test_loadprofiles_validation(runtime):

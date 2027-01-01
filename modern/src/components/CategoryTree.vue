@@ -81,20 +81,16 @@ const focusKey = ref("");
 const categoryKey = (category: string) => `c\u0000${category}`;
 const itemKey = (category: string, item: string) => `${category}\u0000${item}`;
 
-/** Text split around the search text (case-insensitive) for highlighting. */
+/** Text split around the words of the search (case-insensitive) for highlighting. */
 function highlight(text: string): { text: string; match: boolean }[] {
-  const key = (props.search ?? "").trim().toLowerCase();
-  if (!key) return [{ text, match: false }];
-  const parts: { text: string; match: boolean }[] = [];
-  const lower = text.toLowerCase();
-  let start = 0;
-  for (let at = lower.indexOf(key); at >= 0; at = lower.indexOf(key, at + key.length)) {
-    if (at > start) parts.push({ text: text.slice(start, at), match: false });
-    parts.push({ text: text.slice(at, at + key.length), match: true });
-    start = at + key.length;
-  }
-  if (start < text.length) parts.push({ text: text.slice(start), match: false });
-  return parts;
+  const words = (props.search ?? "").split(/\s+/).filter(Boolean);
+  if (!words.length) return [{ text, match: false }];
+  const pattern = words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  // Split with a group: the matches are every second part
+  return text
+    .split(new RegExp(`(${pattern})`, "i"))
+    .map((part, index) => ({ text: part, match: index % 2 === 1 }))
+    .filter((part) => part.text);
 }
 
 function isOpen(category: string) {

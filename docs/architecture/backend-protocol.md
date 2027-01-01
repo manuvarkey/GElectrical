@@ -286,8 +286,8 @@ Generated from the service registry
 | `history.state` | query | - | Undo/redo availability and labels |
 | `history.undo` | session | - | Undo the last command (one entry per command) |
 | `library.apply` | command | `uid`, `category`, `item`, `uids?`, `preview?`, `if_revision?` | Load the values of a database item into the element (one undo entry). ``uids`` applies it to several elements of the element's type at once (legacy multiple selection). |
-| `library.catalogue` | query | `uid`, `search?` | Categories and item names of the element's database (optional case-insensitive search) |
-| `library.item` | query | `uid`, `category`, `item` | Text values of one database item |
+| `library.catalogue` | query | `uid?`, `code?`, `search?` | Categories and item names of the database of an element (``uid``) or element type (``code``). ``search``: every word must be in the category or the item, in any order, without regard to capitals. 6a does not find 16A |
+| `library.item` | query | `category`, `item`, `uid?`, `code?` | Text values of one item in the database of an element (``uid``) or element type (``code``) |
 | `loadprofiles.get` | query | - | Load profiles of the project |
 | `loadprofiles.library` | query | - | Load profiles of the equipment library (``load_profiles.csv``, with those of the user library) as ``[{category, item, profile: [title, graphs], basis, basis_help, source}]``. ``profile`` has the form the legacy editor adds; ``basis`` says what the value 1.0 stands for (empty when not known) |
 | `loadprofiles.set` | command | `profiles`, `preview?`, `if_revision?` | Replace all load profiles |

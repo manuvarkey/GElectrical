@@ -249,6 +249,13 @@ def test_read_tools(runtime, client):
     assert item['values']
     by_code = client.call('search_library', {'code': 'element_circuitbreaker', 'limit': 3})['data']
     assert by_code['categories']
+    # The search of the app, by element type and by element
+    for element in ({'code': 'element_line_cable'}, {'uid': cable['uid']}):
+        found = client.call('search_library', {**element, 'search': 'armoured cu 16sq', 'limit': 1000})['data']
+        assert found['categories'] and found == dict(found, categories=[
+            {**entry, 'more': 0} for entry in
+            runtime.call('library.catalogue', {'uid': cable['uid'], 'search': 'armoured cu 16sq'})['categories']])
+    assert client.error('search_library', {})['field'] == 'uid'
 
     assert client.error('get_results')['code'] == 'not_found'
     breaker = next(e for e in drawing['elements'] if e['code'] == 'element_circuitbreaker')

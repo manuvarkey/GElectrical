@@ -31,7 +31,6 @@ import os
 import time
 
 from gelectrical.core import constants
-from gelectrical.core.database import load_library
 from gelectrical.model.earthnetworks import NETWORK_FIELD_CODES
 
 from .. import dto
@@ -410,17 +409,11 @@ def get_topology(owner, args):
       'category+item returns values.',
       {'uid': S, 'code': S, 'search': S, 'category': S, 'item': S, 'limit': I})
 def search_library(owner, args):
-    uid, code = args.get('uid'), args.get('code')
-    require((uid is None) != (code is None), 'Give either uid or code', field='uid')
+    element = {'uid': args.get('uid'), 'code': args.get('code')}
     category, item = args.get('category'), args.get('item')
-    if uid is not None:
-        if category is not None and item is not None:
-            return owner.call('library.item', {'uid': uid, 'category': category, 'item': item})
-        data = owner.call('library.catalogue', {'uid': uid, 'search': args.get('search', '')})
-    else:
-        data = _code_catalogue(owner, code, args.get('search', ''), category, item)
-        if 'values' in data:
-            return data
+    if category is not None and item is not None:
+        return owner.call('library.item', {**element, 'category': category, 'item': item})
+    data = owner.call('library.catalogue', {**element, 'search': args.get('search', '')})
     limit = args.get('limit', 200)
     require(isinstance(limit, int) and 1 <= limit <= 1000, 'Expected 1 to 1000', field='limit')
     categories, count = [], 0
@@ -434,30 +427,6 @@ def search_library(owner, args):
         if count >= limit:
             break
     return {'database': data['database'], 'categories': categories}
-
-
-def _code_catalogue(owner, code, search, category, item):
-    """Catalogue of the database of an element type (no element needed)"""
-    project = require_session(owner).project
-    drawing_model = project.drawing_models[0]
-    require(isinstance(code, str) and code in drawing_model.element_models, 'Unknown element type', field='code')
-    element = drawing_model.element_models[code](project_settings=project.fields)
-    path = getattr(element, 'database_path', None)
-    if not path:
-        raise ToolError('not_found', 'Element type has no equipment database', field='code')
-    data = load_library(path)
-    if category is not None and item is not None:
-        try:
-            return {'category': category, 'item': item, 'values': dict(data[category][item])}
-        except KeyError:
-            raise ToolError('not_found', 'Unknown database item', field='item') from None
-    key = (search or '').lower()
-    categories = []
-    for name, items in data.items():
-        names = [n for n in items if not key or key in n.lower() or key in name.lower()]
-        if names:
-            categories.append({'category': name, 'items': names})
-    return {'database': os.path.basename(path), 'categories': categories}
 
 
 def _results(owner):

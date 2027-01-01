@@ -6,20 +6,29 @@ applying an item to the element (legacy *Load values from database*)"""
 
 import copy
 import os
+import re
 
 from gelectrical.core.database import load_library, validate_database_item
 from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_field_multiple, group
 
-from ..protocol import ServiceError, FILE_ERROR, not_found, validation
+from ..protocol import ServiceError, FILE_ERROR, invalid, not_found, validation
 from ..registry import query, command
 from .common import find_element, find_elements, require_str, set_values_after_change
 
 
-def _database(ctx, uid):
-    page, index, drawing_model, element = find_element(ctx.project, uid)
+def _database(ctx, uid=None, code=None):
+    """``(element, path, library)`` of the element ``uid``, or of a new element of the type ``code``"""
+    if (uid is None) == (code is None):
+        raise invalid('Give either uid or code', field='uid')
+    if uid is not None:
+        element = find_element(ctx.project, uid)[3]
+    elif require_str(code, 'code', max_length=100) in ctx.project.element_models:
+        element = ctx.project.element_models[code](project_settings=ctx.project.fields)
+    else:
+        raise not_found('Unknown element type %r' % code, field='code')
     path = getattr(element, 'database_path', None)
     if not path:
-        raise not_found('Element has no equipment database', field='uid')
+        raise not_found('Element has no equipment database', field='uid' if code is None else 'code')
     try:
         return element, path, load_library(path)
     except (OSError, KeyError, ValueError) as exc:
@@ -35,24 +44,32 @@ def _item(data, category, item):
         raise not_found('Unknown database item', field='item') from None
 
 
+def _word_pattern(word):
+    """Finds ``word`` in a text. A word that begins with a digit is not found behind a digit or a decimal
+    point: 6a is not 16A, and not 1.6A"""
+    start = r'(?<![\d.])' if word[0].isdigit() else ''
+    return re.compile(start + re.escape(word), re.IGNORECASE)
+
+
 @query('library.catalogue')
-def catalogue(ctx, uid, search=''):
-    """Categories and item names of the element's database (optional case-insensitive search)"""
-    element, path, data = _database(ctx, uid)
-    require_str(search, 'search', max_length=1000)
-    key = search.lower()
+def catalogue(ctx, uid=None, code=None, search=''):
+    """Categories and item names of the database of an element (``uid``) or element type (``code``).
+    ``search``: every word must be in the category or the item, in any order, without regard to capitals.
+    6a does not find 16A"""
+    element, path, data = _database(ctx, uid, code)
+    words = [_word_pattern(word) for word in require_str(search, 'search', max_length=1000).split()]
     categories = []
     for category, items in data.items():
-        names = [name for name in items if not key or key in name.lower() or key in category.lower()]
+        names = [name for name in items if all(word.search(category + ' ' + name) for word in words)]
         if names:
             categories.append({'category': category, 'items': names})
     return {'database': os.path.basename(path), 'categories': categories}
 
 
 @query('library.item')
-def item(ctx, uid, category, item):
-    """Text values of one database item"""
-    element, path, data = _database(ctx, uid)
+def item(ctx, category, item, uid=None, code=None):
+    """Text values of one item in the database of an element (``uid``) or element type (``code``)"""
+    element, path, data = _database(ctx, uid, code)
     return {'category': category, 'item': item, 'values': dict(_item(data, category, item))}
 
 

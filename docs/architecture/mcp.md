@@ -70,7 +70,7 @@ JSON. Write tools are listed only in read-write access.
 | `get_drawing` | Elements and wires of a sheet (default first); `geometry` adds positions, ports and points |
 | `get_elements` | Field values, read-only fields, optional schemas, current results of up to 100 `uid`s |
 | `get_topology` | Electrical nodes (connected element ports), unconnected ports, element references |
-| `search_library` | Equipment database of an element (`uid`) or element type (`code`): categories and items, or the values of one item |
+| `search_library` | Equipment database of an element (`uid`) or element type (`code`): categories and items, or the values of one item. The same search as the library of the app (`library.catalogue`) |
 | `get_results` | Analysis summary, element and node results with one unit table (graphs on request); `job` returns a job state |
 | `get_messages` | Diagnostics and rules-check messages, optional severity filter |
 | `get_protection` | Evaluated protection and damage curves of up to 20 elements |
