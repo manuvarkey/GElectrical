@@ -298,7 +298,11 @@ def restore(project, snapshot):
     model is unchanged are kept (cheap undo of local edits); others are
     rebuilt with ``DrawingModel.new_element_from_model`` exactly like loading
     a file."""
-    project.fields = copy.deepcopy(snapshot.fields)
+    if project.fields != snapshot.fields:
+        project.fields = copy.deepcopy(snapshot.fields)
+        # Before the elements are compared with the snapshot below, as some values of an
+        # element follow from the settings
+        project.refresh_element_settings()
     project.loadprofiles = copy.deepcopy(snapshot.loadprofiles)
     project.report = copy.deepcopy(snapshot.report)
     project.earth_networks = copy.deepcopy(snapshot.earth_networks)
