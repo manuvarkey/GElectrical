@@ -36,14 +36,12 @@ not change the order without a reason.
 
 from ..core import constants
 from ..core.fields import get_field_dict
-from .selectivity import RESULT_NONE
 
 TOOLTIP_IS = 'Largest fault current at which this device opens and the upstream device stays closed.'
 TOOLTIP_METHOD = ('How Is was found: from the trip curves, a selectivity table of the maker, the let-through'
                   ' energy (I²t), the cut-off peak, or the short-time withstand (Icw) of the upstream device.')
 TOOLTIP_RESULT = ('Selectivity with the upstream device for the largest fault after this device:'
                   ' total when Is is at least that fault current, otherwise partial.')
-TOOLTIP_MISSING = 'Why the selectivity with the upstream device is not known.'
 TOOLTIP_LG_RESULT = ('Selectivity with the upstream device for the earth faults after this device,'
                      ' with the ground and the line protection of both.')
 TOOLTIP_LG_OPEN = 'Earth fault currents at which the upstream device may trip together with this device.'
@@ -108,7 +106,7 @@ def write_element_results(network, fault_zones, selectivity, earth_selectivity, 
         if element.code in constants.PROTECTION_ELEMENT_CODES:
             both_sides = network.topology.is_fed_from_both_sides(ekey)
             _write_fault_currents(element, fault_zones.ik_max(ekey), fault_zones.ik_min(ekey), both_sides)
-            _write_selectivity(element, selectivity.result(ekey), earth_selectivity.result(ekey), selectivity.missing(ekey))
+            _write_selectivity(element, selectivity.result(ekey), earth_selectivity.result(ekey))
         if element.code in constants.LINE_ELEMENT_CODES + constants.LOAD_ELEMENT_CODES \
                 and 'disc_time_limit' in element.res_fields:
             _write_disconnection_time(element, disconnection.time(ekey))
@@ -134,16 +132,10 @@ def _write_fault_currents(element, ik_max, ik_min, both_sides):
         element.res_fields['ik_min_ka'] = get_field_dict('float', 'Ik min', 'kA', ik_min, decimal=2, tooltip=tooltip_min)
 
 
-def _write_selectivity(element, result, earth_result, missing):
-    """The selectivity of a protection device with the one above it, for all faults and for earth
-    faults. ``missing``: what is missing to know it, or None"""
+def _write_selectivity(element, result, earth_result):
+    """The selectivity of a protection device with the one above it, for all faults and for earth faults"""
     res = element.res_fields
-    if missing is not None and (result is None or result.result != RESULT_NONE):
-        # Not selective with one of several devices above is known, whatever the others are
-        res['sel_result'] = get_field_dict('str', 'Selectivity', '', None, tooltip=TOOLTIP_RESULT)
-        res['sel_missing'] = get_field_dict('str', 'Missing for the selectivity', '', missing,
-                                            tooltip=TOOLTIP_MISSING)
-    elif result is not None:
+    if result is not None:
         method = result.method if not result.note else '%s, %s' % (result.method, result.note)
         res['sel_is_ka'] = get_field_dict('float', 'Is', 'kA', result.is_a/1000, decimal=2, tooltip=TOOLTIP_IS)
         res['sel_method'] = get_field_dict('str', 'Is from', '', method, tooltip=TOOLTIP_METHOD)

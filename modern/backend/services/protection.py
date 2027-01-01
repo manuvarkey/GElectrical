@@ -18,7 +18,6 @@ import os
 import weakref
 
 from gelectrical.core import constants
-from gelectrical.core.expressions import ExpressionNotAllowed
 from gelectrical.core.fields import (apply_alter_values, get_fields_from_params, update_params_from_fields,
                                      validate_protection_data_struct)
 from gelectrical.core.undoable import get_undoable_set_field, group
@@ -33,7 +32,7 @@ from .. import document
 from ..dto import fields_schema, field_values
 from ..protocol import FILE_ERROR, ServiceError, invalid, json_safe, validation
 from ..registry import query, command
-from .common import (find_element, find_elements, key_to_uid, refuse_faulty_curve, require_choice, require_str, require_values,
+from .common import (find_element, find_elements, key_to_uid, require_choice, require_str, require_values,
                      validate_field_value)
 
 log = logging.getLogger(__name__)
@@ -490,7 +489,6 @@ def set_parameters(ctx, uid, curve, parameters, source='coordination'):
     else:
         with group(ctx.session, 'Update protection parameters - ' + element.name):
             setter(curve, data_new)
-    refuse_faulty_curve(element, [curve], 'parameters')
     return {'uid': uid, 'curve': curve}
 
 
@@ -515,9 +513,5 @@ def load_curve_file(ctx, uid, curve, path):
     if not validate_protection_data_struct(data_struct, curve):
         raise validation('Wrong data file selected. Data not loaded.', field='path')
     setter = get_undoable_set_field(ctx.session.stack, None, element)
-    try:
-        setter(curve, data_struct)
-    except ExpressionNotAllowed as exc:
-        raise validation('The file has an expression that is not allowed, so nothing was changed. %s' % exc, field='path') from None
-    refuse_faulty_curve(element, [curve], 'path')
+    setter(curve, data_struct)
     return {'uid': uid, 'curve': curve}

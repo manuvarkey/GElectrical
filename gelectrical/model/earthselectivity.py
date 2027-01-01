@@ -22,8 +22,8 @@ All currents are in A, at the lower device.
 from dataclasses import dataclass, field
 from typing import Optional
 
-from .protectionduty import (Releases, curve_clearing_time, curve_unknown, earth_fault_at, largest, node_faults,
-                             only_switches, refer, result_value)
+from .protectionduty import (Releases, curve_clearing_time, earth_fault_at, largest, node_faults, only_switches, refer,
+                             result_value)
 from .selectivity import (CURVE_TIME_LIMIT, METHOD_CURVES, NOT_PROVEN, NOT_SELECTIVE, RESULT_NONE, RESULT_PARTIAL,
                           RESULT_TOTAL, SELECTIVE, Device, Pair, break_currents, curve_currents, earliest_trip,
                           first_failure, line_status, short_circuit_method, split_range)
@@ -253,21 +253,17 @@ class EarthSelectivity:
 
     def _pairs(self, ekey):
         """The :class:`EarthPair` of a device with each nearest device above it
-        that has a trip curve. None if one of their curves cannot be worked out, as the
-        device that trips first is then not known."""
+        that has a trip curve"""
         network = self.network
         element = network.base_elements[ekey]
         down = self.line_selectivity.device(element)
         if down.model is None and down.ground is None:
             return []
-        above = network.topology.devices_above(ekey, EARTH_CURVE)
-        if any(curve_unknown(device) for device in above.values()):
-            return []
         kappa = largest(node.kappa for node in node_faults(self.fault_zones.node_results,
                                                            set(network.element_nodes(ekey))))
         vn_down = result_value(element.res_fields, 'vn_kv')
         pairs = []
-        for up_key, up_element in sorted(above.items()):
+        for up_key, up_element in sorted(network.topology.devices_above(ekey, EARTH_CURVE).items()):
             vn_up = result_value(up_element.res_fields, 'vn_kv')
             ratio = refer(1, vn_down, vn_up) if vn_down and vn_up else 1.0
             fault = earth_fault_at(network.topology, ekey, up_key)

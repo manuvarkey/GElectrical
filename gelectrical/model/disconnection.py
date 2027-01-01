@@ -50,9 +50,9 @@ import math
 from ..core import constants
 from ..core.expressions import ExpressionError
 from .protectionduty import (CLEARED, LINE_EARTH, NO_CURVE, across_transformer, carried_to, clearing_time,
-                             earth_fault_at, fault_of, is_rcd, largest, no_curve, node_faults,
-                             operating_current, refer, result_value)
-from .ruleinfo import MissingData
+                             earth_fault_at, fault_of, is_rcd, largest, node_faults, operating_current,
+                             refer, result_value)
+from .ruleinfo import MissingData, NoCurve
 from .supplysides import SupplySides
 from .topology import CLEARING
 
@@ -243,7 +243,7 @@ class Disconnection:
         # Step 2: the current that trips the device within the limit
         model = fault.curve_of(device)
         if model is None:
-            raise no_curve(device)
+            raise NoCurve('%s has no trip curve' % ref)
         limit = result_value(element.res_fields, 'disc_time_limit')
         if limit is None:
             raise MissingData('disconnection time limit')
@@ -251,7 +251,7 @@ class Disconnection:
             return max(model.get_current(limit)), fault.seen_by(device)
         except ValueError:
             # The curve has no points: as good as no curve
-            raise no_curve(device) from None
+            raise NoCurve('%s has no trip curve' % ref) from None
 
     def _no_faults(self, ekey, device_key):
         """Raise the reason why :meth:`faults` found no fault for the device
@@ -308,12 +308,11 @@ class DeviceView:
         return self.device.fields['ref']['value']
 
     # Trip curves. A breaker or fuse without one fails the rule (owner,
-    # 2026-12-23, D1): :class:`ruleinfo.NoCurve`, not missing data. A curve that
-    # cannot be worked out is missing data (:func:`protectionduty.no_curve`).
+    # 2026-12-23, D1): :class:`ruleinfo.NoCurve`, not missing data.
 
     def curve(self, model):
         if model is None:
-            raise no_curve(self.device)
+            raise NoCurve('%s has no trip curve' % self.ref())
         return model
 
     def second_fault_operating_a(self):
@@ -330,7 +329,7 @@ class DeviceView:
                 raise MissingData('disconnection time limit')
         value = operating_current(self.device, fault, limit)
         if value is None:
-            raise no_curve(self.device)
+            raise NoCurve('%s has no trip curve' % self.ref())
         return value
 
     # Voltage ratios (ADR 0065 P5). The rules read these factors by name, so

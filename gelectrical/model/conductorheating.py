@@ -62,8 +62,8 @@ from .disconnection import DEVICE_VALUES, DeviceView
 from .faultheating import amperes, seconds, too_hot
 from .lineprotection import Curve, Trip
 from .protectionduty import (LINE_LINE, LINE_NEUTRAL, carried_to, curve_clearing_time, fault_of, largest,
-                             limits_current, no_curve, node_faults)
-from .ruleinfo import MissingData, TooHotWithDC, TooSmallToTrip
+                             limits_current, node_faults)
+from .ruleinfo import MissingData, NoCurve, TooHotWithDC, TooSmallToTrip
 from .selectivity import curve_currents
 from .shortcircuitdata import prospective_i2t
 
@@ -169,7 +169,7 @@ class ConductorHeating:
         fault = carried_to(topology, fault_of(phases, 1, vn_kv), topology.sides(ekey).load, device_key)
         releases = fault.curve_of(device)
         if releases is None:
-            raise no_curve(device)
+            raise NoCurve('%s has no trip curve' % device.fields['ref']['value'])
         return releases, fault.seen_by(device)/1000
 
     def _check_tripping(self, ekey, device_key, lowest, vn_kv):

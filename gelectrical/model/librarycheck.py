@@ -1,17 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright 2026 Manu Varkey
 
-"""What to tell the user about the trip curves that a project holds
+"""Protection devices of a project whose trip curve differs from the library (ADR 0059)
 
-* A project keeps a copy of each trip curve, so a correction of the library does not reach
-  it. The user is told which devices this concerns, and nothing is changed (ADR 0059).
-* A curve that cannot be worked out is not used (``Switch.curve_faults``).
+A project keeps a copy of each trip curve, so a correction of the library does not reach
+it. The user is told which devices this concerns, and nothing is changed.
 """
 
 import json
 
 from ..core.database import load_library, parse_number, validate_database_item
-from .protectionduty import curve_unknown
 
 CURVE_FIELDS = ('pcurve_l', 'pcurve_g')
 # These fields say which device of the library an element is. A device that the user has
@@ -29,25 +27,12 @@ def old_curve_message(project):
             'and check its settings.' % ', '.join(refs))
 
 
-def faulty_curve_message(project):
-    """What to tell the user about devices whose curve cannot be worked out, or None"""
-    refs = sorted({element.fields['ref']['value'] for element in project.all_elements() if _is_faulty(element)})
-    if not refs:
-        return None
-    return ('The trip curve stored for %s has an error and is not used. Checks that need it show Not checked. '
-            'Choose the device from the library again, or load a correct curve file.' % ', '.join(refs))
-
-
-def _is_faulty(element):
-    return 'pcurve_l' in element.fields and curve_unknown(element)
-
-
 def devices_with_other_curves(elements):
     """References of the library devices in ``elements`` whose trip curve is not in the library"""
     libraries = {}
     refs = set()
     for element in elements:
-        if 'pcurve_l' not in element.fields or not element.fields['custom']['value'] or _is_faulty(element):
+        if 'pcurve_l' not in element.fields or not element.fields['custom']['value']:
             continue
         path = element.database_path
         if path not in libraries:

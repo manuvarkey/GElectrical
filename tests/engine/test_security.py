@@ -159,13 +159,13 @@ def test_protection_curve_injection_is_rejected():
         _protection_model('d.x == 1', INJECTION).evaluate_curves(fields)
 
 
-def test_protection_curve_runtime_error_leaves_no_curve():
-    """A value that fails to evaluate (unknown field) is no attempt to run code, so it is not an
-    error of the program. The curve then counts as missing."""
+def test_protection_curve_runtime_error_skips_point_as_before():
+    """A value that fails to evaluate (unknown field) skips that curve item,
+    as with eval before M3."""
     fields = {'In': {'value': 10.0}}
     model = _protection_model('d.x == 1', 'f.missing*2')
     model.evaluate_curves(fields)
-    assert not model.has_curve and 'missing' in model.fault
+    assert list(model.linestring_upper.coords) == [(20.0, 0.1), (30.0, 0.01)]
 
 
 def _inject(src, dst, where):

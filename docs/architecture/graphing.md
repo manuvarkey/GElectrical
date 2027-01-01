@@ -21,8 +21,7 @@ retired GTK application. Navigation: [index](../README.md) ·
 | Report graphs | `GraphImage` → SVG embedded in report HTML |
 
 Curve data comes from Python: `GraphModel` lists, `ProtectionModel.evaluate_curves`
-(NumPy arrays, Shapely polygons) and pandapower result tables. A curve with an
-error in any part is not used at all ([ADR 0107](../decisions/0107-trip-curves-that-cannot-be-worked-out.md)).
+(NumPy arrays, Shapely polygons) and pandapower result tables.
 
 ## 2. Target
 

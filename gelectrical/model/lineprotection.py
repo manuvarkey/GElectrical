@@ -64,9 +64,9 @@ from dataclasses import dataclass, replace
 
 from ..core import constants
 from .faultheating import amperes, seconds, too_hot
-from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, curve_unknown,
-                             fault_of, has_virtual_times, largest, no_curve, node_faults, overload_setting,
-                             sure_trip_current, within_half_cycle)
+from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, carried_to, fault_of,
+                             has_virtual_times, largest, node_faults, overload_setting, sure_trip_current,
+                             within_half_cycle)
 from .ruleinfo import LineNotProtected, MissingData
 from .shortcircuitdata import CURVE_TIME_LIMIT, HALF_CYCLE
 from .studyresults import missing_fault_current
@@ -246,9 +246,6 @@ class LineProtection:
         i_z = line.rated_current()
         if not i_z > 0:
             return 'Overload: %s has no current rating' % line_ref
-        # Without the curve its current setting is not known either
-        if curve_unknown(device):
-            raise no_curve(device)
         setting = overload_setting(device)
         i_n = setting*to_line
         name = 'rated current' if setting == device.fields['In']['value'] else 'current setting'
@@ -268,7 +265,7 @@ class LineProtection:
     def _line_curve(device):
         model = getattr(device, 'line_protection_model', None)
         if model is None:
-            raise no_curve(device, LineNotProtected)
+            raise LineNotProtected('%s has no trip curve' % device.fields['ref']['value'])
         return model
 
     # Short circuit

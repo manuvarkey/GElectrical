@@ -12,7 +12,7 @@ from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_f
 
 from ..protocol import ServiceError, FILE_ERROR, not_found, validation
 from ..registry import query, command
-from .common import find_element, find_elements, refuse_faulty_curve, require_str, set_values_after_change
+from .common import find_element, find_elements, require_str, set_values_after_change
 
 
 def _database(ctx, uid):
@@ -79,6 +79,4 @@ def apply(ctx, uid, category, item, uids=None):
         for code, value in validated.items():
             setter(code, value)
         set_values_after_change(ctx, elements, validated, values)
-    for changed in elements:
-        refuse_faulty_curve(changed, validated, 'item')
     return {'uid': uid, 'fields': sorted(validated)}

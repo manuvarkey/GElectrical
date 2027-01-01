@@ -44,7 +44,7 @@ from types import MappingProxyType
 from typing import NamedTuple
 
 from ..core import constants
-from .protectionduty import has_curve, has_line_curve, is_rcd, only_earth_faults, only_switches
+from .protectionduty import is_rcd, only_earth_faults, only_switches, releases
 
 # The nodes of an element, split into those towards the source and those towards
 # the loads. If an element is fed from both ends, both nodes are on the source
@@ -438,8 +438,7 @@ class NetworkTopology:
         * :data:`RCD`: all residual current devices up to the first transformer.
 
         This answer is not kept. It depends on the trip curves and types of the
-        devices, and these can change while the graph stays the same. A trip curve that
-        cannot be worked out is still a curve here, so the search does not go past it."""
+        devices, and these can change while the graph stays the same."""
         if role == RCD:
             breakers = self.all_above(ekey, ('element_circuitbreaker',), constants.TRAFO_ELEMENT_CODES)
             return {key: element for key, element in breakers.items() if is_rcd(element)}
@@ -458,10 +457,10 @@ class NetworkTopology:
                 return only_switches(element) or only_earth_faults(element) and not self.feeds_one_circuit(key)
         elif role == EARTH_CURVE:
             def passed_over(key, element):
-                return not has_curve(element)
+                return not releases(element)
         else:
             def passed_over(key, element):
-                return not has_line_curve(element)
+                return getattr(element, 'line_protection_model', None) is None
         found, seen = dict(), {ekey}
         pending = list(nearest.items())
         while pending:

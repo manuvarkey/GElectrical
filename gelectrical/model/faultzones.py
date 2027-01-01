@@ -49,8 +49,8 @@ above it continues past it.
 import functools
 
 from ..core import constants
-from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NodeFaults, has_curve, has_line_curve, largest,
-                             largest_fault, node_faults)
+from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NodeFaults, largest, largest_fault,
+                             node_faults, releases)
 from .supplysides import SupplySides
 from .topology import CLEARING
 
@@ -104,7 +104,7 @@ class FaultZones:
         """The devices with a line curve, where the zones of :attr:`zone_of` end"""
         return frozenset(ekey for ekey, element in self.network.base_elements.items()
                          if element.code in constants.PROTECTION_ELEMENT_CODES
-                         and has_line_curve(element))
+                         and getattr(element, 'line_protection_model', None) is not None)
 
     @functools.cached_property
     def _earth_zone_of(self):
@@ -116,7 +116,7 @@ class FaultZones:
     def _earth_zone_ends(self):
         """The devices where the zones of :attr:`_earth_zone_of` end"""
         return frozenset(ekey for ekey, element in self.network.base_elements.items()
-                         if element.code in constants.PROTECTION_ELEMENT_CODES and has_curve(element))
+                         if element.code in constants.PROTECTION_ELEMENT_CODES and releases(element))
 
     def nodes_fed_by(self, ekey, earth_fault=False):
         """The nodes whose faults flow through a line and are cleared above it: from its

@@ -49,8 +49,7 @@ from ..core import constants
 from .earthnetworks import BODY, NEUTRAL
 from .earthvoltages import (BASIS_NO_RETURN, coupled_voltages, earth_potentials, highest_epr, network_currents,
                             transferred_voltages)
-from .protectionduty import (CLEARED, NO_CURVE, FaultCurrent, carried_to, clearing_time, curve_unknown,
-                             missing_curve)
+from .protectionduty import CLEARED, NO_CURVE, FaultCurrent, carried_to, clearing_time
 from .topology import CLEARING, RCD
 
 log = logging.getLogger(__name__)
@@ -355,9 +354,6 @@ class EarthingModel:
         topology = self.network.topology
         devices = topology.devices_above(ekey, CLEARING) if ekey else {}
         if devices:
-            unknown = [missing_curve(device) for device in devices.values() if curve_unknown(device)]
-            if unknown:
-                return constants.UNKNOWN_DURATION_S, '%s: duration not known. Missing data: %s' % (fault, unknown[0])
             earth_fault = FaultCurrent(i_ka, self.node_voltage(gnode))
             duty = clearing_time(devices, {key: [carried_to(topology, earth_fault, (gnode,), key)] for key in devices})
             if duty.outcome == CLEARED:
