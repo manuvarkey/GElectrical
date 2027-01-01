@@ -90,7 +90,18 @@ The map takes longest: its time follows elements x images x points, so the large
 that can be cancelled.
 
 *Update 2027-01-01:* with version 3.3 of the library ([ADR 0100](0100-earthing-library-as-a-dependency.md)) the time of a map hardly depends on the number of images. At this limit (ratio 10, 3,312 elements) the solve takes 4 s and
-a map of 60,025 points 16 s. The limit is not changed; a higher one is proposed in backlog C192.
+a map of 60,025 points 16 s.
+
+*Update 2027-01-01, approved by the owner (C192):* the limit is now **1,500,000 images of all elements together**, three times as high. Most elements: 12,000 up to a ratio of about 8, 10,000 for 10, 3,424 for 30,
+1,031 for 100. Measured with library 3.3.0 on 4 cores (mesh of 80 m x 80 m, map of 60,025 points):
+
+| Ratio | Elements | Images | Solve | Step voltage map | Peak memory |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 (uniform, for comparison) | 11,809 | 2 | 29 s | 21 s | 2.3 GB |
+| 8 | 11,809 | 122 | 39 s | 28 s | 2.3 GB |
+| 10 | 9,960 | 150 | 29 s | 24 s | 1.6 GB |
+| 30 | 3,384 | 438 | 6 s | 16 s | 0.23 GB |
+| 100 | 1,025 | 1,454 | 3 s | 6 s | 0.06 GB |
 
 A ratio above 1000 is refused. The message gives the number of elements that is possible and suggests a larger element size. Memory is the same as for uniform soil
 with as many elements.

@@ -7389,3 +7389,24 @@ minute for the calculation at a ratio of 10. Not measured: another computer, and
 - Python, full suites: engine 3433 passed, 24 expected failures; services, baseline and the other project suites 654 passed, 2 skipped.
 - Browser tests of earthing: 13 passed, with the Chromium of the container. `bundle-backend` and the smoke test of the sidecar pass on Linux.
 - Not run: `npm run check`, as no file of the frontend changed since the entry above; the other browser tests, Storybook build, the desktop window, Windows, macOS. The new input was not looked at in the window.
+
+## 2027-01-01 — Higher limit of the elements in two soil layers, and the note on 40 A/m² (branch `claude/earthing-330`)
+
+`MAX_IMAGES` is 1,500,000 in place of 500,000 (owner, backlog C192). Results of layouts that could be calculated before do not change. Three more measurements, same mesh, map and computer as in the entry on the measurements above:
+
+| Ratio of the resistivities | Images | Elements | Calculation | Map | Peak memory |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 8, the longest case at the new limit | 122 | 11809 | 39.2 s | 28.2 s | 2.27 GB |
+| 1 (uniform), possible before | 2 | 11809 | 29.2 s | 21.0 s | 2.27 GB |
+| 4.5, at the former limit | 70 | 7069 | 13.8 s | 16.5 s | 0.85 GB |
+
+**Correction** of that entry: the case with 11,809 elements at a ratio of 4.5 was not possible with the former limit, which allowed 7,142, and the longest case at the new limit is the one at a ratio of 8, not that at 10.
+The longest calculation is 34 % longer than that of uniform soil before. On a computer with half this speed it would take about 80 s, not one minute (estimate).
+
+The note for a fault that is not cleared now says that soil that conducts badly can dry out below 40 A/m². No value moves. The tooltip of the colours in the 3D view already says that they are those of the edge of the backfill.
+
+### Tests
+
+- Python, full suites on the final code: engine 3433 passed, 24 expected failures; services, baseline and the other project suites 654 passed, 2 skipped.
+- Browser tests of earthing: 13 passed, with the Chromium of the container.
+- Not run: the sidecar again (only a number and a text changed in the engine), `npm run check` (no change of the frontend), the other browser tests, Storybook build, the desktop window, Windows, macOS.

@@ -358,7 +358,7 @@ def test_size_limit_depends_on_the_layers():
         return str(caught.value)
 
     assert 'at most 12000 can be calculated. Use' in error(100.0, size=.05)
-    assert 'at most 3333 can be calculated with these two soil layers' in error(100.0, 1000.0, 3.0, size=.05)
+    assert 'at most 10000 can be calculated with these two soil layers' in error(100.0, 1000.0, 3.0, size=.05)
     assert 'at most 1000 times' in error(1.0, 5000.0, 3.0, size=1.0)
 
 

@@ -44,9 +44,10 @@ LIBRARY_VERSION = '3.3.0'     # as in pixi.toml
 
 MAX_ELEMENTS = 12000    # memory of the equations: 8 n^2 bytes, twice
 # The library adds up images of each element for the ground surface and the soil layers (Soil.images): 2 in uniform
-# soil, 70 for 100 and 450 Ohm.m, 1500 for 1 to 100. A map of 60000 points takes about 16 s with this many images of
-# all elements together, and the equations less than that (ADR 0102; about 100 s before version 3.3 of the library)
-MAX_IMAGES = 500000
+# soil, 70 for 100 and 450 Ohm.m, 1500 for 1 to 100. This is the limit for all elements together. Measured at it on 4 cores
+# with library 3.3: 39 s for the equations, 28 s for a map of 60000 points and 2.3 GB with 11800 elements (100 and 800 Ohm.m),
+# 29 s, 24 s and 1.6 GB with 10000 (100 and 1000 Ohm.m). In uniform soil 11800 elements take 29 s, 21 s and 2.3 GB (ADR 0102)
+MAX_IMAGES = 1500000
 MAX_LAYER_RATIO = 1000  # of the resistivities; the number of images grows with it
 # Difference between the element size and twice that size above which the
 # user is told to use smaller elements
