@@ -832,7 +832,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "uF",
+   "unit": "µF",
    "value": 1.0
   },
   "it_exposed_parts": {
@@ -976,7 +976,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "1.0428 < -30.0"
   },
   "vn_kv": {
@@ -1746,7 +1746,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "1.0428 < -30.0"
   },
   "vn_kv": {
@@ -2021,7 +2021,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "1.0428 < -30.0"
   },
   "vn_kv": {
@@ -2973,7 +2973,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "degree",
+   "unit": "°",
    "value": 0.0
   },
   "vm_pu": {
@@ -3184,7 +3184,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "1.0 < 0.0"
   },
   "vn_kv": {
@@ -3350,7 +3350,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "float",
-   "unit": "degree",
+   "unit": "°",
    "value": 0.0
   },
   "vm_pu": {
@@ -4261,7 +4261,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "1.0426 < -29.99"
   },
   "vn_kv": {

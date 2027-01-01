@@ -464,10 +464,10 @@ Analysis options
 | 50 Hz
 | 10
 | Fault resistance
-| 0.0 Ohm
+| 0.0 Ω
 | 11
 | Fault reactance
-| 0.0 Ohm
+| 0.0 Ω
 Limits and rule groups
 | Sl.No.
 | Description
@@ -520,7 +520,7 @@ Earthing and disconnection times
 | No
 | 4
 | Earth resistivity
-| 100 Ohm.m
+| 100 Ω·m
 |
 | Disconnection Times (IEC 60364-4-41 Table 41.1)
 |
@@ -1114,7 +1114,7 @@ G1 - External Grid
 | 1 pu
 | 4
 | Vm<
-| 0 degree
+| 0 °
 | 5
 | Vn
 | 11 kV
@@ -1308,7 +1308,7 @@ T1 - Transformer
 | 0.1
 | 16
 | Shift Degree
-| 30.0 deg
+| 30.0 °
 | 17
 | Vector Group
 | Dyn
@@ -1397,31 +1397,31 @@ W1 - Line (Custom Geometry)
 |
 | 9
 | R
-| 0.442 Ohm/km
+| 0.442 Ω/km
 | 10
 | X
-| 0.322 Ohm/km
+| 0.322 Ω/km
 | 11
 | C
 | 11.431 nF/km
 | 12
 | R0n
-| 10000 Ohm/km
+| 10000 Ω/km
 | 13
 | X0n
-| 10000 Ohm/km
+| 10000 Ω/km
 | 14
 | R0g
-| 0.59 Ohm/km
+| 0.59 Ω/km
 | 15
 | X0g
-| 1.653 Ohm/km
+| 1.653 Ω/km
 | 16
 | Ti
-| 70 degC
+| 70 °C
 | 17
 | Tf
-| 250 degC
+| 250 °C
 | 18
 | Iz
 | 0.3 kA
@@ -1450,7 +1450,7 @@ Triangular arrangement
 | 24
 | Phase nominal
 cross-sectional area
-| 80.0 sq.mm.
+| 80.0 mm²
 | 25
 | Conductor Diameter
 | 12.27 mm
@@ -1462,7 +1462,7 @@ cross-sectional area
 | 0.6 m
 | 28
 | Earth resistivity
-| 100 Ohm.m
+| 100 Ω·m
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1502,31 +1502,31 @@ W2 - LV Cable (IEC)
 |
 | 11
 | R
-| 0.314 Ohm/km
+| 0.314 Ω/km
 | 12
 | X
-| 0.08 Ohm/km
+| 0.08 Ω/km
 | 13
 | C
 | 290.0 nF/km
 | 14
 | R0n
-| 1.931 Ohm/km
+| 1.931 Ω/km
 | 15
 | X0n
-| 0.371 Ohm/km
+| 0.371 Ω/km
 | 16
 | R0g
-| 6.825 Ohm/km
+| 6.825 Ω/km
 | 17
 | X0g
-| 0.74 Ohm/km
+| 0.74 Ω/km
 | 18
 | Ti
-| 90 degC
+| 90 °C
 | 19
 | Tf
-| 250 degC
+| 250 °C
 | 20
 | Iz
 | 0.197 kA
@@ -1548,7 +1548,7 @@ W2 - LV Cable (IEC)
 | 25
 | Phase nominal
 cross-sectional area
-| 120.0 sq.mm.
+| 120.0 mm²
 | 26
 | 3rd harmonic content
 of line current
@@ -1574,7 +1574,7 @@ of line current
 | 32
 | Armour nominal
 cross-sectional area
-| 92.0 sq.mm.
+| 92.0 mm²
 | 33
 | Isc armour (1s)
 | 4.283 kA
@@ -1599,7 +1599,7 @@ in the ground
 | 1
 | 38
 | Ground temperature
-| 20 degC
+| 20 °C
 | 39
 | Soil thermal resistivity
 | 2.5 K·m/W
@@ -1611,7 +1611,7 @@ in the ground
 | 1
 | 42
 | Earth resistivity
-| 100 Ohm.m (project value)
+| 100 Ω·m (project value)
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1651,31 +1651,31 @@ W3 - LV Cable (IEC)
 |
 | 11
 | R
-| 0.314 Ohm/km
+| 0.314 Ω/km
 | 12
 | X
-| 0.08 Ohm/km
+| 0.08 Ω/km
 | 13
 | C
 | 290.0 nF/km
 | 14
 | R0n
-| 1.931 Ohm/km
+| 1.931 Ω/km
 | 15
 | X0n
-| 0.371 Ohm/km
+| 0.371 Ω/km
 | 16
 | R0g
-| 6.825 Ohm/km
+| 6.825 Ω/km
 | 17
 | X0g
-| 0.74 Ohm/km
+| 0.74 Ω/km
 | 18
 | Ti
-| 90 degC
+| 90 °C
 | 19
 | Tf
-| 250 degC
+| 250 °C
 | 20
 | Iz
 | 0.174 kA
@@ -1697,7 +1697,7 @@ W3 - LV Cable (IEC)
 | 25
 | Phase nominal
 cross-sectional area
-| 120.0 sq.mm.
+| 120.0 mm²
 | 26
 | 3rd harmonic content
 of line current
@@ -1723,7 +1723,7 @@ of line current
 | 32
 | Armour nominal
 cross-sectional area
-| 92.0 sq.mm.
+| 92.0 mm²
 | 33
 | Isc armour (1s)
 | 4.283 kA
@@ -1748,7 +1748,7 @@ in the ground
 | 1
 | 38
 | Ground temperature
-| 20 degC
+| 20 °C
 | 39
 | Soil thermal resistivity
 | 2.5 K·m/W
@@ -1760,7 +1760,7 @@ in the ground
 | 1
 | 42
 | Earth resistivity
-| 100 Ohm.m (project value)
+| 100 Ω·m (project value)
 W4 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1800,31 +1800,31 @@ W4 - LV Cable (IEC)
 |
 | 11
 | R
-| 0.314 Ohm/km
+| 0.314 Ω/km
 | 12
 | X
-| 0.08 Ohm/km
+| 0.08 Ω/km
 | 13
 | C
 | 290.0 nF/km
 | 14
 | R0n
-| 1.931 Ohm/km
+| 1.931 Ω/km
 | 15
 | X0n
-| 0.371 Ohm/km
+| 0.371 Ω/km
 | 16
 | R0g
-| 6.825 Ohm/km
+| 6.825 Ω/km
 | 17
 | X0g
-| 0.74 Ohm/km
+| 0.74 Ω/km
 | 18
 | Ti
-| 90 degC
+| 90 °C
 | 19
 | Tf
-| 250 degC
+| 250 °C
 | 20
 | Iz
 | 0.197 kA
@@ -1846,7 +1846,7 @@ W4 - LV Cable (IEC)
 | 25
 | Phase nominal
 cross-sectional area
-| 120.0 sq.mm.
+| 120.0 mm²
 | 26
 | 3rd harmonic content
 of line current
@@ -1872,7 +1872,7 @@ of line current
 | 32
 | Armour nominal
 cross-sectional area
-| 92.0 sq.mm.
+| 92.0 mm²
 | 33
 | Isc armour (1s)
 | 4.283 kA
@@ -1897,7 +1897,7 @@ in the ground
 | 1
 | 38
 | Ground temperature
-| 20 degC
+| 20 °C
 | 39
 | Soil thermal resistivity
 | 2.5 K·m/W
@@ -1909,7 +1909,7 @@ in the ground
 | 1
 | 42
 | Earth resistivity
-| 100 Ohm.m (project value)
+| 100 Ω·m (project value)
 W5 - Bus Trunking
 | Sl.No.
 | Description
@@ -1940,31 +1940,31 @@ W5 - Bus Trunking
 |
 | 8
 | R
-| 0.068 Ohm/km
+| 0.068 Ω/km
 | 9
 | X
-| 0.017 Ohm/km
+| 0.017 Ω/km
 | 10
 | R0n
-| 0.239 Ohm/km
+| 0.239 Ω/km
 | 11
 | X0n
-| 0.068 Ohm/km
+| 0.068 Ω/km
 | 12
 | R0g
-| 0.443 Ohm/km
+| 0.443 Ω/km
 | 13
 | X0g
-| 0.266 Ohm/km
+| 0.266 Ω/km
 | 14
 | Temperature of R values
-| 40.0 degC
+| 40.0 °C
 | 15
 | Ti
-| 70 degC
+| 70 °C
 | 16
 | Tf
-| 155 degC
+| 155 °C
 | 17
 | Iz
 | 1.0 kA
@@ -1979,19 +1979,19 @@ W5 - Bus Trunking
 |
 | 20
 | Rn
-| 0.057 Ohm/km
+| 0.057 Ω/km
 | 21
 | Xn
-| 0.017 Ohm/km
+| 0.017 Ω/km
 | 22
 | CPE Conductor
 | Separate (PE, armour or screens)
 | 23
 | Rpe
-| 0.125 Ohm/km
+| 0.125 Ω/km
 | 24
 | Xp-pe
-| 0.1 Ohm/km
+| 0.1 Ω/km
 | 25
 | Icw (1s)
 | 30.0 kA
@@ -2264,7 +2264,7 @@ Earthing systems
 | Earthing system
 | Sources
 | IMD
-| Additional leakage capacitance (uF)
+| Additional leakage capacitance (µF)
 | 1
 | TN-S
 | G1
@@ -2278,7 +2278,7 @@ Earthing systems
 Earth networks
 | Sl.No.
 | Earth network
-| Resistance (Ohm)
+| Resistance (Ω)
 | Connections
 | Highest UE (V)
 | Notes

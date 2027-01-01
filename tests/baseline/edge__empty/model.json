@@ -215,7 +215,7 @@
     "status_floating": false,
     "status_inactivate": false,
     "type": "float",
-    "unit": "Ohm.m",
+    "unit": "Ω·m",
     "value": 100
    },
    "sub_head_disc_times": {
@@ -682,7 +682,7 @@
     "status_floating": false,
     "status_inactivate": false,
     "type": "float",
-    "unit": "Ohm",
+    "unit": "Ω",
     "value": 0
    },
    "run_diagnostics": {
@@ -826,7 +826,7 @@
     "status_floating": false,
     "status_inactivate": false,
     "type": "float",
-    "unit": "Ohm",
+    "unit": "Ω",
     "value": 0
    }
   }

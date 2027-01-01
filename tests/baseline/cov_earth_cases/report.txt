@@ -509,10 +509,10 @@ Analysis options
 | 50 Hz
 | 10
 | Fault resistance
-| 0 Ohm
+| 0 Ω
 | 11
 | Fault reactance
-| 0 Ohm
+| 0 Ω
 Limits and rule groups
 | Sl.No.
 | Description
@@ -565,7 +565,7 @@ Earthing and disconnection times
 | No
 | 4
 | Earth resistivity
-| 100 Ohm.m
+| 100 Ω·m
 |
 | Disconnection Times (IEC 60364-4-41 Table 41.1)
 |
@@ -1015,7 +1015,7 @@ G1 - External Grid
 | 1 pu
 | 4
 | Vm<
-| 0 degree
+| 0 °
 | 5
 | Vn
 | 11 kV
@@ -1592,7 +1592,7 @@ T1 - Transformer
 | 0.1
 | 16
 | Shift Degree
-| 30 deg
+| 30 °
 | 17
 | Vector Group
 | Dyn
@@ -1702,7 +1702,7 @@ T2 - Transformer
 | 0.1
 | 16
 | Shift Degree
-| 30 deg
+| 30 °
 | 17
 | Vector Group
 | Dyn
@@ -1791,31 +1791,31 @@ W1 - Line (Custom Geometry)
 |
 | 9
 | R
-| 0.098 Ohm/km
+| 0.098 Ω/km
 | 10
 | X
-| 0.115 Ohm/km
+| 0.115 Ω/km
 | 11
 | C
 | 168.518 nF/km
 | 12
 | R0n
-| 10000 Ohm/km
+| 10000 Ω/km
 | 13
 | X0n
-| 10000 Ohm/km
+| 10000 Ω/km
 | 14
 | R0g
-| 1.043 Ohm/km
+| 1.043 Ω/km
 | 15
 | X0g
-| 0.068 Ohm/km
+| 0.068 Ω/km
 | 16
 | Ti
-| 90 degC
+| 90 °C
 | 17
 | Tf
-| 250 degC
+| 250 °C
 | 18
 | Iz
 | 0.1 kA
@@ -1844,7 +1844,7 @@ Trefoil
 | 24
 | Phase nominal
 cross-sectional area
-| 240.0 sq.mm.
+| 240.0 mm²
 | 25
 | D
 | 0.045 m
@@ -1860,13 +1860,13 @@ cross-sectional area
 | 29
 | Screen nominal
 cross-sectional area
-| 25.0 sq.mm.
+| 25.0 mm²
 | 30
 | Screen mean diameter
 | 42.0 mm
 | 31
 | Earth resistivity
-| 100 Ohm.m (project value)
+| 100 Ω·m (project value)
 W2 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -1903,31 +1903,31 @@ W2 - LV Cable (IEC)
 |
 | 10
 | R
-| 1.385 Ohm/km
+| 1.385 Ω/km
 | 11
 | X
-| 0.1 Ohm/km
+| 0.1 Ω/km
 | 12
 | C
 | 0 nF/km
 | 13
 | R0n
-| 5.539 Ohm/km
+| 5.539 Ω/km
 | 14
 | X0n
-| 0.4 Ohm/km
+| 0.4 Ω/km
 | 15
 | R0g
-| 1.533 Ohm/km
+| 1.533 Ω/km
 | 16
 | X0g
-| 2.2 Ohm/km
+| 2.2 Ω/km
 | 17
 | Ti
-| 70 degC
+| 70 °C
 | 18
 | Tf
-| 160 degC
+| 160 °C
 | 19
 | Iz
 | 0.056 kA
@@ -1949,7 +1949,7 @@ W2 - LV Cable (IEC)
 | 24
 | Phase nominal
 cross-sectional area
-| 16.0 sq.mm.
+| 16.0 mm²
 | 25
 | 3rd harmonic content
 of line current
@@ -1975,7 +1975,7 @@ of line current
 | 31
 | Armour nominal
 cross-sectional area
-| 44.0 sq.mm.
+| 44.0 mm²
 | 32
 | Isc armour (1s)
 | 2.251 kA
@@ -2000,7 +2000,7 @@ in a thermally insulated wall
 | 1
 | 37
 | Ambient temperature
-| 30 degC
+| 30 °C
 | 38
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
@@ -2009,7 +2009,7 @@ in a thermally insulated wall
 | 1
 | 40
 | Earth resistivity
-| 100 Ohm.m (project value)
+| 100 Ω·m (project value)
 W3 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2046,31 +2046,31 @@ W3 - LV Cable (IEC)
 |
 | 10
 | R
-| 1.385 Ohm/km
+| 1.385 Ω/km
 | 11
 | X
-| 0.1 Ohm/km
+| 0.1 Ω/km
 | 12
 | C
 | 0 nF/km
 | 13
 | R0n
-| 5.539 Ohm/km
+| 5.539 Ω/km
 | 14
 | X0n
-| 0.4 Ohm/km
+| 0.4 Ω/km
 | 15
 | R0g
-| 1.533 Ohm/km
+| 1.533 Ω/km
 | 16
 | X0g
-| 2.2 Ohm/km
+| 2.2 Ω/km
 | 17
 | Ti
-| 70 degC
+| 70 °C
 | 18
 | Tf
-| 160 degC
+| 160 °C
 | 19
 | Iz
 | 0.056 kA
@@ -2092,7 +2092,7 @@ W3 - LV Cable (IEC)
 | 24
 | Phase nominal
 cross-sectional area
-| 16.0 sq.mm.
+| 16.0 mm²
 | 25
 | 3rd harmonic content
 of line current
@@ -2118,7 +2118,7 @@ of line current
 | 31
 | Armour nominal
 cross-sectional area
-| 44.0 sq.mm.
+| 44.0 mm²
 | 32
 | Isc armour (1s)
 | 2.251 kA
@@ -2143,7 +2143,7 @@ in a thermally insulated wall
 | 1
 | 37
 | Ambient temperature
-| 30 degC
+| 30 °C
 | 38
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
@@ -2152,7 +2152,7 @@ in a thermally insulated wall
 | 1
 | 40
 | Earth resistivity
-| 100 Ohm.m (project value)
+| 100 Ω·m (project value)
 W4 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2189,31 +2189,31 @@ W4 - LV Cable (IEC)
 |
 | 10
 | R
-| 1.385 Ohm/km
+| 1.385 Ω/km
 | 11
 | X
-| 0.1 Ohm/km
+| 0.1 Ω/km
 | 12
 | C
 | 0 nF/km
 | 13
 | R0n
-| 5.539 Ohm/km
+| 5.539 Ω/km
 | 14
 | X0n
-| 0.4 Ohm/km
+| 0.4 Ω/km
 | 15
 | R0g
-| 14.066 Ohm/km
+| 14.066 Ω/km
 | 16
 | X0g
-| 0.7 Ohm/km
+| 0.7 Ω/km
 | 17
 | Ti
-| 70 degC
+| 70 °C
 | 18
 | Tf
-| 160 degC
+| 160 °C
 | 19
 | Iz
 | 0.056 kA
@@ -2235,7 +2235,7 @@ W4 - LV Cable (IEC)
 | 24
 | Phase nominal
 cross-sectional area
-| 16.0 sq.mm.
+| 16.0 mm²
 | 25
 | 3rd harmonic content
 of line current
@@ -2261,7 +2261,7 @@ of line current
 | 31
 | Armour nominal
 cross-sectional area
-| 44.0 sq.mm.
+| 44.0 mm²
 | 32
 | Isc armour (1s)
 | 2.251 kA
@@ -2286,7 +2286,7 @@ in a thermally insulated wall
 | 1
 | 37
 | Ambient temperature
-| 30 degC
+| 30 °C
 | 38
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
@@ -2295,7 +2295,7 @@ in a thermally insulated wall
 | 1
 | 40
 | Earth resistivity
-| 100 Ohm.m (project value)
+| 100 Ω·m (project value)
 W5 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2332,31 +2332,31 @@ W5 - LV Cable (IEC)
 |
 | 10
 | R
-| 2.216 Ohm/km
+| 2.216 Ω/km
 | 11
 | X
-| 0.1 Ohm/km
+| 0.1 Ω/km
 | 12
 | C
 | 0 nF/km
 | 13
 | R0n
-| 8.863 Ohm/km
+| 8.863 Ω/km
 | 14
 | X0n
-| 0.4 Ohm/km
+| 0.4 Ω/km
 | 15
 | R0g
-| 2.364 Ohm/km
+| 2.364 Ω/km
 | 16
 | X0g
-| 2.2 Ohm/km
+| 2.2 Ω/km
 | 17
 | Ti
-| 70 degC
+| 70 °C
 | 18
 | Tf
-| 160 degC
+| 160 °C
 | 19
 | Iz
 | 0.042 kA
@@ -2378,7 +2378,7 @@ W5 - LV Cable (IEC)
 | 24
 | Phase nominal
 cross-sectional area
-| 10.0 sq.mm.
+| 10.0 mm²
 | 25
 | 3rd harmonic content
 of line current
@@ -2416,7 +2416,7 @@ in a thermally insulated wall
 | 1
 | 33
 | Ambient temperature
-| 30 degC
+| 30 °C
 | 34
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
@@ -2425,7 +2425,7 @@ in a thermally insulated wall
 | 1
 | 36
 | Earth resistivity
-| 100 Ohm.m (project value)
+| 100 Ω·m (project value)
 W8 - Line (Custom Geometry)
 | Sl.No.
 | Description
@@ -2459,31 +2459,31 @@ W8 - Line (Custom Geometry)
 |
 | 9
 | R
-| 0.098 Ohm/km
+| 0.098 Ω/km
 | 10
 | X
-| 0.115 Ohm/km
+| 0.115 Ω/km
 | 11
 | C
 | 168.518 nF/km
 | 12
 | R0n
-| 10000 Ohm/km
+| 10000 Ω/km
 | 13
 | X0n
-| 10000 Ohm/km
+| 10000 Ω/km
 | 14
 | R0g
-| 1.043 Ohm/km
+| 1.043 Ω/km
 | 15
 | X0g
-| 0.068 Ohm/km
+| 0.068 Ω/km
 | 16
 | Ti
-| 90 degC
+| 90 °C
 | 17
 | Tf
-| 250 degC
+| 250 °C
 | 18
 | Iz
 | 0.1 kA
@@ -2512,7 +2512,7 @@ Trefoil
 | 24
 | Phase nominal
 cross-sectional area
-| 240.0 sq.mm.
+| 240.0 mm²
 | 25
 | D
 | 0.045 m
@@ -2528,13 +2528,13 @@ cross-sectional area
 | 29
 | Screen nominal
 cross-sectional area
-| 25.0 sq.mm.
+| 25.0 mm²
 | 30
 | Screen mean diameter
 | 42.0 mm
 | 31
 | Earth resistivity
-| 100 Ohm.m (project value)
+| 100 Ω·m (project value)
 W9 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -2571,31 +2571,31 @@ W9 - LV Cable (IEC)
 |
 | 10
 | R
-| 2.216 Ohm/km
+| 2.216 Ω/km
 | 11
 | X
-| 0.1 Ohm/km
+| 0.1 Ω/km
 | 12
 | C
 | 0 nF/km
 | 13
 | R0n
-| 8.863 Ohm/km
+| 8.863 Ω/km
 | 14
 | X0n
-| 0.4 Ohm/km
+| 0.4 Ω/km
 | 15
 | R0g
-| 8.863 Ohm/km
+| 8.863 Ω/km
 | 16
 | X0g
-| 0.4 Ohm/km
+| 0.4 Ω/km
 | 17
 | Ti
-| 70 degC
+| 70 °C
 | 18
 | Tf
-| 160 degC
+| 160 °C
 | 19
 | Iz
 | 0.042 kA
@@ -2617,7 +2617,7 @@ W9 - LV Cable (IEC)
 | 24
 | Phase nominal
 cross-sectional area
-| 10.0 sq.mm.
+| 10.0 mm²
 | 25
 | 3rd harmonic content
 of line current
@@ -2647,7 +2647,7 @@ in cable/ conduit
 | 32
 | CPE nominal
 cross-sectional area
-| 10.0 sq.mm.
+| 10.0 mm²
 |
 | Installation
 |
@@ -2669,7 +2669,7 @@ in a thermally insulated wall
 | 1
 | 37
 | Ambient temperature
-| 30 degC
+| 30 °C
 | 38
 | Calculated DFs
 | Ca=1, Cg=1, Ci=1, Ch=1
@@ -2678,7 +2678,7 @@ in a thermally insulated wall
 | 1
 | 40
 | Earth resistivity
-| 100 Ohm.m (project value)
+| 100 Ω·m (project value)
 X1 - Load 3ph
 | Sl.No.
 | Description
@@ -3017,7 +3017,7 @@ Earthing systems
 | Earthing system
 | Sources
 | IMD
-| Additional leakage capacitance (uF)
+| Additional leakage capacitance (µF)
 | 1
 | TN-S
 | T2
@@ -3036,7 +3036,7 @@ Earthing systems
 Earth networks
 | Sl.No.
 | Earth network
-| Resistance (Ohm)
+| Resistance (Ω)
 | Connections
 | Highest UE (V)
 | Notes
@@ -3106,8 +3106,8 @@ Links between earth networks
 | Link
 | From
 | To
-| R (Ohm)
-| X (Ohm)
+| R (Ω)
+| X (Ω)
 | Notes
 | 1
 | Link B4-B5

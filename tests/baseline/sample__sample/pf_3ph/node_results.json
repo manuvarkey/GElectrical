@@ -317,7 +317,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9992 < 0.01"
   },
   "vm_b_pu": {
@@ -333,7 +333,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9995 < -119.99"
   },
   "vm_c_pu": {
@@ -349,7 +349,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9993 < 119.99"
   },
   "vn_kv": {
@@ -703,7 +703,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9889 < -30.55"
   },
   "vm_b_pu": {
@@ -719,7 +719,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9931 < -150.32"
   },
   "vm_c_pu": {
@@ -735,7 +735,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9931 < 89.67"
   },
   "vn_kv": {
@@ -961,7 +961,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9992 < 0.01"
   },
   "vm_b_pu": {
@@ -977,7 +977,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9995 < -119.99"
   },
   "vm_c_pu": {
@@ -993,7 +993,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9993 < 119.99"
   },
   "vn_kv": {
@@ -1283,7 +1283,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9875 < -30.51"
   },
   "vm_b_pu": {
@@ -1299,7 +1299,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9925 < -150.32"
   },
   "vm_c_pu": {
@@ -1315,7 +1315,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9928 < 89.7"
   },
   "vn_kv": {
@@ -1605,7 +1605,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.96 < -29.84"
   },
   "vm_b_pu": {
@@ -1621,7 +1621,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9651 < -149.69"
   },
   "vm_c_pu": {
@@ -1637,7 +1637,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9659 < 90.34"
   },
   "vn_kv": {
@@ -1927,7 +1927,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9554 < -29.73"
   },
   "vm_b_pu": {
@@ -1943,7 +1943,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9606 < -149.58"
   },
   "vm_c_pu": {
@@ -1959,7 +1959,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9615 < 90.45"
   },
   "vn_kv": {
@@ -2249,7 +2249,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9875 < -30.51"
   },
   "vm_b_pu": {
@@ -2265,7 +2265,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9925 < -150.32"
   },
   "vm_c_pu": {
@@ -2281,7 +2281,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9928 < 89.7"
   },
   "vn_kv": {
@@ -2699,7 +2699,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9875 < -30.51"
   },
   "vm_b_pu": {
@@ -2715,7 +2715,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9925 < -150.32"
   },
   "vm_c_pu": {
@@ -2731,7 +2731,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9928 < 89.7"
   },
   "vn_kv": {
@@ -3021,7 +3021,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9875 < -30.51"
   },
   "vm_b_pu": {
@@ -3037,7 +3037,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9925 < -150.32"
   },
   "vm_c_pu": {
@@ -3053,7 +3053,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9928 < 89.7"
   },
   "vn_kv": {
@@ -3343,7 +3343,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9875 < -30.51"
   },
   "vm_b_pu": {
@@ -3359,7 +3359,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9925 < -150.32"
   },
   "vm_c_pu": {
@@ -3375,7 +3375,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9928 < 89.7"
   },
   "vn_kv": {
@@ -3713,7 +3713,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9999 < 0.0"
   },
   "vm_b_pu": {
@@ -3729,7 +3729,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "1.0 < -120.0"
   },
   "vm_c_pu": {
@@ -3745,7 +3745,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "1.0 < 120.0"
   },
   "vn_kv": {
@@ -4035,7 +4035,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9847 < -30.46"
   },
   "vm_b_pu": {
@@ -4051,7 +4051,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9898 < -150.27"
   },
   "vm_c_pu": {
@@ -4067,7 +4067,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9901 < 89.75"
   },
   "vn_kv": {
@@ -4357,7 +4357,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9847 < -30.46"
   },
   "vm_b_pu": {
@@ -4373,7 +4373,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9898 < -150.27"
   },
   "vm_c_pu": {
@@ -4389,7 +4389,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9901 < 89.75"
   },
   "vn_kv": {
@@ -4679,7 +4679,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9847 < -30.46"
   },
   "vm_b_pu": {
@@ -4695,7 +4695,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9898 < -150.27"
   },
   "vm_c_pu": {
@@ -4711,7 +4711,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9901 < 89.75"
   },
   "vn_kv": {

@@ -7097,8 +7097,9 @@ labels for screen readers (*in ohm*); comments in the code. Project files hold n
 
 Proof: all 24 baseline projects were captured with the code before and after. 744 of 1035 files are identical. The other files differ in 10812 texts, each
 exactly the old text with the unit replaced, and in the drawing of `cov_xward` (its label). Every number is identical, without a tolerance.
-`tests/baseline/` is unchanged and waits for the owner ([regression baseline 6.1](regression-baseline.md#61-pending-baseline-update-current)). In a copy, the
-wording tool took 226 files; 3959 texts in 106 files are strict and were taken by a script. The baseline tests then pass (76).
+The owner approved the update of `tests/baseline/`, applied on 2027-01-01 ([regression baseline 6.1](regression-baseline.md#61-pending-baseline-update-current)): the wording tool took 226
+files; 3959 texts in 106 files are in strict places and were replaced by a script. The diff of `tests/baseline/` holds unit texts only, no number. A second capture of
+both versions on one other machine gave the same result.
 
 Tests:
 
