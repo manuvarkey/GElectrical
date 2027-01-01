@@ -7182,3 +7182,6 @@ A plate in a pit has 360 elements and takes 0.1 s (0.2 s in two layers); a mesh 
 - The sidecar was built on Linux and its smoke test passes.
 - Inputs, results, 3D view, section and report were looked at in the browser, the workbench in both themes.
 - Not run: the desktop window and Windows.
+
+After the merge with the unit symbols (2027-01-01): the 8303 values without backfill are the same, only the unit text Ohm is now Ω. The earthing, report and return path tests of the engine (544), the service tests of the earthing
+design, MCP, properties and reports (163 passed, 2 skipped), the baseline and its wording tests (84), `npm run check` and the browser tests of earthing (13) pass. The other suites were not run again.
