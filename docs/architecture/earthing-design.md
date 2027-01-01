@@ -234,6 +234,6 @@ of the layout; neither changes the resistances.
 | Item | Note |
 | --- | --- |
 | Rule E-14 | Uses UE only. ADR 0082 (*proposed*): nearby earths, the touch voltage of the layout, and stated measures |
-| Backfill | Points under *Open* of ADR 0104 |
+| Accuracy of backfill | Known limits of the library (ADR 0104, *Accuracy*; backlog E08) |
 | Voltage drop along conductors of large grids | In the library first |
 | Packaged application | The frozen backend runs the module on Linux; the desktop window and Windows are not tried yet |

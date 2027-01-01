@@ -1,6 +1,6 @@
 # 0104. Earthing design: backfill around electrodes
 
-- Status: Proposed (design approved by the owner; the points under *Open* need a decision)
+- Status: Accepted (approved by the owner on 2027-01-01, including the points under *Decided points*)
 - Date: 2026-12-31
 - Related: part 3 of the inputs of [ADR 0102](0102-earthing-soil-in-two-layers.md) and [ADR 0103](0103-earthing-soil-measurements.md);
   [ADR 0080](0080-earthing-design-module.md), [ADR 0100](0100-earthing-library-as-a-dependency.md)
@@ -73,13 +73,15 @@ of one plate has it in full. The report says so below its table, and the inspect
 - No result without backfill moves (8303 values compared at full precision).
 - Backfill is calculated with a constant resistivity. Bentonite that dries out is not modelled.
 
-## Open
+## Decided points
 
-| Point | Built | Suggestion |
-| --- | --- | --- |
-| Schema 2 (D3) | Older versions keep the data but do not show the layouts | Keep |
-| Trench in both layers (D4) | Calculated, with a warning | Keep |
-| Concrete in two layers (D7) | The lower resistivity counts | Keep |
+The owner approved these on 2027-01-01:
+
+| Point | Decision |
+| --- | --- |
+| Schema (D3) | 2. Older versions keep the data but do not show the layouts |
+| Trench in both layers (D4) | Calculated, with a warning |
+| Concrete in two layers (D7) | The lower resistivity counts |
 
 ## Verification
 
