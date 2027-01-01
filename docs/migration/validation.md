@@ -7354,3 +7354,22 @@ of the 9 projects above. `npm run check` passes (373 and 106 tests). Not run: St
 - Browser tests of earthing: 13 passed. The inspector and the results panel were looked at in the light theme.
 - `bundle-backend` and the smoke test of the sidecar pass on Linux (before the two tooltips).
 - Not run: the other browser tests, Storybook build, the dark theme, the printed layout of the report table, the desktop window, Windows, macOS.
+
+## 2027-01-01 — Limit of the elements in two soil layers: measurements (backlog C192)
+
+*Proposed.* `MAX_IMAGES` is not changed yet. Mesh of 80 m x 80 m with library 3.3.0 on 4 cores, one run each. The calculation includes the check with elements twice as long; the map is that of the step voltage with 60,025 points.
+
+| Images of all elements | Ratio of the resistivities | Images | Elements | Calculation | Map | Peak memory |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.5 million (now) | 10 | 150 | 3312 | 4.4 s | 15.5 s | 0.23 GB |
+| 0.5 million (now) | 100 | 1454 | 336 | 0.8 s | 2.1 s | 0.05 GB |
+| 1.0 million | 10 | 150 | 6648 | 13.5 s | 16.2 s | 0.76 GB |
+| 1.0 million | 100 | 1454 | 680 | 1.8 s | 3.8 s | 0.06 GB |
+| 0.8 million (limit of 12,000 elements) | 4.5 | 70 | 11809 | 37.1 s | 27.8 s | 2.27 GB |
+| 1.5 million | 10 | 150 | 9960 | 28.7 s | 23.8 s | 1.63 GB |
+| 1.5 million | 30 | 438 | 3384 | 6.4 s | 16.2 s | 0.23 GB |
+| 1.5 million | 100 | 1454 | 1025 | 2.7 s | 5.7 s | 0.06 GB |
+| 1.5 million | 1000 | 14470 | 96 | 1.5 s | 1.9 s | 0.09 GB |
+
+The time now follows the number of elements, not that of the images. At 1.5 million no case takes longer than the largest layout that is possible today (ratio 4.5). An office computer with half this speed would need about one
+minute for the calculation at a ratio of 10. Not measured: another computer, and maps with more than 60,025 points (up to 250,000 are possible on very large sites).
