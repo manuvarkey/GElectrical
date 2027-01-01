@@ -32,7 +32,8 @@ import numpy as np
 import shapely
 from shapely import affinity
 
-from ..design.earthing import geometry, styles
+from ..core import style
+from ..design.earthing import backfill, geometry, styles
 from ..design.earthing.layout import OUTLINE_KINDS
 from ..symbols import scene
 
@@ -46,6 +47,7 @@ MUTED = '#6b7280'       # names of the outlines
 GRID = '#d4d4d8'
 BAND_HUE = (37, 99, 235)
 OVER_HUE = (185, 28, 28)
+BACKFILL = style.COLOR_AREA_3
 
 WIDTH = 480.0           # pt: width of the text on an A4 page
 MAX_HEIGHT = 520.0
@@ -216,6 +218,8 @@ def plan_svg(layout, names, voltage_map=None, font='sans-serif'):
         items = [(kind, name) for kind, name in OUTLINE_KINDS.items() if kind in used]
         # The earth networks by their colours: the drawing does not name them
         items += [('network:' + uid, names.get(uid, '')) for uid in layout['networks']]
+        if any(backfill.backfill_of(item) for item in layout['electrodes']):
+            items.append(('backfill', 'Backfill'))
         entries, rows = _legend(items)
     else:
         entries, rows = _legend([(color, '%.0f – %.0f V' % (band['from'], band['to']) if band['to'] >= 10 else
@@ -251,6 +255,7 @@ def plan_svg(layout, names, voltage_map=None, font='sans-serif'):
             out.append('<path d="M%.1f %.1fh14" stroke="%s" stroke-width="1.5"/><text x="%.1f" y="%.1f">%s</text>'
                        % (x, y + 5, network_color(layout, color[8:]), x + 17, y + 7.8, escape(text)))
             continue
+        color = BACKFILL if color == 'backfill' else color
         out.append('<rect x="%.1f" y="%.1f" width="14" height="8" fill="%s" stroke="%s" stroke-width="0.4"/>'
                    '<text x="%.1f" y="%.1f">%s</text>' % (x, y + 1, color, INK, x + 17, y + 7.8, text))
 
@@ -327,7 +332,13 @@ def plan_svg(layout, names, voltage_map=None, font='sans-serif'):
             if item['name']:
                 marks.append(_name(points[0][0] + 4, points[0][1] - 4, item['name']))
 
-    # Step 5: electrodes: conductors first, then plates and rods over them.
+    # Step 5: the backfill, seen from above. Over a map it is left out, as it would hide the colours
+    for item in layout['electrodes'] if voltage_map is None else ():
+        shape = backfill.display(item)
+        if shape:
+            out.append('<path d="%s" fill="%s"/>' % (''.join(path(piece, close=True) for piece in shape['plan']), BACKFILL))
+
+    # Step 6: electrodes: conductors first, then plates and rods over them.
     # Over a map they are in one colour, as the colours of the networks would
     # mix with those of the map
     points_over = []
@@ -361,14 +372,14 @@ def plan_svg(layout, names, voltage_map=None, font='sans-serif'):
                                 network_color(layout, item['network'])))
     out += points_over + marks
 
-    # Step 6: lines kept for the voltages along them, from A to B, on the plan alone
+    # Step 7: lines kept for the voltages along them, from A to B, on the plan alone
     for item in layout.get('lines', []) if voltage_map is None else ():
         (xa, ya), (xb, yb) = [(px(x), py(y)) for x, y in item['points']]
         out.append('<path d="M%.2f %.2fL%.2f %.2f" stroke="%s" stroke-width="0.8" stroke-dasharray="4 2"/>'
                    % (xa, ya, xb, yb, MUTED))
         out += [_name(x + 2, y - 2, text) for x, y, text in ((xa, ya, 'A ' + item['name']), (xb, yb, 'B'))]
 
-    # Step 7: the highest value of the map
+    # Step 8: the highest value of the map
     if voltage_map is not None and voltage_map['at']:
         x, y = px(voltage_map['at'][0]), py(voltage_map['at'][1])
         text = '%.0f V' % voltage_map['max']

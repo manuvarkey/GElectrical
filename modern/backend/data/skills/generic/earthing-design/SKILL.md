@@ -21,11 +21,15 @@ fences and areas to check.
 2. Agree the inputs with the user: soil resistivity, fault duration, which limits
    apply. Do not assume a soil resistivity; ask for a measured value. `soil` of the
    layout chooses it: `Project value` (settings page `Earthing`), `Own value` (`rho`),
-   or `Two layers` (`rho_upper`, `rho_lower` in ohm metre, `layer_depth` in m).
+   or `Two layers` (`rho_upper`, `rho_lower` in Ω·m, `layer_depth` in m).
    With readings of a four-pin (Wenner) test, `set_measurements` stores them and `get_earthing_design`
    gives the two layers found (`measurements`: `soil`, `largest` difference in %, `messages`).
    `use_measurements` then takes them as the soil. Give the user the largest difference and the
    messages; different soils can fit the same readings, so do not call a fit good.
+   Ask also which **backfill** is around the electrodes. `backfill` of an electrode is `None`, `Bentonite`, `Concrete`
+   or `Own value`, with its resistivity (`bentonite_rho`, `concrete_rho`, `backfill_rho`) and its size: `hole_diameter` of a rod,
+   `trench_width` and `trench_height` of a strip or mesh (mm), `pit_width`, `pit_height`, `pit_thickness` of a plate (m).
+   The given values are typical ones: use those of the material that is bought.
 3. `edit_earthing_design`: `add_layout`, `add_network`, `add` electrodes and
    outlines, `set_layout`. Give `ref` to new objects and use `"$ref"` later in
    the same call. In `batch`, a network made by `edit_earth_networks` can be
@@ -58,7 +62,12 @@ fences and areas to check.
   With two soil layers the part of an electrode in each layer is checked against the limit of that layer (`parts`); the worst
   part counts (`electrodes`, `limits`, `layers`). The standards state the limit for a whole electrode, so this is the stricter reading.
   It is for the chosen fault only: with `faults.worse_density` check that fault as well.
-- Read `warnings` of the layout: an electrode exactly on another one has no effect.
+- With backfill the current density is that at the edge of the soil. `density.metal` is the value at the metal, for information
+  only: it has no limit. `alone` of an electrode is its resistance in Ω with and without backfill as if it were the only one;
+  the effect on the whole layout is smaller.
+- `result.concrete` tells for each electrode in concrete if its current can split it (IEEE 80, Figure 26, for soil of 10 to 750
+  Ω·m). `ok` of null means that it is not checked, not that it is safe: say so.
+- Read `warnings` of the layout: an electrode exactly on another one has no effect, and some backfill cannot be calculated.
 - An earth network is in one layout only. In a layout its resistance is
   calculated, so `edit_earth_networks` cannot change it.
 - The touch voltage is worked out within 1 m of outlines that have a `network`,
@@ -79,8 +88,10 @@ fences and areas to check.
 
 - Uniform soil, or two level layers for one layout. The limits of IEEE 80 use the upper
   layer, on which people stand. Line impedances always use the project value.
-- With two layers a vertical plate must be completely in one of them, and the largest number
-  of elements is smaller (the error message says how many).
+- With two layers the largest number of elements is smaller (the error message says how many).
+- The resistance of a plate in a pit can be up to 6 % too low if the backfill conducts better than the soil. That of a
+  trench which reaches both soil layers can be about 10 % too low. Keep a margin.
+- Backfill is calculated with a constant resistivity. Bentonite that dries out conducts worse.
 - Each earth network is at one voltage: no voltage drop along its conductors.
 - The network analysis uses the transfer resistances between the earth networks of
   one layout (`soil_couplings` of `get_topology`). Networks in different layouts are

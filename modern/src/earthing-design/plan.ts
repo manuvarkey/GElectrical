@@ -101,6 +101,11 @@ export function planShape(shape: ElectrodeShape): PlanShape {
   return result;
 }
 
+/** The backfill of an electrode seen from above, as one path. */
+export function backfillPath(shape: ElectrodeShape): string {
+  return (shape.backfill?.plan ?? []).map((piece) => path(piece.map(toWorld), true)).join(" ");
+}
+
 export function path(points: readonly EuiPoint[], closed = false): string {
   if (!points.length) return "";
   return `M ${points.map((p) => `${p.x} ${p.y}`).join(" L ")}${closed ? " Z" : ""}`;

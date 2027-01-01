@@ -285,7 +285,7 @@ _TRANSFORMER_1PH = (_Field('p_hv_mw', 'P', 'MW', 4, 'p_hv_mw'),
                     _Field('pl_mw_max', 'P loss', 'MW', 5, 'pl_mw'))
 _BALANCED = {
     **dict.fromkeys(('ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage'), _POWER),
-    'gen': (*_POWER, _Field('vm_pu', 'V', 'pu', 2, 'vm_pu'), _Field('va_degree', 'V angle', 'degree', 1, 'va_degree')),
+    'gen': (*_POWER, _Field('vm_pu', 'V', 'pu', 2, 'vm_pu'), _Field('va_degree', 'V angle', '°', 1, 'va_degree')),
     'trafo': (_Field('p_hv_mw', 'P', 'MW', 4, 'p_hv_mw'),
               _Field('q_hv_mvar', 'Q', 'MVAr', 4, 'q_hv_mvar'),
               _Field('loading_percent_max', '% Loading', '%', 1, 'loading_percent'),
@@ -443,7 +443,7 @@ _TRANSFORMER_1PH_SERIES = (
 _BALANCED_SERIES = {
     **dict.fromkeys(('ext_grid', 'load', 'sgen', 'shunt', 'ward', 'xward', 'storage'), _POWER_SERIES),
     'gen': (*_POWER_SERIES, (_Curve('vm_pu', 'V', 'pu', 3, 'vm_pu'),),
-            (_Curve('va_degree', 'V angle', 'degree', 1, 'va_degree'),)),
+            (_Curve('va_degree', 'V angle', '°', 1, 'va_degree'),)),
     'trafo': ((_Curve('p_hv_mw', 'P', 'MW', 4, 'p_hv_mw'), _Curve('q_hv_mvar', 'Q', 'MVAr', 4, 'q_hv_mvar')),
               *_graph_and_stats(_LOADING, caption='% Loading (max)'), *_LOSS),
     'trafo3w': (*_TRANSFORMER_3W_SERIES, *_graph_and_stats(_LOADING, caption='% Loading (max)'), *_LOSS),
@@ -584,7 +584,7 @@ def _put_graph(fields, curves, values, hours):
     unit = ', '.join(curve.unit for curve in curves)
     code = ','.join(curve.code for curve in curves)
     fields[code] = get_field_dict('graph', caption, unit, ['\n'.join(titles), model], decimal=curves[-1].decimals)
-    fields[code]['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, (min(lows), max(highs), 0.1), 'Time (Hr)',
+    fields[code]['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, (min(lows), max(highs), 0.1), 'Time (h)',
                                      caption + ' (' + unit + ')', {})
 
 
@@ -597,7 +597,7 @@ def _put_combined(fields, entry, values, hours):
     model = [{'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': entry.caption, 'xval': hours, 'yval': combined}]
     fields[entry.code] = get_field_dict('graph', entry.caption, entry.unit, [_title(stats), model], decimal=entry.decimals)
     fields[entry.code]['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, (stats['min'] - margin, stats['max'] + margin),
-                                           'Time (Hr)', entry.caption + ' (' + entry.unit + ')', {})
+                                           'Time (h)', entry.caption + ' (' + entry.unit + ')', {})
     _put_statistics(fields, entry.code, entry.caption, entry.unit, entry.decimals, stats, entry.stats)
 
 
@@ -630,16 +630,16 @@ def _put_node_voltages(fields, values, three_phase, phases):
         three_phase = False
     if three_phase and phases != constants.PHASES_ABC:
         pair = letters(phases)
-        fields['vm_%s_pu' % pair] = get_field_dict('str', 'V' + pair, 'pu < deg', _phasor(
+        fields['vm_%s_pu' % pair] = get_field_dict('str', 'V' + pair, 'pu < °', _phasor(
             values['vm_%s_pu' % pair], values['va_%s_degree' % pair]))
         fields['delv_perc_max'] = get_field_dict('float', 'ΔV', '%', values['drop_%s' % pair], decimal=2)
         return
     if not three_phase:
-        fields['vm_pu'] = get_field_dict('str', 'V', 'pu < deg', _phasor(values['vm_pu'], values['va_degree']))
+        fields['vm_pu'] = get_field_dict('str', 'V', 'pu < °', _phasor(values['vm_pu'], values['va_degree']))
         fields['delv_perc_max'] = get_field_dict('float', 'ΔV', '%', values['drop'], decimal=2)
         return
     for phase in 'abc':
-        fields['vm_%s_pu' % phase] = get_field_dict('str', 'V' + phase, 'pu < deg', _phasor(
+        fields['vm_%s_pu' % phase] = get_field_dict('str', 'V' + phase, 'pu < °', _phasor(
             values['vm_%s_pu' % phase], values['va_%s_degree' % phase]))
     drops = [values['drop_%s' % phase] for phase in 'abc']
     fields['delv_perc_max'] = get_field_dict('float', 'ΔV', '%', max(drops), decimal=2)
@@ -649,7 +649,7 @@ def _put_node_voltages(fields, values, three_phase, phases):
 
 
 def _put_impedance(fields, code, caption, z):
-    fields[code] = get_field_dict('str', caption, 'Ohm', str(round(z.real, 4)) + ' + j' + str(round(z.imag, 4)))
+    fields[code] = get_field_dict('str', caption, 'Ω', str(round(z.real, 4)) + ' + j' + str(round(z.imag, 4)))
 
 
 class StudyResults:

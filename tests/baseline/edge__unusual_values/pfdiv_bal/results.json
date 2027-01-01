@@ -535,7 +535,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.909 < -30.08"
   },
   "vn_kv": {
@@ -567,7 +567,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "Ohm",
+   "unit": "Ω",
    "value": "0.0503 + j0.0131"
   },
   "zk0_ohm_1ph_min": {
@@ -583,7 +583,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "Ohm",
+   "unit": "Ω",
    "value": "0.0503 + j0.0131"
   },
   "zk_ohm_1ph_max": {
@@ -599,7 +599,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "Ohm",
+   "unit": "Ω",
    "value": "0.0504 + j0.0145"
   },
   "zk_ohm_1ph_min": {
@@ -615,7 +615,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "Ohm",
+   "unit": "Ω",
    "value": "0.0503 + j0.0177"
   },
   "zk_ohm_max": {
@@ -631,7 +631,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "Ohm",
+   "unit": "Ω",
    "value": "0.0504 + j0.0145"
   },
   "zk_ohm_min": {
@@ -647,7 +647,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "Ohm",
+   "unit": "Ω",
    "value": "0.0503 + j0.0177"
   }
  },

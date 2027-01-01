@@ -10,6 +10,12 @@ describe("EuiDrawing", () => {
     expect(wrapper.attributes("role")).toBe("img");
     expect(wrapper.attributes("aria-label")).toBe(section.description);
     expect(wrapper.attributes("viewBox")).toBe("0 0 300 150");
+    const other = { ...section, layers: [{ ...section.layers[0]!, tone: "area-3" as const }] };
+    expect(
+      mountEui(EuiDrawing, { props: { drawing: other } })
+        .get("g")
+        .attributes("style"),
+    ).toContain("--eui-area-3");
     const colors = wrapper.findAll("g").map((group) => group.attributes("style"));
     expect(colors[0]).toContain("--eui-area-1");
     expect(colors[3]).toContain("--eui-chart-1");

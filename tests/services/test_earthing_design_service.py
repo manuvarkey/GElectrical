@@ -872,15 +872,12 @@ def test_soil_fields_and_their_section(runtime, site):
     assert not {'message', 'drawing'} & set(fields['map_steps'])
 
 
-def test_plate_in_both_soil_layers_has_a_warning(runtime, site):
-    plate, = _value(runtime, 'earthing_design.add', layout=site['uid'], electrodes=[
+def test_plate_in_both_soil_layers_is_calculated(runtime, site):
+    _value(runtime, 'earthing_design.add', layout=site['uid'], electrodes=[
         {'type': 'plate', 'network': site['a'], 'values': {'x': -5, 'y': 0, 'depth': 2}}])
-    assert _layout(runtime, site['uid'])['warnings'] == []
     _two_layers(runtime, site)
-    warning, = _layout(runtime, site['uid'])['warnings']
-    assert warning['uids'] == [plate] and warning['text'].startswith('One plate reaches both soil layers.')
-    state = _finished(runtime, 'earthing_design.solve', layout=site['uid'])
-    assert state['status'] == 'failed' and 'reaches both soil layers' in state['error']['message']
+    assert _layout(runtime, site['uid'])['warnings'] == []
+    _solve(runtime, site)
 
 
 def test_report_of_two_soil_layers(runtime, site):
@@ -893,6 +890,83 @@ def test_report_of_two_soil_layers(runtime, site):
                  'Permissible current density at electrodes in the lower layer', 'The part of an electrode in each soil layer', 'Soil layer'):
         assert text in html, text
     assert 'uniform soil' not in html and 'Soil resistivity (uniform)' not in html
+
+
+def _fields(runtime, site, uid):
+    item, = (item for item in _layout(runtime, site['uid'])['electrodes'] if item['uid'] == uid)
+    return item, {field['code']: field for field in item['field_schema']}
+
+
+def test_backfill(runtime, site):
+    """Fields, messages, warnings, results and views of an electrode with backfill"""
+    def change(**values):
+        runtime.call('earthing_design.set', {'layout': site['uid'], 'uids': [site['rod']], 'changes': {'values': values}})
+
+    # Step 1: without backfill nothing is said, and only the choice is shown
+    _solve(runtime, site)
+    before = _layout(runtime, site['uid'])
+    item, fields = _fields(runtime, site, site['rod'])
+    assert item['shape']['backfill'] is None and item['alone'] is None
+    assert not fields['hole_diameter']['enabled'] and 'message' not in fields['backfill']
+    # Step 2: one edit is one undo step, and makes the result out of date
+    change(backfill='Bentonite')
+    assert not _layout(runtime, site['uid'])['result']['current']
+    runtime.call('history.undo')
+    assert _layout(runtime, site['uid']) == before
+    runtime.call('history.redo')
+    item, fields = _fields(runtime, site, site['rod'])
+    assert item['shape']['backfill']['top'] == .5 and len(item['shape']['backfill']['plan']) == 1
+    assert fields['hole_diameter']['enabled'] and fields['bentonite_rho']['enabled'] and not fields['concrete_rho']['enabled']
+    text = fields['hole_diameter']['message']['text']
+    assert text.startswith('This rod alone: ') and text.endswith('The effect on the whole layout is smaller.')
+    # Step 3: the calculation keeps the line, and gives the values at the edge of the soil and at the metal
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 100, site['b']: 10}})
+    _solve(runtime, site)
+    assert _fields(runtime, site, site['rod'])[1]['hole_diameter']['message']['text'] == text
+    result = _layout(runtime, site['uid'])['result']
+    assert result['r'][1][1] < before['result']['r'][1][1] and result['r'][0][0] == pytest.approx(before['result']['r'][0][0], rel=1e-3)
+    assert result['density']['electrodes'][site['rod']] == pytest.approx(10/(np.pi*.15*3), rel=1e-5)
+    assert result['density']['metal'] == {site['rod']: pytest.approx(10/(np.pi*.016*3), rel=1e-5)}
+    assert result['concrete'] == {} and 'alone' not in result
+    data = runtime.call('earthing_design.mesh', {'layout': site['uid']})
+    assert {uid for uid, edge in zip(data['electrode'], data['backfill']) if edge} == {site['rod']}
+    # Step 4: concrete that is overloaded gives a warning, and is a result of the electrode
+    change(backfill='Concrete')
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 100, site['b']: 100}})
+    assert _layout(runtime, site['uid'])['warnings'] == []      # not calculated yet
+    _solve(runtime, site)
+    layout = _layout(runtime, site['uid'])
+    check = layout['result']['concrete'][site['rod']]
+    assert not check['ok'] and check['limit'] == pytest.approx(360/_fields(runtime, site, site['rod'])[0]['alone'][0])
+    warning, = layout['warnings']
+    assert 'concrete can split' in warning['text'] and warning['uids'] == [site['rod']]
+
+
+def test_backfill_that_is_wrong_is_named(runtime, site):
+    # Another earth network inside the pit
+    plate, = _value(runtime, 'earthing_design.add', layout=site['uid'], electrodes=[
+        {'type': 'plate', 'network': site['a'], 'values': {'x': 15.4, 'y': 5, 'backfill': 'Bentonite'}}])
+    warning, = _layout(runtime, site['uid'])['warnings']
+    assert 'belongs to another earth network' in warning['text'] and set(warning['uids']) == {plate, site['rod']}
+    state = _finished(runtime, 'earthing_design.solve', layout=site['uid'])
+    assert state['status'] == 'failed' and 'another earth network' in state['error']['message']
+    # A new electrode is checked before it is placed
+    shape = runtime.call('earthing_design.shape', {'type': 'strip', 'values': {'backfill': 'Own value'}})
+    field, = (field for field in shape['field_schema'] if field['code'] == 'backfill')
+    assert 'Enter the resistivity' in field['message']['text'] and shape['shape']['backfill'] is None
+    with pytest.raises(ServiceError):
+        runtime.call('earthing_design.shape', {'type': 'rod', 'values': {'hole_diameter': -1}})
+
+
+def test_report_of_backfill(runtime, site):
+    _solve(runtime, site)
+    assert 'Backfill' not in _report(runtime)
+    runtime.call('earthing_design.set', {'layout': site['uid'], 'uids': [site['rod']], 'changes': {'values': {'backfill': 'Concrete'}}})
+    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'currents': {site['a']: 100, site['b']: 100}})
+    _solve(runtime, site)
+    html = _report(runtime)
+    for text in ('Backfill', 'Concrete', 'concrete can split', 'the surface is the edge of the backfill', 'Figure 26'):
+        assert text in html, text
 
 
 READINGS = [{'use': True, 'spacing': a, 'resistance': r} for a, r in (

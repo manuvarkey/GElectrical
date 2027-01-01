@@ -174,7 +174,7 @@ def test_geometry_hash():
     """Stored solutions of uniform soil stay valid: this hash is from before there were two layers. Each value of the
     layers changes it."""
     electrode = {'uid': 'e', 'type': 'rod', 'network': 'A', 'values': {'x': 0.0, 'y': 0.0, 'depth': 0.5, 'length': 3.0, 'diameter': 20.0,
-                                                                         'element_size': 0.0}}
+                                                                         'element_size': 0.0, 'backfill': 'None'}}
     hashes = set()
     for values in ((), (100.0, 100.0, 3.0), (100.0, 200.0, 3.0), (200.0, 100.0, 3.0), (100.0, 200.0, 4.0)):
         project, layout = _site((), *values)
@@ -310,15 +310,11 @@ def test_solution_without_the_parts_is_out_of_date(change):
 
 # What cannot be calculated ---------------------------------------------------
 
-@pytest.mark.parametrize('depth, crossing', [(1.0, False), (2.0, True), (2.3, True), (3.0, False)])
-def test_plate_in_both_layers(depth, crossing):
-    project, layout = _site([('plate', {'depth': depth})], 100.0, 50.0, 2.0)
-    assert bool(solver.plates_in_both_layers(layout, layouts.soil(project, layout))) == crossing
-    if crossing:
-        with pytest.raises(layouts.LayoutError, match='reaches both soil layers'):
-            solver.solve(project, layout)
-    else:
-        solver.solve(project, layout)
+def test_plate_in_both_layers():
+    """The library divides a plate where the layers meet. Deeper in the soil that conducts better the resistance falls all the
+    way, without a jump where the plate reaches or leaves the boundary"""
+    r = [_resistance([('plate', {'depth': depth})], 100.0, 50.0, 2.0) for depth in (1.6, 1.7, 1.8, 2.0, 2.2, 2.3, 2.4)]
+    assert all(b < a for a, b in zip(r, r[1:])) and max(a - b for a, b in zip(r, r[1:])) < .15*r[0]
 
 
 def test_size_limit_depends_on_the_layers():

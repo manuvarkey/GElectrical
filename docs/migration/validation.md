@@ -7078,7 +7078,7 @@ Tests:
 
 ## Let-through data only within half a cycle, and the DC part of the fault current (2026-12-31)
 
-*Current on branch `claude/icw-time-c177`, not merged; the owner decides on the moved baseline values.*
+*Current. The owner accepted the rule and the moved values on 2026-12-31.*
 [ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md) addendum B, backlog C182.
 
 Projects in `sample_files/` and `tests/projects/`, compared at full precision. Only `cov_generator_supply` moves, in the same way with a balanced and an unbalanced power flow:
@@ -7128,3 +7128,113 @@ Tests:
 - All other tests pass: services 562 passed, 2 skipped; baseline and the other project suites 75 passed. `tests/baseline/` is not changed.
 - `npm run check` passes (373 and 103 tests).
 - Not run: Storybook build, browser tests, sidecar and desktop checks.
+
+## Units with their symbols (2026-12-31, branch `claude/unit-symbols`)
+
+*Current.* Backlog C186. Wording only: no calculated value, stored value or verdict moves.
+
+| Before | Now | Where |
+| --- | --- | --- |
+| Ohm, Ohm/km, Ohm.m | Ω, Ω/km, Ω·m | Fields, results, reports, label of the extended Ward element |
+| degC | °C | Fields, tooltips |
+| deg, degree, pu < deg | °, pu < ° | Fields, results, axis of the voltage angle, earthing layouts |
+| uF, uS/km | µF, µS/km | Fields, results, report |
+| sq.mm. | mm² | Fields, title of rule E-04, tooltip |
+| Time (Hr) | Time (h) | Axis of load profiles and time series |
+| I2t IN A2S | I²t IN A²s | Axis label of the let-through chart |
+
+These stay: names of library items (*185sq.mm, 3C, ...*), as projects refer to them by name; field codes and keys of the library and
+standards files (`r_ohm_per_km`, `beta_degC`); the `<` in values such as *1.04 < -29.96*, which is a result text; a log line with degC, as the
+log goes to the error output, which is not always UTF-8 on Windows; *CURRENT IN AMPERES* and *TIME IN SECONDS*, which are words;
+labels for screen readers (*in ohm*); comments in the code. Project files hold no units.
+
+Proof: all 24 baseline projects were captured with the code before and after. 744 of 1035 files are identical. The other files differ in 10812 texts, each
+exactly the old text with the unit replaced, and in the drawing of `cov_xward` (its label). Every number is identical, without a tolerance.
+The owner approved the update of `tests/baseline/`, applied on 2027-01-01 ([regression baseline 6.1](regression-baseline.md#61-pending-baseline-update-current)): the wording tool took 226
+files; 3959 texts in 106 files are in strict places and were replaced by a script. The diff of `tests/baseline/` holds unit texts only, no number. A second capture of
+both versions on one other machine gave the same result.
+
+Tests:
+
+- Engine: 3310 passed, 24 expected failures. Services: 541 passed, 24 failed, 2 skipped. The 24 compare with the baseline texts and pass with the updated copy.
+- Baseline: 47 of 76 fail until the update, for these texts only.
+- The parts of `npm run check` pass. The browser tests of EngineeringUI need the installed Chromium instead of the pinned one here.
+- Browser tests: 52 passed, 2 failed (`labels.spec.ts`, label widths), the same two as before.
+- Sidecar build and smoke test pass.
+- Looked at: PDF report of `cov_earthing`, drawing of `cov_xward`, Excel tables of a line and a Ward element (read back), properties and results panel in both themes.
+  The three fonts that are delivered have all the symbols.
+- Not run: desktop checks, Windows. Storybook was not built, as EngineeringUI did not change.
+
+## Earthing design: backfill around electrodes (2026-12-31)
+
+*Current.* [ADR 0104](../decisions/0104-earthing-backfill.md), backlog 3b and E08. Library `earthing` 3.2.0.
+
+### Nothing moves without backfill
+
+Six layouts (a grid, and all electrode types in two earth networks; uniform soil, and a lower layer that conducts better or worse) before and after:
+resistances, hashes, current densities, maps, voltages along a line, shapes and the section, 8303 values, all identical at full precision. New are only the keys `backfill`, `metal` and `alone`.
+`tests/baseline/` is unchanged.
+
+### Against own calculations
+
+The own values come from finite volume calculations that do not use the library. They have the true shape of the backfill.
+
+Rod of 3 m x 20 mm, 0.5 m deep, hole of 150 mm (Ω). Eq. (58) of IEEE 80 is for a rod from the ground surface:
+
+| Backfill (Ω·m) | Soil (Ω·m) | Own | Library | Eq. (58) |
+| ---: | --- | ---: | ---: | ---: |
+| none | 100 | 30.30 | 30.63 | 32.31 |
+| 2.5 | 100 | 19.87 | 20.01 | 21.89 |
+| 90 | 100 | 29.27 | 29.75 | 31.24 |
+| 300 | 100 | 50.36 | 52.30 | 53.69 |
+| 2.5 | 100 to 1.5 m, 400 below | 42.75 | 43.10 | |
+| 90 | 100 to 1.5 m, 400 below | 55.33 | 56.25 | |
+| 2.5 | 100 to 1.5 m, 20 below | 5.536 | 5.589 | |
+| 90 | 100 to 1.5 m, 20 below | 15.44 | 16.03 | |
+| 300 | 100 to 1.5 m, 20 below | 34.93 | 38.96 | |
+
+Strip of 50 mm in a trench of 300 mm x 200 mm, 0.5 m deep, soil 100 Ω·m: change of resistance times length by the backfill (Ω·m):
+
+| Backfill (Ω·m) | Own | Library |
+| ---: | ---: | ---: |
+| 2.5 | −37.24 | −37.29 |
+| 90 | −3.67 | −3.82 |
+| 300 | 71.8 | 76.5 |
+
+A trench of 1000 mm x 100 mm with 2.5 Ω·m: −47.9 own, −41.3 library, so the resistance is too high. A trench that reaches both soil layers (contrast up to 10): mostly up to 6 %, at worst
+about 10 % too low, and at most 41 % too high, with the boundary 1 cm below the conductor.
+
+Plate of 0.6 m x 0.6 m, 1.5 m deep, pit of 0.9 m x 0.9 m x 0.3 m (Ω):
+
+| Backfill (Ω·m) | Soil (Ω·m) | Own | Library | Difference |
+| ---: | --- | ---: | ---: | ---: |
+| none | 100 | 38.4 | 39.0 | +1.6 % |
+| 2.5 | 100 | 20.91 | 20.92 | 0 % |
+| 20 | 100 | 24.73 | 24.16 | −2.3 % |
+| 90 | 100 | 36.80 | 37.11 | +0.8 % |
+| 300 | 100 | 68.0 | 76.0 | +11.8 % |
+| 2.5 | 100 to 1.5 m, 400 below | 39.17 | 39.52 | +0.9 % |
+| 2.5 | 100 to 1.5 m, 20 below | 6.912 | 6.786 | −1.8 % |
+| 2.5, pit 1.5 x 1 x 0.2 m | 100 | 18.25 | 17.73 | −2.8 % |
+
+This fits the 1 to 6 % that the author of the library states. Too low is the unsafe side (ADR 0104, *Accuracy*).
+
+Limiting cases in `tests/engine/test_earthing_backfill.py`: backfill like the soil gives the plain result within 3 %; a rod in a perfect conductor is a rod of the size of the hole within 0.01 %; a pit of a perfect conductor lies between the
+spheres inside and around it.
+
+### Elements and time
+
+A plate in a pit has 360 elements and takes 0.1 s (0.2 s in two layers); a mesh of 40 m x 40 m has 1440 elements and takes 0.6 s (1.6 s), and the two values of the line *This mesh alone* 0.8 s (2.5 s) more.
+
+### Tests
+
+- `pixi run -e test test`: 4042 passed, 2 skipped, 24 expected failures (engine 3390, services 568, baseline and the other project suites 84). A small change of the cache of `solver.py` came
+  after the engine part of this run; the earthing tests of the engine (261) and all service tests were run again after it and pass.
+- `npm run check` passes, with 373 tests of EngineeringUI and 106 of the application. Storybook builds.
+- Browser tests: 53 passed, 2 failed (`labels.spec.ts`, label widths), the same two as before. A new one enters backfill with the keyboard and follows it through the plan, results and 3D view.
+- The sidecar was built on Linux and its smoke test passes.
+- Inputs, results, 3D view, section and report were looked at in the browser, the workbench in both themes.
+- Not run: the desktop window and Windows.
+
+After the merge with the unit symbols (2027-01-01): the 8303 values without backfill are the same, only the unit text Ohm is now Ω. The earthing, report and return path tests of the engine (544), the service tests of the earthing
+design, MCP, properties and reports (163 passed, 2 skipped), the baseline and its wording tests (84), `npm run check` and the browser tests of earthing (13) pass. The other suites were not run again.

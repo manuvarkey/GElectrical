@@ -27,7 +27,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from ....core import constants, style
-from ....design.earthing import geometry, layout as layouts, measurements as soil_measurements, permissible, \
+from ....design.earthing import backfill as backfills, layout as layouts, measurements as soil_measurements, permissible, \
     results, soilsection, solver, voltagemaps
 from ....design.registry import readable
 from ..content import Cell, Figure, Heading, KeyValues, Row, Table, TableColumn, Text
@@ -53,6 +53,15 @@ DENSITY_PEAK_NOTE = ('The highest value is that of one element, near the ends an
 LAYERS_NOTE = ('The part of an electrode in each soil layer is compared with the limit of that layer, as the current gathers in '
                'the layer that conducts better. The standards state the limit for a whole electrode, so this is the stricter '
                'reading.')
+BACKFILL_NOTE = ('The resistances are those of each electrode as if it were the only one. The effect of the backfill on the whole '
+                 'layout is smaller. A trench is calculated as a round one with the same cross-section. The resistance of a plate in a '
+                 'pit can be up to 6 % too low if the backfill conducts better than the soil.')
+METAL_NOTE = ('With backfill the surface is the edge of the backfill, where the soil starts and the limit applies.')
+METAL_VALUE_NOTE = ('The current density at the metal inside the backfill is for information only: the limits of the standards are '
+                    'for soil.')
+CONCRETE_NOTE = ('A very high current turns the moisture in the concrete into steam and can split it. The highest current is that of '
+                 'IEEE 80, Figure 26, for soil of %g to %g Ω·m. It does not depend on the time of the fault.'
+                 % backfills.FIGURE_26_RHO)
 SECTION_NOTE = 'Depths are to scale, horizontal distances are not.'
 PROFILE_NOTE = ('The curve of the touch voltage is for metal at every place along the line. The table and the map count '
                 'only the places where connected metal can be reached.')
@@ -162,13 +171,22 @@ def electrode_size(item):
                                                 values['n_y'], _conductor(values))
 
 
+def _backfill_text(item):
+    """The backfill of an electrode in words"""
+    backfill = backfills.backfill_of(item)
+    size = ' x '.join('%g' % value for value in backfill.size)
+    what = {1: 'hole of %s m diameter', 2: 'trench of %s m', 3: 'pit of %s m'}[len(backfill.size)] % size
+    material = 'Material of' if backfill.material == layouts.BACKFILL_OWN else backfill.material + ','
+    return '%s %s Ω·m, %s' % (material, layouts.plain(backfill.rho), what)
+
+
 def _place(item):
     if item['type'] == 'strip':
         (xa, ya), (xb, yb) = item['points'][0], item['points'][-1]
         return '(%g, %g) to (%g, %g)' % (xa, ya, xb, yb)
     text = '(%g, %g)' % (item['values']['x'], item['values']['y'])
     angle = item['values'].get('angle')
-    return text + (', turned %g deg' % angle if angle else '')
+    return text + (', turned %g°' % angle if angle else '')
 
 
 def _columns(*columns):
@@ -206,11 +224,11 @@ class EarthingDesignSection(SectionKind):
         ground = layouts.soil(project, layout)
         layered = layouts.is_layered(ground)
         if layered:
-            rows = [Row('Soil resistivity of the upper layer', Cell(ground.rho, 'Ohm.m')),
-                    Row('Soil resistivity of the lower layer', Cell(ground.rho_lower, 'Ohm.m')),
+            rows = [Row('Soil resistivity of the upper layer', Cell(ground.rho, 'Ω·m')),
+                    Row('Soil resistivity of the lower layer', Cell(ground.rho_lower, 'Ω·m')),
                     Row('Depth of the upper layer', Cell(ground.layer_depth, 'm'))]
         else:
-            rows = [Row('Soil resistivity (uniform)', Cell(ground.rho, 'Ohm.m'))]
+            rows = [Row('Soil resistivity (uniform)', Cell(ground.rho, 'Ω·m'))]
         rows += [Row('Limits of the touch and step voltage', Cell(values['limit'])),
                  Row('Fault duration', Cell(layouts.time_text(t_s))), Row('Fault duration from', Cell(basis))]
         if limits['touch'] is not None:
@@ -221,7 +239,7 @@ class EarthingDesignSection(SectionKind):
             where = 'the electrodes' if not layered else 'electrodes in the %s layer' % layer
             rows.append(Row('Permissible current density at %s' % where, Cell(limit, 'A/m²', decimals=0)))
         if values['surface_layer'] and values['limit'] in (layouts.LIMIT_IEEE80_50, layouts.LIMIT_IEEE80_70):
-            rows.append(Row('Surface layer', Cell('%g Ohm.m, %g m thick' % (values['surface_rho'],
+            rows.append(Row('Surface layer', Cell('%g Ω·m, %g m thick' % (values['surface_rho'],
                                                                            values['surface_thickness']))))
         blocks = [Heading(values['name'], anchor), KeyValues(tuple(rows))]
         if layered:
@@ -243,13 +261,16 @@ class EarthingDesignSection(SectionKind):
                        Cell(names[item['network']]), Cell(electrode_size(item)), Cell(item['values']['depth']),
                        Cell(_place(item))) for k, item in enumerate(layout['electrodes'], 1)), style='fixed'))
 
+        blocks += self._backfill_problems(layout, ground)
+
         # Step 3: resistances
         solution = layout['solution']
         if not solution:
             return blocks + [Text(('The earth resistances of this layout have not been calculated.',), 'placeholder')]
         if not layouts.is_current(project, layout):
             return blocks + [Text((STALE_NOTE,), 'placeholder')]
-        blocks += [Heading('Earth resistances', anchor + '-resistances', 4), *self._resistances(context, layout, names, layered)]
+        blocks += [Heading('Earth resistances', anchor + '-resistances', 4), *self._resistances(context, layout, names, layered),
+                   *self._backfill(project, layout, anchor)]
         if any(layouts.phasors(layout['currents']).values()):
             # The solution in memory, or worked out again (only the matrix is stored in the project)
             solved = solver.remembered(solution['hash'])
@@ -259,6 +280,48 @@ class EarthingDesignSection(SectionKind):
             blocks += self._densities(project, layout, solved, names, anchor)
             blocks += self._voltages(context, project, layout, solved, names, limits, anchor, with_maps, font)
         return blocks
+
+    @staticmethod
+    def _backfill_problems(layout, ground):
+        """What to know about the backfill, or what is wrong with it"""
+        texts = [text for text, _uids in backfills.problems(layout) + backfills.layout_warnings(layout, ground)]
+        return [Text(tuple(text[0].upper() + text[1:] for text in texts), 'note')] if texts else []
+
+    @staticmethod
+    def _backfill(project, layout, anchor):
+        """The backfill of the electrodes, its effect, and the check of concrete"""
+        items = [(k, item) for k, item in enumerate(layout['electrodes'], 1) if backfills.backfill_of(item)]
+        if not items:
+            return []
+        alone = layout['solution']['alone']
+        # The current density and the check of the concrete need earth currents
+        density = results.densities(project, layout, layout['currents'])
+        checks = backfills.concrete(project, layout, results.electrode_currents(layout, layout['currents']) or {}) if density else {}
+        rows = []
+        for k, item in items:
+            uid = item['uid']
+            cells = [Cell(k), Cell(item['values']['name'] or layouts.ELECTRODE_TYPES[item['type']].name),
+                     Cell(_backfill_text(item)), *(Cell(value, decimals=2, fixed=True) for value in alone[uid])]
+            if density:
+                cells.append(Cell(density['metal'].get(uid, ''), decimals=0, fixed=True))
+            if checks:
+                # A warning only: IEEE 80 gives the highest current as an estimate
+                check = checks.get(uid)
+                status = 'warning' if check and check['ok'] is False else ''
+                limit = '' if check is None else 'not checked' if check['limit'] is None else check['limit']
+                cells += [Cell(check['current'] if check else '', decimals=1, fixed=True, status=status),
+                          Cell(limit, decimals=1, fixed=True)]
+            rows.append(tuple(cells))
+        columns = [('Sl.No.', 7, False), ('Electrode', 16, False),
+                   ('Backfill', 77 - 13*2 - (13 if density else 0) - (24 if checks else 0), False),
+                   ('With backfill (Ω)', 13, True), ('Without backfill (Ω)', 13, True)]
+        columns += [('At the metal (A/m²)', 13, True)] if density else []
+        columns += [('Current (A)', 11, True), ('Highest, concrete (A)', 13, True)] if checks else []
+        notes = [BACKFILL_NOTE, *([METAL_VALUE_NOTE] if density else []), *([CONCRETE_NOTE] if checks else [])]
+        found = backfills.left_out(layout) + backfills.concrete_warnings(layout, checks)
+        notes += [text[0].upper() + text[1:] for text, _uids in found]
+        return [Heading('Backfill', anchor + '-backfill', 4),
+                Table('design-backfill', _columns(*columns), tuple(rows), style='fixed'), Text(tuple(notes), 'note')]
 
     def _measurements(self, context, layout, anchor):
         """Readings of the soil with four pins, their chart and the two layers found from them"""
@@ -280,14 +343,14 @@ class EarthingDesignSection(SectionKind):
         note.append('Difference: + if the reading is above the curve of the soil found.')
         blocks = [Heading('Soil measurements', anchor + '-measurements', 4),
                   Table('design-measurements', _columns(
-                      ('Sl.No.', 10, False), ('Used', 10, False), ('Spacing (m)', 18, True), ('Resistance (Ohm)', 21, True),
-                      ('Resistivity (Ohm.m)', 21, True), ('Difference from curve (%)', 20, True)), rows, style='fixed'),
+                      ('Sl.No.', 10, False), ('Used', 10, False), ('Spacing (m)', 18, True), ('Resistance (Ω)', 21, True),
+                      ('Resistivity (Ω·m)', 21, True), ('Difference from curve (%)', 20, True)), rows, style='fixed'),
                   Text(tuple(note), 'note'), self._measurement_figure(context, found)]
         # Step 2: the soil found, and what to know about it
         soil = found['soil']
         if soil:
-            blocks += [KeyValues((Row('Upper layer found', Cell(layouts.plain(soil['rho_upper']), 'Ohm.m')),
-                                  Row('Lower layer found', Cell(layouts.plain(soil['rho_lower']), 'Ohm.m')),
+            blocks += [KeyValues((Row('Upper layer found', Cell(layouts.plain(soil['rho_upper']), 'Ω·m')),
+                                  Row('Lower layer found', Cell(layouts.plain(soil['rho_lower']), 'Ω·m')),
                                   Row('Depth of the upper layer found', Cell(layouts.plain(soil['layer_depth']), 'm')),
                                   Row('Largest difference between readings and curve',
                                       Cell('%.1f' % found['largest'], '%')))),
@@ -310,7 +373,7 @@ class EarthingDesignSection(SectionKind):
                                'xval': [item['spacing'] for item in readings],
                                'yval': [item['resistivity'] for item in readings]})
         limits = [[*found['ranges'][axis], 0, 'log'] for axis in ('spacing', 'resistivity')]
-        graph = GraphImage(*limits, '', 'Spacing (m)', 'Resistivity (Ohm.m)',
+        graph = GraphImage(*limits, '', 'Spacing (m)', 'Resistivity (Ω·m)',
                            graph_params={'marker': False, 'legend': 'below'}, font=context.graph_font)
         graph.add_plots(models)
         return Figure(graph.data_url(figsize=PROFILE_SIZE))
@@ -325,7 +388,7 @@ class EarthingDesignSection(SectionKind):
                       Cell(currents.get(uid, 0.0) if has_currents else '', decimals=1),
                       Cell(rises[uid] if has_currents else '', decimals=0, fixed=True)) for k, uid in enumerate(uids))
         blocks = [Table('design-resistances', _columns(
-            ('Earth network', 37, False), ('Resistance (Ohm)', 21, True), ('Earth current (A)', 21, True),
+            ('Earth network', 37, False), ('Resistance (Ω)', 21, True), ('Earth current (A)', 21, True),
             ('UE (V)', 21, True)), rows, style='fixed')]
         if layout['fault'] and has_currents:
             blocks.append(Text(('Earth currents: line-to-earth fault at %s, %.3g kA.'
@@ -338,7 +401,7 @@ class EarthingDesignSection(SectionKind):
                       for k, a in enumerate(uids) for m in range(k + 1, len(uids)))
         if pairs:
             blocks += [Table('design-transfer', _columns(('Earth networks', 70, False),
-                                                         ('Transfer resistance (Ohm)', 30, True)), pairs, style='fixed'),
+                                                         ('Transfer resistance (Ω)', 30, True)), pairs, style='fixed'),
                        Text((TRANSFER_NOTE,), 'note')]
         check = solution['check']
         accuracy = '%d elements.' % solution['elements']
@@ -399,6 +462,8 @@ class EarthingDesignSection(SectionKind):
         else:
             notes = [DENSITY_NOTE % (density['standard'], '%.0f A/m² in the upper and %.0f A/m² in the lower layer'
                                      % (limits['upper'], limits['lower'])), LAYERS_NOTE]
+        if density['metal']:
+            notes.append(METAL_NOTE)
         return [Heading('Current density of the electrodes', anchor + '-density', 4),
                 Table('design-density', _columns(
                     ('Sl.No.', 7, False), ('Electrode', 18, False), ('Earth network', 17, False),

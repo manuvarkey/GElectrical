@@ -2,7 +2,7 @@
  "Electrical Rules Check - Failed": [
   [
    {
-    "message": "E-04 TN-C: PEN conductor at least 10 sq.mm Cu / 16 sq.mm Al\nStandard: IEC 60364-5-54 543.4.1\nElements: W3",
+    "message": "E-04 TN-C: PEN conductor at least 10 mm² Cu / 16 mm² Al\nStandard: IEC 60364-5-54 543.4.1\nElements: W3",
     "type": "warning"
    },
    [
@@ -512,7 +512,7 @@
    ]
   ],
   [
-   "E-04 TN-C: PEN conductor at least 10 sq.mm Cu / 16 sq.mm Al\nStandard: IEC 60364-5-54 543.4.1\nElements: W1",
+   "E-04 TN-C: PEN conductor at least 10 mm² Cu / 16 mm² Al\nStandard: IEC 60364-5-54 543.4.1\nElements: W1",
    [
     [
      "element",

@@ -163,8 +163,8 @@ def earthing_source_fields(suffixes=('',), values=constants.EARTHING_OWN_SOURCE_
                                                             selection_list=list(values),
                                                             status_inactivate=False)
     fields['imd_provided'] = get_field_dict('bool', 'IMD provided (IT)', '', False, status_inactivate=False, status_enable=False)
-    fields['z_imd_ohm'] = get_field_dict('float', 'IMD internal impedance (IT)', 'Ohm', 0, status_inactivate=False, status_enable=False)
-    fields['it_c_leak_uf'] = get_field_dict('float', 'Additional leakage capacitance (IT)', 'uF', 0,
+    fields['z_imd_ohm'] = get_field_dict('float', 'IMD internal impedance (IT)', 'Ω', 0, status_inactivate=False, status_enable=False)
+    fields['it_c_leak_uf'] = get_field_dict('float', 'Additional leakage capacitance (IT)', 'µF', 0,
                                             status_inactivate=False, status_enable=False)
     fields['neutral_distributed'] = get_field_dict('bool', 'Neutral distributed (IT)', '', False,
                                                    status_inactivate=False, status_enable=False)
@@ -231,7 +231,7 @@ def source_neutral_fields(suffix='', values=constants.NEUTRAL_SOURCE_VALUES):
                                                          selection_list=list(values), status_inactivate=False)
     if constants.NEUTRAL_IMPEDANCE in values:
         for code, caption in (('rn_ohm', 'Neutral resistance RN'), ('xn_ohm', 'Neutral reactance XN')):
-            fields[code + suffix] = get_field_dict('float', caption + side, 'Ohm', 0,
+            fields[code + suffix] = get_field_dict('float', caption + side, 'Ω', 0,
                                                   status_enable=False, status_inactivate=False)
     fields['neutral_network' + suffix] = network_field('Neutral earth' + side)
     fields['body_network' + suffix] = network_field('Substation earth RE' + side)
@@ -314,7 +314,7 @@ def return_conductor_field(shown=False):
 def load_profile_field(caption):
     """Load profile of a load, or generation profile of an inverter"""
     field = get_field_dict('graph', caption, '', 'load_prof_1', status_inactivate=True)
-    field['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (Hr)', 'DF', {})
+    field['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, constants.GRAPH_LOAD_CURRENT_LIMITS, 'Time (h)', 'DF', {})
     return field
 
 def supply_type_field(default=constants.SUPPLY_TYPE_SOCKETS):
@@ -557,8 +557,8 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                              'sub_head_sim_param' : get_field_dict('heading', 'Simulation Parameters', '', '', status_inactivate=False),
                                              'lv_tol_percent': get_field_dict('float', 'Grid voltage tolerance', '%', 6, selection_list=[6,10], status_inactivate=False),
                                              'grid_frequency': get_field_dict('float', 'Grid Frequency', 'Hz', 50, selection_list=[50,60], status_inactivate=False),
-                                             'r_fault_ohm': get_field_dict('float', 'Fault resistance', 'Ohm', 0, status_inactivate=False),
-                                             'x_fault_ohm': get_field_dict('float', 'Fault reactance', 'Ohm', 0, status_inactivate=False)},
+                                             'r_fault_ohm': get_field_dict('float', 'Fault resistance', 'Ω', 0, status_inactivate=False),
+                                             'x_fault_ohm': get_field_dict('float', 'Fault reactance', 'Ω', 0, status_inactivate=False)},
 
                              # Earthing systems and disconnection times (ADR 0037). Before
                              # 2026-12-08 these were on the Rules Check page; values stored
@@ -568,7 +568,7 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                         'tt_use_tn_times' : get_field_dict('bool', 'TT: use TN disconnection times (Table 41.1 note)', '', False, status_inactivate=False, tooltip='TT circuits protected by overcurrent devices with all parts bonded (Table 41.1 note).'),
                                         # Project earth resistivity. A line uses it unless it has its
                                         # own 'soil_resistivity' (set and underground).
-                                        'soil_resistivity' : get_field_dict('float', 'Earth resistivity', 'Ohm.m', 100, status_inactivate=False, tooltip='Earth resistivity for all lines. An underground line with its own value overrides it.'),
+                                        'soil_resistivity' : get_field_dict('float', 'Earth resistivity', 'Ω·m', 100, status_inactivate=False, tooltip='Earth resistivity for all lines. An underground line with its own value overrides it.'),
                                         'sub_head_disc_times' : get_field_dict('heading', 'Disconnection Times (IEC 60364-4-41 Table 41.1)', '', '', status_inactivate=False),
                                         'disc_time_tn_120' : get_field_dict('float', 'TN final circuits, 50 V < U0 ≤ 120 V', 's', 0.8, status_inactivate=False),
                                         'disc_time_tn_230' : get_field_dict('float', 'TN final circuits, 120 V < U0 ≤ 230 V (to 253 V)', 's', 0.4, status_inactivate=False),

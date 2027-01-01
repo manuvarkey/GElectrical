@@ -29,7 +29,7 @@ import math
 import numpy as np
 
 from . import geometry, permissible
-from .layout import CONDUCTOR_ROUND, phasors, signed
+from .layout import SOIL_TWO_LAYERS, backfill_of, phasors, signed
 from .solver import current_vector
 
 
@@ -55,7 +55,7 @@ def electrode_currents(layout, currents):
 
 def densities(project, layout, currents, t_s=None):
     """Current density of the electrodes for earth currents, or None if it
-    cannot be worked out: ``{'electrodes': {uid: A/m²}, 'limits': {uid: A/m²}
+    cannot be worked out: ``{'electrodes': {uid: A/m²}, 'metal': {uid: A/m²}, 'limits': {uid: A/m²}
     or None, 'layers': {uid: layer}, 'parts': {uid: {layer: {'value', 'surface',
     'limit'}}}, 'value', 'electrode', 'limit', 'ok', 'over': [uid], 'note'}``.
 
@@ -64,7 +64,10 @@ def densities(project, layout, currents, t_s=None):
     that layer, because the current gathers in the layer that conducts better
     (ADR 0102 D3). ``electrodes``, ``limits`` and ``layers`` are those of the
     worst part. ``electrode`` is the worst one, with its ``value`` and
-    ``limit``: the highest against its limit, or the highest of all without limits."""
+    ``limit``: the highest against its limit, or the highest of all without limits.
+
+    With backfill all this is at the edge of the soil, where the limit applies. ``metal`` is the average at the metal inside
+    the backfill. It has no limit, as the formulas of the standards are for soil (ADR 0104 D6)."""
     if not any(phasors(currents).values()):
         return None
     limits, note = permissible.density(project, layout, t_s)
@@ -82,7 +85,10 @@ def densities(project, layout, currents, t_s=None):
     worst = {uid: parts[uid][layer] for uid, layer in layers.items()}
     electrode = max(worst, key=lambda uid: severity(worst[uid]))
     over = [uid for uid, part in worst.items() if limits and part['value'] > part['limit']]
-    return {'electrodes': {uid: part['value'] for uid, part in worst.items()},
+    totals = electrode_currents(layout, currents)
+    metal = {item['uid']: abs(totals[item['uid']])/geometry.surface(item) for item in layout['electrodes']
+             if backfill_of(item) and item['uid'] in totals}
+    return {'electrodes': {uid: part['value'] for uid, part in worst.items()}, 'metal': metal,
             'limits': {uid: part['limit'] for uid, part in worst.items()} if limits else None, 'layers': layers, 'parts': parts,
             'value': worst[electrode]['value'], 'electrode': electrode, 'limit': worst[electrode]['limit'],
             'ok': not over if limits else None, 'over': over, 'note': note,
@@ -90,7 +96,7 @@ def densities(project, layout, currents, t_s=None):
 
 
 def _electrode_parts(layout, currents):
-    """``{electrode uid: {layer: (current into the soil, surface)}}``. Uniform soil counts as the upper layer"""
+    """``{electrode uid: {layer: (current into the soil, surface in the soil)}}``. Uniform soil counts as the upper layer"""
     solution = layout['solution']
     if solution and solution.get('layers'):
         vector = current_vector(currents, solution['networks'])
@@ -105,23 +111,25 @@ def elements(layout, solved):
     """The elements of a solution as pieces of the electrodes: ``{'kind':
     ['plate', 'strip' or 'round'], 'along', 'across' (vectors of the sides;
     across is 0 for a round conductor), 'radius' (0 for a flat piece), 'surface'
-    (m², as :func:`.geometry.surface`), 'electrode': [uid]}``"""
+    (m², in the soil), 'electrode': [uid], 'backfill': [True for a piece of the edge of a backfill]}``. With backfill the
+    pieces are those of its edge, where the current enters the soil: round around a rod or conductor, and the sides of a pit.
+    None of them is metal."""
     if solved.pieces is None:
         data = solved.model.get_mesh()
         items = {item['uid']: item for item in layout['electrodes']}
         kinds = []
+        filled = {uid for uid, item in items.items() if backfill_of(item)}
         for uid, line in zip(data['id'], data['line_radius']):
-            item = items[uid]
-            kinds.append('plate' if line is None else 'round' if item['type'] == 'rod'
-                         or item['values'].get('conductor') == CONDUCTOR_ROUND else 'strip')
+            kinds.append('plate' if line is None else 'round' if uid in filled or geometry.is_round(items[uid]) else 'strip')
         is_round = np.array([kind == 'round' for kind in kinds])
         along = np.array([sides[0] for sides in data['sides']], dtype=float)
         # A round conductor is calculated as a strip of the same effect; its own shape has no second side
         across = np.array([(0, 0, 0) if curved or sides[1] is None else sides[1]
                            for curved, sides in zip(is_round, data['sides'])], dtype=float)
-        radius = np.array([line if curved else 0 for curved, line in zip(is_round, data['line_radius'])], dtype=float)
+        radius = np.array([(edge or line) if curved else 0 for curved, line, edge
+                           in zip(is_round, data['line_radius'], data['backfill_radius'])], dtype=float)
         solved.pieces = {'kind': kinds, 'along': along, 'across': across, 'radius': radius, 'surface': data['surface'],
-                         'electrode': data['id']}
+                         'electrode': data['id'], 'backfill': [uid in filled for uid in data['id']]}
     return solved.pieces
 
 
@@ -146,29 +154,43 @@ def _row(caption, value, unit, tooltip):
     return {'caption': caption, 'value': value, 'unit': unit, 'tooltip': tooltip}
 
 
-def _density_rows(parts, layered):
-    """Current density of an electrode, with two soil layers for each layer it reaches and with the limit there"""
+def _density_rows(parts, layered, metal):
+    """Current density of an electrode, with two soil layers for each layer it reaches and with the limit there. ``metal``:
+    that at the metal inside a backfill, or None without backfill"""
+    where = 'electrode' if metal is None else 'edge of the backfill'
     if not layered:
         part = parts['upper']
-        return [_row('Current density', part['value'], 'A/m²', 'Average over the electrode: its current divided by its surface '
-                     'in the soil of %.3g m².' % part['surface'])]
+        text = ('Average over the electrode: its current divided by its surface in the soil of %.3g m².' if metal is None else
+                'Average at the edge of the backfill, where the soil starts: the current of the electrode divided by the surface '
+                'there of %.3g m².')
+        return [_row('Current density', part['value'], 'A/m²', text % part['surface'])]
     rows = []
     for layer, part in parts.items():
-        rows.append(_row('Current density, %s layer' % layer, part['value'], 'A/m²', 'Average over the part of the electrode in '
+        rows.append(_row('Current density, %s layer' % layer, part['value'], 'A/m²', 'Average over the part of the %s in '
                          'the %s soil layer: the current from this part divided by its surface of %.3g m².'
-                         % (layer, part['surface'])))
+                         % (where, layer, part['surface'])))
         if part['limit'] is not None:
             rows.append(_row('Limit, %s layer' % layer, part['limit'], 'A/m²', 'Highest permissible current density in the %s '
                              'soil layer.' % layer))
     return rows
 
 
-def electrode_results(layout, names, density=None, peaks=None):
+def _backfill_rows(metal, concrete):
+    """Results inside a backfill. ``concrete``: of :func:`.backfill.concrete` for this electrode, or None"""
+    rows = [_row('Current density, metal', metal, 'A/m²', 'Average at the metal inside the backfill. For information only: the '
+                 'limits of the standards are for soil.')]
+    if concrete and concrete['limit'] is not None:
+        rows.append(_row('IE limit, concrete', concrete['limit'], 'A', 'Highest current of this electrode by IEEE 80, Figure 26. '
+                         'Above it the moisture in the concrete can turn into steam and split it.'))
+    return rows
+
+
+def electrode_results(layout, names, density=None, peaks=None, concrete=None):
     """``{electrode uid: rows}`` of the results of each electrode for the
     earth currents of the layout; a row is ``{'caption', 'value', 'unit',
     'tooltip'}``. ``names``: ``{network uid: name}``; ``density``: result of
     :func:`densities`; ``peaks``: of :func:`highest_element_densities`, None if
-    the elements are not in memory"""
+    the elements are not in memory; ``concrete``: of :func:`.backfill.concrete`"""
     each = electrode_currents(layout, layout['currents'])
     if each is None:
         return {}
@@ -193,11 +215,14 @@ def electrode_results(layout, names, density=None, peaks=None):
             rows.append(_row('IE per metre', abs(current)/length, 'A/m', 'Mean current into the soil for each metre of the '
                              'conductor.'))
         if density and item['uid'] in density['electrodes']:
-            rows += _density_rows(density['parts'][item['uid']], bool(solution['layers']))
+            metal = density['metal'].get(item['uid'])
+            rows += _density_rows(density['parts'][item['uid']], layout['values']['soil'] == SOIL_TWO_LAYERS, metal)
             if peaks and item['uid'] in peaks:
                 rows.append(_row('Highest density', max(peaks[item['uid']].values()), 'A/m²', 'At the element with the highest current '
                                  'density. More current flows into the soil near the ends and edges, so this is above the '
                                  'average. It depends on the element size and is not compared with the limit.'))
+            if metal is not None:
+                rows += _backfill_rows(metal, (concrete or {}).get(item['uid']))
         rows.append(_row('UE', voltages[network], 'V', 'Size of the voltage of %s, and so of this electrode, to remote earth.'
                          % names.get(network, '')))
         results[item['uid']] = rows
@@ -215,10 +240,10 @@ def network_results(layout, names):
     voltages = network_voltages(layout, layout['currents']) if any(totals.values()) else None
     results = {}
     for k, uid in enumerate(uids):
-        rows = [_row('RE', r[k][k], 'Ohm', 'Resistance of the earth network to remote earth.')]
+        rows = [_row('RE', r[k][k], 'Ω', 'Resistance of the earth network to remote earth.')]
         for m, other in enumerate(uids):
             if m != k:
-                rows.append(_row('RT to %s' % names.get(other, ''), r[k][m], 'Ohm', 'Transfer resistance: voltage that 1 A '
+                rows.append(_row('RT to %s' % names.get(other, ''), r[k][m], 'Ω', 'Transfer resistance: voltage that 1 A '
                                  'in one earth network causes in the other one through the soil.'))
         if voltages:
             rows += [_row('IE', signed(totals.get(uid, 0)), 'A', 'Current from the earth network into the soil. A negative '

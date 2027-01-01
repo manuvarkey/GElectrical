@@ -9,7 +9,7 @@ const rod = (uid: string, network: string, x: number, name = "") => ({
   type: "rod",
   network,
   values: { name },
-  shape: { lines: [[x, 0, -0.5, x, 0, -3.5]], plates: [] },
+  shape: { lines: [[x, 0, -0.5, x, 0, -3.5]], plates: [], backfill: null },
 });
 const layout = {
   networks: [

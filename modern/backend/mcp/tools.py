@@ -1099,7 +1099,8 @@ async def run_earthing_design(server, args):
         if not solved['applied']:
             raise ToolError('conflict', 'The layout changed during the calculation', hint='Run it again.')
         state = await server.owner_call(lambda owner: owner.call('earthing_design.layout', layout))
-    data = {'finished': True, 'result': state['result'], 'networks': state['networks'], 'limits': state['limits']}
+    data = {'finished': True, 'result': state['result'], 'networks': state['networks'], 'limits': state['limits'],
+            'warnings': state['warnings']}
     # Step 2: the voltages. Only their highest values, as a map has thousands of points
     if not any(state['currents'].values()):
         data['hint'] = 'Set earth currents (set_layout or use_fault) to get touch and step voltages.'

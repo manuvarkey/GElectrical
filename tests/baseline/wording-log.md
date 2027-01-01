@@ -25,3 +25,7 @@ Taken in with the update of the baseline for ADR 0091 and C123: `report.txt` of 
 ## 2026-12-29: Title of rule V-08 names the overhead line with one phase and neutral (owner approved 2026-12-29)
 
 12 files in 2 projects: sample__sample, sample__voltage_test. The report texts of these two projects, and `rules.json` and `report.txt` of cov_neutral_currents and cov_two_wire, were copied from the capture (the tool does not change the lists of passed rules)
+
+## 2027-01-01: Units with their symbols (backlog C186)
+
+226 files in 24 projects: cov_advanced, cov_earth_cases, cov_earth_faults, cov_earth_topology, cov_earthing, cov_generation, cov_generator_supply, cov_impedance, cov_multisheet, cov_neutral_currents, cov_radial_lv, cov_static_generation, cov_trafo3w, cov_two_wire, cov_xward, edge__empty, edge__islanded, edge__many_sheets, edge__missing_loadprofile, edge__unconnected, edge__unusual_values, sample__kerala_inspectorate_sample, sample__sample, sample__voltage_test

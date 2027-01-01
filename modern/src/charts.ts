@@ -217,7 +217,7 @@ export function resultGraphAxes(options?: GraphOptions | null): { x: EuiAxisSpec
   const x = options?.x_limits ?? [0, 23];
   const y = options?.y_limits ?? [0, 1];
   return {
-    x: { label: options?.x_label ?? "Time (Hr)", unit: "", range: [x[0] ?? 0, x[1] ?? 23] },
+    x: { label: options?.x_label ?? "Time (h)", unit: "", range: [x[0] ?? 0, x[1] ?? 23] },
     y: { label: options?.y_label ?? "", unit: "", range: [y[0] ?? 0, y[1] ?? 1] },
   };
 }

@@ -33,9 +33,12 @@ const props = defineProps<{ design: EarthingDesign; layout: LayoutDetail; bands:
 
 const DENSITY =
   "Current into the soil divided by the surface of the piece. Thin strips and rods are drawn wider than they are.\nRed: above the limit, which is for the average of an electrode. A few pieces near its ends and edges may be above it.";
-const tooltip = computed(() =>
-  props.layout.soil.layer_depth === null
-    ? DENSITY
-    : `${DENSITY}\nWith two soil layers, red starts at the lower limit of the layers that the electrodes reach.`,
-);
+const tooltip = computed(() => {
+  const text = props.layout.electrodes.some((item) => item.shape.backfill)
+    ? `${DENSITY}\nWith backfill the pieces are those of its edge, where the soil starts.`
+    : DENSITY;
+  return props.layout.soil.layer_depth === null
+    ? text
+    : `${text}\nWith two soil layers, red starts at the lower limit of the layers that the electrodes reach.`;
+});
 </script>

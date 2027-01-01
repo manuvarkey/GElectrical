@@ -15,6 +15,7 @@ export type EuiDrawingTone =
   /** Filled areas behind other things. */
   | "area-1"
   | "area-2"
+  | "area-3"
   /** Things told apart by colour: the chart palette. */
   | `series-${number}`;
 

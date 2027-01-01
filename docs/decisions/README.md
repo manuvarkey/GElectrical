@@ -113,7 +113,8 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0099](0099-results-that-could-be-wrong.md) | Corrections of results that could be wrong | Accepted |
 | [0100](0100-earthing-library-as-a-dependency.md) | The `earthing` library as a dependency in place of the local copy, shortest piece of thick pipes | Accepted |
 | [0102](0102-earthing-soil-in-two-layers.md) | Earthing design: soil in two layers, drawing field of the property inspector, size limit by the number of images | Accepted |
-| [0103](0103-earthing-soil-measurements.md) | Earthing design: soil measurements with four pins, table field of the property inspector | Proposed |
+| [0103](0103-earthing-soil-measurements.md) | Earthing design: soil measurements with four pins, table field of the property inspector | Accepted |
+| [0104](0104-earthing-backfill.md) | Earthing design: backfill around electrodes, check of concrete, plates in both soil layers | Accepted |
 
 ## Template
 

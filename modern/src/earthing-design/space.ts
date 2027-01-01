@@ -78,6 +78,30 @@ function cut(polygon: Corner[], level: number, sign: 1 | -1): Corner[] {
   return result;
 }
 
+/**
+ * Outline on the screen of an upright body between two heights (m): `plan` is its shape seen from above, without corners
+ * that point inwards. The corners always go in the same direction, so that several bodies can be filled as one path.
+ */
+export function bodyOutline(plan: readonly PlanPoint[], low: number, high: number, camera: EuiCamera): EuiPoint[] {
+  const points = plan
+    .flatMap(([x, y]) => [projectPoint(camera, [x, y, low]), projectPoint(camera, [x, y, high])])
+    .sort((a, b) => a.x - b.x || a.y - b.y);
+  // The points that no other one is outside of: first along one side from left to right, then back along the other
+  const side = (items: EuiPoint[]) => {
+    const kept: EuiPoint[] = [];
+    for (const p of items) {
+      while (kept.length > 1) {
+        const [a, b] = [kept[kept.length - 2]!, kept[kept.length - 1]!];
+        if ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) > 1e-9) break;
+        kept.pop();
+      }
+      kept.push(p);
+    }
+    return kept.slice(0, -1);
+  };
+  return [...side(points), ...side([...points].reverse())];
+}
+
 export interface SurfaceSlice {
   points: EuiPoint3[];
   /** Index of the colour band. */

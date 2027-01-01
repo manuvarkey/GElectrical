@@ -17,7 +17,7 @@ from contextlib import contextmanager
 
 import numpy as np
 
-from gelectrical.design.earthing import geometry, layout as layouts, measurements as soil_measurements, permissible, \
+from gelectrical.design.earthing import backfill, geometry, layout as layouts, measurements as soil_measurements, permissible, \
     results, soilsection, solver, styles, voltagemaps
 from gelectrical.design.registry import readable
 from gelectrical.model.earthnetworks import BASIS_ENTERED, add_network as new_earth_network
@@ -73,10 +73,18 @@ def _unlocked(project, uids):
 
 # Queries -------------------------------------------------------------------
 
-def _electrode(item):
-    kind = layouts.ELECTRODE_TYPES[item['type']]
-    return dict(item, title=solver.electrode_name(item), shape=geometry.display(item),
-                field_schema=dto.fields_schema(layouts.fields_of(kind.values, item['values'])))
+def _shape(item):
+    """What the views draw of an electrode: ``lines`` and ``plates`` of its metal, and its ``backfill`` or None"""
+    return dict(geometry.display(item), backfill=backfill.display(item))
+
+
+def _electrode(layout, item, ground, stored):
+    """An electrode with its fields and shape. ``alone``: its resistance (Ω) as if it were the only one, with and without its
+    backfill; None without backfill, or if it takes too long to work out before the calculation. ``stored``: the values of the
+    calculation if it is up to date"""
+    alone = stored.get(item['uid']) or solver.alone_at_once(layout, item, ground)
+    return dict(item, title=layouts.electrode_name(item), shape=_shape(item), alone=alone,
+                field_schema=dto.fields_schema(backfill.fields(item, ground, alone)))
 
 
 def _faults(session, layout):
@@ -108,8 +116,9 @@ def _fault_state(session, layout):
     return dict(layout['fault'], current=current)
 
 
-def _warnings(layout, ground):
-    """``[{'text', 'uids'}]``: what the user should look at in the layout"""
+def _warnings(layout, ground, concrete):
+    """``[{'text', 'uids'}]``: what the user should look at in the layout. ``concrete``: checks of the concrete around
+    electrodes, None if the calculation is not up to date"""
     warnings = []
     copies = layouts.duplicates(layout)
     if copies:
@@ -124,13 +133,10 @@ def _warnings(layout, ground):
             'text': '%s not connected to an earth network. Electrical equipment must be earthed: choose what it is '
                     'connected to.' % ('One piece of equipment is' if len(loose) == 1
                                        else '%d pieces of equipment are' % len(loose)), 'uids': loose})
-    crossing = solver.plates_in_both_layers(layout, ground)
-    if crossing:
-        warnings.append({
-            'text': '%s both soil layers. %s.' % ('One plate reaches' if len(crossing) == 1
-                                                  else '%d plates reach' % len(crossing), solver.PLATE_ADVICE),
-            'uids': [item['uid'] for item in crossing]})
-    return warnings
+    found = backfill.problems(layout) + backfill.layout_warnings(layout, ground)
+    if concrete is not None:
+        found += backfill.left_out(layout) + backfill.concrete_warnings(layout, concrete)
+    return warnings + [{'text': text[0].upper() + text[1:], 'uids': uids} for text, uids in found]
 
 
 def _measurements(layout):
@@ -153,19 +159,21 @@ def _describe(session, project, layout):
                          'electrodes': sum(1 for item in layout['electrodes'] if item['network'] == uid),
                          'solved': solved})
     names = {item['uid']: item['name'] for item in networks}
-    result = None
+    result = concrete = None
+    if current:
+        concrete = backfill.concrete(project, layout, results.electrode_currents(layout, layout['currents']) or {})
     if solution:
         density = results.densities(project, layout, layout['currents']) if current else None
         solved = solver.remembered(solution['hash']) if density else None
         peaks = results.highest_element_densities(layout, solved, layout['currents']) if solved else None
         # The shares of the electrodes are only for the results below
-        result = dict({k: v for k, v in solution.items() if k not in ('electrodes', 'layers')}, current=current,
+        result = dict({k: v for k, v in solution.items() if k not in ('electrodes', 'layers', 'alone')}, current=current,
                       voltages=results.network_voltages(layout, layout['currents']) if layout['currents'] else None,
                       check_limit=solver.CHECK_LIMIT,
                       check_ok=solution['check'] is not None and solution['check'] <= solver.CHECK_LIMIT,
                       network_results=results.network_results(layout, names),
-                      electrode_results=results.electrode_results(layout, names, density, peaks) if current else {},
-                      density=density)
+                      electrode_results=results.electrode_results(layout, names, density, peaks, concrete)
+                      if current else {}, density=density, concrete=concrete)
     with _checked():
         limits = permissible.voltages(project, layout)
     t_s, basis = layouts.fault_time(layout)
@@ -175,11 +183,12 @@ def _describe(session, project, layout):
             'field_schema': dto.fields_schema(soilsection.fields(layout, ground, values)),
             'soil': {'rho': ground.rho, 'rho_lower': ground.rho_lower, 'layer_depth': ground.layer_depth,
                      'text': layouts.soil_text(ground)}, 'networks': networks,
-            'electrodes': [_electrode(item) for item in layout['electrodes']], 'outlines': layout['outlines'],
+            'electrodes': [_electrode(layout, item, ground, solution['alone'] if current else {})
+                           for item in layout['electrodes']], 'outlines': layout['outlines'],
             'lines': layout['lines'], 'measurements': _measurements(layout),
             'currents': layouts.shown_currents(layout['currents']), 'fault': _fault_state(session, layout),
             'extent': geometry.extent(layout), 'result': result, 'limits': limits,
-            'duration': {'text': layouts.time_text(t_s), 'basis': basis}, 'warnings': _warnings(layout, ground)}
+            'duration': {'text': layouts.time_text(t_s), 'basis': basis}, 'warnings': _warnings(layout, ground, concrete)}
 
 
 @query('earthing_design.types')
@@ -261,9 +270,12 @@ def shape(ctx, type, values=None):
         raise invalid('Unknown electrode type', field='type')
     with _checked():
         checked = layouts.check_values(kind.values, values or {})
-    outline = {'lines': [], 'plates': []} if kind.drawn else geometry.display({'type': type, 'values': checked})
-    return json_safe({'values': checked, 'shape': outline,
-                      'field_schema': dto.fields_schema(layouts.fields_of(kind.values, checked))})
+    item = {'type': type, 'values': checked}
+    if kind.drawn:
+        # Its fields and messages do not depend on where it is
+        item['points'] = [[0.0, 0.0], [1.0, 0.0]]
+    outline = {'lines': [], 'plates': [], 'backfill': None} if kind.drawn else _shape(item)
+    return json_safe({'values': checked, 'shape': outline, 'field_schema': dto.fields_schema(backfill.fields(item))})
 
 
 # Layouts -------------------------------------------------------------------
@@ -659,7 +671,8 @@ def mesh(ctx, layout):
     solution is no longer there): ``loc`` (middle), ``kind`` (plate, strip or round), ``along`` and ``across`` (vectors of
     the sides), ``radius`` (of a round piece), ``network`` and ``electrode``. For the currents of the layout, or None:
     ``current`` (A) and ``density`` (A/m²) of each element, ``bands`` (colours of the density) and ``electrode_currents``
-    ``{electrode uid: A}``"""
+    ``{electrode uid: A}``. ``backfill`` marks pieces of the edge of a backfill, where the current enters the soil: these are
+    not metal"""
     project = ctx.project
     item = _layout(project, layout)
     solved = solver.remembered(layouts.geometry_hash(project, item))
@@ -688,6 +701,7 @@ def mesh(ctx, layout):
         density = np.round(density, 3)
     return json_safe({'loc': np.round(data['loc'], 4), 'kind': pieces['kind'], 'along': np.round(pieces['along'], 5),
                       'across': np.round(pieces['across'], 5), 'radius': np.round(pieces['radius'], 5),
+                      'backfill': pieces['backfill'],
                       'density': density, 'bands': bands,
                       'network': [solved.networks[k] for k in data['subnet']],
                       'electrode': data['id'], 'electrode_currents': totals,

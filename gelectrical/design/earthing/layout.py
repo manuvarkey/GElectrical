@@ -63,7 +63,7 @@ log = logging.getLogger(__name__)
 
 MODULE = 'earthing'
 TITLE = 'Earthing Design'
-SCHEMA = 1
+SCHEMA = 2      # 2: backfill (ADR 0104). A program that knows only 1 would leave out all electrodes, as it refuses inputs it does not know
 
 MAX_LAYOUTS = 100
 MAX_ITEMS = 5000        # electrodes and outlines of a layout
@@ -87,6 +87,10 @@ CONDUCTOR_STRIP = 'Strip'
 CONDUCTOR_ROUND = 'Round'
 PLATE_VERTICAL = 'Vertical'
 PLATE_HORIZONTAL = 'Horizontal'
+BACKFILL_NONE = 'None'
+BACKFILL_BENTONITE = 'Bentonite'
+BACKFILL_CONCRETE = 'Concrete'
+BACKFILL_OWN = 'Own value'
 
 LIMIT_IS3043 = 'IS 3043 / IEC 61936-1'
 LIMIT_IEEE80_50 = 'IEEE 80, 50 kg'
@@ -248,7 +252,7 @@ _SOIL_LAYERS = tuple(item for item in LAYOUT_FIELDS if item.code in ('rho_upper'
 _NAME = Value('name', 'str', 'Name', '', '')
 _X = Value('x', 'float', 'X', 'm', 0.0, '', -MAX_COORDINATE, MAX_COORDINATE)
 _Y = Value('y', 'float', 'Y', 'm', 0.0, '', -MAX_COORDINATE, MAX_COORDINATE)
-_ANGLE = Value('angle', 'float', 'Angle', 'deg', 0.0, 'Rotation on the plan, anticlockwise.', -360.0, 360.0)
+_ANGLE = Value('angle', 'float', 'Angle', '°', 0.0, 'Rotation on the plan, anticlockwise.', -360.0, 360.0)
 _SIZE = Value('element_size', 'float', 'Element size', 'm', 0.0, 'Element size of this electrode. 0: as set for the '
               'layout, or smaller for a short electrode.', 0.0, 10.0)
 _DEPTH = _length('depth', 'Depth', 0.5, 'Depth of the conductor below the ground surface.', 0.05, 100.0)
@@ -259,6 +263,80 @@ _CONDUCTOR = (
     Value('diameter', 'float', 'Diameter', 'mm', 10.0, 'Diameter of the round conductor.', 1.0, 1000.0,
           used=lambda v: v['conductor'] == CONDUCTOR_ROUND),
 )
+
+
+# Backfill: the material around an electrode in place of the soil (ADR 0104). The choice and the resistivities are the
+# same for all electrodes; only the size depends on what is dug: a hole, a trench or a pit. Each material keeps its own
+# resistivity, so that choosing another one never takes over a number that belongs to the last one
+_BACKFILL_RHO = {BACKFILL_BENTONITE: 'bentonite_rho', BACKFILL_CONCRETE: 'concrete_rho', BACKFILL_OWN: 'backfill_rho'}
+
+
+def _backfilled(values):
+    return values['backfill'] != BACKFILL_NONE
+
+
+def _backfill_rho(material, default, tooltip):
+    return Value(_BACKFILL_RHO[material], 'float', 'Backfill resistivity', 'Ω·m', default, tooltip, 0.0, 1e5,
+                 used=lambda values: values['backfill'] == material)
+
+
+_BACKFILL = (
+    Value('backfill', 'str', 'Backfill', '', BACKFILL_NONE, 'Material around the electrode in place of the soil.',
+          choices=(BACKFILL_NONE, *_BACKFILL_RHO)),
+    _backfill_rho(BACKFILL_BENTONITE, 2.5, 'IEEE 80 gives 2.5 Ω·m for wet bentonite. It is higher when the bentonite dries out.'),
+    _backfill_rho(BACKFILL_CONCRETE, 90.0, 'IEEE 80 gives 30 to 90 Ω·m for concrete in the ground. The upper end is on the '
+                  'safe side.'),
+    _backfill_rho(BACKFILL_OWN, 0.0, 'From the data sheet of the material.\n0: not given'),
+)
+
+
+def _backfill_size(code, caption, default, tooltip, unit='m', maximum=100.0):
+    return Value(code, 'float', caption, unit, default, tooltip, 0.001, maximum, used=_backfilled)
+
+
+_HOLE = (*_BACKFILL, _backfill_size('hole_diameter', 'Hole diameter', 150.0, 'Diameter of the filled hole around the rod.',
+                                    'mm', 10000.0))
+_TRENCH = (*_BACKFILL,
+           _backfill_size('trench_width', 'Trench width', 300.0, 'Width of the filled part of the trench.', 'mm', 10000.0),
+           _backfill_size('trench_height', 'Trench height', 200.0, 'Height of the filled part of the trench, with the '
+                          'conductor in the middle.', 'mm', 10000.0))
+_PIT = (*_BACKFILL,
+        _backfill_size('pit_width', 'Pit width', 0.9, 'Size of the filled pit along the width of the plate, with the plate in '
+                       'the middle.'),
+        _backfill_size('pit_height', 'Pit height', 0.9, 'Size of the filled pit along the height of the plate.'),
+        _backfill_size('pit_thickness', 'Pit thickness', 0.3, 'Size of the filled pit at right angles to the plate.'))
+_BACKFILL_CODES = {item.code for item in (*_HOLE, *_TRENCH, *_PIT)}
+
+
+@dataclass(frozen=True)
+class Backfill:
+    """The backfill of an electrode. ``rho`` (Ω·m) is 0 if it has not been entered. ``size`` (m): diameter of a hole, width
+    and height of a trench, or width, height and thickness of a pit"""
+    material: str
+    rho: float
+    size: tuple
+
+    @property
+    def radius(self):
+        """Radius of the backfill of a rod or conductor (m). A trench counts as a round one with the same cross-section.
+        None for a pit, which is calculated with its own shape."""
+        if len(self.size) == 3:
+            return None
+        return self.size[0]/2 if len(self.size) == 1 else float(library.trench_radius(*self.size))
+
+
+def backfill_of(electrode):
+    """The :class:`Backfill` of an electrode, or None"""
+    values = electrode['values']
+    if not _backfilled(values):
+        return None
+    if electrode['type'] == 'rod':
+        size = (values['hole_diameter']/1000,)
+    elif electrode['type'] == 'plate':
+        size = (values['pit_width'], values['pit_height'], values['pit_thickness'])
+    else:
+        size = (values['trench_width']/1000, values['trench_height']/1000)
+    return Backfill(values['backfill'], values[_BACKFILL_RHO[values['backfill']]], size)
 
 
 @dataclass(frozen=True)
@@ -275,16 +353,16 @@ ELECTRODE_TYPES = {
         _NAME, _X, _Y, Value('depth', 'float', 'Depth of top', 'm', 0.5, 'Depth of the top end below the ground '
                              'surface.', 0.0, 100.0),
         _length('length', 'Length', 3.0, minimum=0.1, maximum=200.0),
-        Value('diameter', 'float', 'Diameter', 'mm', 20.0, 'Outer diameter.', 1.0, 2000.0), _SIZE)),
+        Value('diameter', 'float', 'Diameter', 'mm', 20.0, 'Outer diameter.', 1.0, 2000.0), *_HOLE, _SIZE)),
     'plate': ElectrodeType('Plate', 'earth-plate', 'Buried plate', (
         _NAME, _X, _Y, _length('depth', 'Depth of centre', 1.5, 'Depth of the centre of the plate below the ground '
                                'surface.', 0.05, 100.0),
         Value('position', 'str', 'Position', '', PLATE_VERTICAL, choices=(PLATE_VERTICAL, PLATE_HORIZONTAL)),
         _length('width', 'Width', 0.6, minimum=0.05, maximum=50.0),
         _length('height', 'Height', 0.6, 'Height of a vertical plate, length of a horizontal one.', 0.05, 50.0),
-        _ANGLE, _SIZE)),
+        _ANGLE, *_PIT, _SIZE)),
     'strip': ElectrodeType('Strip', 'earth-strip', 'Buried strip or round conductor, drawn point by point', (
-        _NAME, _DEPTH, *_CONDUCTOR, _SIZE), drawn=True),
+        _NAME, _DEPTH, *_CONDUCTOR, *_TRENCH, _SIZE), drawn=True),
     'mesh': ElectrodeType('Mesh', 'earth-mesh', 'Rectangular mesh of buried conductors', (
         _NAME, _X, _Y, _length('length_x', 'Length', 10.0, minimum=0.1, maximum=2000.0),
         _length('length_y', 'Width', 10.0, minimum=0.1, maximum=2000.0),
@@ -292,7 +370,7 @@ ELECTRODE_TYPES = {
               'length.', 2, 200),
         Value('n_y', 'int', 'Conductors along the width', '', 3, 'Number of parallel conductors that run along the '
               'width.', 2, 200),
-        _ANGLE, _DEPTH, *_CONDUCTOR, _SIZE)),
+        _ANGLE, _DEPTH, *_CONDUCTOR, *_TRENCH, _SIZE)),
 }
 
 
@@ -404,6 +482,10 @@ def both_values(reading):
     if 'resistance' in reading:
         return {'resistance': reading['resistance'], 'resistivity': per_ohm*reading['resistance']}
     return {'resistance': reading['resistivity']/per_ohm, 'resistivity': reading['resistivity']}
+
+
+def electrode_name(electrode):
+    return electrode['values']['name'] or ELECTRODE_TYPES[electrode['type']].name.lower()
 
 
 def make_electrode(layout, item, current=None, path='electrode'):
@@ -650,29 +732,43 @@ def plain(value):
 def element_size(layout, electrode):
     """Length (m) of the pieces an electrode is divided into: its own value, or that of the layout with at least about
     MIN_PIECES along the electrode (along the shorter side of a plate or mesh). A 0.6 m plate would else have only
-    4 pieces of 0.5 m, and a resistance that is 3 % high. A thick conductor has a least size, SHORTEST_PIECE."""
-    values = electrode['values']
+    4 pieces of 0.5 m, and a resistance that is 3 % high. A thick conductor has a least size, SHORTEST_PIECE. With backfill
+    the pieces are at the edge of the soil, so its size counts."""
+    values, backfill = electrode['values'], backfill_of(electrode)
     if electrode['type'] == 'strip':
         extent = sum(math.dist(a, b) for a, b in zip(electrode['points'], electrode['points'][1:]))
     else:
         extent = min(values[code] for code in _EXTENT[electrode['type']])
+    if electrode['type'] == 'plate' and backfill:
+        extent = min(backfill.size[:2])
     size = values['element_size'] or min(layout['values']['element_size'], extent/MIN_PIECES)
     if electrode['type'] == 'plate':
-        return size
-    # A thin strip acts as a round conductor with a quarter of its width as radius
-    radius = values['width']/4000 if values.get('conductor') == CONDUCTOR_STRIP else values['diameter']/2000
+        # The library makes no pieces larger than the thickness of the pit. Half of it leaves room for the check with
+        # pieces twice as large (solver.solve)
+        return min(size, min(backfill.size)/2) if backfill else size
+    if backfill:
+        radius = backfill.radius
+    else:
+        # A thin strip acts as a round conductor with a quarter of its width as radius
+        radius = values['width']/4000 if values.get('conductor') == CONDUCTOR_STRIP else values['diameter']/2000
     return max(size, SHORTEST_PIECE*radius)
 
 
 def geometry_hash(project, layout):
     """Identifies everything the resistances depend on. A solution with
     another hash is out of date."""
-    electrodes = [dict(item, values={k: v for k, v in item['values'].items() if k != 'name'})
-                  for item in layout['electrodes']]
+    electrodes = []
+    for item in layout['electrodes']:
+        # Of the backfill only what is used. Without backfill nothing, so that the solutions stored before there was
+        # backfill stay valid
+        backfill = backfill_of(item)
+        electrodes.append(dict(item, values={k: v for k, v in item['values'].items() if k != 'name' and k not in _BACKFILL_CODES},
+                               **({'backfill': [backfill.rho, *backfill.size]} if backfill else {})))
     ground = soil(project, layout)
     # Uniform soil is one number, as before there were layers, so that the stored solutions stay valid
     data = [[ground.rho, ground.rho_lower, ground.layer_depth] if is_layered(ground) else ground.rho,
-            sorted(([item, element_size(layout, item)] for item in electrodes), key=lambda pair: pair[0]['uid'])]
+            sorted(([record, element_size(layout, item)] for record, item in zip(electrodes, layout['electrodes'])),
+                   key=lambda pair: pair[0]['uid'])]
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode('utf-8')).hexdigest()
 
 
@@ -746,8 +842,21 @@ def _are_layer_shares(layers, size):
         for parts in layers.values())
 
 
-def _load_solution(solution, networks, layered):
-    """The stored solution, or None if it is not complete or not possible. ``layered``: the soil has two layers"""
+def _are_alone(alone, layout):
+    """True for the resistances of all electrodes with backfill by themselves, as ``solver.SolvedLayout.alone``"""
+    return isinstance(alone, dict) and {item['uid'] for item in layout['electrodes'] if backfill_of(item)} <= set(alone) and all(
+        isinstance(row, list) and len(row) == 2 and all(_is_current(value) and value > 0 for value in row) for row in alone.values())
+
+
+def in_parts(layout):
+    """True if the solution needs the currents and surfaces of the electrodes in each soil layer: with two layers, and with
+    backfill, whose surface in the soil is not that of the metal"""
+    return layout['values']['soil'] == SOIL_TWO_LAYERS or any(backfill_of(item) for item in layout['electrodes'])
+
+
+def _load_solution(solution, layout):
+    """The stored solution of ``layout``, or None if it is not complete or not possible"""
+    networks, needed = layout['networks'], in_parts(layout)
     try:
         uids, r = solution['networks'], solution['r']
         size = len(uids)
@@ -761,13 +870,13 @@ def _load_solution(solution, networks, layered):
                     isinstance(row, list) and len(row) == size and all(_is_current(v) for v in row)
                     for row in shares.values())):
                 shares = None       # not in files of the first version
-            layers = solution.get('layers') if layered else None
-            # Without the parts in the soil layers the current density cannot be checked: the solution is out of date
-            complete = not layered or _are_layer_shares(layers, size)
+            layers, alone = solution.get('layers') if needed else None, solution.get('alone', {})
+            # Without these parts the current density cannot be checked: the solution is out of date
+            complete = (not needed or _are_layer_shares(layers, size)) and _are_alone(alone, layout)
             return {'hash': solution['hash'] if complete else '', 'library': solution['library'], 'networks': list(uids),
                     'r': [list(row) for row in r], 'elements': solution['elements'],
                     'check': float(check) if isinstance(check, numbers.Real) else None, 'electrodes': shares,
-                    'layers': layers if complete else None}
+                    'layers': layers if complete else None, 'alone': alone if complete else {}}
     except (KeyError, TypeError):
         pass
     return None
@@ -811,8 +920,7 @@ def load(schema, data, project):
             log.warning('earthing layout - load - currents left out: %s', exc)
         layout['measurements'] = _load_measurements(item.get('measurements'))
         if item.get('solution'):
-            layout['solution'] = _load_solution(item['solution'], layout['networks'],
-                                                layout['values']['soil'] == SOIL_TWO_LAYERS)
+            layout['solution'] = _load_solution(item['solution'], layout)
         results.append(layout)
     return {'layouts': results}
 

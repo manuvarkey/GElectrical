@@ -96,6 +96,15 @@
             <path v-if="item.ticks" class="plan__outline-line" :d="item.ticks" />
           </g>
         </g>
+        <!-- Backfill under all electrodes. Over a map it is left out, as it would hide the colours -->
+        <g v-if="!picture" class="plan__passive" data-testid="backfill">
+          <path
+            v-for="item in electrodeItems.filter((e) => e.backfill)"
+            :key="item.uid"
+            class="plan__backfill"
+            :d="item.backfill"
+          />
+        </g>
         <g role="list" aria-label="Electrodes">
           <g
             v-for="item in electrodeItems"
@@ -259,6 +268,7 @@ import {
   path,
   planShape,
   scaleMarks,
+  backfillPath,
   shapePath,
   shapePoints,
   snapped,
@@ -344,6 +354,7 @@ const electrodeItems = computed(() =>
         network: item.network,
         shape,
         path: shapePath(shape),
+        backfill: backfillPath(item.shape),
         bounds: bounds(shapePoints(shape)),
         plates: shape.polygons.map((corners) => ({
           x: corners.reduce((sum, p) => sum + p.x, 0) / corners.length,
@@ -869,6 +880,9 @@ defineExpose({ fit, zoomStep, focus: () => host.value?.focus({ preventScroll: tr
   stroke-opacity: 0.25;
   /* As the grid: a fixed width is not drawn in a pattern */
   vector-effect: none !important;
+}
+.plan__backfill {
+  fill: var(--eui-area-3);
 }
 .plan__casing {
   fill: none;

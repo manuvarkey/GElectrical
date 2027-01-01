@@ -37,6 +37,7 @@ COLOR_SELECTED = '#729fcf'
 COLOR_SELECTED_WARNING = '#cc0000'
 COLOR_AREA_1 = '#efd9b4'
 COLOR_AREA_2 = '#c99a5f'
+COLOR_AREA_3 = '#c4b5fd'
 
 # Fonts
 SCHEM_FONT_FACE = 'osifont'  # bundled (gelectrical/fonts)

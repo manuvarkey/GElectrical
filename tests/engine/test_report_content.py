@@ -60,8 +60,8 @@ def analysed():
     (Cell(2.5, 'kA', decimals=3, fixed=True), '2.500', 'kA'),
     (Cell(-0.0001, decimals=2, fixed=True), '0.00', ''),
     (Cell(1234567, decimals=0, fixed=True, thousands=True), '1,234,567', ''),
-    (Cell('1.0409 < -29.96', 'pu < deg'), '1.0409 pu \u2220 -29.96\u00b0', ''),
-    (Cell('nan < nan', 'pu < deg'), '\u2013', ''),
+    (Cell('1.0409 < -29.96', 'pu < °'), '1.0409 pu \u2220 -29.96\u00b0', ''),
+    (Cell('nan < nan', 'pu < °'), '\u2013', ''),
     (Cell('[1e-05 | \u03bc: 0.2 | nan]', '%'), '[0.00001 | \u03bc: 0.2 | \u2013]', '%'),
     (Cell('Pa: [1e-05 | \u03bc: 0.2 | 1.5]\nPb: [nan | \u03bc: 0.1 | 1.5]', 'MW'),
      'Pa: [0.00001 | \u03bc: 0.2 | 1.5]\nPb: [\u2013 | \u03bc: 0.1 | 1.5]', 'MW'),
@@ -72,7 +72,7 @@ def test_text_of_values(cell, text, unit):
 
 
 def test_only_a_missing_calculation_result_gets_the_note():
-    assert has_no_result(Cell(NAN)) and has_no_result(Cell('nan < nan', 'pu < deg'))
+    assert has_no_result(Cell(NAN)) and has_no_result(Cell('nan < nan', 'pu < °'))
     assert not any(map(has_no_result, (Cell(None), Cell('nan'), Cell(1.0), Cell('None'))))
 
 

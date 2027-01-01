@@ -458,6 +458,16 @@ def test_earthing_design_tools(runtime, client):
     layered = client.call('run_earthing_design', {'layout': layout})['data']
     assert layered['result']['r'][0][0] < r and layered['result']['density']['limits']
 
+    # Backfill through the same commands; the run tells what needs attention
+    client.call('edit_earthing_design', {'ops': [
+        {'op': 'set', 'layout': layout, 'uids': [detail['electrodes'][0]['uid']], 'changes': {'values': {'backfill': 'Concrete'}}},
+        {'op': 'set_layout', 'layout': layout, 'currents': {network: 1000}}]})
+    filled = client.call('run_earthing_design', {'layout': layout})['data']
+    # Half of the rod is in the layer of 50 Ω·m, which conducts better than the concrete
+    assert filled['result']['r'][0][0] > layered['result']['r'][0][0]
+    texts = ' '.join(warning['text'] for warning in filled['warnings'])
+    assert 'conducts worse than the soil around it (90 against 50' in texts and 'concrete can split' in texts
+
     # The soil from measurements, stored and taken in one call. The curve is only for the chart
     readings = [{'spacing': a, 'resistance': r} for a, r in ((1, 16.4), (2, 9.2), (4, 5.95), (8, 4.35))]
     client.call('edit_earthing_design', {'ops': [

@@ -292,6 +292,7 @@ DEFAULT_COLORS = {
     # Filled areas behind other things, such as the layers of the soil
     'area-1': lambda: style.COLOR_AREA_1,
     'area-2': lambda: style.COLOR_AREA_2,
+    'area-3': lambda: style.COLOR_AREA_3,
 }
 # Things that are told apart by colour, such as earth networks: 'series-1' to 'series-8'
 SERIES_COLORS = ('#2563eb', '#d97706', '#16a34a', '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#9f1239')

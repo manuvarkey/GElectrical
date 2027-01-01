@@ -3,7 +3,7 @@
 - Status: Accepted (2026-12-21; owner design decisions of 2026-12-18 and
   the addendum of 2026-12-21; baseline update approved by the owner
   2026-12-21 and applied). Addendum B of 2026-12-31 changes the time limits
-  of §3 and §4; its result changes wait for the owner
+  of §3 and §4 (accepted by the owner on 2026-12-31)
 - Date: 2026-12-18
 - Related: backlog C03, [ADR 0044](0044-transformer-protection-and-core-return-x0.md)
   (HV side share of an LV earth fault),
@@ -380,7 +380,7 @@ fields only, no special fields or special-cased device types.
 
 ## Addendum 2026-12-31: half a cycle, and the DC part of the fault current
 
-*Current on the branch of backlog C182.* A breaker with a short delay, such as
+*Current (backlog C182), accepted by the owner on 2026-12-31.* A breaker with a short delay, such as
 the electronic Legrand DPX3 with delay 0 (up to 0.084 s), passed the cable
 check with its let-through chart, although the chart holds only for a trip
 without delay.

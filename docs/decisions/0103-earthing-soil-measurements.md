@@ -1,11 +1,11 @@
 # 0103. Earthing design: soil measurements and the table field
 
-- Status: Proposed (design approved by the owner; the points under *Open* need a decision)
+- Status: Accepted (approved by the owner on 2026-12-31, including the points under *Decided points*)
 - Date: 2026-12-31
 - Related: part 2 of the inputs of [ADR 0102](0102-earthing-soil-in-two-layers.md); [ADR 0080](0080-earthing-design-module.md),
   [ADR 0100](0100-earthing-library-as-a-dependency.md)
 
-Backfill (part 3) follows after a review by the owner.
+Backfill is part 3 ([ADR 0104](0104-earthing-backfill.md)).
 
 ## Context
 
@@ -87,14 +87,17 @@ cells are reported together (`details.errors`). If a soil value is changed by ha
 - Older development versions ignore the readings and drop them on save.
 - Backfill can use the table field.
 
-## Open
+## Decided points
 
-| Point | Built | Suggestion |
-| --- | --- | --- |
-| Pin depth in the calculation | Only checked (D4) | Keep |
-| "Almost equal" | 10 % | Keep |
-| Largest spacing against the size of the layout | Information with both lengths, no limit | Keep until a source for a limit is found |
-| Message of D6 | Left out, with a permanent note | Keep |
+The owner approved these on 2026-12-31:
+
+| Point | Decision |
+| --- | --- |
+| Pin depth in the calculation | Only checked (D4) |
+| "Almost equal" | Below 10 % |
+| Largest spacing against the size of the layout | Information with both lengths, no limit |
+| Readings that do not show two layers clearly (D6) | No warning, only the permanent note |
+| Step voltage | It is always checked, worked out in the background after each change |
 
 ## Verification
 

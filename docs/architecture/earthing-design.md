@@ -7,7 +7,8 @@ Status: **current** (2026-12-31, backlog E08), except [section 8](#8-open). Deci
 [ADR 0089](../decisions/0089-earthing-design-display.md) (display of outlines, maps and results),
 [ADR 0100](../decisions/0100-earthing-library-as-a-dependency.md) (library),
 [ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md) (soil in two layers),
-[ADR 0103](../decisions/0103-earthing-soil-measurements.md) (soil measurements). Navigation:
+[ADR 0103](../decisions/0103-earthing-soil-measurements.md) (soil measurements),
+[ADR 0104](../decisions/0104-earthing-backfill.md) (backfill). Navigation:
 [index](../README.md) · [design services](design-services.md) ·
 [ADR 0047](../decisions/0047-earth-networks.md) · [project format](project-format.md) ·
 [frontend](frontend.md) · [MCP](mcp.md).
@@ -41,11 +42,16 @@ extra output: no other result of the analysis depends on it.
 gives it as the `Soil` of the library, and is the only place that decides. IEEE 80 uses the upper layer; the
 current density checks the part of an electrode in each layer against the limit there (`results.densities`). Line
 impedances always use the project value. The number of elements is limited by the images that the library needs
-for the two layers (`solver.MAX_IMAGES`). A vertical plate must be completely in one layer.
+for the two layers (`solver.MAX_IMAGES`).
 
 **Soil measurements** (ADR 0103). A layout keeps the readings of a four-pin test. `measurements.evaluate(layout)` finds the two layers
 that fit those that are switched on, with the curve, the differences and the messages; it is the only place that does.
 The soil of the layout changes only with `earthing_design.use_measurements`.
+
+**Backfill** (ADR 0104). `layout.backfill_of(electrode)` gives the material, resistivity and size of the backfill, for all electrode types; it is the only place that decides.
+`backfill.check(layout)` stops what cannot be calculated and names the electrodes. The mesh of the library then holds the edge of the backfill, not the metal:
+`results.elements` marks these pieces. The current density is judged there; that at the metal is for information. Concrete is checked with Figure 26 of IEEE 80 for soil of 10 to 750 Ω·m only.
+A plate in a pit that conducts better than the soil can come out 1 to 6 % too low (the unsafe side), a trench through both layers about 10 % too low.
 
 Each earth network is at one voltage. The result says how
 much the resistances change with elements twice as long; more than 3 % gives a
@@ -75,6 +81,7 @@ analysis and of the layout agree:
 | `earthing` (PyPI, [repository](https://github.com/manuvarkey/Earthing)) | The owner's library, a dependency with a pinned version (ADR 0100). `solver.LIBRARY_VERSION` is stored with each solution |
 | `gelectrical/design/registry.py` | Design modules: load, store and migrate their data |
 | `gelectrical/design/earthing/layout.py` | Stored records, their fields and checks, geometry hash, currents |
+| `gelectrical/design/earthing/backfill.py` | Space of the backfill, what cannot be calculated, warnings, field messages, check of concrete |
 | `gelectrical/design/earthing/geometry.py` | Lines and plates of the electrodes (for the calculation and the drawing), surface, extent |
 | `gelectrical/design/earthing/solver.py` | Layout to library model, solve, solutions in memory |
 | `gelectrical/design/earthing/permissible.py` | Permissible touch and step voltage and current density |
@@ -92,7 +99,7 @@ analysis and of the layout agree:
 
 `proj_design_earthing.json` in the `.gepro` file
 ([project format](project-format.md)). Only **R**, the hash of the geometry and
-soil, the currents, and the share of each electrode in the current of each network are stored. Element currents and maps are kept in memory
+soil, the currents, the share of each electrode in the current of each network, and the resistances of electrodes with backfill alone are stored. Element currents and maps are kept in memory
 (the last four solutions) and worked out again when needed.
 
 - An earth network in a layout is **locked**: `earthnetworks.set` refuses a new
@@ -178,6 +185,9 @@ risk.
 With two soil layers *Soil layers* (on by default) shows the surface where the lower layer starts, with a badge; electrodes are
 darker below it (`partAtHeight` divides them there). Over the colours of the current density only its edge is drawn.
 
+**Backfill** is a violet area (`--eui-area-3`) under the electrodes on the plan and in the 3D view (`bodyOutline`). It is left out over a map. Among the elements of the calculation the pieces of its edge
+stand for it, and the pointer names them so.
+
 **Maps** come from Python as Base64 `float32` values for the pointer and the 3D surface,
 with colour bands and contour lines as SVG paths. The path of a band covers everything from
 its lower edge upwards; the higher bands are drawn over it, so there are no gaps. The screen
@@ -207,7 +217,7 @@ of the layout; neither changes the resistances.
 
 ## 7. Report and MCP
 
-- Section kind `earthing_design`: design data (with two soil layers their values and the section through the soil), soil measurements with their chart and result, plan, electrodes, resistances, current densities,
+- Section kind `earthing_design`: design data (with two soil layers their values and the section through the soil), soil measurements with their chart and result, plan, electrodes, resistances, backfill, current densities,
   highest voltages against the limits, voltages along a line through the place of
   the highest touch voltage, and maps (optional). A project without layouts has
   no such section. Out-of-date results are left out with a notice.
@@ -224,6 +234,6 @@ of the layout; neither changes the resistances.
 | Item | Note |
 | --- | --- |
 | Rule E-14 | Uses UE only. ADR 0082 (*proposed*): nearby earths, the touch voltage of the layout, and stated measures |
-| Backfill | Part 3 of the new inputs, after the review of the soil measurements (backlog E08) |
+| Accuracy of backfill | Known limits of the library (ADR 0104, *Accuracy*; backlog E08) |
 | Voltage drop along conductors of large grids | In the library first |
 | Packaged application | The frozen backend runs the module on Linux; the desktop window and Windows are not tried yet |

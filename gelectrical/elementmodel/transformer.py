@@ -134,7 +134,7 @@ Creates a two-winding transformer.
                        'mag0_rx':       self.get_field_dict('float', 'R0m/X0m', '',0),
                        'si0_hv_partial':self.get_field_dict('float', 'Fraction of U0 on HV side', '',0.1),
                        # pandapower counts the shift clockwise: the LV side lags by it. 330 is Dyn11
-                       'shift_degree':  self.get_field_dict('float', 'Shift Degree', 'deg', 330),
+                       'shift_degree':  self.get_field_dict('float', 'Shift Degree', '°', 330),
                        'vector_group':  self.get_field_dict('str', 'Vector Group', '', 'Dyn', selection_list=['Dyn','Yyn','Yzn','YNyn']),
                        'pfe_kw':        self.get_field_dict('float', 'Pfe', 'kW', 1),
                        'i0_percent':    self.get_field_dict('float', 'I0', '%', 2),
@@ -299,8 +299,8 @@ Creates a three-winding transformer.
                        'vkr_lv_percent':   self.get_field_dict('float', 'Usc (Real) (LV)', '%', 0.32),
                        'pfe_kw':        self.get_field_dict('float', 'Pfe', 'kW', 30),
                        'i0_percent':    self.get_field_dict('float', 'I0m', '%', 0.1),
-                       'shift_mv_degree':   self.get_field_dict('float', 'Shift MV Degree', 'deg', 30),
-                       'shift_lv_degree':   self.get_field_dict('float', 'Shift LV Degree', 'deg', 30)}
+                       'shift_mv_degree':   self.get_field_dict('float', 'Shift MV Degree', '°', 30),
+                       'shift_lv_degree':   self.get_field_dict('float', 'Shift LV Degree', '°', 30)}
         # Earthing: one group per secondary winding (system, neutral
         # earthing, RE and RB; ADR 0043), then the IT data shared by both.
         # pandapower has no neutral impedance for three-winding

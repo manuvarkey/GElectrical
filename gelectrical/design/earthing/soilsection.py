@@ -28,7 +28,7 @@ Depths are to scale. Horizontally the layout is made narrower to fit."""
 from ...core import constants
 from ...core.fields import get_field_dict
 from ...symbols import scene
-from . import geometry, measurements
+from . import backfill, geometry, measurements
 from .layout import LAYOUT_FIELDS, SOIL_PROJECT, fields_of, is_layered, plain, soil_text
 
 # Sizes in drawing units, about 1 px on the screen
@@ -40,6 +40,7 @@ LEFT, RIGHT = 88.0, 232.0   # the electrodes are between these, the texts beside
 TEXT_SIZE = 7.5             # pt
 TEXT_HEIGHT = 14.0          # room for one line
 DOT = 1.8                   # radius of a conductor that is seen from its end
+BACKFILL_WIDTH = 7.0        # least width of a backfill
 
 
 def fields(layout, ground, values):
@@ -91,7 +92,8 @@ def drawing(layout, ground):
     """``{'x', 'y', 'width', 'height', 'layers', 'description'}``: the drawing with its size in drawing units and a
     description for screen readers"""
     # Step 1: vertical scale, down to a little below the lowest electrode and the upper layer
-    lowest = max([geometry.depths(item)[1] for item in layout['electrodes']], default=0.0)
+    bodies = [found for found in map(backfill.backfill_body, layout['electrodes']) if found]
+    lowest = max([geometry.depths(item)[1] for item in layout['electrodes']] + [found.bottom for found in bodies], default=0.0)
     bottom = 1.25*max(lowest, ground.layer_depth or 0.0, 1.0)
     # In a thin upper layer there is no room for a text: its value goes above the ground, its depth below the boundary
     thin = is_layered(ground) and HEIGHT*ground.layer_depth/bottom < TEXT_HEIGHT + EDGE
@@ -114,19 +116,21 @@ def drawing(layout, ground):
         edge = []
     models.append(('schem', edge + [_line((0, surface), (WIDTH, surface), 'thick')], 'normal'))
 
-    # Step 3: the electrodes in the colours of their earth networks
-    models += _electrodes(layout, scale, surface)
+    # Step 3: the backfill, and the electrodes in the colours of their earth networks
+    models += _electrodes(layout, bodies, scale, surface)
     models += [('text', texts, 'normal'),
                ('text', [_text(WIDTH - MARGIN, HEIGHT - TEXT_HEIGHT, 'not to scale', 'right')], 'inactive')]
     description = 'Section through the soil. %s.' % soil_text(ground)
     if is_layered(ground):
         description += ' ' + reach_text(layout, ground)
+    if bodies:
+        description += ' %d of %d electrodes have backfill.' % (len(bodies), len(layout['electrodes']))
     return {'x': 0, 'y': 0, 'width': WIDTH, 'height': HEIGHT, 'layers': scene.model_layers(models),
             'description': description}
 
 
-def _electrodes(layout, scale, surface):
-    """Models of the electrodes, seen along the shorter side of the layout"""
+def _electrodes(layout, bodies, scale, surface):
+    """Models of the electrodes and of their backfill (``bodies``), seen along the shorter side of the layout"""
     parts = [(item['network'], part) for item in layout['electrodes'] for part in geometry.parts(item)]
     if not parts:
         return []
@@ -147,8 +151,18 @@ def _electrodes(layout, scale, surface):
         y0, y1 = min(y for _x, y in places), max(y for _x, y in places)
         # Conductors behind each other fall on one another: each is drawn once
         shapes.setdefault(uid, {})[tuple(round(v, 1) for v in (x0, y0, x1, y1))] = None
-    return [('schem', [_shape(*box) for box in shapes[uid]], scene.series_tone(layout['networks'].index(uid)))
-            for uid in layout['networks'] if uid in shapes]
+    # The backfill is behind the metal, and wide enough to be seen beside it
+    boxes = {}
+    for found in bodies:
+        x0, x1 = (shift + across*found.plan.bounds[k] for k in (axis, axis + 2))
+        spare = max(0.0, BACKFILL_WIDTH - (x1 - x0))/2
+        # What is above the ground is an error, which the calculation reports
+        boxes[tuple(round(v, 1) for v in (x0 - spare, surface + scale*max(found.top, 0.0), x1 + spare,
+                                          surface + scale*max(found.bottom, 0.0)))] = None
+    models = [('schem', [('RECT', (_m(x0), _m(y0)), _m(x1 - x0), _m(max(y1 - y0, 1.0)), True, []) for x0, y0, x1, y1 in boxes],
+               'area-3')] if boxes else []
+    return models + [('schem', [_shape(*box) for box in shapes[uid]], scene.series_tone(layout['networks'].index(uid)))
+                     for uid in layout['networks'] if uid in shapes]
 
 
 def _shape(x0, y0, x1, y1):

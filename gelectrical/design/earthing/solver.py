@@ -32,14 +32,13 @@ earth network at one voltage throughout (no voltage drop along its conductors).
 import copy
 import math
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import earthing as library
 import numpy as np
 
-from . import geometry
-from .layout import (CONDUCTOR_ROUND, ELECTRODE_TYPES, LAYERS, LayoutError, element_size, geometry_hash, is_layered, phasors,
-                     soil)
+from . import backfill as backfills, geometry
+from .layout import (LAYERS, LayoutError, backfill_of, electrode_name, element_size, geometry_hash, is_layered, phasors, soil)
 
 LIBRARY_VERSION = '3.2.0'     # as in pixi.toml
 
@@ -49,8 +48,6 @@ MAX_ELEMENTS = 12000    # memory of the equations: 8 n^2 bytes, twice
 # all elements together, and the equations less than that (ADR 0102)
 MAX_IMAGES = 500000
 MAX_LAYER_RATIO = 1000  # of the resistivities; the number of images grows with it
-PLATE_ADVICE = ('A plate can be calculated only if it is completely in one layer: move it up or down, clear of the depth '
-                'where the lower layer starts')
 # Difference between the element size and twice that size above which the
 # user is told to use smaller elements
 CHECK_LIMIT = 0.03
@@ -64,13 +61,14 @@ class SolvedLayout:
     model: object          # library Network, solved
     elements: int
     check: float = None    # largest relative change of R at twice the element size
+    alone: dict = field(default_factory=dict)  # {uid: [Ω, Ω without its backfill]} of each electrode with backfill, by itself
     pieces: object = None  # result of results.elements(), kept because it is asked for often
 
     def record(self):
         return {'hash': self.hash, 'library': LIBRARY_VERSION, 'networks': list(self.networks),
                 'r': [[float(v) for v in row] for row in self.model.resistance_matrix()],
                 'elements': self.elements, 'check': self.check, 'electrodes': self.electrode_shares(),
-                'layers': self.layer_shares()}
+                'layers': self.layer_shares(), 'alone': self.alone}
 
     def electrode_shares(self):
         """``{electrode uid: [A for 1 A into each network]}``: the current of
@@ -84,9 +82,10 @@ class SolvedLayout:
 
     def layer_shares(self):
         """``{electrode uid: {layer: {'shares': [A for 1 A into each network], 'surface': m²}}}``: the part of each electrode
-        in the soil layers ``upper`` and ``lower`` that it reaches; None in uniform soil. The library divides
-        electrodes where the layers meet, so each element is in one layer."""
-        if not is_layered(self.model.soil):
+        in the soil layers ``upper`` and ``lower`` that it reaches, with its surface in the soil: the edge of its backfill if
+        it has one. Uniform soil counts as the upper layer. None in uniform soil without any backfill, where the metal is the
+        surface in the soil. The library divides electrodes where the layers meet, so each element is in one layer."""
+        if not is_layered(self.model.soil) and not self.alone:
             return None
         model = copy.copy(self.model)       # with currents of its own, as the model is used elsewhere
         parts = {}
@@ -117,10 +116,6 @@ def used_networks(layout):
     return [uid for uid in layout['networks'] if uid in used]
 
 
-def electrode_name(electrode):
-    return electrode['values']['name'] or ELECTRODE_TYPES[electrode['type']].name.lower()
-
-
 def build(layout, ground, scale=1.0):
     """``(library Network, network uids)`` of a layout in the soil ``ground``.
     ``scale`` multiplies the element sizes."""
@@ -134,17 +129,21 @@ def build(layout, ground, scale=1.0):
         for electrode in layout['electrodes']:
             if electrode['network'] != uid:
                 continue
-            size = element_size(layout, electrode)*scale
+            size, backfill = element_size(layout, electrode)*scale, backfill_of(electrode)
+            around = {}
+            if backfill:
+                around = {'backfill_rho': backfill.rho}
+                around.update({'backfill_radius': backfill.radius} if backfill.radius else {'backfill_size': backfill.size})
             for part in geometry.parts(electrode):
                 if isinstance(part, geometry.Plate):
                     model.add_plate(part.centre, part.width, part.height, n_cap=part.normal, h_cap=part.up,
-                                    size=size, id=electrode['uid'])
+                                    size=size, id=electrode['uid'], **around)
                 elif part.radius is not None:
                     model.add_rod(part.start, part.radius, part.start[2] - part.end[2], size=size,
-                                  id=electrode['uid'])
+                                  id=electrode['uid'], **around)
                 else:
                     model.add_strip(part.start, part.end, part.width, size=size, id=electrode['uid'],
-                                    is_round=electrode['values']['conductor'] == CONDUCTOR_ROUND)
+                                    is_round=geometry.is_round(electrode), **around)
     return model, networks
 
 
@@ -153,38 +152,33 @@ def _estimate(layout, scale):
     too large is refused at once"""
     count = 0
     for electrode in layout['electrodes']:
-        size = element_size(layout, electrode)*scale
+        size, backfill = element_size(layout, electrode)*scale, backfill_of(electrode)
         for part in geometry.parts(electrode):
-            if isinstance(part, geometry.Plate):
+            if isinstance(part, geometry.Plate) and backfill:
+                # The elements are on the six sides of the pit
+                a, b, c = (max(1, side/size) for side in backfill.size)
+                count += 2*(a*b + b*c + c*a)
+            elif isinstance(part, geometry.Plate):
                 count += max(1, part.width/size)*max(1, part.height/size)
             else:
                 count += max(1, math.dist(part.start, part.end)/size)
     return int(count)
 
 
-def _check_soil(layout, ground):
-    """Raises LayoutError if the layout cannot be calculated in this soil"""
+def _is_possible(ground):
+    """False if the resistivities of the soil cannot be used for a calculation"""
+    return ground.rho > 0 and not (is_layered(ground) and max(ground.rho, ground.rho_lower)
+                                   > MAX_LAYER_RATIO*min(ground.rho, ground.rho_lower))
+
+
+def _check_soil(ground):
+    """Raises LayoutError if nothing can be calculated in this soil"""
+    if _is_possible(ground):
+        return
     if ground.rho <= 0:
         raise LayoutError('The soil resistivity must be more than 0', 'values.rho')
-    if not is_layered(ground):
-        return
-    if max(ground.rho, ground.rho_lower) > MAX_LAYER_RATIO*min(ground.rho, ground.rho_lower):
-        raise LayoutError('The resistivities of the two soil layers differ too much: one can be at most %d times the other'
-                          % MAX_LAYER_RATIO, 'values.rho_lower')
-    crossing = plates_in_both_layers(layout, ground)
-    if crossing:
-        raise LayoutError('%s reaches both soil layers. %s' % (electrode_name(crossing[0]), PLATE_ADVICE), 'values.layer_depth')
-
-
-def plates_in_both_layers(layout, ground):
-    """Vertical plates that pass from one soil layer into the other, or end exactly there. The library cannot calculate
-    them. It divides rods and conductors there."""
-    found = []
-    for item in layout['electrodes'] if is_layered(ground) else ():
-        top, bottom = geometry.depths(item)
-        if item['type'] == 'plate' and top < bottom and top <= ground.layer_depth <= bottom:
-            found.append(item)
-    return found
+    raise LayoutError('The resistivities of the two soil layers differ too much: one can be at most %d times the other'
+                      % MAX_LAYER_RATIO, 'values.rho_lower')
 
 
 def _check_size(layout, ground):
@@ -205,12 +199,60 @@ def _solve(layout, ground, scale, progress=None):
         model.generate_model(progress=progress)     # build() gave each electrode its element size
     except library.ElectrodesTouchError as exc:
         names = {item['uid']: electrode_name(item) for item in layout['electrodes']}
-        raise LayoutError('Electrodes of two earth networks touch at x = %.2f m, y = %.2f m, %.2f m deep: %s and %s. '
+        what = ' or their backfill' if any(map(backfill_of, layout['electrodes'])) else ''
+        raise LayoutError('Electrodes of two earth networks%s touch at x = %.2f m, y = %.2f m, %.2f m deep: %s and %s. '
                           'Put them in one earth network, or move them apart'
-                          % (exc.loc[0], exc.loc[1], -exc.loc[2], names.get(exc.ids[0]), names.get(exc.ids[1]))) from None
+                          % (what, exc.loc[0], exc.loc[1], -exc.loc[2], names.get(exc.ids[0]), names.get(exc.ids[1]))) from None
     model.solve_model()
     model.A = None      # the equations are not needed any more and are large
     return model, networks
+
+
+# Resistances of single electrodes, kept because electrodes are often alike: {everything they depend on: Ω}
+_alone = {}
+ALONE_KEPT = 1000
+# Largest number of elements, and of elements times images, for which it is worked out while the user edits: about 0.2 s
+ALONE_AT_ONCE = 500, 25000
+
+
+def _single(layout, electrode):
+    return dict(layout, electrodes=[electrode])
+
+
+def _resistance_alone(layout, electrode, ground):
+    """Resistance (Ω) of one electrode as if it were the only one, with the elements it has in the layout"""
+    # Its place on the plan does not matter
+    values = {code: value for code, value in electrode['values'].items() if code not in ('name', 'x', 'y', 'angle')}
+    points = [[round(x - electrode['points'][0][0], 3), round(y - electrode['points'][0][1], 3)]
+              for x, y in electrode.get('points', ())]
+    key = repr((electrode['type'], sorted(values.items()), points, element_size(layout, electrode), ground.rho,
+                ground.rho_lower, ground.layer_depth))
+    # The calculation runs in a thread of its own, so the value is not read from the dictionary again after it was stored
+    r = _alone.get(key)
+    if r is None:
+        r = float(_solve(_single(layout, electrode), ground, 1.0)[0].resistance_matrix()[0, 0])
+        if len(_alone) >= ALONE_KEPT:
+            _alone.clear()
+        _alone[key] = r
+    return r
+
+
+def alone(layout, electrode, ground):
+    """``[Ω, Ω]``: resistance of an electrode with backfill as if it were the only one, with and without the backfill"""
+    return [_resistance_alone(layout, item, ground) for item in (electrode, backfills.without(electrode))]
+
+
+def alone_at_once(layout, electrode, ground):
+    """:func:`alone` if it takes no time worth mentioning, else None"""
+    if backfill_of(electrode) is None or backfills.problem(electrode) or not _is_possible(ground):
+        return None
+    count = max(_estimate(_single(layout, item), 1.0) for item in (electrode, backfills.without(electrode)))
+    if count > ALONE_AT_ONCE[0] or count*len(ground.images('upper', 'upper')) > ALONE_AT_ONCE[1]:
+        return None
+    try:
+        return alone(layout, electrode, ground)
+    except ValueError:      # the calculation of the layout tells the user
+        return None
 
 
 def solve(project, layout, progress=None):
@@ -218,7 +260,8 @@ def solve(project, layout, progress=None):
     exception to stop."""
     report = progress or (lambda fraction: None)
     ground = soil(project, layout)
-    _check_soil(layout, ground)
+    _check_soil(ground)
+    backfills.check(layout)
     _check_size(layout, ground)
     model, networks = _solve(layout, ground, 1.0, lambda part: report(0.8*part))
     report(0.85)
@@ -230,8 +273,10 @@ def solve(project, layout, progress=None):
         check = float(np.max(np.abs(coarse/fine - 1)))
     except (LayoutError, ValueError):
         check = None
+    report(0.9)
+    single = {item['uid']: alone(layout, item, ground) for item in layout['electrodes'] if backfill_of(item)}
     report(1.0)
-    return SolvedLayout(geometry_hash(project, layout), networks, model, len(model.discrete_elements), check)
+    return SolvedLayout(geometry_hash(project, layout), networks, model, len(model.discrete_elements), check, single)
 
 
 # Solutions kept in memory, the last used one at the end. The desktop and the
