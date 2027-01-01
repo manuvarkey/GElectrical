@@ -459,9 +459,13 @@ test("let-through data: curve field dialog and let-through graphs of the coordin
   const breakers = await elementsOf(page, "element_circuitbreaker");
   const target = breakers[1]!;
   const rating = target.fields.In as number;
-  // The breaker's own curve file with a let-through block for its rating
+  // The breaker's own curve file with a let-through block for its rating. Let-through data holds
+  // only for a breaker that clears within half a cycle, so the short-circuit time is set to 0.01 s
+  const curve = target.fields.pcurve_l as { parameters: Record<string, unknown[]> };
+  const shortTime = curve.parameters.t_m!.map((entry, index) => (index === 2 ? 0.01 : entry));
   const data = {
-    ...(target.fields.pcurve_l as Record<string, unknown>),
+    ...curve,
+    parameters: { ...curve.parameters, t_m: shortTime },
     let_through: {
       version: 1,
       source: "Test catalogue, page 1",
