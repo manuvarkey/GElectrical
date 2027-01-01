@@ -373,13 +373,6 @@ class SourceNetwork:
 
 
 @dataclass(frozen=True, kw_only=True)
-class ZoneLoad:
-    """The power that a zone takes from a source, for the phases L1, L2 and L3"""
-    p_mw: tuple
-    q_mvar: tuple
-
-
-@dataclass(frozen=True, kw_only=True)
 class Load:
     """A load at a node between the conductors ``a`` and ``b``: phase and N, or two
     phases. ``s_va`` is its power (complex, VA) at the voltage ``u_v`` (V) between

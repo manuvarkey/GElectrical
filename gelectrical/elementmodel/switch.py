@@ -757,7 +757,7 @@ Adds a circuit breaker element used for the protection of circuit elements.
                 # MV breakers follow IEC 60255, which gives none
                 elif f.prot_curve_type in ('Thermal',):
                     parameters, curves = get_protection_model('Thermal')
-                elif f.prot_curve_type in ('Magnetic'):
+                elif f.prot_curve_type in ('Magnetic',):
                     parameters, curves = get_protection_model('Magnetic')
                 elif f.prot_curve_type in ('Thermal Magnetic',):
                     parameters, curves = get_protection_model('Thermal Magnetic', conventional_time=conventional_time)

@@ -24,7 +24,7 @@ from gelectrical.symbols import overlay as overlay_places
 from .. import document, dto
 from ..protocol import json_safe, invalid, validation, not_found
 from ..registry import query, session_method
-from .common import require_bool, require_choice, require_uid_list
+from .common import analysis_state, require_bool, require_choice, require_uid_list
 from .drawing import node_identities
 
 log = logging.getLogger(__name__)
@@ -249,23 +249,11 @@ def start(ctx, settings=None, rules_check=False):
 
     def finish(session, job, state):
         session.analysis = state
-        session.emit({'event': 'changed', 'session': session.id, 'revision': session.revision,
-                      'changes': [{'kind': 'analysis'}], 'source': ctx.source, 'dirty': session.dirty})
+        session.emit_changed([{'kind': 'analysis'}], source=ctx.source)
         return state.summary(session.revision)
 
     job = ctx.runtime.start_job(session, 'analysis', work, finish)
     return job.summary()
-
-
-def _state(ctx, require_fresh=False, require_completed=False):
-    state = ctx.session.analysis
-    if state is None:
-        raise not_found('No analysis results; run the analysis first')
-    if require_fresh and state.revision != ctx.session.revision:
-        raise validation('Analysis results are out of date; run the analysis again')
-    if require_completed and not (state.result and state.result.completed):
-        raise validation('The last analysis did not complete')
-    return state
 
 
 @query('analysis.status')
@@ -280,7 +268,7 @@ def status(ctx):
 @query('analysis.results')
 def results(ctx, uids=None, nodes=True):
     """Result fields per element uid, node overlay, diagnostics and rules messages"""
-    state = _state(ctx)
+    state = analysis_state(ctx)
     require_bool(nodes, 'nodes')
     if uids is None:
         elements = state.elements
@@ -310,12 +298,12 @@ def overlay(ctx):
     and ``badges`` (``[sheet uid, x, y, width, height]``, where to draw them).
     The values are sorted, those that need attention first. Stale results have
     no values, since nodes and elements may have changed."""
-    state = _state(ctx, require_completed=True)
+    state = analysis_state(ctx, require_completed=True)
     summary = state.summary(ctx.session.revision)
     project = state.project
     network = None if summary['stale'] else project.networkmodel
     sheets = [sheet.uid for sheet in ctx.session.snapshot.sheets]
-    uid_of = _key_to_uid(ctx.session.snapshot)
+    uid_of = state.key_to_uid
     node_key = {node['gnode']: node['key'] for node in state.nodes}
 
     def reference(ekey):
@@ -358,31 +346,26 @@ def clear(ctx):
     """Clear stored results (not a document change; nothing to undo)"""
     session = ctx.session
     session.analysis = None
-    session.emit({'event': 'changed', 'session': session.id, 'revision': session.revision,
-                  'changes': [{'kind': 'analysis'}], 'source': ctx.source, 'dirty': session.dirty})
+    session.emit_changed([{'kind': 'analysis'}], source=ctx.source)
     return {'cleared': True}
 
 
 @session_method('analysis.rules_check')
 def rules_check(ctx):
     """Run the electrical rules check on the stored results (job)"""
-    state = _state(ctx, require_completed=True)
+    state = analysis_state(ctx, require_completed=True)
     if not state.result.rules_check_ready:
         raise validation('Rules check needs power flow and both short circuit calculations')
-    key_to_uid = {}
-    for uid, (k1, k2, _model) in ctx.session.snapshot.element_index().items():
-        key_to_uid[(k1, k2)] = uid
     if state.revision != ctx.session.revision:
         raise validation('Analysis results are out of date; run the analysis again')
 
     def work(job):
         job.report(0, 'Running Rules Check...', 'rules_check')
-        return state.messages(run_rules_check(state.project), key_to_uid)
+        return state.messages(run_rules_check(state.project), state.key_to_uid)
 
     def finish(session, job, messages):
         state.rules = messages
-        session.emit({'event': 'changed', 'session': session.id, 'revision': session.revision,
-                      'changes': [{'kind': 'analysis'}], 'source': ctx.source, 'dirty': session.dirty})
+        session.emit_changed([{'kind': 'analysis'}], source=ctx.source)
         return {'messages': len(messages)}
 
     return ctx.runtime.start_job(ctx.session, 'rules_check', work, finish).summary()

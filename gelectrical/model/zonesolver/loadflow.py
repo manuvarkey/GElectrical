@@ -62,8 +62,8 @@ class ZoneLoadFlow:
         self.ends = [(points[(load.a, load.node)], points[(load.b, load.node)]) for load in loads]
 
         # Step 1: the loads that are an impedance in the equations
-        islands = model._islands()
-        earthed = model._earthed_islands(islands)
+        islands = model.islands()
+        earthed = model.earthed_islands(islands)
         self.y_loads = np.zeros(len(loads), dtype=complex)
         self.joining = []  # for each load: True if it joins a part without earth
         for k, (load, (a, b)) in enumerate(zip(loads, self.ends)):
@@ -75,10 +75,10 @@ class ZoneLoadFlow:
 
         # Step 2: the equations, with the impedance loads and the capacitance of the
         # lines. ``factors`` is None where they cannot be solved
-        self.islands = model._islands(in_equations)
-        ground = model.ground | model._floating_ties(self.islands)
-        self.equations = model._equations([rep for rep in model._all_points(model.conductors) if rep not in ground],
-                                          model.conductors)
+        self.islands = model.islands(in_equations)
+        ground = model.ground | model.floating_ties(self.islands)
+        self.equations = model.equations([rep for rep in model.all_points(model.conductors) if rep not in ground],
+                                         model.conductors)
         self.factors = None
         if self.equations is None:
             return

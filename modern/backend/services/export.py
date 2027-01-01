@@ -21,8 +21,8 @@ from gelectrical.reports import export as reports
 from .. import document
 from ..protocol import ServiceError, FILE_ERROR, INVALID_REQUEST
 from ..registry import session_method
-from .analysis import _state, report_options
-from .common import require_bool, require_str
+from .analysis import report_options
+from .common import analysis_state, require_bool, require_str
 
 
 def _output_path(path, extension, field='path'):
@@ -49,13 +49,13 @@ def _report_inputs(ctx, folder):
     """(analysis options, report definition) of a report export. The
     definition is that of the live document: it may have changed since the
     analysis without making its results stale (ADR 0031)"""
-    state = _state(ctx, require_fresh=True, require_completed=True)
+    state = analysis_state(ctx, require_fresh=True, require_completed=True)
     return (report_options(state.settings, state.three_phase, folder),
             report_document.project_report_spec(ctx.project))
 
 
 def _analysis_job(ctx, kind, path, func):
-    state = _state(ctx, require_fresh=True, require_completed=True)
+    state = analysis_state(ctx, require_fresh=True, require_completed=True)
 
     def work(job):
         job.report(0, 'Exporting %s...' % kind, kind)
@@ -152,7 +152,7 @@ def export_all(ctx, folder):
     the ``path`` of the folder and the ``files`` written"""
     folder = _folder(folder)
     options, spec = _report_inputs(ctx, folder)
-    project = _state(ctx).project
+    project = analysis_state(ctx).project
 
     def target(name):
         return os.path.join(folder, name)

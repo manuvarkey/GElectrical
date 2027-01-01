@@ -395,7 +395,7 @@ Where the text above left something open, or the code showed a reason to differ:
 
 `model/zonesolver/solver.py` solves a zone with L1, L2, L3, N and PE against earth. It replaces the return path
 solver; there is no second one beside it. `core/equipment.py` holds the new plain data: `Section` with its conductors
-and neutral, the poles of `SwitchData`, `SourceData` and `ZoneLoad`. No result of a project moves.
+and neutral, the poles of `SwitchData`, `SourceData` and `ZoneLoad` (never used, removed on 2027-01-01). No result of a project moves.
 
 ### Assumptions that the results kept in stage 2
 

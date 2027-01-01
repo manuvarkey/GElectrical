@@ -6,6 +6,7 @@ before any change (command contract step 1)."""
 
 import math
 import numbers
+import os
 
 from gelectrical.core.expressions import ExpressionError, evaluate_numeric
 from gelectrical.core.ids import is_uid
@@ -13,7 +14,7 @@ from gelectrical.core.logo import logo_data
 from gelectrical.core.undoable import get_undoable_set_field
 
 from ..document import stored_elements
-from ..protocol import invalid, not_found, validation
+from ..protocol import FILE_ERROR, ServiceError, invalid, not_found, validation
 
 
 def require_uid(value, field='uid'):
@@ -68,6 +69,17 @@ def require_choice(value, choices, field):
     return value
 
 
+def require_path(path, field='path', must_exist=False):
+    """Absolute path of a file"""
+    require_str(path, field, allow_empty=False, max_length=4096)
+    if '\x00' in path:
+        raise invalid('Invalid path', field=field)
+    path = os.path.abspath(path)
+    if must_exist and not os.path.isfile(path):
+        raise ServiceError(FILE_ERROR, 'File not found: ' + path, field=field)
+    return path
+
+
 def require_point(value, field):
     if not isinstance(value, (list, tuple)) or len(value) != 2:
         raise invalid('Expected a point [x, y]', field=field)
@@ -108,6 +120,18 @@ def key_to_uid(project):
         for index, element in enumerate(stored_elements(drawing_model)):
             mapping[(page, index)] = element.uid
     return mapping
+
+
+def analysis_state(ctx, require_fresh=False, require_completed=False):
+    """Results of the last analysis (``AnalysisState``)"""
+    state = ctx.session.analysis
+    if state is None:
+        raise not_found('No analysis results; run the analysis first')
+    if require_fresh and state.revision != ctx.session.revision:
+        raise validation('Analysis results are out of date; run the analysis again')
+    if require_completed and not (state.result and state.result.completed):
+        raise validation('The last analysis did not complete')
+    return state
 
 
 # -- field values -------------------------------------------------------------

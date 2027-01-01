@@ -129,6 +129,9 @@ pandapower and the zone solver never call each other. A study passes two small d
 - `SourceData`: voltage, Z1 and Z0 of a source of a zone
 - `ZoneLoad`: power of each phase that a zone takes from a source
 
+*Note, 2027-01-01:* `ZoneLoad` was added with ADR 0086 stage 2 but never used, and is removed. The loads of a zone are `Load`
+in `core/equipment.py`: one between two conductors at a node, with its power at a given voltage.
+
 ### D6. No common base class for the two solvers
 
 They do different jobs: one takes sequence data of a whole network, the other conductors of a zone. A

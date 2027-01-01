@@ -19,7 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from build_earthing_project import Builder, cable, mcb, ROOT  # noqa: E402  (sets up the path and environment)
+from build_earthing_project import Builder, cable, mcb, ROOT, write_project  # noqa: E402  (sets up the path and environment)
 
 OUT = os.path.join(ROOT, 'tests', 'circuit_phases', 'circuit_phases.gepro')
 
@@ -69,21 +69,5 @@ def build(runtime, unbalanced=False, method='Power flow'):
                                                      'Information': {'project_name': 'CIRCUIT PHASES'}}})
 
 
-def main():
-    from modern.backend.runtime import Runtime
-    from modern.backend.services.settings import SettingsStore
-    runtime = Runtime(emit=lambda event: None,
-                      settings=SettingsStore(os.environ['GELECTRICAL_USER_DATA_DIR'], persist=False))
-    try:
-        runtime.call('project.new')
-        build(runtime)
-        os.makedirs(os.path.dirname(OUT), exist_ok=True)
-        runtime.call('project.save_as', {'path': OUT})
-        print('written', OUT)
-    finally:
-        runtime.close()
-    return 0
-
-
 if __name__ == '__main__':
-    sys.exit(main())
+    write_project(build, OUT)

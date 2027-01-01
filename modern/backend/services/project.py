@@ -17,19 +17,9 @@ from .. import document
 from ..dto import fields_schema, field_values
 from ..protocol import ServiceError, FILE_ERROR, VALIDATION_ERROR, invalid, validation
 from ..registry import query, command, session_method
-from .common import require_str, validate_field_value
+from .common import require_path, validate_field_value
 
 log = logging.getLogger(__name__)
-
-
-def _check_path(path, field='path', must_exist=False):
-    require_str(path, field, allow_empty=False, max_length=4096)
-    if '\x00' in path:
-        raise invalid('Invalid path', field=field)
-    path = os.path.abspath(path)
-    if must_exist and not os.path.isfile(path):
-        raise ServiceError(FILE_ERROR, 'File not found: ' + path, field=field)
-    return path
 
 
 @query('project.state')
@@ -49,7 +39,7 @@ def new(ctx):
 def open_project(ctx, path):
     """Open a ``.gepro`` file into this session (history cleared). ``warning`` names the devices
     whose stored trip curve differs from the library, or is null"""
-    path = _check_path(path, must_exist=True)
+    path = require_path(path, must_exist=True)
     try:
         document_data, pages = persistence.read_gepro(path)
     except persistence.ProjectFileError as exc:
@@ -99,8 +89,7 @@ def _save(session, path, source='desktop'):
     except persistence.ProjectFileError as exc:
         raise ServiceError(FILE_ERROR, 'Project could not be saved: ' + str(exc), field='path') from None
     session.mark_saved(path)
-    session.emit({'event': 'changed', 'session': session.id, 'revision': session.revision,
-                  'changes': [{'kind': 'saved'}], 'source': source, 'dirty': session.dirty})
+    session.emit_changed([{'kind': 'saved'}], source=source)
     log.info('project.save - Project saved - ' + path)
     return session.state()
 
@@ -116,7 +105,7 @@ def save(ctx):
 @session_method('project.save_as')
 def save_as(ctx, path):
     """Save to a new file (``.gepro`` added when missing)"""
-    path = _check_path(path)
+    path = require_path(path)
     if not path.endswith('.gepro'):
         path += '.gepro'
     if not os.path.isdir(os.path.dirname(path)):

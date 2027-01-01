@@ -418,7 +418,7 @@ class ZoneModel:
 
     # Equations
 
-    def _all_points(self, conductors):
+    def all_points(self, conductors):
         """The merged points of ``conductors`` and of the earth networks. They come
         in the order of their first key, so that the equations are the same
         whichever member represents a group."""
@@ -431,7 +431,7 @@ class ZoneModel:
         keys += [network_key(uid) for uid in self.earth.networks]
         return list(dict.fromkeys(points[key] for key in keys))
 
-    def _equations(self, unknown, conductors):
+    def equations(self, unknown, conductors):
         """Nodal equations of the points ``unknown`` with the lines (only their
         ``conductors``), the sources, the earth links and the earth networks. All
         other points are at 0 V. None if the impedances of a line or source cannot
@@ -518,12 +518,12 @@ class ZoneModel:
         bonded = {places[node] for node in self.nodes if points[(N, node)] in earthed}
         return len(bonded) > len({joined[place] for place in bonded})
 
-    def _islands(self, loads=(), conductors=CONDUCTORS):
+    def islands(self, loads=(), conductors=CONDUCTORS):
         """Union-find of the merged points that ``conductors``, sources, earth links and
         ``loads`` join. No current flows from one island to another, except
         through the earth."""
         points = self.points
-        islands = UnionFind(self._all_points(conductors))
+        islands = UnionFind(self.all_points(conductors))
         self._join_parts(islands, conductors)
         for node in [*(node for node, _source in self._impedance_sources()), *(self.feeder.nodes if self.feeder else ())]:
             for c in active_phases(self.conductors):
@@ -533,7 +533,7 @@ class ZoneModel:
             islands.union(points[(load.a, load.node)], points[(load.b, load.node)])
         return islands
 
-    def _earthed_islands(self, islands):
+    def earthed_islands(self, islands):
         """Those of the ``islands`` that an earth network joins to earth"""
         return {islands[rep] for rep in self.ground | set(self.shunts)}
 
@@ -542,19 +542,19 @@ class ZoneModel:
         ``conductors`` only, can give a point a voltage: a conductor or the soil
         joins it to the zone"""
         points = self.points
-        islands = self._islands(conductors=conductors)
+        islands = self.islands(conductors=conductors)
         for a, b, _y in self.mutual:
             islands.union(a, b)
         start = {islands[points[(c, node)]] for node in self.nodes for c in self.conductors if c in conductors}
         return lambda key: islands[points[key]] in start
 
-    def _floating_ties(self, islands):
+    def floating_ties(self, islands):
         """One point of each island that reaches no earth network, the one nearest
         to a source and there the N or PE first. Tying it to earth makes the
         equations solvable. It changes no current, as a single tie carries none,
         and sets only from where the voltages of that island count."""
         ties = set()
-        earthed = self._earthed_islands(islands)
+        earthed = self.earthed_islands(islands)
         hops = _hops(self.nodes, self.sections, self.sources)
         nodes = sorted([*self.nodes, *self.earth.attached], key=lambda n: (hops.get(n, math.inf), str(n)))
         for node in nodes:
@@ -590,23 +590,23 @@ class ZoneModel:
 
         A node where the current has no way back has no loop. With
         ``through_ties`` it gets one all the same, as if its island had an ideal
-        earth at the point of :meth:`_floating_ties`."""
+        earth at the point of :meth:`floating_ties`."""
         nodes = self.nodes if nodes is None else list(nodes)
         points = self.points
         # Step 1: a fault has a loop where both conductors are in one island, or
         # both islands reach the earth
-        islands = self._islands()
-        earthed = self._earthed_islands(islands)
+        islands = self.islands()
+        earthed = self.earthed_islands(islands)
 
         def has_loop(node):
             pair = [islands[points[(c, node)]] for c in (a, b)]
             return through_ties or pair[0] == pair[1] or earthed.issuperset(pair)
 
-        ground = self.ground | self._floating_ties(islands)
+        ground = self.ground | self.floating_ties(islands)
 
         # Step 2: solve all faults together. The signs give the loop impedance
         # as V(a) - V(b)
-        equations = self._equations([rep for rep in self._all_points(CONDUCTORS) if rep not in ground], CONDUCTORS)
+        equations = self.equations([rep for rep in self.all_points(CONDUCTORS) if rep not in ground], CONDUCTORS)
         if equations is None:
             return None
         injections = []
@@ -673,8 +673,8 @@ class ZoneModel:
 
         # Step 1: actual network, unit fault current at each node. A phase that
         # no earthed source feeds has no fault loop to correct
-        points, islands = self.points, self._islands()
-        earthed = self._earthed_islands(islands)
+        points, islands = self.points, self.islands()
+        earthed = self.earthed_islands(islands)
         if any(islands[points[(L1, node)]] not in earthed for node in self.nodes):
             return None
         # (The PE of a node without an earth return path is taken as earthed. No
@@ -764,10 +764,10 @@ class ZoneModel:
         Ideal earths are the 0 V reference. A part that reaches no earth network
         carries no current; one point of it is tied to earth so that the equations
         can be solved. ``unknown`` lists the merged points that have an
-        equation, in a fixed order (:meth:`_all_points`)."""
-        reference = self.ground | self._floating_ties(self._islands(conductors=(N, PE)))
-        unknown = [rep for rep in self._all_points((N, PE)) if rep not in reference]
-        return unknown, self._equations(unknown, (N, PE))
+        equation, in a fixed order (:meth:`all_points`)."""
+        reference = self.ground | self.floating_ties(self.islands(conductors=(N, PE)))
+        unknown = [rep for rep in self.all_points((N, PE)) if rep not in reference]
+        return unknown, self.equations(unknown, (N, PE))
 
     def return_impedances(self):
         """``{node: |Z|}``: impedance from the PE of each node to

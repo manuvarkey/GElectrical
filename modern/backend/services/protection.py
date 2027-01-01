@@ -32,7 +32,7 @@ from .. import document
 from ..dto import fields_schema, field_values
 from ..protocol import FILE_ERROR, ServiceError, invalid, json_safe, validation
 from ..registry import query, command
-from .common import (find_element, find_elements, key_to_uid, require_choice, require_str, require_values,
+from .common import (find_element, find_elements, key_to_uid, require_choice, require_path, require_values,
                      validate_field_value)
 
 log = logging.getLogger(__name__)
@@ -440,8 +440,7 @@ def export_settings(ctx, uids, path):
     nothing to save"""
     import pandas as pd
     from gelectrical.reports.tables import params_to_table
-    from .project import _check_path
-    path = _check_path(path)
+    path = require_path(path)
     if not path.endswith('.xlsx'):
         path += '.xlsx'
     if not os.path.isdir(os.path.dirname(path)):
@@ -496,13 +495,12 @@ def set_parameters(ctx, uid, curve, parameters, source='coordination'):
 def load_curve_file(ctx, uid, curve, path):
     """Load a protection or damage curve from a JSON data file into an editable
     curve field (legacy *Load data from file*; the data is checked, never run)"""
-    from .project import _check_path
     page, index, drawing_model, element = find_element(ctx.project, uid)
     require_choice(curve, CURVES, 'curve')
     field = element.fields.get(curve)
     if field is None or not field.get('status_enable', True) or field.get('status_inactivate', False):
         raise validation('Field %r is not editable' % curve, field='curve')
-    path = _check_path(require_str(path, 'path', allow_empty=False, max_length=4096), must_exist=True)
+    path = require_path(path, must_exist=True)
     try:
         if os.path.getsize(path) > MAX_CURVE_FILE:
             raise ValueError('file too large')

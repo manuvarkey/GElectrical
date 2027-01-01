@@ -161,7 +161,8 @@ def build(runtime):
                                                      'Information': {'project_name': 'COV EARTHING'}}})
 
 
-def main():
+def write_project(build, out):
+    """Write the project that ``build(runtime)`` draws to the file ``out``"""
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
     runtime = Runtime(emit=lambda event: None,
@@ -169,12 +170,12 @@ def main():
     try:
         runtime.call('project.new')
         build(runtime)
-        runtime.call('project.save_as', {'path': OUT})
-        print('written', OUT)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        runtime.call('project.save_as', {'path': out})
+        print('written', out)
     finally:
         runtime.close()
-    return 0
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    write_project(build, OUT)

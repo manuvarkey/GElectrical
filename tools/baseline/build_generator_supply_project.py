@@ -26,7 +26,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from build_earth_topology_project import top_ports, wire  # noqa: E402
-from build_earthing_project import Builder, ROOT  # noqa: E402  (sets up the path and environment)
+from build_earthing_project import Builder, ROOT, write_project  # noqa: E402  (sets up the path and environment)
 
 OUT = os.path.join(ROOT, 'tests', 'projects', 'cov_generator_supply.gepro')
 
@@ -213,20 +213,5 @@ def build(runtime):
                                                      'Information': {'project_name': 'GENERATOR SUPPLIES'}}})
 
 
-def main():
-    from modern.backend.runtime import Runtime
-    from modern.backend.services.settings import SettingsStore
-    runtime = Runtime(emit=lambda event: None,
-                      settings=SettingsStore(os.environ['GELECTRICAL_USER_DATA_DIR'], persist=False))
-    try:
-        runtime.call('project.new')
-        build(runtime)
-        runtime.call('project.save_as', {'path': OUT})
-        print('written', OUT)
-    finally:
-        runtime.close()
-    return 0
-
-
 if __name__ == '__main__':
-    sys.exit(main())
+    write_project(build, OUT)

@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from build_circuit_phases_project import cable_1ph  # noqa: E402
 from build_earth_topology_project import top_ports, wire  # noqa: E402
-from build_earthing_project import Builder, cable, mcb, rcd, source_column, ROOT  # noqa: E402
+from build_earthing_project import Builder, cable, mcb, rcd, source_column, ROOT, write_project  # noqa: E402
 
 OUT = os.path.join(ROOT, 'tests', 'neutral_faults', 'neutral_faults.gepro')
 PE_CORE = 'As an additional core\nin cable/ conduit'
@@ -96,21 +96,5 @@ def build(runtime):
                                                      'Information': {'project_name': 'NEUTRAL FAULTS'}}})
 
 
-def main():
-    from modern.backend.runtime import Runtime
-    from modern.backend.services.settings import SettingsStore
-    runtime = Runtime(emit=lambda event: None,
-                      settings=SettingsStore(os.environ['GELECTRICAL_USER_DATA_DIR'], persist=False))
-    try:
-        runtime.call('project.new')
-        build(runtime)
-        os.makedirs(os.path.dirname(OUT), exist_ok=True)
-        runtime.call('project.save_as', {'path': OUT})
-        print('written', OUT)
-    finally:
-        runtime.close()
-    return 0
-
-
 if __name__ == '__main__':
-    sys.exit(main())
+    write_project(build, OUT)

@@ -535,7 +535,7 @@ def get_protection_model(protection_type, ground_model=False, conventional_time=
                     'tol_trf_m' : ['Tr tol fixed (-)', 's', 0, None, 'Time delay tolerance fixed (-)', [3,0,None]]}
         curves = {'curve_u': curve_u, 'curve_l': curve_l}
 
-    elif protection_type in ('Magnetic'):
+    elif protection_type in ('Magnetic',):
         select_expr_list = ['d.i_i_on is False and d.i2t_on is False',
                             'd.i_i_on is True and d.i2t_on is False',
                             'd.i_i_on is False and d.i2t_on is True',
