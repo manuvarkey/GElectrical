@@ -146,6 +146,20 @@ def test_equal_layers_are_uniform_soil():
     assert maps[0] == pytest.approx(maps[1], rel=.01)
 
 
+@pytest.mark.parametrize('soil', [(103.0,), (450.0, 100.0, 3.14)])
+def test_maps_of_the_report_are_those_of_the_screen(soil):
+    """The report works out the surface potential once for all maps, the screen for each map"""
+    site = _site(GRID, *soil)
+    solved = solver.solve(*site)
+    maps, _profile = voltagemaps.report_maps(*site, solved, {'A': 100.0})
+    assert set(maps) == set(voltagemaps.MAPS)
+    for kind, found in maps.items():
+        alone = voltagemaps.voltage_map(*site, solved, {'A': 100.0}, kind)
+        assert found['at'] == alone['at']
+        assert not np.isnan(found['values']).any()
+        np.testing.assert_allclose(found['values'], alone['values'], rtol=1e-9, atol=1e-9)
+
+
 def test_very_deep_and_very_thin_upper_layer():
     uniform = _resistance(GRID, 103.0)
     # Far below, the lower layer adds rho ln(1/(1 - K))/(2 pi depth), which is small

@@ -47,6 +47,23 @@ The pinned version is now 3.2.0. `current_density()` now also gives the current 
 A strip of 3 m x 1 m with elements of 0.3 m gives 18.00 Ohm with 3.1.0 and 16.96 Ohm with 3.2.0. GElectrical cannot reach this: its shortest piece is 1.5 times the radius of the conductor that stands for
 the strip (section 3), 0.375 of the width, also if a smaller size is entered. With that size both versions give 17.0951 Ohm. So stored solutions stay valid, and the hash of the geometry does not change.
 
+### Version 3.3.0 (2027-01-01)
+
+The pinned version is now 3.3.0. It is faster in soil with two layers: the potential of the distant mirror images of an element is read from a table of distances, in place of a sum at each point.
+`step_voltage_map()` also takes a surface potential that is already known.
+
+35 layouts (10 in uniform soil, 25 in two layers; rods, strips, plates and grids, with and without backfill) were compared at full precision, 1111 arrays:
+
+- Uniform soil: resistances, currents and current densities have no difference in any bit. The maps and the voltages along a line differ by rounding only (less than 1e-14 of the highest value).
+- Two layers: resistances and voltages of the earth networks move by at most 0.002 %, current densities of the electrodes by 0.004 %, and the highest values of the maps by 0.007 %. No point of a map
+  moves by more than 0.008 % of the highest value.
+
+These changes are far below the accuracy of the calculation, so stored solutions stay valid and the hash of the geometry does not change.
+
+**One surface potential for the report.** `voltagemaps.report_maps` works out the surface potential once, one step beyond the map, and uses it for all three maps.
+The spacing of the points is the same as before, so the step voltage has the same values. On the screen each map is a job of its own and still works out its own potential.
+Times are in the [validation log](../migration/validation.md).
+
 ## 2. Matplotlib
 
 The package requires Matplotlib, but loads it only for its plots. GElectrical does not use them.

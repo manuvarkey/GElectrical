@@ -7243,3 +7243,45 @@ A plate in a pit has 360 elements and takes 0.1 s (0.2 s in two layers); a mesh 
 
 After the merge with the unit symbols (2027-01-01): the 8303 values without backfill are the same, only the unit text Ohm is now Ω. The earthing, report and return path tests of the engine (544), the service tests of the earthing
 design, MCP, properties and reports (163 passed, 2 skipped), the baseline and its wording tests (84), `npm run check` and the browser tests of earthing (13) pass. The other suites were not run again.
+
+## 2027-01-01 — Library 3.3.0: faster maps in soil with two layers (branch `claude/earthing-330`)
+
+*Current.* [ADR 0100](../decisions/0100-earthing-library-as-a-dependency.md), backlog C185. `tests/baseline/` is not touched. In `pixi.lock` only `earthing` moves; its requirements and licence (GPL v3) are the same.
+
+35 layouts made by a script, 1111 arrays at full precision, 3.2.0 against 3.3.0: rod, strip, plate, grid with rods, and two earth networks, with and without backfill, in uniform soil of 103 Ω·m and in two layers of
+450 / 100, 103 / 462 and 1000 / 20 Ω·m. The last soil has five layouts only, because of the size limit and the time. Largest change:
+
+| Quantity | Uniform soil | Two layers |
+| --- | ---: | ---: |
+| Resistance, resistance of one electrode alone | 0 | 0.0018 % |
+| Voltage of an earth network (GPR) | 0 | 0.0019 % |
+| Current density, highest and average of an electrode | 0 | 0.004 % |
+| Highest surface potential | 2e-14 % | 0.0055 % |
+| Highest touch voltage | 0 | 0.0025 % |
+| Highest step voltage | 1e-13 % | 0.0071 % |
+| Any point of a map or line, of the highest value | 4e-13 % | 0.0086 % |
+
+Relative to its own value a point changes more where the voltage is near 0, for example 3.9 mV to 2.5 mV in a map with 439 V. The change of the resistance with elements twice as long moves by at most 0.0006 percentage points.
+
+Time of a map (4 cores), 3.2.0 and 3.3.0, and of the three maps of the report:
+
+| Layout | Surface or touch voltage | Step voltage | Maps of the report |
+| --- | ---: | ---: | ---: |
+| Grid 20 m x 20 m with 4 rods, uniform soil | 0.30 s, 0.30 s | 0.37 s, 0.35 s | 0.7 s, 0.4 s |
+| The same, 450 / 100 Ω·m | 1.4 s, 0.4 s | 1.6 s, 0.5 s | 3.1 s, 0.5 s |
+| Grid 60 m x 60 m, 3120 elements, uniform soil | 1.8 s, 1.8 s | 1.9 s, 1.9 s | 3.7 s, 2.0 s |
+| The same, 450 / 100 Ω·m | 9.0 s, 2.7 s | 9.5 s, 2.8 s | 18.7 s, 2.9 s |
+| Grid 20 m x 20 m with 4 rods, 1000 / 20 Ω·m | 12 s, 0.7 s | not measured | not measured |
+
+The times are of the functions that the jobs of the application call, not of the desktop window. Small layouts in two layers are solved in about the same time as before (up to 0.25 s more or less).
+The report now uses one surface potential for its three maps: the maps are equal to those with one potential each within 2e-14 V. The warning for a trench through both soil layers was compared with the new text in the user
+guide of the library: it says the same and is not changed.
+
+### Tests
+
+- Python: engine 3432 passed, 24 expected failures; services, baseline and the other project suites 652 passed, 2 skipped. A new test compares the maps of the report with those of the screen.
+- The parts of `npm run check` pass: format, boundaries, licences, tools, types, build; 373 tests of EngineeringUI and 106 of the application. The story tests first failed because the container has another
+  Chromium build than Playwright expects; they were run again with the Chromium of the container.
+- Browser tests of earthing: 13 passed, also with the Chromium of the container.
+- `bundle-backend` and the smoke test of the sidecar pass on Linux. It contains no file of Matplotlib.
+- Not run: the other browser tests, Storybook build, the desktop window, Windows, macOS.

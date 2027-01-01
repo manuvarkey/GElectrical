@@ -86,6 +86,10 @@ Measured at this limit (4 cores, square mesh, 80 m x 80 m; the solve includes th
 
 The map takes longest: its time follows elements x images x points, so the largest map (60,000 points) takes about 1.8 times as long, some 2.5 minutes. It runs as a job
 that can be cancelled.
+
+*Update 2027-01-01:* with version 3.3 of the library ([ADR 0100](0100-earthing-library-as-a-dependency.md)) the time of a map hardly depends on the number of images. At this limit (ratio 10, 3,120 elements) the solve takes 4 s and
+a map of 19,881 points 3 s, so the largest map takes about 10 s. The limit is not changed (backlog C192).
+
 A ratio above 1000 is refused. The message gives the number of elements that is possible and suggests a larger element size. Memory is the same as for uniform soil
 with as many elements.
 

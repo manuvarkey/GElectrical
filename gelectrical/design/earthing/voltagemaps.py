@@ -182,15 +182,16 @@ def _finish(layout, item, limit, fields):
     return item
 
 
-def voltage_map(project, layout, solved, currents, kind, network=None, progress=None, potential=None):
+def voltage_map(project, layout, solved, currents, kind, network=None, progress=None, potential=None, step=None):
     """Map ``kind`` (:data:`MAPS`) for the earth currents ``{network uid: A}``
     (0 for a network left out), numbers or phasors as in the layout.
 
     The touch voltage is between the metal of each outline and the ground
     within reach of it. The metal is connected to an earth network, or
     isolated (:func:`_isolated_voltage`). If no outline is connected to an earth
-    network it is also worked out everywhere, against ``network``. ``potential``:
-    the surface potential at the points of the map, if it is known.
+    network it is also worked out everywhere, against ``network``. ``potential``
+    and ``step``: the surface potential and the step voltage at the points of the
+    map, if they are known.
 
     Returns ``{'x0', 'y0', 'spacing', 'nx', 'ny', 'values' (array, NaN where
     there is no value), 'max', 'at', 'everywhere', 'limit', 'bands', 'lines',
@@ -202,7 +203,7 @@ def voltage_map(project, layout, solved, currents, kind, network=None, progress=
     limit = permissible.voltages(project, layout).get(kind)
     highest, everywhere = {}, False
     if kind == 'step':
-        values = model.step_voltage_map(x, y, STEP, progress)
+        values = model.step_voltage_map(x, y, STEP, progress) if step is None else step
         fields = [(values, None)]
     else:
         if potential is None:
@@ -290,8 +291,19 @@ def report_maps(project, layout, solved, currents):
     model = _with_currents(solved, currents)
     network = solved.networks[int(np.argmax(np.abs(model.V)))]
     x, y, spacing = _axes(layout)
-    potential = model.surface_potential_map(x, y)
-    maps = {kind: voltage_map(project, layout, solved, currents, kind, network, potential=potential) for kind in MAPS}
+
+    # Step 1: one surface potential for all maps, as it takes nearly all the time. The step voltage at the edge of the
+    # map needs it one step further out
+    beyond = round(STEP/spacing)
+    wide_x, wide_y = (axis[0] + spacing*np.arange(-beyond, len(axis) + beyond) for axis in (x, y))
+    wide = model.surface_potential_map(wide_x, wide_y)
+    on_map = (slice(beyond, -beyond), slice(beyond, -beyond))
+    potential = wide[on_map]
+    step = model.step_voltage_map(wide_x, wide_y, STEP, potential=wide)[on_map]
+    maps = {kind: voltage_map(project, layout, solved, currents, kind, network, potential=potential, step=step)
+            for kind in MAPS}
+
+    # Step 2: the line through the place of the highest touch voltage
     # An area to check may lie outside the map, and then has no value
     place = maps['touch']['at'] or maps['potential']['at']
     row = int(round((place[1] - y[0])/spacing))

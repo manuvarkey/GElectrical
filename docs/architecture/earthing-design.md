@@ -58,6 +58,8 @@ much the resistances change with elements twice as long; more than 3 % gives a
 warning. Method and element types: ADR 0080 D5. The element size of each electrode comes from
 `layout.element_size`, not from the default of the library (ADR 0100).
 
+The surface potential takes nearly all the time of a map. The report works it out once for its three maps (`voltagemaps.report_maps`); on the screen each map is a job of its own.
+
 **Coupling in the network analysis** (*current*,
 [ADR 0081](../decisions/0081-soil-coupling-of-earth-networks.md)). The return path model uses
 **R⁻¹** for the networks of a layout, in place of 1/R for each. So the voltages of the
