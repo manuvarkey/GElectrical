@@ -715,9 +715,12 @@ def test_current_density_against_the_limit(runtime, site):
     bands = runtime.call('earthing_design.mesh', {'layout': site['uid']})['bands']
     assert [band['over'] for band in bands] == [band['from'] >= limit for band in bands]
     assert pytest.approx(limit) in [band['from'] for band in bands]
-    # ENA uses its own formula, 0.3 % higher
-    runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'values': {'limit': layouts.LIMIT_TS4124}})
-    assert _layout(runtime, site['uid'])['result']['density']['limit'] == pytest.approx(1e3*(57.7/1e4)**.5)
+    # The standard is an input of its own. ENA EREC S34 is 0.3 % higher, IEEE 142 is 4.8 times as high and says what it allows
+    for standard, k in ((layouts.DENSITY_S34, 1e3*57.7**.5), (layouts.DENSITY_IEEE142, 36300)):
+        runtime.call('earthing_design.set_layout', {'layout': site['uid'], 'values': {'density_limit': standard}})
+        density = _layout(runtime, site['uid'])['result']['density']
+        assert density['limit'] == pytest.approx(k/1e4**.5) and density['standard'] == standard
+        assert ('can still dry out' in density['note']) == (standard == layouts.DENSITY_IEEE142)
 
 
 def test_fault_with_a_worse_current_density(runtime, monkeypatch):
@@ -742,8 +745,7 @@ def test_fault_with_a_worse_current_density(runtime, monkeypatch):
     runtime.call('earthing_design.use_fault', {'layout': uid, 'node': low})
     assert read()[0] is None        # all within the limit
     # The same faults with a limit that is so low that the worst one is above it
-    formula = library.max_current_density
-    monkeypatch.setattr(library, 'max_current_density', lambda *args: formula(*args)*share[high]/2)
+    monkeypatch.setitem(permissible.DENSITY_K, layouts.DENSITY_IS3043, (7570*share[high]/2, 7570, 0))
     assert read()[0] == high
     runtime.call('earthing_design.use_fault', {'layout': uid, 'node': high})
     assert read()[0] is None
@@ -752,12 +754,59 @@ def test_fault_with_a_worse_current_density(runtime, monkeypatch):
 def test_current_density_of_a_fault_that_is_not_cleared():
     layout = layouts.new_layout('Site')
     # The limit for a current that flows for long, in every material
-    limit = permissible.density(layout, constants.NEVER_CLEARED_S)
-    assert limit.at(100.0) == limit.at(2.5) == 40 and 'IS 3043' in limit.note and 'No protection' in limit.note
-    layout['values']['limit'] = layouts.LIMIT_TS4124
-    limit = permissible.density(layout, constants.NEVER_CLEARED_S)
-    assert limit.at(100.0) == 40 and limit.standard == 'ENA TS 41-24'
+    for standard in permissible.DENSITY_K:
+        layout['values']['density_limit'] = standard
+        limit = permissible.density(layout, constants.NEVER_CLEARED_S)
+        assert limit.at(100.0) == limit.at(2.5) == limit.at(90.0, concrete=True) == 40
+        assert limit.standard == 'ENA TS 41-24' and 'IS 3043:1987' in limit.note and 'No protection' in limit.note
+    layout['values']['density_limit'] = layouts.DENSITY_IS3043
     assert permissible.density(layout, 1.0).note == ''
+
+
+def test_standards_of_the_current_density():
+    layout = layouts.new_layout('Site')
+
+    def limit(standard, rho, t_s=1.0, concrete=False):
+        layout['values']['density_limit'] = standard
+        return permissible.density(layout, t_s).at(rho, concrete)
+    # The formulas of the library, for soil and for concrete
+    for standard, method in ((layouts.DENSITY_IS3043, 'IS3043'), (layouts.DENSITY_S34, 'S34')):
+        for concrete in (False, True):
+            assert limit(standard, 90.0, .5, concrete) == pytest.approx(library.max_current_density(90.0, .5, method), rel=1e-9)
+    # IEEE 142 equation (4.2): 1140 d/sqrt(rho t) A per metre of rod, d in mm and rho in Ohm.cm
+    d, rho, t_s = 16.0, 100.0, .5
+    assert limit(layouts.DENSITY_IEEE142, rho, t_s)*np.pi*d/1000 == pytest.approx(1140*d/(rho*100*t_s)**.5, rel=1e-3)
+    # IEEE 142 Table 4-7, for 1 s: never above its lowest value (bar of 34.93 mm, 78 A per foot), also in wet concrete. The table
+    # gives whole amperes, so its values are known to 0.5/78
+    lowest = 78/.3048/(np.pi*.03493)
+    assert limit(layouts.DENSITY_IEEE142, 30.0, concrete=True) == pytest.approx(lowest, rel=.5/78)
+    assert limit(layouts.DENSITY_IEEE142, 5.0, concrete=True) == limit(layouts.DENSITY_IEEE142, 30.0, concrete=True)
+    assert limit(layouts.DENSITY_IEEE142, 90.0, concrete=True) == pytest.approx(12760/90**.5)
+
+
+def test_standard_of_the_current_density_of_older_files(runtime, tmp_path):
+    """It followed the limits of the voltages before it was an input"""
+    path = str(tmp_path/'site.gepro')
+    runtime.call('project.new')
+    cases = ((layouts.LIMIT_IS3043, None, layouts.DENSITY_IS3043), (layouts.LIMIT_IEEE80_50, None, layouts.DENSITY_IS3043),
+             (layouts.LIMIT_TS4124, None, layouts.DENSITY_S34),
+             (layouts.LIMIT_TS4124, layouts.DENSITY_IEEE142, layouts.DENSITY_IEEE142))      # a stored choice is kept
+    for limit, _stored, _expected in cases:
+        uid = _value(runtime, 'earthing_design.add_layout', name=limit)
+        runtime.call('earthing_design.set_layout', {'layout': uid, 'values': {'limit': limit}})
+    runtime.call('project.save_as', {'path': path})
+    with zipfile.ZipFile(path) as archive:
+        members = {name: json.loads(archive.read(name)) for name in archive.namelist()}
+    for layout, (_limit, stored, _expected) in zip(members['proj_design_earthing.json']['data']['layouts'], cases):
+        del layout['values']['density_limit']
+        if stored:
+            layout['values']['density_limit'] = stored
+    with zipfile.ZipFile(path, 'w') as archive:
+        for name, data in members.items():
+            archive.writestr(name, json.dumps(data))
+    runtime.call('project.open', {'path': path})
+    found = [item['values']['density_limit'] for item in runtime.sessions[runtime.active].project.designs['earthing']['data']['layouts']]
+    assert found == [expected for _limit, _stored, expected in cases]
 
 
 def test_currents_of_a_fault_of_the_analysis(runtime):

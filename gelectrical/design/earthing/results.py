@@ -29,7 +29,7 @@ import math
 import numpy as np
 
 from . import backfill as backfills, geometry, permissible
-from .layout import backfill_of, is_layered, layer_resistivities, phasors, signed, soil
+from .layout import BACKFILL_CONCRETE, backfill_of, is_layered, layer_resistivities, phasors, signed, soil
 from .solver import current_vector
 
 
@@ -96,7 +96,7 @@ def _checks(electrode, parts, ground, limit):
         # The metal is divided between the layers as the edge of the backfill is
         share = geometry.surface(electrode)/sum(edges.values())
         places.append(('at the metal', True, {layer: surface*share for layer, surface in edges.items()},
-                       dict.fromkeys(parts, limit.at(backfill.rho))))
+                       dict.fromkeys(parts, limit.at(backfill.rho, backfill.material == BACKFILL_CONCRETE))))
 
     # Step 2: each of them in each layer
     checks = {}

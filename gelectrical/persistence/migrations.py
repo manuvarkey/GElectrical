@@ -37,7 +37,8 @@ connect to (ADR 0047). ``ProjectModel.set_model`` runs the chain:
    development builds saved version 2 files before and after it.
    :func:`migrate_element_defaults` (every version) gives other stored
    elements without a field whose default changed (ADR 0063) its earlier
-   value.
+   value. :func:`migrate_earthing_design` (every version) gives stored
+   layouts of the earthing design the standard of the current density.
 4. :func:`finish_v0_to_v1` (version 0 only) runs on the loaded project. It
    moves a busbar electrode that sits at a source node to the source,
    which needs the network nodes.
@@ -57,6 +58,7 @@ import logging
 
 from ..core import constants, standards
 from ..core.fields import BUSBAR_NETWORK_CODE, update_earthing_visibility
+from ..design.earthing import layout as earthing_layout
 from ..model import earthnetworks
 
 log = logging.getLogger(__name__)
@@ -497,6 +499,25 @@ def migrate_element_defaults(pages):
                 if code not in fields:
                     _set(fields, code, value, field_type)
     return pages
+
+
+def migrate_earthing_design(pages):
+    """Step 3 (every version, ADR 0105): a stored layout without a standard for the current density gets the one it had
+    before, which followed the limits of the voltages: ENA EREC S34 with those of ENA TS 41-24. All others had IS 3043,
+    the default. Returns new pages; the argument is not changed."""
+    name = 'proj_design_%s.json' % earthing_layout.MODULE
+    page = pages.get(name)
+    # Data of a newer program is kept as stored
+    if not isinstance(page, dict) or page.get('schema') not in range(1, earthing_layout.SCHEMA + 1):
+        return pages
+    page = copy.deepcopy(page)
+    data = page.get('data')
+    layouts = data.get('layouts') if isinstance(data, dict) else None
+    for layout in layouts if isinstance(layouts, list) else []:
+        values = layout.get('values') if isinstance(layout, dict) else None
+        if isinstance(values, dict) and values.get('limit') == earthing_layout.LIMIT_TS4124:
+            values.setdefault('density_limit', earthing_layout.DENSITY_S34)
+    return {**pages, name: page}
 
 
 def finish_v0_to_v1(project):

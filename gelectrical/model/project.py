@@ -801,6 +801,8 @@ class ProjectModel:
             pages = migrations.migrate_line_data(pages)
             # Earlier defaults of fields added later (ADR 0063, every version)
             pages = migrations.migrate_element_defaults(pages)
+            # Standard of the current density of the earthing design (ADR 0105, every version)
+            pages = migrations.migrate_earthing_design(pages)
             self.earth_networks = networks
             self.earth_links = earthnetworks.links_from_storage(document.get('proj_earth_links'), networks)
             self.designs = registry_of_designs.from_storage(pages, self)

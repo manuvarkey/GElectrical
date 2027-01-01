@@ -213,8 +213,8 @@ of the layout; neither changes the resistances.
   reach of it. The job `earthing_design.outlines` works it out without the map, from the surface
   potential at those points only, so it has the values of the map (ADR 0089 D5). The workbench runs
   it after each change; the inspector and the summary show it.
-- Current density of each electrode (`results.densities`, ADR 0105), against IS 3043 clause 15.3 or ENA EREC S34. `permissible.density` is the only
-  place with the limit. It is judged at the metal with the resistivity of the backfill, and at the edge of the soil with that of each
+- Current density of each electrode (`results.densities`, ADR 0105), against IS 3043 clause 15.3, ENA EREC S34 or IEEE 142
+  (`density_limit`, an input of its own). `permissible.density` is the only place with the limit: k/√(ρt), with k from the table `DENSITY_K`. It is judged at the metal with the resistivity of the backfill, and at the edge of the soil with that of each
   soil layer; the worst place decides. A fault that is not cleared has a limit of 40 A/m².
 - A part of an electrode in a soil layer that is shorter than 1 m is judged over 1 m, together with the part next to it. This length is our choice,
   not from a standard: the sharp boundary between the layers is only in the model (`results.JUDGED_LENGTH`).

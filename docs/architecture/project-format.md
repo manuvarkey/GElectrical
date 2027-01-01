@@ -190,7 +190,8 @@ With two soil layers `layers` of the solution holds the current and surface of e
 ([ADR 0102](../decisions/0102-earthing-soil-in-two-layers.md) D3). The schema is 2 since the backfill of electrodes
 ([ADR 0104](../decisions/0104-earthing-backfill.md)): `backfill` (`None`, `Bentonite`, `Concrete`, `Own value`), `bentonite_rho`, `concrete_rho`, `backfill_rho` (Ω·m, 0 is not given),
 `hole_diameter`, `trench_width`, `trench_height` (mm), `pit_width`, `pit_height`, `pit_thickness` (m). `alone` of the solution holds the resistance of each electrode with backfill as if it were the
-only one, with and without it. A file of schema 1 has no backfill, and its results stay valid. A file without designs has no such
+only one, with and without it. `density_limit` is the standard of the current density (`IS 3043`, `ENA EREC S34`, `IEEE 142`;
+[ADR 0105](../decisions/0105-current-density-at-the-metal-and-in-the-soil.md) D7); a layout without it gets `ENA EREC S34` with the limits of ENA TS 41-24, else `IS 3043` (`migrate_earthing_design`). A file of schema 1 has no backfill, and its results stay valid. A file without designs has no such
 member. A member of an unknown module or of a newer schema is kept as stored.
 Program versions before the module ignore the members and drop them on save.
 

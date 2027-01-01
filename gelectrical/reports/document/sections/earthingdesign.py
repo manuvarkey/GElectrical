@@ -45,8 +45,8 @@ ISOLATED_NOTE = ('Isolated metal has no connection to an earth network. Its volt
                  'This is an estimate: a touch voltage close to the limit needs a check with the posts as electrodes.')
 UNEARTHED_NOTE = ('Equipment is listed as isolated metal. Electrical equipment must be earthed, because a fault inside it '
                   'can put a much higher voltage on it.')
-DENSITY_NOTE = ('The average is the current divided by the surface that it leaves. The limit is that of %s for the resistivity there and '
-                'the fault duration above. Above it the soil or the backfill dries out during the fault, and the resistance of the '
+DENSITY_NOTE = ('The average is the current divided by the surface that it leaves. The limit is that of %s for this '
+                'fault. Above it the soil or the backfill dries out during the fault, and the resistance of the '
                 'electrode rises.')
 DENSITY_PEAK_NOTE = ('The highest value is that of one element at the edge of the soil, near the ends and edges. It depends on the element '
                      'size and is not compared with the limit.')
@@ -232,6 +232,7 @@ class EarthingDesignSection(SectionKind):
         if limits['step'] is not None:
             rows.append(Row('Permissible step voltage', Cell(limits['step'], 'V', decimals=0)))
         density_limit = permissible.density(layout)
+        rows.append(Row('Limit of the current density', Cell(density_limit.standard)))
         for layer, rho in layouts.layer_resistivities(ground).items():
             if rho is not None:
                 where = 'the electrodes' if not layered else 'electrodes in the %s layer' % layer

@@ -97,6 +97,9 @@ LIMIT_IEEE80_50 = 'IEEE 80, 50 kg'
 LIMIT_IEEE80_70 = 'IEEE 80, 70 kg'
 LIMIT_TS4124 = 'ENA TS 41-24, shoes on soil'
 LIMITS = (LIMIT_IS3043, LIMIT_IEEE80_50, LIMIT_IEEE80_70, LIMIT_TS4124)
+DENSITY_IS3043 = 'IS 3043'
+DENSITY_S34 = 'ENA EREC S34'
+DENSITY_IEEE142 = 'IEEE 142'
 
 OUTLINE_KINDS = {'building': 'Building', 'equipment': 'Equipment', 'fence': 'Fence', 'area': 'Area to check'}
 # Kinds that are taken as metal unless the user says otherwise, so that a
@@ -212,6 +215,10 @@ LAYOUT_FIELDS = (
           'the calculation. A short electrode gets smaller ones, about 10 along it.', 0.05, 10.0),
     Value('limit', 'str', 'Limits', '', LIMIT_IS3043, 'Standard of the permissible touch and step voltage.',
           choices=LIMITS),
+    Value('density_limit', 'str', 'Current density limit', '', DENSITY_IS3043, 'Standard of the permissible current density at the '
+          'electrodes.\nIS 3043, ENA EREC S34: the soil does not dry out during the fault.\nIEEE 142: allows about five times as '
+          'much in soil and only prevents steam at the rods. The soil can still dry out, and the resistance can rise.',
+          choices=(DENSITY_IS3043, DENSITY_S34, DENSITY_IEEE142)),
     Value('fault_time_from', 'str', 'Fault duration from', '', TIME_FAULT, 'Fault of the analysis: the time in which the '
           'protection clears the chosen fault. If no fault is chosen, the value entered here is used.',
           choices=(TIME_FAULT, TIME_OWN)),

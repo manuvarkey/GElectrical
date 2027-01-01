@@ -28,7 +28,7 @@ from dataclasses import dataclass
 import earthing as library
 
 from ...core import constants, standards
-from .layout import LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, fault_time, soil
+from .layout import DENSITY_IEEE142, DENSITY_IS3043, DENSITY_S34, LIMIT_IEEE80_50, LIMIT_IS3043, LIMIT_TS4124, fault_time, soil
 
 # Fault durations (s) that the body current formula of IEEE 80 is for
 IEEE80_SHORTEST_S, IEEE80_LONGEST_S = 0.03, 3.0
@@ -70,33 +70,41 @@ def voltages(project, layout, t_s=None):
     return {'touch': float(touch(rho, *surface, t)), 'step': float(step(rho, *surface, t)), 'note': ''}
 
 
-# Permissible current density for a current that flows for long (A/m²): IS 3043:1987 clause 10.3 a) and the note before
-# clause 5.4.6.3 of ENA TS 41-24
+# Permissible current density k/sqrt(rho t) (A/m²) of each standard: ``(k in soil and backfill, k in concrete, lowest
+# resistivity of concrete in Ω·m that counts)``.
+# IS 3043:2018 clause 15.3 b) and formula C2 of ENA EREC S34 are for soil, and are used for backfill and concrete too.
+# IEEE 142-2007: equation (4.2) for soil. For concrete its Table 4-7, which is 2330/sqrt(t) and names no resistivity. That is
+# taken as 30 Ω·m, so 12760 = 2330 sqrt(30), and the limit is never above the table (ADR 0105 D7)
+DENSITY_K = {DENSITY_IS3043: (7570.0, 7570.0, 0.0),
+             DENSITY_S34: (1000*math.sqrt(57.7), 1000*math.sqrt(57.7), 0.0),
+             DENSITY_IEEE142: (36300.0, 12760.0, 30.0)}
+# For a current that flows for long (A/m²): ENA TS 41-24 Issue 2 (2018), and IS 3043:1987 clause 10.3 a) for normal service
 LONG_DENSITY = 40.0
+LONG_NOTE = ('No protection clears this fault. The limit is %g A/m², which ENA TS 41-24 gives for a current that flows for long. '
+             'IS 3043:1987 gives the same value for normal service.' % LONG_DENSITY)
+IEEE142_NOTE = ('IEEE 142 allows about five times the current density of IS 3043 in soil and only prevents steam at the rods. Within '
+                'this limit the soil can still dry out, and the resistance of the electrode can rise.')
 
 
 @dataclass(frozen=True)
 class DensityLimit:
-    """Highest permissible current density at a surface that gives current to the material around it. Above it the material
-    dries out during the fault, and the resistance of the electrode rises."""
+    """Highest permissible current density at a surface that gives current to the material around it"""
     standard: str
-    method: str         # of the library
+    k: tuple            # a row of DENSITY_K
     t_s: float          # fault duration
     note: str = ''
 
-    def at(self, rho):
+    def at(self, rho, concrete=False):
         """A/m² in a material of ``rho`` Ω·m: the soil, or the backfill"""
         if self.t_s >= constants.NEVER_CLEARED_S:
             return LONG_DENSITY
-        return float(library.max_current_density(rho, self.t_s, self.method))
+        k, k_concrete, lowest = self.k
+        return k_concrete/math.sqrt(max(rho, lowest)*self.t_s) if concrete else k/math.sqrt(rho*self.t_s)
 
 
 def density(layout, t_s=None):
     """:class:`DensityLimit` for the fault duration of the layout, or for ``t_s``. The only place that decides on it"""
-    t = fault_time(layout)[0] if t_s is None else t_s
-    ena = layout['values']['limit'] == LIMIT_TS4124
+    t, criterion = fault_time(layout)[0] if t_s is None else t_s, layout['values']['density_limit']
     if t >= constants.NEVER_CLEARED_S:
-        standard = 'ENA TS 41-24' if ena else 'IS 3043'
-        return DensityLimit(standard, '', t, 'No protection clears this fault. The limit is that of %s for a current that flows '
-                            'for long, %g A/m².' % (standard, LONG_DENSITY))
-    return DensityLimit('ENA EREC S34', 'S34', t) if ena else DensityLimit('IS 3043', 'IS3043', t)
+        return DensityLimit('ENA TS 41-24', DENSITY_K[criterion], t, LONG_NOTE)
+    return DensityLimit(criterion, DENSITY_K[criterion], t, IEEE142_NOTE if criterion == DENSITY_IEEE142 else '')

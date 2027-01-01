@@ -64,6 +64,8 @@ fences and areas to check.
   there. With two soil layers each layer is judged by itself. A part shorter than 1 m is judged together with what is next to
   it, up to 1 m: this length is a choice of the program, not of a standard.
   For a fault that no protection clears the limit is 40 A/m², for a current that flows for long (`note`).
+  The layout value `density_limit` sets the standard: `IS 3043` (default), `ENA EREC S34` or `IEEE 142`. IEEE 142 allows about five
+  times as much in soil and only prevents steam at the rods; do not choose it to pass the check without asking the user.
   The result is for the chosen fault only: with `faults.worse_density` check that fault as well.
 - `alone` of an electrode is its resistance in Ω with and without backfill as if it were the only one;
   the effect on the whole layout is smaller.

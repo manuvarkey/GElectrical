@@ -332,6 +332,17 @@ def _solved(electrodes, *soil, current=50.0, **values):
     return project, layout, solved
 
 
+def test_density_in_concrete_by_ieee_142():
+    """Concrete has a limit of its own, but its edge is soil. Another backfill counts as soil"""
+    for material, k, rho in (('Concrete', 12760, 90), ('Own value', 36300, 90), ('Bentonite', 36300, 2.5)):
+        project, layout, _solved_layout = _solved([('rod', _filled(rho, backfill=material))], 100.0)
+        layout['values']['density_limit'] = layouts.DENSITY_IEEE142
+        checks = results.densities(project, layout, layout['currents'])['checks'][layout['electrodes'][0]['uid']]
+        limits = {check['where']: check['limit'] for check in checks}
+        assert limits['at the metal'] == pytest.approx(k/math.sqrt(rho*.5))
+        assert limits['at the edge of the backfill'] == pytest.approx(36300/math.sqrt(100*.5))
+
+
 @pytest.mark.parametrize('kind, values, edge, metal', [
     ('rod', {}, math.pi*.15*3, math.pi*.02*3),
     ('mesh', {}, 6*10*2*math.pi*math.sqrt(.06/math.pi), 6*10*.1),

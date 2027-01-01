@@ -7373,3 +7373,19 @@ of the 9 projects above. `npm run check` passes (373 and 106 tests). Not run: St
 
 The time now follows the number of elements, not that of the images. At 1.5 million no case takes longer than the largest layout that is possible today (ratio 4.5). An office computer with half this speed would need about one
 minute for the calculation at a ratio of 10. Not measured: another computer, and maps with more than 60,025 points (up to 250,000 are possible on very large sites).
+
+## 2027-01-01 — Standard of the current density as an input (branch `claude/earthing-330`)
+
+*Proposed.* [ADR 0105](../decisions/0105-current-density-at-the-metal-and-in-the-soil.md) D7. `tests/baseline/` is not touched.
+
+- The 27 cases of the entry for ADR 0105 above were run again. With IS 3043, and ENA EREC S34 for the three cases with the limits of ENA TS 41-24 as the loader sets it for older files, all values, limits and verdicts are the same as there.
+- With IEEE 142 all 22 cases with a cleared fault pass, also the 7 that fail by IS 3043 or ENA EREC S34. Limits for 1 s: 3630 A/m² in soil of 100 Ω·m (IS 3043: 757), 22,958 A/m² at metal in bentonite (4788),
+  1345 A/m² at metal in concrete of 90 Ω·m (798).
+- The 5 cases with a fault that is not cleared do not depend on the standard.
+- New tests compare the table of k with the formulas of the library (IS 3043, ENA EREC S34), with equation (4.2) of IEEE 142, and with the lowest value of its Table 4-7; and older files with and without the field.
+
+### Tests
+
+- Python, full suites: engine 3433 passed, 24 expected failures; services, baseline and the other project suites 654 passed, 2 skipped.
+- Browser tests of earthing: 13 passed, with the Chromium of the container. `bundle-backend` and the smoke test of the sidecar pass on Linux.
+- Not run: `npm run check`, as no file of the frontend changed since the entry above; the other browser tests, Storybook build, the desktop window, Windows, macOS. The new input was not looked at in the window.

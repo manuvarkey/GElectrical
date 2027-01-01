@@ -25,8 +25,9 @@ The formulas are for soil. Using them for backfill and concrete is an extension:
 
 - Read in IS 3043:1987, clause 10.3 a): long-duration loading due to normal unbalance does not cause failure up to 40 A/m² at the surface of the electrode. The clause is based on tests in clay or loam of low resistivity.
 - Read by the author of the library in ENA TS 41-24 Issue 2 (2018), the note before clause 5.4.6.3: 40 A/m² is appropriate for long-term current flows.
-- Not read: where the value stands in IS 3043:2018. The program therefore names the standard without an edition.
-- Its use for a fault that is not cleared, and in backfill, is our reading: to the electrode it is a current that flows for long.
+- Not read: whether and where the value stands in IS 3043:2018. The program therefore names the edition of 1987.
+- The value of IS 3043 is for normal service, and ENA TS 41-24 speaks of currents without protection operation. So the program names ENA TS 41-24 as the source for a fault that is not cleared,
+  whatever the criterion, and IS 3043:1987 beside it. Its use in backfill is our reading.
 
 **D4. Judged over at least 1 m.** With two soil layers, a part of an electrode shorter than 1 m is judged together with so much of the part next to it that both have 1 m, or with all of it if the electrode is shorter.
 The currents and the surfaces times their limits are added up. The value and the limit shown are the averages over this length.
@@ -41,15 +42,33 @@ Without this rule the value rises without end as the part gets shorter. Rod of 3
 
 The length of a part is its height. This fits rods and vertical plates, and the pits around plates. Strips, meshes and horizontal plates lie at one depth, so they are in one layer; a trench that reaches both counts in the layer of its conductor, as in the library.
 
-**D5. One place for the limit.** `permissible.density(layout, t_s)` gives the standard, its note and the limit for a resistivity. Another criterion is one more line there. The standard stays as before: ENA EREC S34 with the limits of ENA TS 41-24, else IS 3043.
-A field of its own for the criterion, with IEEE 142 as a third choice, is not decided.
+**D5. One place for the limit.** `permissible.density(layout, t_s)` gives the standard, its note and the limit for a resistivity. Another criterion is one more row in the table of k (D7).
 
 **D6. Results.** `results.densities` gives for each electrode a list of checks, the worst first, each with its place, value and limit. The colours of the 3D view are, as before, those at the edge of the soil,
 and red starts at the lowest limit of the soil layers that the electrodes reach. They do not show the metal inside a backfill; the checks and the report do.
 
+**D7. The criterion is an input of the layout** (`density_limit`, *Current density limit*), no longer tied to the limits of the voltages. The limit is always k/√(ρt); only k differs (`permissible.DENSITY_K`):
+
+| Criterion | Soil and backfill | Concrete | Source |
+| --- | ---: | ---: | --- |
+| IS 3043 (default) | 7570 | 7570 | IS 3043:2018, clause 15.3 b) |
+| ENA EREC S34 | 7596 | 7596 | Formula C2 |
+| IEEE 142 | 36300 | 12760, ρ not below 30 Ω·m | IEEE 142-2007, equation (4.2); Table 4-7 |
+
+The edge of concrete is soil, with the k of soil. The clauses of IEEE 142 were read by the author of the library:
+
+- Equation (4.2), clause 4.1.6: 1140·d/√(ρt) A per metre of rod, with d in mm and ρ in Ω·cm. Divided by the surface of the rod this is 36300/√(ρt) A/m², about five times IS 3043.
+  Its purpose is only that the ground at the rod does not smoke. The soil can still dry out and the resistance rise. The tooltip, the results and the report say so.
+- Table 4-7, clause 4.2.3: currents of reinforcing bars of 12.7 to 34.9 mm in concrete, for 5 cycles and 1 s. The largest bar has the lowest density, 2330/√t A/m². The table names no resistivity.
+  **The 30 Ω·m is our reading**: the clause names it for concrete in the ground, not for the table. Heat rises with the resistivity, so 2330/√t alone is not on the safe side for drier concrete.
+  With 12760/√(ρt) and ρ not below 30 Ω·m the limit is never above the table.
+- **Extrapolated**: plates, strips, bars thicker than 35 mm, and faults longer than 1 s.
+
+Older files: a layout without the field gets ENA EREC S34 if it has the limits of ENA TS 41-24, else IS 3043, so its results do not change. The loader does this (`migrate_earthing_design`).
+
 ## Consequences
 
-- No stored data changes, and no solution goes out of date. Uniform soil without backfill keeps its values, limits and verdicts for faults that are cleared.
+- Layouts get one more field. No solution goes out of date. Uniform soil without backfill keeps its values, limits and verdicts for faults that are cleared.
 - Verdicts change for backfill, concrete, short parts in a soil layer and faults that are not cleared. Values are in the [validation log](../migration/validation.md).
 - With bentonite the metal often decides: in soil of 100 Ω·m a rod of 20 mm in a hole of 150 mm may carry 902 A for 1 s at the metal and 1070 A at the edge of the soil.
 - The limit for a fault of known duration can be below 40 A/m², for example 24 A/m² for 100 s in 1000 Ω·m, while a fault that is not cleared gets 40 A/m². The standards leave this gap. It is not changed here.
