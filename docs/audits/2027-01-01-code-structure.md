@@ -48,6 +48,8 @@ Double arrows go in both directions. The diagram leaves out arrows that only ski
 
 There is no import cycle when modules are loaded. The cycles are between packages.
 
+*F1 to F5 were corrected on 2027-01-01 ([validation log](../migration/validation.md)). The text below describes the state before.*
+
 ## 2. The mandatory rules
 
 | Rule | Result |
@@ -70,11 +72,11 @@ There is no import cycle when modules are loaded. The cycles are between package
 
 | No. | What | Where | Why it matters | Proposed solution | Effort | Risk | Results |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| F1 | The rated current of a circuit is taken from an RCCB, which gives no overcurrent protection | `gelectrical/model/earthing.py:57`, `:264-267` | Wrong disconnection limit (5 s for 0.4 s), and rule E-13 is skipped | Ask `devices_above(..., OVERCURRENT)`, as the other checks do; the same rule downwards | small | medium | **yes** |
-| F2 | A part of a trip curve that cannot be evaluated is left out, and the rest is used | `gelectrical/model/protection.py:293-295` | A faulty curve file moves the selectivity limit; only the log says so | Refuse the file; in a stored project treat the curve as missing | small | low | only for faulty curves |
-| F3 | Undo of a settings change does not reach the elements | `modern/backend/document.py:296-301` | The next edit calculates with the undone frequency | Call `refresh_element_settings` in `restore` | small | low | no |
-| F4 | A library cable keeps its old impedances after a change of the grid frequency | `gelectrical/elementmodel/line.py:654` | Inspector, MCP and saved file show an old value; the analysis is right | Every line recalculates in `Line.project_settings_changed` | small | low | no |
-| F5 | Renumbering can give a reference twice | `gelectrical/model/project.py:654` | Two devices with one name in messages and reports | `removeprefix` in place of `lstrip` | small | low | no, names only |
+| F1 | **Done** ([ADR 0106](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md)). The rated current of a circuit is taken from an RCCB, which gives no overcurrent protection | `gelectrical/model/earthing.py:57`, `:264-267` | Wrong disconnection limit (5 s for 0.4 s), and rule E-13 is skipped | Ask `devices_above(..., OVERCURRENT)`, as the other checks do; the same rule downwards | small | medium | **yes** |
+| F2 | **Done** ([ADR 0107](../decisions/0107-trip-curves-that-cannot-be-worked-out.md)). A part of a trip curve that cannot be evaluated is left out, and the rest is used | `gelectrical/model/protection.py:293-295` | A faulty curve file moves the selectivity limit; only the log says so | Refuse the file; in a stored project treat the curve as missing | small | low | only for faulty curves |
+| F3 | **Done.** Undo of a settings change does not reach the elements | `modern/backend/document.py:296-301` | The next edit calculates with the undone frequency | Call `refresh_element_settings` in `restore` | small | low | no |
+| F4 | **Done.** A library cable keeps its old impedances after a change of the grid frequency | `gelectrical/elementmodel/line.py:654` | Inspector, MCP and saved file show an old value; the analysis is right | Every line recalculates in `Line.project_settings_changed` | small | low | no |
+| F5 | **Done,** also in `get_reference_code`. Renumbering can give a reference twice | `gelectrical/model/project.py:654` | Two devices with one name in messages and reports | `removeprefix` in place of `lstrip` | small | low | no, names only |
 | F6 | Parts of the loader are outside `persistence` | `project.py:779-824`, `line.py:1068-1075`, `earthnetworks.py:418-473` (all in `gelectrical/`) | The order of the migrations is in the project model, and part of it again in `persistence/blocks.py:186` | One function in `persistence` that returns current data | medium | medium | no |
 | F7 | Packages depend on each other in both directions | `elementmodel/switch.py:30-31`, `line.py:31`, `load.py:29`, `transformer.py:30`; `core/fields.py:477`, `core/database.py:260`; `model/project.py:41-42` | Imports inside functions hide it; no test stops new ones | Move the curve modules below the elements, then test the directions | medium | low | no |
 | F8 | Statistics of a time series are written as text and read back from it in two places | written `model/studyresults.py:561`; read `reports/document/formatting.py:37`, `modern/src/format.ts:36` | A change of the wording breaks the report and the app | Send minimum, mean and maximum as numbers beside the text | small | low | no |
@@ -158,21 +160,21 @@ Backlog C46 (clipboard elements skip the migrations) becomes simple with one suc
 
 Each step can be reviewed and merged alone. Steps 1 to 5 move no result.
 
-1. **Small corrections**: F3, F4, F5, each with a test.
+1. **Small corrections**: F3, F4, F5, each with a test. *Done 2027-01-01.*
 2. **One place for shared steps**: F8, F10, F12, F13 and the services part of F17.
 3. **Loader**: F6, checked by loading every sample and test project before and after.
 4. **Directions**: F7, with the extended layer test.
 5. **Test for F16**, then F14 and F11.
-6. **Faulty curves**: F2. Needs the answer to question 2.
-7. **Rated current of a circuit**: F1, with ADR and owner approval. It comes last only because it waits for a decision; by importance it is the first.
+6. **Faulty curves**: F2. *Done 2027-01-01.*
+7. **Rated current of a circuit**: F1, with ADR. *Done 2027-01-01, before the others.*
 
 F9 and F15: only when the combined view or a curve type is changed anyway.
 
 ## 6. Questions for the owner
 
-1. F1: does an RCCB below a cable end the final circuit? Proposed: no, as it gives no overcurrent protection.
-2. F1: a circuit type set by hand on an RCCB counts today. Shall it still count? Proposed: yes.
-3. F2: shall a project that already holds a faulty curve open with the curve marked as missing? Proposed: yes, with a message.
+1. F1: does an RCCB below a cable end the final circuit? Proposed: no, as it gives no overcurrent protection. *Owner, 2027-01-01: no.*
+2. F1: a circuit type set by hand on an RCCB counts today. Shall it still count? Proposed: yes. *Owner, 2027-01-01: yes.*
+3. F2: shall a project that already holds a faulty curve open with the curve marked as missing? Proposed: yes, with a message. *Owner, 2027-01-01: yes, and a new faulty file is refused.*
 4. Rule 4 asks for `@undoable` in the engine, but the app undoes by snapshots, so that undo code runs in tests only. Keep both, or make the snapshot the one way?
 
 ## 7. How it was checked
@@ -191,4 +193,4 @@ F9 and F15: only when the combined view or a curve type is changed anyway.
 - Test suites, `npm run check` and `cargo check` were not run, as no code changed.
 - Not read in full: most Vue components, the report sections, the Rust files, the second half of `mcp/tools.py`, the inner part of `design/earthing/` and of the zone solver. They were searched for the points above only.
 - F1 was run on small networks, not on the test projects; which stored values move is not known.
-- No backlog entry was added, so that the numbers do not collide with other work. F1 and F2 should get one.
+- No backlog entry was added, so that the numbers do not collide with other work. F1 to F5 are done and need none.

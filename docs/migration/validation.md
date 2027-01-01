@@ -7410,3 +7410,25 @@ The note for a fault that is not cleared now says that soil that conducts badly 
 - Python, full suites on the final code: engine 3433 passed, 24 expected failures; services, baseline and the other project suites 654 passed, 2 skipped.
 - Browser tests of earthing: 13 passed, with the Chromium of the container.
 - Not run: the sidecar again (only a number and a text changed in the engine), `npm run check` (no change of the frontend), the other browser tests, Storybook build, the desktop window, Windows, macOS.
+
+## 2027-01-01 — Findings F1 to F5 of the evaluation of the code structure (branch `claude/structure-steps-1-2`)
+
+*Current.* [Evaluation](../audits/2027-01-01-code-structure.md), [ADR 0106](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md), [ADR 0107](../decisions/0107-trip-curves-that-cannot-be-worked-out.md). `tests/baseline/` is not touched.
+
+Results and rule verdicts of all 26 sample and test projects were compared before and after all five corrections:
+
+| Project | Change |
+| --- | --- |
+| `tests/neutral_faults`, W5 and X5 | Rated current of the circuit 40 to 16 A, limit 0.4 s as before. Rule E-13 now applies to X5 and passes (F1) |
+| All others | None |
+
+- **F1**, rated current of a circuit with an RCCB: the cases are in the table of ADR 0106, for example MCB 16 A with RCCB 40 A, fixed equipment: 5 s before, 0.4 s after.
+- **F2**, trip curves with an error: each of the 152 trip curves of these projects was spoiled, one at a time. Every change of a verdict is one to *Not checked*. E-22 is also listed as passed for a transformer in 3 cases, see ADR 0107 D4.
+- Library: 434 breakers and fuses and 184 curve files have 578 curves. They were worked out 23,404 times: 495 curves with all combinations of their settings, 83 with each setting in turn and 150 random combinations. No curve has an error.
+- **F3**, undo of a settings change: an edit after the undo of 60 Hz gives the value for 50 Hz. X0e of a generic line: 2.1466 Ω/km before the correction, 1.8227 Ω/km after it.
+- **F4**, a change of the frequency now changes the stored impedances of library cables too. Values typed by the user stay. The analysis used the right values before.
+- **F5**, *New elements only* no longer gives a reference twice, and a cross-reference typed as RC7 no longer counts as CR7.
+
+### Tests
+
+- The full Python suites run on the code of this branch. Their results are added here when they are complete.
