@@ -311,6 +311,7 @@ def test_time_series_result_graphs_carry_graph_options(runtime):
         assert isinstance(title, str) and models
         options = field['graph_options']
         assert options['x_label'] == 'Time (h)' and options['y_label'].startswith(field['caption'])
+        assert '()' not in options['y_label']  # no empty brackets without a unit, as PF
         assert len(options['x_limits']) >= 2 and len(options['y_limits']) >= 2
         assert models[0]['xval'] == list(range(24)) and len(models[0]['yval']) == 24
         # The numbers of the text above the graph, for the report and the app

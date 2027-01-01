@@ -7451,24 +7451,23 @@ P-04 and P-05 of the device itself, and of the one below where no other device i
 
 ## 2027-01-01 — Findings F8, F10, F12, F13 and F17 of the evaluation of the code structure (branch `claude/structure-step-3`)
 
-*Current.* [Evaluation](../audits/2027-01-01-code-structure.md). No calculated value, rule verdict or saved file changes. In `tests/baseline/` only one caption changes, approved by the owner and taken in with `baseline-accept-wording`: "% Loading (max) (max)" is now "% Loading (max)" (145 places in 25 files).
+*Current.* [Evaluation](../audits/2027-01-01-code-structure.md). No calculated value, rule verdict or saved file changes. In `tests/baseline/` only two texts change, both approved by the owner: the caption "% Loading (max) (max)" is now "% Loading (max)" (145 places in 25 files, taken in with `baseline-accept-wording`), and the axis title "PF ()" is now "PF" (see below).
 
 - **F8**, statistics of a time series as numbers: the results and the report HTML of four projects (sample, voltage_test, cov_advanced and cov_earthing) are the same before and after, apart from the new numbers. Saved projects hold no results, so old files need nothing.
 - **F10**, one function builds a network; **F13**, the earthing presets are chosen in the engine; **F17**, small repetitions: the results and rule verdicts of all sample and test projects, load flow balanced and unbalanced, have 0 differences at full precision against `master`.
 - **F12**, one search of the library for the app and the assistant. The app now finds words in any order too. Found: 16a 19, 6a 15, mcb 16a 9, l&t mcb 27 breakers; 630kva 11kv 10 transformers.
 - **F17**, the nine build scripts of test projects write the same project as before, apart from ids and dates.
 
-Two corrections of the display go with it:
+Three corrections of the display go with it:
 
 - A number or unit of a result no longer breaks inside. Checked with a time series in the app in both themes, at the panel widths 160, 380 and 560. In a narrow panel min, mean and max stand below each other.
 - "% Loading (max)": no other caption, tooltip or message of the baseline projects has a doubled word.
-
-Open: the axis title of a graph without a unit still shows empty brackets, "PF ()". The title is in the baseline, and the wording command does not take axis titles.
+- The axis title of a graph without a unit has no empty brackets: "PF", not "PF ()", in the app and in the report. This is a one-time update of the baseline approved by the owner (512 places in 39 files, [section 6.1](regression-baseline.md#61-pending-baseline-update-current)).
 
 ### Tests
 
 - Python, full suites: engine 3504 passed, 24 expected failures; services 584 passed, 2 skipped; baseline 84 passed. One baseline test failed first, as the new caption of `edge__unusual_values` was not taken in yet; it was run again after that.
 - `npm run check` (373 tests of EngineeringUI, 107 of the app) and the Storybook build pass.
 - Browser tests: 53 passed, 2 failed, both "labels stay inside their element boxes". They fail on `master` in the same container too; the cause was not looked for. The container has an older Chromium than the one Playwright asks for.
-- The new tests of F8, F12, F13 and the two corrections were seen failing on the code before.
+- The new tests of F8, F12, F13 and the three corrections were seen failing on the code before.
 - Not run: the sidecar build and its smoke test, `cargo check`, the desktop window, Windows and macOS.

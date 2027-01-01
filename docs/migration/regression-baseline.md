@@ -129,7 +129,9 @@ The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.m
 
 No update is pending.
 
-Applied on 2027-01-01, approved by the owner on the same day: F5 of the [evaluation of the code structure](../audits/2027-01-01-code-structure.md), on the branch `claude/structure-steps-1-2`. Two references in `renumber.json`, mode
+Applied on 2027-01-01, approved by the owner on the same day as a one-time update: the axis title of a graph without a unit, *PF ()* to *PF*, in `graph_options` of 39 `results.json`, 512 places ([validation log](validation.md)). This section, as the wording tool does not take axis titles. With *PF ()* replaced by *PF*, the files before are the same as the files after, byte for byte. No value and no verdict moves.
+
+Before that, also applied on 2027-01-01 and approved by the owner on the same day: F5 of the [evaluation of the code structure](../audits/2027-01-01-code-structure.md), on the branch `claude/structure-steps-1-2`. Two references in `renumber.json`, mode
 *Selected elements only*. No calculated value and no verdict moves.
 
 | Project | Element | Reference before | After | Why |
