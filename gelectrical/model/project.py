@@ -296,6 +296,15 @@ class ProjectModel:
             element.set_text_field_value(code, value)
         self.refresh_earth_networks()
 
+    def apply_new_earthing_presets(self, element, systems_before=None, keep=()):
+        """Apply the preset of each earthing system that is new on ``element``: all of them on an element just
+        placed, otherwise those that differ from ``systems_before`` (:func:`earthnetworks.earthing_systems` before
+        the change). ``keep`` as in :meth:`apply_earthing_preset`."""
+        systems_before = systems_before or {}
+        for suffix, system in earthnetworks.earthing_systems(element).items():
+            if system != systems_before.get(suffix):
+                self.apply_earthing_preset(element, suffix, keep)
+
     @undoable
     def modify_loadprofiles(self, loadprofiles):
         loadprofiles_old = copy.deepcopy(self.loadprofiles)

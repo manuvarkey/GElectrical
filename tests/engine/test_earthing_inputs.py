@@ -751,3 +751,32 @@ def test_new_network_names_are_unique():
     second = earthnetworks.add_network(networks, 'RA B?', 10)
     third = earthnetworks.add_network(networks, 'RA B?', 10)
     assert [networks[uid]['name'] for uid in (first, second, third)] == ['RA B?', 'RA B? 2', 'RA B? 3']
+
+
+def test_a_placed_element_and_a_changed_earthing_system_get_their_preset():
+    """The project decides when a preset applies, without the services"""
+    model = project.ProjectModel(stack=undo.Stack())
+    t3 = new('element_transformer3w', ref='T3')
+    model.assign_element_networks(t3)
+    neutral_mv, neutral_lv = 'neutral_earthing_mv', 'neutral_earthing_lv'
+
+    def set_neutrals(value):
+        for code in (neutral_mv, neutral_lv):
+            t3.fields[code]['value'] = value
+
+    # Placed: each winding, but not a field that the user has set
+    set_neutrals(constants.NEUTRAL_ISOLATED)
+    model.apply_new_earthing_presets(t3, keep={neutral_lv})
+    assert t3.fields[neutral_mv]['value'] == constants.NEUTRAL_SOLID
+    assert t3.fields[neutral_lv]['value'] == constants.NEUTRAL_ISOLATED
+    # Changed: only the winding with a new system
+    set_neutrals(constants.NEUTRAL_SOLID)
+    before = earthnetworks.earthing_systems(t3)
+    t3.fields['earthing_system_lv']['value'] = 'IT'
+    model.apply_new_earthing_presets(t3, before)
+    assert t3.fields[neutral_mv]['value'] == constants.NEUTRAL_SOLID
+    assert t3.fields[neutral_lv]['value'] == constants.NEUTRAL_ISOLATED
+    # Nothing new: a choice of the user stays
+    set_neutrals(constants.NEUTRAL_SOLID)
+    model.apply_new_earthing_presets(t3, earthnetworks.earthing_systems(t3))
+    assert t3.fields[neutral_lv]['value'] == constants.NEUTRAL_SOLID

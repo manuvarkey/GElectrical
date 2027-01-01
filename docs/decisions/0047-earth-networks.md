@@ -487,7 +487,8 @@ load). Owner review of 2026-12-14 applied (below).
 - **Presets** (`earthnetworks.preset_values`, applied by
   `ProjectModel.apply_earthing_preset` in the same command as the field
   change, one undo entry). They run when `drawing.set_fields` changes an
-  `earthing_system` field. A selection changes **only the element it is
+  `earthing_system` field, and when an element is placed
+  (`ProjectModel.apply_new_earthing_presets` decides this). A selection changes **only the element it is
   made on** (owner, 2026-12-14): its own fields, plus a new electrode of
   its own. A new project default changes no element; the rules check
   reports what no longer fits. A value given in the same `set_fields`

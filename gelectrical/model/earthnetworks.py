@@ -515,6 +515,13 @@ def assign_networks(networks, element):
 
 # Presets of the declared earthing system (ADR 0047 section 4a) ----------
 
+def earthing_systems(element):
+    """``{suffix: value}`` of the earthing system fields of an element: one for each source winding, or the
+    override of a busbar"""
+    return {suffix: element.fields['earthing_system' + suffix]['value'] for suffix in ('', '_mv', '_lv')
+            if 'earthing_system' + suffix in element.fields}
+
+
 def preset_values(networks, element, suffix, system, default_system='TN-S'):
     """Field values that selecting earthing ``system`` on a source winding
     (field suffix ``suffix``) or as a busbar override implies. Networks the

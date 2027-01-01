@@ -364,9 +364,7 @@ def insert(ctx, sheet, code, x, y, orientation='vertical', attachment_port=0, fi
         drawing_model.reset_floating_model()
     # The preset of the earthing system the element starts with (*Default*: the
     # project default), as when it is selected later (ADR 0047 section 4a)
-    placed = drawing_model.elements[-1]
-    for suffix in _earthing_systems(placed):
-        ctx.project.apply_earthing_preset(placed, suffix, keep=set(fields or {}))
+    ctx.project.apply_new_earthing_presets(drawing_model.elements[-1], keep=set(fields or {}))
     return {'uids': _new_uids(ctx.project, drawing_model, count)}
 
 
@@ -463,7 +461,7 @@ def set_fields(ctx, uids, values):
     stack = ctx.session.stack
     # Earthing systems before the change: a newly selected system applies
     # its preset below (ADR 0047 section 4a)
-    systems_before = [_earthing_systems(element) for element in elements]
+    systems_before = [earthnetworks.earthing_systems(element) for element in elements]
     if len(elements) == 1:
         element = elements[0]
         setter = get_undoable_set_field(stack, None, element)
@@ -480,17 +478,9 @@ def set_fields(ctx, uids, values):
         for code, value in values.items():
             setter(code, validate_field_value(elements[0].fields, code, value))
     for element, before in zip(elements, systems_before):
-        for suffix, system in _earthing_systems(element).items():
-            if system != before[suffix]:
-                ctx.project.apply_earthing_preset(element, suffix, keep=set(values))
+        ctx.project.apply_new_earthing_presets(element, before, keep=set(values))
     set_values_after_change(ctx, elements, values)
     return {'uids': list(uids)}
-
-
-def _earthing_systems(element):
-    """``{suffix: value}`` of the earthing system fields of an element"""
-    return {suffix: element.fields['earthing_system' + suffix]['value'] for suffix in ('', '_mv', '_lv')
-            if 'earthing_system' + suffix in element.fields}
 
 
 # -- wires --------------------------------------------------------------------
