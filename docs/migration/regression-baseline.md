@@ -127,7 +127,13 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
 
-No update is pending.
+**Pending, for approval by the owner:** F5 of the [evaluation of the code structure](../audits/2027-01-01-code-structure.md), on the branch `claude/structure-steps-1-2`. Two references in `renumber.json`, mode
+*Selected elements only*. No calculated value and no verdict moves. Until the update, `test_project_matches_baseline` fails for these two projects.
+
+| Project | Element | Reference before | After | Why |
+| --- | --- | --- | --- | --- |
+| `sample__sample` | busbar 0,5 (A1-B1), selected | A1-B1 | A1-B2 | The number of a selected element is not free, as for all others there (Q1 to Q2, A1-Q3 to A1-Q5). A1-B1 was not recognised as used |
+| `cov_multisheet` | line 0,5 (W1), selected, in the assembly A? | A?-W13 | A?-W1 | No reference starts with A?-W yet. W12 of another assembly was counted as A?-W12 |
 
 Applied on 2027-01-01: prospective peak in the selectivity table of the report with the peak factor of the fault ([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)
 addendum A1, C190), approved by the owner on 2027-01-01. Only `report.txt` of 9 projects changed: 49 values of this column and the note below the table. No result and

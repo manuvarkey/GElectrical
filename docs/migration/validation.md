@@ -7431,4 +7431,8 @@ Results and rule verdicts of all 26 sample and test projects were compared befor
 
 ### Tests
 
-- The full Python suites run on the code of this branch. Their results are added here when they are complete.
+- Python, full suites on the final code: engine 3485 passed, 24 expected failures; services, baseline and the other project suites 663 passed, 2 skipped, **2 failed**.
+- The two failures are `test_project_matches_baseline` for `sample__sample` and `cov_multisheet`. One reference in each `renumber.json` changes with F5. The new references are right; the values before and after are in
+  [regression baseline 6.1](regression-baseline.md#61-pending-baseline-update-current). The baseline is not updated, as this needs the approval of the owner.
+- Each new test was seen failing on the code before its correction, except those that hold behaviour that must not change.
+- Not run: `npm run check`, browser tests and Storybook build (no file of the frontend and no data type of the protocol changed, only one description), the sidecar build and its smoke test, `cargo check`, the desktop window.
