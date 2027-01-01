@@ -875,7 +875,7 @@ Elements: W13
 | `trip_check` gave `(None, None)`: no short circuit results, no fault at the device, no time limit | *Not checked* ("short circuit results", "short circuit results at the load end of W2", "Ik min of Q2", "disconnection time limit") |
 | Ik min not known because an earth fault could not be solved (ADR 0066 §3) | *Not checked* ("earth fault current, which could not be worked out here") |
 | A voltage for a ratio missing or 0 | *Not checked* ("analysis results of Q1": the analysis writes Vn) |
-| A breaker or fuse without a trip curve, or with a curve without points | *Failed*, as before (owner, 2026-12-23; D1) |
+| A breaker or fuse without a trip curve, or with a curve without points | *Failed*, as before (owner, 2026-12-23; D1). Since 2027-01-01 the next device above with a curve is used, and the rule fails only without one ([ADR 0107](0107-devices-without-a-usable-trip-curve.md)) |
 | A rule input that finds no element (no device above, no node) | *Failed*, as before (owner, 2026-12-23); V-04 still passes (`if_none_found='pass'`). Since 2026-12-30 *Not checked* where the device above is not known because no grid or generator supplies the element (backlog C150), also for V-04 (C152) |
 | A line whose nodes are all on its source side, so it has no load end | *Failed*, as before. Since 2026-12-30 such a line is checked from each end ([ADR 0098](0098-supply-configurations.md#as-built)), and `NoLoadEnd` is taken out |
 | A field the element type does not have (a plain switch has no *Poles*) | As before: the value is None and the check runs on it. The user cannot enter it, so it is not missing data. Keeps E-27 at `cov_earth_topology` S1 a warning |

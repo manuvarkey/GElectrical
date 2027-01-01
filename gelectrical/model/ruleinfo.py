@@ -72,9 +72,8 @@ class FailsRule(ExpressionError):
 
 
 class NoCurve(FailsRule):
-    """The breaker or fuse that clears a fault has no trip curve. The owner
-    decided (2026-12-23, D1) that this fails the rule: it is not listed as Not
-    checked."""
+    """Neither the breaker or fuse above nor a device further up has a trip curve. This fails
+    the rule: it is not listed as Not checked (ADR 0107)."""
 
     shown = False
 

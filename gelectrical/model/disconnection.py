@@ -227,7 +227,7 @@ class Disconnection:
         below If.
 
         Raises :class:`ruleinfo.NoCurve` if the device has no trip curve, which
-        fails the rule (D1), and :class:`ruleinfo.MissingData` if the check
+        fails the rule (ADR 0107), and :class:`ruleinfo.MissingData` if the check
         cannot be made for want of data: no results, no fault current (for
         example an earth fault that could not be worked out, ADR 0066), or no
         time limit (ADR 0065 D3)."""
@@ -307,8 +307,8 @@ class DeviceView:
     def ref(self):
         return self.device.fields['ref']['value']
 
-    # Trip curves. A breaker or fuse without one fails the rule (owner,
-    # 2026-12-23, D1): :class:`ruleinfo.NoCurve`, not missing data.
+    # Trip curves. Without one the rule fails (ADR 0107): :class:`ruleinfo.NoCurve`, not
+    # missing data. The search for the device above has found none with a curve then.
 
     def curve(self, model):
         if model is None:

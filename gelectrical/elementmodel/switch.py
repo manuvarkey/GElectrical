@@ -29,6 +29,7 @@ from .conventionaltime import BREAKER_CONVENTIONAL_TIME, fuse_conventional_time
 from .element import ElementModel
 from ..model.protection import ProtectionModel
 from ..model.protection import get_protection_model, get_thermal_protection_models
+from ..model.protectionduty import only_earth_faults, releases
 
 
 # # Common trip curves to be used accross classes
@@ -106,6 +107,7 @@ Two elements that are connected through a closed switche are fused in the power 
                        'name':     self.get_field_dict('str', 'Name', '', ''),
                        'closed':  self.get_field_dict('bool', 'Closed ?', '', True),
                        'circuit_phases': circuit_phases_field()}
+        self.curve_missing = False   # a trip curve is missing or has an error (rule P-06)
         self.text_model = [[(3.5,1.5), "${ref}", True],
                            [(3.5,None), "${name}", True]]
         self.schem_model = [ 
@@ -126,8 +128,9 @@ Two elements that are connected through a closed switche are fused in the power 
         field is updated. ``parameters`` and ``curves`` are those of a generic release. ``init``
         takes their values in place of the settings.
 
-        A release that is switched off, or has no curve yet, counts as not there. It is decided
-        only here, so that all checks, plots and reports agree. Its settings stay in the field."""
+        A release that is switched off, or has no curve yet or one with an error, counts as not
+        there. It is decided only here, so that all checks, plots and reports agree. Its settings
+        stay in the field."""
         field = self.fields[code]
         stored = field['value']
         if self.fields['custom']['value'] is False and curves:
@@ -143,7 +146,14 @@ Two elements that are connected through a closed switche are fused in the power 
             field['value'] = None
             return None
         field['value'] = model.get_evaluated_model(self.fields)
-        return model if model.has_curve else None
+        if model.has_curve:
+            return model
+        # A release that is switched off is not missing. A device needs no earth fault release, and an
+        # RCCB has no line curve. So a curve that was never entered counts only for the line curve of others
+        never_entered = not any(model.data_struct['data'].values())
+        if model.has_error or never_entered and code == 'pcurve_l' and not only_earth_faults(self):
+            self.curve_missing = True
+        return None
 
 
 class ProtectionDevice(Switch):
@@ -343,8 +353,11 @@ class ProtectionDevice(Switch):
         #             self.fields['subtype']['value'])
         title = self.fields['ref']['value']
 
+        self.curve_missing = False
         self.line_protection_model = self.release('pcurve_l', title + ' - L', *self.get_line_protection_model(), init)
         self.ground_protection_model = self.release('pcurve_g', title + ' - G', *self.get_ground_protection_model(), init)
+        if not releases(self):
+            self.curve_missing = True
 
 
 class Fuse(ProtectionDevice):
@@ -917,6 +930,7 @@ Adds a contactor element used for on-load switching of loads.
         # A custom curve keeps its settings while the trip unit is off
         self.line_protection_model = release if f.trip_unit else None
         self.ground_protection_model = None
+        self.curve_missing = f.trip_unit and release is None
 
 
 class ChangeOver(ElementModel):

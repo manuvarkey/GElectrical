@@ -44,7 +44,7 @@ from types import MappingProxyType
 from typing import NamedTuple
 
 from ..core import constants
-from .protectionduty import is_rcd, only_earth_faults, only_switches, releases
+from .protectionduty import is_rcd, only_earth_faults, releases
 
 # The nodes of an element, split into those towards the source and those towards
 # the loads. If an element is fed from both ends, both nodes are on the source
@@ -70,12 +70,10 @@ class SupplyPart(NamedTuple):
 CIRCUIT_DEVICE_CODES = ('element_circuitbreaker', 'element_fuse')
 
 # What :meth:`NetworkTopology.devices_above` looks for
-NEAREST = 'nearest'          # the next device, even one without a tripping curve
-CLEARING = 'clearing'        # the next device that is there to clear a fault
-OVERCURRENT = 'overcurrent'  # the next device that is there to clear a fault without earth current
-LINE_CURVE = 'line curve'    # the next device that has a line protection curve
-EARTH_CURVE = 'earth curve'  # the next device that has a line or a ground protection curve
-SECOND_EARTH_FAULT = 'second earth fault'  # the next device that is there to clear one in an IT system
+NEAREST = 'nearest'          # the next device, even one without a trip curve
+CLEARING = 'clearing'        # the next device with a trip curve that clears an earth fault
+OVERCURRENT = 'overcurrent'  # the next one that clears a fault without earth current
+SECOND_EARTH_FAULT = 'second earth fault'  # the next one that clears the second earth fault of an IT system
 RCD = 'rcd'                  # every RCD up to the first transformer
 
 
@@ -316,27 +314,40 @@ class NetworkTopology:
         return matched == len(data)
 
     @remembered
+    def _ways_up(self, ekey, in_service=True):
+        """The ways from ``ekey`` to the sources, each as a list of node pairs ``(u, v)``"""
+        _graph, sources = self._graph(in_service)
+        sinks = self.network.graph_sink_nodes
+        gnodes = self.network.element_nodes(ekey)
+        # Nothing is above a source
+        if self.network.base_elements[ekey].code in constants.SOURCE_ELEMENT_CODES:
+            return []
+        ways = []
+        for source in sources:
+            for path in self._paths(gnodes[0], source, in_service):
+                way = []
+                for u, v in zip(path, path[1:]):
+                    # A path that runs into a load leads to no source
+                    if {u, v} & sinks:
+                        break
+                    # Skip the element itself. An element next to a source is
+                    # never skipped.
+                    if {u, v} & sources or not {u, v}.issubset(gnodes):
+                        way.append((u, v))
+                ways.append(way)
+        return ways
+
+    @remembered
     def nearest_above(self, ekey, codes=None, in_service=True):
         """The first element found on each path from ``ekey`` to a source, as
         ``{ekey: element}``. Only elements with a code in the tuple ``codes``
         are looked for, or any element if it is None."""
-        graph, sources = self._graph(in_service)
-        sinks = self.network.graph_sink_nodes
-        gnodes = self.network.element_nodes(ekey)
+        graph, _sources = self._graph(in_service)
         results = dict()
-        # Nothing is above a source
-        if self.network.base_elements[ekey].code not in constants.SOURCE_ELEMENT_CODES:
-            for source in sources:
-                for path in self._paths(gnodes[0], source, in_service):
-                    for u, v in zip(path, path[1:]):
-                        # A path that runs into a load leads to no source
-                        if {u, v} & sinks:
-                            break
-                        # Skip the element itself. An element next to a source is
-                        # never skipped.
-                        if {u, v} & sources or not {u, v}.issubset(gnodes):
-                            if self._first_matches(graph, u, v, codes, results):
-                                break
+        for way in self._ways_up(ekey, in_service):
+            for u, v in way:
+                if self._first_matches(graph, u, v, codes, results):
+                    break
         return MappingProxyType(results)
 
     @remembered
@@ -422,56 +433,51 @@ class NetworkTopology:
 
         * :data:`NEAREST`: the first device on each path to a source, whatever
           it is. It may be a contactor without a relay, which has no trip curve.
-        * :data:`CLEARING`: the first device that is meant to clear a fault. A
-          contactor without a relay only switches the circuit, so the search
-          goes on to the device above it. A breaker or fuse whose trip curve is
-          missing is still returned. It should clear the fault, so the checks
-          must report the missing curve instead of using another device.
-        * :data:`OVERCURRENT`: the same for a fault that no earth current flows in. An
-          RCCB does not detect it, so the search goes on above it.
-        * :data:`SECOND_EARTH_FAULT`: the same for the second earth fault of an IT system. An RCCB
-          that can have both faults below it does not detect them (:meth:`feeds_one_circuit`).
-        * :data:`LINE_CURVE`: the first device that has a line protection curve.
-          All devices without one are passed.
-        * :data:`EARTH_CURVE`: the first device that has a line or a ground
-          protection curve, so also an RCD without overcurrent protection.
+        * :data:`CLEARING`: the first device with a trip curve, which clears an earth fault.
+        * :data:`OVERCURRENT`: the first device with a line protection curve, which clears a fault
+          that no earth current flows in. An RCCB has none.
+        * :data:`SECOND_EARTH_FAULT`: the same for the second earth fault of an IT system. An earth
+          fault release counts only if it cannot have both faults below it (:meth:`feeds_one_circuit`).
         * :data:`RCD`: all residual current devices up to the first transformer.
+
+        A device without a usable trip curve is passed over (ADR 0107). If no device on the way to a
+        source has one, the nearest breaker or fuse on this way is returned, so that the checks
+        fail for the missing curve. A contactor without a relay only switches, and is never returned.
 
         This answer is not kept. It depends on the trip curves and types of the
         devices, and these can change while the graph stays the same."""
         if role == RCD:
             breakers = self.all_above(ekey, ('element_circuitbreaker',), constants.TRAFO_ELEMENT_CODES)
             return {key: element for key, element in breakers.items() if is_rcd(element)}
-        nearest = self.nearest_above(ekey, constants.PROTECTION_ELEMENT_CODES)
         if role == NEAREST:
-            return nearest
-        # The other roles pass some devices and look further up from there
-        if role == CLEARING:
-            def passed_over(key, element):
-                return only_switches(element)
-        elif role == OVERCURRENT:
-            def passed_over(key, element):
-                return only_switches(element) or only_earth_faults(element)
-        elif role == SECOND_EARTH_FAULT:
-            def passed_over(key, element):
-                return only_switches(element) or only_earth_faults(element) and not self.feeds_one_circuit(key)
-        elif role == EARTH_CURVE:
-            def passed_over(key, element):
-                return not releases(element)
-        else:
-            def passed_over(key, element):
-                return getattr(element, 'line_protection_model', None) is None
-        found, seen = dict(), {ekey}
-        pending = list(nearest.items())
-        while pending:
-            key, element = pending.pop(0)
-            if key in seen:
-                continue
-            seen.add(key)
-            if passed_over(key, element):
-                pending.extend(self.nearest_above(key, constants.PROTECTION_ELEMENT_CODES).items())
+            return self.nearest_above(ekey, constants.PROTECTION_ELEMENT_CODES)
+
+        def clears(key, element):
+            """True if the device has a trip curve for this fault"""
+            if getattr(element, 'line_protection_model', None) is not None:
+                return True
+            if role == OVERCURRENT or not releases(element):
+                return False
+            return role == CLEARING or self.feeds_one_circuit(key)
+
+        graph, _sources = self._graph(True)
+        found = dict()
+        for way in self._ways_up(ekey):
+            without_curve = dict()   # the nearest breakers or fuses without a curve on this way
+            for u, v in way:
+                elements = {item['key']: self.network.base_elements[item['key']] for item in edge_elements(graph, u, v)}
+                devices = {key: element for key, element in elements.items()
+                           if element.code in constants.PROTECTION_ELEMENT_CODES}
+                clearing = {key: element for key, element in devices.items() if clears(key, element)}
+                found.update(clearing)
+                # The fault is cleared on this way if all that is in parallel here clears it
+                if len(clearing) == len(elements):
+                    break
+                without_curve = without_curve or {
+                    key: element for key, element in devices.items() if key not in clearing
+                    and element.code in CIRCUIT_DEVICE_CODES and (role == CLEARING or not only_earth_faults(element))}
             else:
-                found[key] = element
+                found.update(without_curve)
         return found
 
     def circuit_devices(self, ekey):

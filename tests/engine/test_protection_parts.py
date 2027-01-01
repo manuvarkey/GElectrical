@@ -214,7 +214,10 @@ def test_the_trip_check_compares_the_current_at_the_time_limit_with_the_fault():
     # A device that is not above the element has no fault to clear here
     with pytest.raises(MissingData):
         parts(net, nodes).trip(k['X1'], k['Q1'])
-    q2.line_protection_model = q2.ground_protection_model = None
+    # Without a trip curve in any device above the check fails for the nearest (ADR 0107)
+    for ref in ('Q1', 'Q2'):
+        device = net.model.base_elements[k[ref]]
+        device.line_protection_model = device.ground_protection_model = None
     with pytest.raises(NoCurve):
         parts(net, nodes).trip(k['X1'], k['Q2'])
 

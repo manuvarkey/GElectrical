@@ -41,10 +41,7 @@ fault at the node.
 
 The let-through must come from the device that really clears the fault. This
 is the nearest breaker or fuse, or contactor with a relay. An RCCB is passed over, as
-it does not clear a short circuit (``topology.OVERCURRENT``). If its trip curve is missing, no value is given; the
-value of a device further up would be wrong. Selectivity is different: it
-compares two trip curves, so it looks for the nearest device that has one
-(ADR 0065, F2).
+it does not clear a short circuit, and so is a device without a trip curve (``topology.OVERCURRENT``).
 
 The rules check reads the values as ``p`` in its rule expressions
 (:class:`LetThroughView`).

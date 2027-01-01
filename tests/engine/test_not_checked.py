@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Missing data gives *Not checked* with a reason, not *Failed* (ADR 0065 D3).
 
-Decisions of the owner (2026-12-23): a breaker or fuse without a trip curve
-still fails the rule (D1), and so does a rule input that finds no element
+Decisions of the owner: without a trip curve in any breaker or fuse above, the rule
+fails (ADR 0107), and so does a rule input that finds no element
 at all, such as no protective device above a line. A check that passed only
 because a value was missing is Not checked too."""
 
@@ -50,9 +50,10 @@ def test_a_missing_input_names_the_value():
     assert k['Q1'] in passed.get(BREAKING, set()) | failed.get(BREAKING, set())
 
 
-def test_a_device_without_a_trip_curve_still_fails():
+def test_no_trip_curve_above_still_fails():
     net, k, nodes = _radial_mcbs()
-    net.model.base_elements[k['Q2']].line_protection_model = None
+    for ref in ('Q1', 'Q2'):
+        net.model.base_elements[k[ref]].line_protection_model = None
     passed, failed, not_checked = _check(_with_nodes(net, nodes), [LINE_PROTECTION])
     assert k['W2'] in failed[LINE_PROTECTION]
     assert k['W2'] not in not_checked.get(LINE_PROTECTION, {})

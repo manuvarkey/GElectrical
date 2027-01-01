@@ -23,11 +23,11 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from .protectionduty import (Releases, curve_clearing_time, earth_fault_at, largest, node_faults, only_switches, refer,
-                             result_value)
+                             releases, result_value)
 from .selectivity import (CURVE_TIME_LIMIT, METHOD_CURVES, NOT_PROVEN, NOT_SELECTIVE, RESULT_NONE, RESULT_PARTIAL,
                           RESULT_TOTAL, SELECTIVE, Device, Pair, break_currents, curve_currents, earliest_trip,
                           first_failure, line_status, short_circuit_method, split_range)
-from .topology import EARTH_CURVE
+from .topology import CLEARING
 
 # Status at a current that trips neither device. Another rule checks that the
 # fault is cleared at all (disconnection time), so it does not count here.
@@ -263,7 +263,9 @@ class EarthSelectivity:
                                                            set(network.element_nodes(ekey))))
         vn_down = result_value(element.res_fields, 'vn_kv')
         pairs = []
-        for up_key, up_element in sorted(network.topology.devices_above(ekey, EARTH_CURVE).items()):
+        for up_key, up_element in sorted(network.topology.devices_above(ekey, CLEARING).items()):
+            if not releases(up_element):
+                continue
             vn_up = result_value(up_element.res_fields, 'vn_kv')
             ratio = refer(1, vn_down, vn_up) if vn_down and vn_up else 1.0
             fault = earth_fault_at(network.topology, ekey, up_key)

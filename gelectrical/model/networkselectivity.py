@@ -4,10 +4,8 @@
 """Short-circuit selectivity of the protection devices of a network (ADR 0059).
 
 :class:`Selectivity` finds the pairs: each protection device with the nearest
-one above it that has a trip curve (``topology.LINE_CURVE``), because the check
-compares two curves. The let-through and disconnection checks do not go past a
-breaker or fuse with a missing curve: they need the device that really clears
-the fault (ADR 0065, F2). Two devices are compared in ``model/selectivity.py``.
+one above it that has a line protection curve (``topology.OVERCURRENT``), as the
+other checks do. Two devices are compared in ``model/selectivity.py``.
 
 If there is a transformer between the two devices, they see different currents
 for the same fault. The current of the lower device is multiplied by the
@@ -22,7 +20,7 @@ from .protectionduty import earth_fault_at, largest, node_faults, refer, result_
 from .selectivity import Device, Pair, PairCheck, combine
 from .shortcircuitdata import device_sc_data
 from .supplysides import SupplySides
-from .topology import LINE_CURVE
+from .topology import OVERCURRENT
 
 FAULT_ANY = 'max'                 # the larger of the two (no transformer between)
 FAULT_3PH = '3ph'
@@ -100,7 +98,7 @@ class Selectivity:
         if sides:
             return sorted({key for side in sides if side.feeds_loads
                            for key in side.context.selectivity.devices_above(side.ekey)})
-        return sorted(self.network.topology.devices_above(ekey, LINE_CURVE))
+        return sorted(self.network.topology.devices_above(ekey, OVERCURRENT))
 
     def cases(self, ekey):
         """The comparisons (:class:`Case`) of a protection device with the

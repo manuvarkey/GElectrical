@@ -7413,7 +7413,7 @@ The note for a fault that is not cleared now says that soil that conducts badly 
 
 ## 2027-01-01 — Findings F1 to F5 of the evaluation of the code structure (branch `claude/structure-steps-1-2`)
 
-*Current.* [Evaluation](../audits/2027-01-01-code-structure.md), [ADR 0106](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md), [ADR 0107](../decisions/0107-trip-curves-that-cannot-be-worked-out.md). `tests/baseline/` is not touched.
+*Current.* [Evaluation](../audits/2027-01-01-code-structure.md), [ADR 0106](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md), [ADR 0107](../decisions/0107-devices-without-a-usable-trip-curve.md). In `tests/baseline/` only the two references of F5 are updated, approved by the owner on 2027-01-01.
 
 Results and rule verdicts of all 26 sample and test projects were compared before and after all five corrections:
 
@@ -7423,16 +7423,28 @@ Results and rule verdicts of all 26 sample and test projects were compared befor
 | All others | None |
 
 - **F1**, rated current of a circuit with an RCCB: the cases are in the table of ADR 0106, for example MCB 16 A with RCCB 40 A, fixed equipment: 5 s before, 0.4 s after.
-- **F2**, trip curves with an error: each of the 152 trip curves of these projects was spoiled, one at a time. Every change of a verdict is one to *Not checked*. E-22 is also listed as passed for a transformer in 3 cases, see ADR 0107 D4.
+- **F2**, devices without a usable trip curve: see below.
 - Library: 434 breakers and fuses and 184 curve files have 578 curves. They were worked out 23,404 times: 495 curves with all combinations of their settings, 83 with each setting in turn and 150 random combinations. No curve has an error.
 - **F3**, undo of a settings change: an edit after the undo of 60 Hz gives the value for 50 Hz. X0e of a generic line: 2.1466 Ω/km before the correction, 1.8227 Ω/km after it.
 - **F4**, a change of the frequency now changes the stored impedances of library cables too. Values typed by the user stay. The analysis used the right values before.
 - **F5**, *New elements only* no longer gives a reference twice, and a cross-reference typed as RC7 no longer counts as CR7.
 
+### F2: each trip curve removed and spoiled in turn
+
+In the same projects 139 times the curves of a breaker or fuse were removed, and 152 times one curve was given an error. Rule P-06 lists the device in every case. The verdicts change in the same way for both. These are the ones that get better:
+
+| Rule | Changes (removed) | Why it is right |
+| --- | --- | --- |
+| P-02, loads X2 and X3 in two test projects | 2 failed to passed | The device above clears the earth fault in 0.04 s and 0.064 s, limit 0.2 s. The device that was passed over does not do so |
+| V-03, motors M1 and M5 | 2 failed to passed | The rule asks that the device above does not trip when the motor starts. The larger device does not |
+| P-04 | 5 failed to passed | Selectivity is now with the next device above that has a curve, and it is larger (ADR 0107, limits) |
+| P-05 | 7 warning to passed | The same. In the sample project without the curve of A1-Q1, the limit Is of A1-Q2 is 25 kA with Q1, and was 4.03 kA with A1-Q1 |
+| E-22, transformers in `cov_two_wire` | 3 from not listed to passed | The fault is not cleared, so the stricter limit holds: 240 V against 490 V. The check is listed at a transformer only where it is closer to the limit than at the busbars |
+
+P-04 and P-05 of the device itself, and of the one below where no other device is above, are no longer listed. L-04 goes from passed to *Not checked* in 3 cases (line W31: the device above needs the smallest L-N fault for this check, and that one is not known there). P-05 is new as a warning in 2 cases. All other changes are from passed or not checked to failed.
+
 ### Tests
 
-- Python, full suites on the final code: engine 3485 passed, 24 expected failures; services, baseline and the other project suites 663 passed, 2 skipped, **2 failed**.
-- The two failures are `test_project_matches_baseline` for `sample__sample` and `cov_multisheet`. One reference in each `renumber.json` changes with F5. The new references are right; the values before and after are in
-  [regression baseline 6.1](regression-baseline.md#61-pending-baseline-update-current). The baseline is not updated, as this needs the approval of the owner.
+- Python, full suites on the final code: engine 3503 passed, 24 expected failures (one of them, a test of the replaced rule in `test_protection_parts.py`, was corrected after the run and then run again); services, baseline and the other project suites 660 passed, 2 skipped.
 - Each new test was seen failing on the code before its correction, except those that hold behaviour that must not change.
 - Not run: `npm run check`, browser tests and Storybook build (no file of the frontend and no data type of the protocol changed, only one description), the sidecar build and its smoke test, `cargo check`, the desktop window.

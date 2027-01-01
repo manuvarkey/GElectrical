@@ -309,7 +309,7 @@ PROGRAM_ERROR = 'Not checked because of a program error: %s'
 class Missing:
     """An input of a rule that could not be read. ``reason`` names the
     missing data in plain words. ``fails`` is set where the rule fails instead
-    (owner, 2026-12-23): a device without a trip curve (D1), or a line without
+    (owner, 2026-12-23): no device above has a trip curve (ADR 0107), or a line without
     a load end. ``shown``: the reason is shown with the failed rule."""
 
     def __init__(self, reason, fails=False, as_none=False, shown=False):
@@ -605,6 +605,9 @@ ELECTRICAL_RULES = (
          when="e.r.sel_result in ('Total', 'Partial')",
          inputs={'selectivity': Each(SELF, 'e.r.sel_result')},
          check="selectivity != 'Partial'", level=WARNING),
+    # P-06 only lists devices. The checks use the next device above that has a trip curve (ADR 0107)
+    Rule('P-06', 'Breakers, fuses and overload relays without a usable trip curve. The checks use the next device above',
+         None, constants.PROTECTION_ELEMENT_CODES, when='e.curve_missing', check='False', level=WARNING),
     # VOLTAGE AND LOADS
     Rule('V-01', 'Voltage drop % < X %', 'IEC 60364-5-52 525', constants.LOAD_ELEMENT_CODES,
          inputs={'drop_perc': Each(UPSTREAM_NODE, 'e.r.delv_perc_max')},
@@ -889,7 +892,7 @@ class RuleChecker:
 
         A missing input is left out of the names, so a check that reads it stops there. That
         gives Not checked, unless the input is a device without a trip curve, which fails the
-        rule (D1). A check that does not read the missing input is decided as usual."""
+        rule (ADR 0107). A check that does not read the missing input is decided as usual."""
         absent = [name for name, value in inputs.items() if isinstance(value, Missing) and value.as_none]
         missing = {name: value for name, value in inputs.items() if isinstance(value, Missing) and not value.as_none}
         namespace = {**names, **{name: value for name, value in inputs.items() if name not in missing},

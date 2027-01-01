@@ -73,7 +73,7 @@ There is no import cycle when modules are loaded. The cycles are between package
 | No. | What | Where | Why it matters | Proposed solution | Effort | Risk | Results |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F1 | **Done** ([ADR 0106](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md)). The rated current of a circuit is taken from an RCCB, which gives no overcurrent protection | `gelectrical/model/earthing.py:57`, `:264-267` | Wrong disconnection limit (5 s for 0.4 s), and rule E-13 is skipped | Ask `devices_above(..., OVERCURRENT)`, as the other checks do; the same rule downwards | small | medium | **yes** |
-| F2 | **Done** ([ADR 0107](../decisions/0107-trip-curves-that-cannot-be-worked-out.md)). A part of a trip curve that cannot be evaluated is left out, and the rest is used | `gelectrical/model/protection.py:293-295` | A faulty curve file moves the selectivity limit; only the log says so | Refuse the file; in a stored project treat the curve as missing | small | low | only for faulty curves |
+| F2 | **Done** ([ADR 0107](../decisions/0107-devices-without-a-usable-trip-curve.md), in another way than proposed here). A part of a trip curve that cannot be evaluated is left out, and the rest is used | `gelectrical/model/protection.py:293-295` | A faulty curve file moves the selectivity limit; only the log says so | Refuse the file; in a stored project treat the curve as missing | small | low | only for faulty curves |
 | F3 | **Done.** Undo of a settings change does not reach the elements | `modern/backend/document.py:296-301` | The next edit calculates with the undone frequency | Call `refresh_element_settings` in `restore` | small | low | no |
 | F4 | **Done.** A library cable keeps its old impedances after a change of the grid frequency | `gelectrical/elementmodel/line.py:654` | Inspector, MCP and saved file show an old value; the analysis is right | Every line recalculates in `Line.project_settings_changed` | small | low | no |
 | F5 | **Done,** also in `get_reference_code`. Renumbering can give a reference twice | `gelectrical/model/project.py:654` | Two devices with one name in messages and reports | `removeprefix` in place of `lstrip` | small | low | no, names only |
@@ -174,7 +174,7 @@ F9 and F15: only when the combined view or a curve type is changed anyway.
 
 1. F1: does an RCCB below a cable end the final circuit? Proposed: no, as it gives no overcurrent protection. *Owner, 2027-01-01: no.*
 2. F1: a circuit type set by hand on an RCCB counts today. Shall it still count? Proposed: yes. *Owner, 2027-01-01: yes.*
-3. F2: shall a project that already holds a faulty curve open with the curve marked as missing? Proposed: yes, with a message. *Owner, 2027-01-01: yes, and a new faulty file is refused.*
+3. F2: shall a project that already holds a faulty curve open with the curve marked as missing? Proposed: yes, with a message. *Owner, 2027-01-01: the curve is missing, without a message. A rule lists the device.*
 4. Rule 4 asks for `@undoable` in the engine, but the app undoes by snapshots, so that undo code runs in tests only. Keep both, or make the snapshot the one way?
 
 ## 7. How it was checked

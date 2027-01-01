@@ -337,10 +337,10 @@ def _selectivity_checks(context, ekey, chosen):
         pair_checks = [(case, case.check()) for case in cases.get(up_key, [])]
         results = [(case, pair_check, pair_check.result()) for case, pair_check in pair_checks if pair_check]
         if not results:
-            has_curve = getattr(network.base_elements[ekey], 'line_protection_model', None) is not None
-            ref = network.base_elements[ekey].fields['ref']['value']
+            without = [device.fields['ref']['value'] for device in (network.base_elements[ekey], network.base_elements[up_key])
+                       if getattr(device, 'line_protection_model', None) is None]
             checks.append(_check(GROUP_SELECTIVITY, up_key, ekey, ruleinfo.NOT_CHECKED,
-                                 reason=REASON_NO_FAULT if has_curve else '%s has no trip curve' % ref))
+                                 reason='%s has no trip curve' % without[0] if without else REASON_NO_FAULT))
             continue
         # The verdict is that of the worst type of fault, as in the results
         worst = combine([result for _case, _pair_check, result in results])

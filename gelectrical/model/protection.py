@@ -125,6 +125,7 @@ class ProtectionModel():
         if library is not None:
             self.data_struct['library'] = library
         # Generated variables
+        self.has_error = False   # a part of the curve cannot be worked out
         self.polygon = None
         self.linestring_upper = None
         self.linestring_lower = None
@@ -231,21 +232,20 @@ class ProtectionModel():
     def evaluate_curves(self, fields, data_fields=None, scale=1):
         """Work out the points of the upper and lower curve, with the currents times ``scale``. Their
         parameters are numbers, lists and dicts as stored, or text: a safe expression over ``f``,
-        the element ``fields``, and ``d``, the parameters of the curve (``data_fields``, ADR 0011)."""
-        names = {'f': FieldDict(fields), 'd': FieldDict(data_fields or self.get_data_fields())}
-        curves = self.data_struct['data']
-        # Step 1: the curves that apply. With select_expr_list these are the ones, numbered
-        # from 1, of the first expression that is true
-        number = ''
-        if 'select_expr_list' in curves:
-            number = next((str(position) for position, expression in enumerate(curves['select_expr_list'], 1)
-                           if evaluate(expression, names, FIELD_POLICY)), None)
-        # Step 2: their points
-        lower = upper = []
-        if number is not None:
-            lower = self._points_of(curves['curve_l' + number], names, scale)
-            upper = self._points_of(curves['curve_u' + number], names, scale, lower)
-        # Step 3: the lines and the area between them, also on logarithmic axes
+        the element ``fields``, and ``d``, the parameters of the curve (``data_fields``, ADR 0011).
+
+        With an error in any part there is no curve, as the rest of it would be a wrong one (ADR 0107).
+        An expression that is not allowed is reported, as it may be an attempt to run code."""
+        self.has_error = False
+        try:
+            lower, upper = self._points(fields, data_fields, scale)
+        except ExpressionNotAllowed:
+            raise
+        except Exception:   # the data is from a file, so any error is possible
+            log.exception('Trip curve of %s has an error and is not used', self.title)
+            self.has_error = True
+            lower = upper = []
+        # The lines and the area between them, also on logarithmic axes
         self.linestring_upper, self.linestring_upper_log = LineString(upper), LineString(np.log10(upper))
         self.linestring_lower, self.linestring_lower_log = LineString(lower), LineString(np.log10(lower))
         if self.linestring_upper and self.linestring_lower:
@@ -254,6 +254,22 @@ class ProtectionModel():
         else:
             self.polygon = Polygon()
             self.polygon_log = Polygon()
+
+    def _points(self, fields, data_fields, scale):
+        """``(lower, upper)``: the points of the two curves. Empty for a release that is switched off"""
+        names = {'f': FieldDict(fields), 'd': FieldDict(data_fields or self.get_data_fields())}
+        curves = self.data_struct['data']
+        # Step 1: the curves that apply. With select_expr_list these are the ones, numbered
+        # from 1, of the first expression that is true
+        number = ''
+        if 'select_expr_list' in curves:
+            number = next((str(position) for position, expression in enumerate(curves['select_expr_list'], 1)
+                           if evaluate(expression, names, FIELD_POLICY)), None)
+        if number is None:
+            return [], []
+        # Step 2: their points
+        lower = self._points_of(curves['curve_l' + number], names, scale)
+        return lower, self._points_of(curves['curve_u' + number], names, scale, lower)
 
     @staticmethod
     def _points_of(curve, names, scale, lower=None):
@@ -276,26 +292,21 @@ class ProtectionModel():
             if name not in CURVE_FUNCTIONS:
                 # The function is given by an expression, for example the choice of the user
                 name = evaluate(name, names, FIELD_POLICY)
-            function = CURVE_FUNCTIONS.get(name) if isinstance(name, str) else None
-            if function is None:
-                continue
-            try:
-                if len(parameters) == 1 and isinstance(parameters[0], dict):
-                    values = {key: value(parameter) for key, parameter in parameters[0].items()}
-                    part_i, part_t = function(**values)
-                    t_max = values.get('t_max')
-                    if t_max is not None and lower is not None and currents and limited(t_max, currents[-1]):
-                        part_i, part_t = limit_time(currents[-1], part_i, part_t, t_max)
-                else:
-                    part_i, part_t = function(*map(value, parameters))
-            except ExpressionNotAllowed:
-                raise  # possible code injection: reported, never skipped
-            except Exception:
-                log.exception('Error evaluating curve - data skipped')
-                continue
+            function = CURVE_FUNCTIONS[name]
+            if len(parameters) == 1 and isinstance(parameters[0], dict):
+                values = {key: value(parameter) for key, parameter in parameters[0].items()}
+                part_i, part_t = function(**values)
+                t_max = values.get('t_max')
+                if t_max is not None and lower is not None and currents and limited(t_max, currents[-1]):
+                    part_i, part_t = limit_time(currents[-1], part_i, part_t, t_max)
+            else:
+                part_i, part_t = function(*map(value, parameters))
             currents += part_i
             times += part_t
-        return np.array([currents, times]).T*[scale, 1]
+        points = np.array([currents, times]).T*[scale, 1]
+        if not np.isfinite(points).all():
+            raise ValueError('A point of the curve is not a number')
+        return points
 
     def get_graph_model(self):
         return copy.deepcopy(self.data_struct['graph_model'])
