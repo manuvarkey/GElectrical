@@ -7246,7 +7246,7 @@ design, MCP, properties and reports (163 passed, 2 skipped), the baseline and it
 
 ## Prospective peak in the report and the graph (2027-01-01)
 
-*Current on branch `claude/icw-time-c177`, not merged; the owner decides on the moved baseline values.* Backlog C190,
+*Current.* The owner approved the moved baseline values on 2027-01-01. Backlog C190,
 [ADR 0059 A1](../decisions/0059-let-through-data-and-short-circuit-selectivity.md).
 
 - The factor n of IEC 60947-2 Table 2 is the peak divided by the rms current. The code had √2 a second time.

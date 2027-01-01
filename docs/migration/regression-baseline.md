@@ -129,7 +129,11 @@ The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.m
 
 No update is pending.
 
-Applied on 2027-01-01: let-through data only within half a cycle, and the DC part of the fault current ([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)
+Applied on 2027-01-01: prospective peak in the selectivity table of the report with the peak factor of the fault ([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)
+addendum A1, C190), approved by the owner on 2027-01-01. Only `report.txt` of 9 projects changed: 49 values of this column and the note below the table. No result and
+no verdict moved. The values before and after are in the [validation log](validation.md).
+
+Before that, also on 2027-01-01: let-through data only within half a cycle, and the DC part of the fault current ([ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)
 addendum B, C182), accepted by the owner on 2026-12-31, and for the selectivity of Q1 on 2027-01-01. The values before and after are in the [validation log](validation.md):
 
 | File | Change |
