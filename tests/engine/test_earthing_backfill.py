@@ -361,6 +361,8 @@ def test_density_at_the_edge_of_the_soil_and_at_the_metal(kind, values, edge, me
     assert density['ok'] and not soil_side['metal'] and inside['metal']
     peaks = results.highest_element_densities(layout, solved, layout['currents'])
     rows = {row['caption']: row['value'] for row in results.electrode_results(layout, {'A': 'A'}, density, peaks)[uid]}
+    # The highest value is not that of the metal, so its row names the place
+    assert rows['Highest density, at the edge of the backfill'] >= soil_side['value'] and 'Highest density' not in rows
     assert rows['Current density, at the metal'] == inside['value'] and rows['Limit, at the metal'] == inside['limit']
 
 

@@ -57,6 +57,7 @@ def electrode_currents(layout, currents):
 # very short part of an electrode it becomes very high. Real soil changes gradually, and the heat spreads, so such a part is
 # judged together with what is next to it. 1 m is our choice, not from a standard (ADR 0105)
 JUDGED_LENGTH = 1.0
+EDGE = 'at the edge of the backfill'    # where the soil starts, in the words of the results
 
 
 def densities(project, layout, currents, t_s=None):
@@ -91,7 +92,7 @@ def _checks(electrode, parts, ground, limit):
     backfill, rho = backfill_of(electrode), layer_resistivities(ground)
     # Step 1: the surfaces that give current: [(words, is it metal in a backfill, {layer: m²}, {layer: A/m²})]
     edges = {layer: surface for layer, (_current, surface) in parts.items()}
-    places = [('at the edge of the backfill' if backfill else '', False, edges, {layer: limit.at(rho[layer]) for layer in parts})]
+    places = [(EDGE if backfill else '', False, edges, {layer: limit.at(rho[layer]) for layer in parts})]
     if backfill:
         # The metal is divided between the layers as the edge of the backfill is
         share = geometry.surface(electrode)/sum(edges.values())
@@ -233,9 +234,12 @@ def electrode_results(layout, names, density=None, peaks=None):
         if density and item['uid'] in density['checks']:
             rows += _density_rows(density['checks'][item['uid']], density['standard'])
             if peaks and item['uid'] in peaks:
-                rows.append(_row('Highest density', max(peaks[item['uid']].values()), 'A/m²', 'At the element with the highest current '
-                                 'density. More current flows into the soil near the ends and edges, so this is above the '
-                                 'average. It depends on the element size and is not compared with the limit.'))
+                # The elements are those of the edge of the soil, also with backfill
+                place = EDGE if backfill_of(item) else ''
+                rows.append(_row('Highest density' + (', ' + place if place else ''), max(peaks[item['uid']].values()), 'A/m²',
+                                 'At the element with the highest current density%s. More current flows into the soil near the '
+                                 'ends and edges, so this is above the average there. It depends on the element size and is not '
+                                 'compared with the limit.' % (' ' + place if place else '')))
         rows.append(_row('UE', voltages[network], 'V', 'Size of the voltage of %s, and so of this electrode, to remote earth.'
                          % names.get(network, '')))
         results[item['uid']] = rows
