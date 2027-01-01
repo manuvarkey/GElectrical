@@ -222,7 +222,7 @@
     "status_floating": false,
     "status_inactivate": false,
     "type": "float",
-    "unit": "Ohm.m",
+    "unit": "Ω·m",
     "value": 100
    },
    "sub_head_disc_times": {
@@ -689,7 +689,7 @@
     "status_floating": false,
     "status_inactivate": false,
     "type": "float",
-    "unit": "Ohm",
+    "unit": "Ω",
     "value": 0
    },
    "run_diagnostics": {
@@ -833,7 +833,7 @@
     "status_floating": false,
     "status_inactivate": false,
     "type": "float",
-    "unit": "Ohm",
+    "unit": "Ω",
     "value": 0
    }
   }
@@ -945,7 +945,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uF",
+       "unit": "µF",
        "value": 0
       },
       "name": {
@@ -1150,7 +1150,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "degree",
+       "unit": "°",
        "value": 0
       },
       "vm_pu": {
@@ -1230,7 +1230,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       }
      },
@@ -2259,7 +2259,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.1
       },
       "ref": {
@@ -2307,7 +2307,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.3
       }
      },
@@ -3063,7 +3063,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],

@@ -2053,7 +2053,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9909 < -30.38"
   },
   "vn_kv": {

@@ -39,7 +39,7 @@ and make them only when asked. State the limits and assumptions you used.
 | The on-load tap changer of ... is at its limit (category `Load Flow`) | The tap cannot bring the voltage nearer to the nominal one. `tap_result` of the transformer gives the final position and its limits (balanced power flow only) | More tap positions, correct `vm_pu` of the grid or the rated voltages, or less load |
 | The nominal voltages at the two ends are different | A line or switch joins networks of different nominal voltage | Insert a transformer or correct `vn_kv` |
 | A rated voltage of the transformer does not fit to the network connected to it | Transformer `vn_hv_kv`/`vn_lv_kv` differ from the connected networks | Correct the transformer or source voltages |
-| R or X is almost zero or very high / The impedance of the transformer is almost zero or very high | Below 0.001 Ohm or above 100 Ohm: a very short line, or a wrong unit | Check `length_km` and impedances, or vk, rated power and voltages of the transformer |
+| R or X is almost zero or very high / The impedance of the transformer is almost zero or very high | Below 0.001 Ω or above 100 Ω: a very short line, or a wrong unit | Check `length_km` and impedances, or vk, rated power and voltages of the transformer |
 | The nominal voltage here is not known / A value is missing or not possible | Nothing gives this node a voltage, or a field value is missing or non-physical | Inspect the listed elements |
 | Several grids, or a grid and a generator, are connected to the same node | Each of them holds the voltage | Same set voltages, or separate them or use a changeover switch |
 | These switches are connected in parallel | Switches in parallel between the same nodes | Remove the redundant switch, if it is not intended |
@@ -92,7 +92,7 @@ downstream.
 | E-01 | Earthing system override allowed below the upstream system | Failed | `TN-C-S` only below TN-C, `TT` not below IT | Correct the busbar override or the source system |
 | E-02 | Sources of a zone have the same earthing system | Failed | All sources feeding one zone | Make the source systems equal |
 | E-03 | TN-S zone fed by a single source at a time | Warning | Parallel TN-S sources (several N-PE bonds) | Single central earthing point, or a change-over switch |
-| E-04 | TN-C: PEN conductor at least 10 sq.mm Cu / 16 sq.mm Al | Failed | Lines with `cpe` = Neutral (PEN) | Larger neutral, TN-C-S split upstream |
+| E-04 | TN-C: PEN conductor at least 10 mm² Cu / 16 mm² Al | Failed | Lines with `cpe` = Neutral (PEN) | Larger neutral, TN-C-S split upstream |
 | E-05 | TN-C: no switching device opens the PEN conductor | Failed | Poles SPN, DP, TPN, FP in TN-C | TP devices |
 | E-06 | TN-C: no RCD in a TN-C system | Failed | RCCB/RCBO in TN-C | Split to TN-C-S upstream of the RCD |
 | E-08 | TT: RA x IΔn ≤ UL for the RCD | Failed | RA (impedance from the exposed parts to earth through return conductors and electrodes) times the RCD `I0` | Lower RA, more sensitive RCD; a warning lists RCDs whose exposed parts reach no earth |

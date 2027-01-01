@@ -55,7 +55,7 @@
           <tbody>
             <tr v-for="row in component.rows" :key="row.caption">
               <th scope="row" :data-tooltip="row.tooltip">{{ row.caption }}</th>
-              <td class="eui-numeric">{{ short(row.value, 4) }} {{ UNITS[row.unit] ?? row.unit }}</td>
+              <td class="eui-numeric">{{ short(row.value, 4) }} {{ row.unit }}</td>
             </tr>
           </tbody>
         </table>
@@ -108,7 +108,6 @@ import { changedValue, type EarthingDesign } from "./useEarthingDesign";
 const props = defineProps<{ design: EarthingDesign }>();
 const tab = ref("properties");
 const layout = computed(() => props.design.layout);
-const UNITS: Record<string, string> = { Ohm: "Ω" };
 
 function name(uid: string | null): string {
   return layout.value?.networks.find((item) => item.uid === uid)?.name ?? "";

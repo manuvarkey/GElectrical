@@ -7076,6 +7076,42 @@ Tests:
 - The message was looked at in the browser in both themes. It stays until the user closes it.
 - Not run: sidecar and desktop checks.
 
+## Units with their symbols (2026-12-31, branch `claude/unit-symbols`)
+
+*Current.* Backlog C186. Wording only: no calculated value, stored value or verdict moves.
+
+| Before | Now | Where |
+| --- | --- | --- |
+| Ohm, Ohm/km, Ohm.m | Ω, Ω/km, Ω·m | Fields, results, reports, label of the extended Ward element |
+| degC | °C | Fields, tooltips |
+| deg, degree, pu < deg | °, pu < ° | Fields, results, axis of the voltage angle, earthing layouts |
+| uF, uS/km | µF, µS/km | Fields, results, report |
+| sq.mm. | mm² | Fields, title of rule E-04, tooltip |
+| Time (Hr) | Time (h) | Axis of load profiles and time series |
+| I2t IN A2S | I²t IN A²s | Axis label of the let-through chart |
+
+These stay: names of library items (*185sq.mm, 3C, ...*), as projects refer to them by name; field codes and keys of the library and
+standards files (`r_ohm_per_km`, `beta_degC`); the `<` in values such as *1.04 < -29.96*, which is a result text; a log line with degC, as the
+log goes to the error output, which is not always UTF-8 on Windows; *CURRENT IN AMPERES* and *TIME IN SECONDS*, which are words;
+labels for screen readers (*in ohm*); comments in the code. Project files hold no units.
+
+Proof: all 24 baseline projects were captured with the code before and after. 744 of 1035 files are identical. The other files differ in 10812 texts, each
+exactly the old text with the unit replaced, and in the drawing of `cov_xward` (its label). Every number is identical, without a tolerance.
+The owner approved the update of `tests/baseline/`, applied on 2027-01-01 ([regression baseline 6.1](regression-baseline.md#61-pending-baseline-update-current)): the wording tool took 226
+files; 3959 texts in 106 files are in strict places and were replaced by a script. The diff of `tests/baseline/` holds unit texts only, no number. A second capture of
+both versions on one other machine gave the same result.
+
+Tests:
+
+- Engine: 3310 passed, 24 expected failures. Services: 541 passed, 24 failed, 2 skipped. The 24 compare with the baseline texts and pass with the updated copy.
+- Baseline: 47 of 76 fail until the update, for these texts only.
+- The parts of `npm run check` pass. The browser tests of EngineeringUI need the installed Chromium instead of the pinned one here.
+- Browser tests: 52 passed, 2 failed (`labels.spec.ts`, label widths), the same two as before.
+- Sidecar build and smoke test pass.
+- Looked at: PDF report of `cov_earthing`, drawing of `cov_xward`, Excel tables of a line and a Ward element (read back), properties and results panel in both themes.
+  The three fonts that are delivered have all the symbols.
+- Not run: desktop checks, Windows. Storybook was not built, as EngineeringUI did not change.
+
 ## Earthing design: backfill around electrodes (2026-12-31)
 
 *Current.* [ADR 0104](../decisions/0104-earthing-backfill.md), backlog 3b and E08. Library `earthing` 3.2.0.

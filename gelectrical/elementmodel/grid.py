@@ -47,7 +47,7 @@ External grids represent the higher level power grid connection and are modelled
         self.fields = {'ref':     self.get_field_dict('str', 'Reference', '', 'G?'),
                        'name':     self.get_field_dict('str', 'Name', '', 'EXTERNAL GRID'),
                        'vm_pu':    self.get_field_dict('float', 'Vm', 'pu', 1),
-                       'va_degree':    self.get_field_dict('float', 'Vm<', 'degree', 0),
+                       'va_degree':    self.get_field_dict('float', 'Vm<', '°', 0),
                        'vn_kv':    self.get_field_dict('float', 'Vn', 'kV', 11),
                        's_sc_max_mva':      self.get_field_dict('float', 'Ssc_max', 'MVA', 500),
                        's_sc_min_mva':      self.get_field_dict('float', 'Ssc_min', 'MVA', 100),

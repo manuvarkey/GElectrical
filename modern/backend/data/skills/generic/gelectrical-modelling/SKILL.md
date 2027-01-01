@@ -73,12 +73,12 @@ right).
   *earth networks*, a project list (listed by `get_topology`, edited with
   the `batch` tool `edit_earth_networks` {set: [{uid|ref, name, r_earth,
   notes}], delete: [uid]}; `r_earth` is the resistance to remote earth in
-  Ohm, 0 = ideal earth, 10 if a new network gives none; a new network's
+  Ω, 0 = ideal earth, 10 if a new network gives none; a new network's
   `ref` is used as "$ref" in a network field of a later `insert` or
   `set_fields` in the same batch; `links` {set: [{uid?, a, b, r_ohm,
   x_ohm, name, notes}], delete: [uid]} adds or changes *earth links*,
   buried conductors between two networks that belong to no line, with an
-  impedance in Ohm, never 0: for no impedance use one network; listed by
+  impedance in Ω, never 0: for no impedance use one network; listed by
   `get_topology` as `earth_links`). `soil_couplings` there lists the networks
   that act on each other through the soil, with their transfer resistance; it
   comes from the earthing layouts and is read only. Elements
@@ -99,7 +99,7 @@ right).
   applies its preset in the same undo step: TN and TT earth an *Isolated*
   neutral (*Solid*), IT isolates a *Solid* one, TN puts a neutral on no
   network onto RE, a busbar set to `TT` gets its own electrode `RA <ref>`
-  of 10 Ohm (enter the real RA); values given in the same `set_fields` win.
+  of 10 Ω (enter the real RA); values given in the same `set_fields` win.
   Only that element changes (a new project default changes none). Two
   elements share an electrode by naming the same network. Enter each
   electrode once per node. Lines: IEC cable and custom cables `return_conductor` (*Connected at

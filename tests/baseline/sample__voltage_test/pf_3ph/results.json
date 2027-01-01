@@ -286,7 +286,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9983 < -0.11"
   },
   "vm_b_pu": {
@@ -302,7 +302,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "1.0008 < -119.95"
   },
   "vm_c_pu": {
@@ -318,7 +318,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "1.0008 < 120.05"
   },
   "vn_kv": {

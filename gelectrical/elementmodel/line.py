@@ -101,7 +101,7 @@ Creates a generic line element.
 
 Use this element for MV/ HV cables and overhead lines if the parameters of the lines are known.
 
-A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV cable laid in ground.
+A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV cable laid in ground.
 """
 
     def __init__(self, cordinates=(0,0), calculate=True, **kwargs):
@@ -157,20 +157,20 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
                                                          selection_list=['None', 'PE', 'N', 'PE+N', 'PEN'] ),
                        'in_service':    self.get_field_dict('bool', 'In Service ?', '', True),
                        'head_par' : self.get_field_dict('heading', 'Parameters', '', ''),
-                       'r_ohm_per_km':  self.get_field_dict('float', 'R', 'Ohm/km', 0.1),
-                       'x_ohm_per_km':  self.get_field_dict('float', 'X', 'Ohm/km', 0.1),
+                       'r_ohm_per_km':  self.get_field_dict('float', 'R', 'Ω/km', 0.1),
+                       'x_ohm_per_km':  self.get_field_dict('float', 'X', 'Ω/km', 0.1),
                        'c_nf_per_km':   self.get_field_dict('float', 'C', 'nF/km', 0),
-                       'g_us_per_km':   self.get_field_dict('float', 'G', 'uS/km', 0),
-                       'r0n_ohm_per_km': self.get_field_dict('float', 'R0n', 'Ohm/km', 0.1),
-                       'x0n_ohm_per_km': self.get_field_dict('float', 'X0n', 'Ohm/km', 0.1),
+                       'g_us_per_km':   self.get_field_dict('float', 'G', 'µS/km', 0),
+                       'r0n_ohm_per_km': self.get_field_dict('float', 'R0n', 'Ω/km', 0.1),
+                       'x0n_ohm_per_km': self.get_field_dict('float', 'X0n', 'Ω/km', 0.1),
                        'c0n_nf_per_km':  self.get_field_dict('float', 'C0n', 'nF/km', 0),
-                       'r0g_ohm_per_km': self.get_field_dict('float', 'R0g', 'Ohm/km', 0.1),
-                       'x0g_ohm_per_km': self.get_field_dict('float', 'X0g', 'Ohm/km', 0.1),
+                       'r0g_ohm_per_km': self.get_field_dict('float', 'R0g', 'Ω/km', 0.1),
+                       'x0g_ohm_per_km': self.get_field_dict('float', 'X0g', 'Ω/km', 0.1),
                        'c0g_nf_per_km':  self.get_field_dict('float', 'C0g', 'nF/km', 0),
                        'working_temp_degree': self.get_field_dict('float', 
-                                                        'Ti', 'degC', 70,
+                                                        'Ti', '°C', 70,
                                                         alter_structure=True),
-                       'endtemp_degree':self.get_field_dict('float', 'Tf', 'degC', 160,
+                       'endtemp_degree':self.get_field_dict('float', 'Tf', '°C', 160,
                                                                 alter_structure=True),
                        'max_i_ka':      self.get_field_dict('float', 'Iz', 'kA', 0.1,
                                                                     alter_structure=True),
@@ -190,7 +190,7 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         # Earth resistivity along this line. When set (not 0) it replaces the
         # project value (Earthing page). Every line shows and uses it except
         # bus trunking (ADR 0038, owner 2026-12-14).
-        self.fields['soil_resistivity'] = self.get_field_dict('float', 'Earth resistivity', 'Ohm.m', 0,
+        self.fields['soil_resistivity'] = self.get_field_dict('float', 'Earth resistivity', 'Ω·m', 0,
                                                               alter_structure=True)
         self.update_soil_resistivity_field()
         self.update_circuit_spacing_field()
@@ -223,9 +223,9 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         self.fields['return_conductor'] = return_conductor_field()
         # Earth return zero sequence worked out from D, shown (read only)
         # where it is used: return conductor not connected at both ends
-        self.fields['r0e_ohm_per_km'] = self.get_field_dict('float', 'R0 earth return (calculated)', 'Ohm/km', 0,
+        self.fields['r0e_ohm_per_km'] = self.get_field_dict('float', 'R0 earth return (calculated)', 'Ω/km', 0,
                                                             status_inactivate=True, status_enable=False)
-        self.fields['x0e_ohm_per_km'] = self.get_field_dict('float', 'X0 earth return (calculated)', 'Ohm/km', 0,
+        self.fields['x0e_ohm_per_km'] = self.get_field_dict('float', 'X0 earth return (calculated)', 'Ω/km', 0,
                                                             status_inactivate=True, status_enable=False)
         # R and R0g decide whether the choice is shown
         self.fields['r_ohm_per_km']['alter_structure'] = True
@@ -250,7 +250,7 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         (IEC 60909-0 eq. 14), so :meth:`sc_resistances` converts it.
 
         The field goes right after the zero sequence values it applies to."""
-        field = self.get_field_dict('float', 'Temperature of R values', 'degC', 20)
+        field = self.get_field_dict('float', 'Temperature of R values', '°C', 20)
         fields = {}
         for code, value in self.fields.items():
             fields[code] = value
@@ -299,7 +299,7 @@ A new line starts with the data of a 3x185 sq.mm aluminium XLPE armoured 11 kV c
         except (KeyError, TypeError):
             return self.fields
         fields = dict(self.fields)
-        fields['soil_resistivity'] = dict(field, type='str', value='%g' % rho, unit='Ohm.m (project value)')
+        fields['soil_resistivity'] = dict(field, type='str', value='%g' % rho, unit='Ω·m (project value)')
         return fields
 
     def update_soil_resistivity_field(self):
@@ -966,7 +966,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         
         # Add new fields
         self.fields['head_line'] = self.get_field_dict('heading', 'Line sizing', '', '')
-        self.fields['conductor_cross_section'] = self.get_field_dict('float', 'Phase nominal\ncross-sectional area', 'sq.mm.', 
+        self.fields['conductor_cross_section'] = self.get_field_dict('float', 'Phase nominal\ncross-sectional area', 'mm²', 
                                                                      25, selection_list=cross_sections_cu,
                                                                      alter_structure=True)
         self.fields['perc_3rd_harm'] = self.get_field_dict('int', '3rd harmonic content\nof line current', '%', 0,
@@ -989,7 +989,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                                                 selection_list=self.cpe_materials,
                                                                 alter_structure=True,
                                                                 status_enable=False)
-        self.fields['armour_cross_section'] = self.get_field_dict('float', 'Armour nominal\ncross-sectional area', 'sq.mm.', 
+        self.fields['armour_cross_section'] = self.get_field_dict('float', 'Armour nominal\ncross-sectional area', 'mm²', 
                                                                   77, alter_structure=True,
                                                                   status_enable=False)
         self.fields['cpe_material'] = self.get_field_dict('str', 'CPE material', '', self.cpe_materials[0], 
@@ -1000,7 +1000,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                                                 selection_list=self.cpe_insulation,
                                                                 alter_structure=True,
                                                                 status_enable=False)
-        self.fields['cpe_cross_section'] = self.get_field_dict('float', 'CPE nominal\ncross-sectional area', 'sq.mm.', 
+        self.fields['cpe_cross_section'] = self.get_field_dict('float', 'CPE nominal\ncross-sectional area', 'mm²', 
                                                                0, alter_structure=True,
                                                                status_enable=False)
         self.fields['armour_sc_current_rating'] = self.get_field_dict('float', 'Isc armour (1s)', 'kA', 0, status_inactivate=True, status_enable=False)
@@ -1017,9 +1017,9 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                                          alter_structure=True)
         self.fields['no_of_layers'] = self.get_field_dict('str', '# of layers', '', '1', selection_list=['1'],
                                                           alter_structure=True)
-        self.fields['ambient_temp'] = self.get_field_dict('int', 'Ambient temperature', 'degC', 30, selection_list=ambient_temps_pvc,
+        self.fields['ambient_temp'] = self.get_field_dict('int', 'Ambient temperature', '°C', 30, selection_list=ambient_temps_pvc,
                                                           alter_structure=True)
-        self.fields['ground_temp'] = self.get_field_dict('int', 'Ground temperature', 'degC', 20, selection_list=ambient_temps_pvc,
+        self.fields['ground_temp'] = self.get_field_dict('int', 'Ground temperature', '°C', 20, selection_list=ambient_temps_pvc,
                                                          status_enable=False,
                                                          alter_structure=True)
         self.fields['soil_thermal_resistivity'] = self.get_field_dict('float', 'Soil thermal resistivity', 'K·m/W', 2.5, 
@@ -1508,7 +1508,7 @@ Use this element for overhead lines where parameters of the line are not known b
                                                          selection_image_list=self.laying_types_images,
                                                          alter_structure=True)
         self.fields['conductor_cross_section'] = self.get_field_dict('float', 'Phase nominal\ncross-sectional area', 
-                                                                    'sq.mm.', 50, alter_structure=True)
+                                                                    'mm²', 50, alter_structure=True)
         self.fields['dims_d'] = self.get_field_dict('float', 'D', 'm', 0.8, status_enable=False, alter_structure=True)
         self.fields['dims_dia'] = self.get_field_dict('float', 'Conductor Diameter', 'mm', 10, alter_structure=True)
         self.fields['dims_d1'] = self.get_field_dict('float', 'D1', 'm', 0.9, alter_structure=True)
@@ -1525,14 +1525,14 @@ Use this element for overhead lines where parameters of the line are not known b
                                                                 selection_list=self.cpe_materials,
                                                                 alter_structure=True,
                                                                 status_enable=False)
-        self.fields['armour_cross_section'] = self.get_field_dict('float', 'Armour nominal\ncross-sectional area', 'sq.mm.', 
+        self.fields['armour_cross_section'] = self.get_field_dict('float', 'Armour nominal\ncross-sectional area', 'mm²', 
                                                                   100, alter_structure=True,
                                                                   status_enable=False)
         self.fields['screen_material'] = self.get_field_dict('str', 'Screen material', '', self.screen_materials[0],
                                                              selection_list=self.screen_materials,
                                                              alter_structure=True, status_enable=False)
         self.fields['screen_cross_section'] = self.get_field_dict('float', 'Screen nominal\ncross-sectional area',
-                                                                  'sq.mm.', 25, alter_structure=True,
+                                                                  'mm²', 25, alter_structure=True,
                                                                   status_enable=False)
         self.fields['screen_dia'] = self.get_field_dict('float', 'Screen mean diameter', 'mm', 30,
                                                         alter_structure=True, status_enable=False)
@@ -1863,17 +1863,17 @@ Creates a bus trunking element with known parameters.
         self.fields['x_ohm_per_km']['alter_structure'] = True
         # New fields
         self.fields['head_addnlpar'] = self.get_field_dict('heading', 'Additional parameters', '', '')
-        self.fields['r_n_ohm_per_km'] = self.get_field_dict('float', 'Rn', 'Ohm/km', 0.1,
+        self.fields['r_n_ohm_per_km'] = self.get_field_dict('float', 'Rn', 'Ω/km', 0.1,
                                                           alter_structure=True)
-        self.fields['x_n_ohm_per_km'] = self.get_field_dict('float', 'Xn', 'Ohm/km', 0.1,
+        self.fields['x_n_ohm_per_km'] = self.get_field_dict('float', 'Xn', 'Ω/km', 0.1,
                                                           alter_structure=True)
         # Conductor that carries the earth fault current back (backlog C79)
         self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', constants.LINE_CPE_SEPARATE,
                                                  selection_list=list(constants.LINE_CPE_VALUES),
                                                  alter_structure=True)
-        self.fields['r_pe_ohm_per_km'] = self.get_field_dict('float', 'Rpe', 'Ohm/km', 0.1,
+        self.fields['r_pe_ohm_per_km'] = self.get_field_dict('float', 'Rpe', 'Ω/km', 0.1,
                                                           alter_structure=True)
-        self.fields['x_p_pe_ohm_per_km'] = self.get_field_dict('float', 'Xp-pe', 'Ohm/km', 0.5,
+        self.fields['x_p_pe_ohm_per_km'] = self.get_field_dict('float', 'Xp-pe', 'Ω/km', 0.5,
                                                           alter_structure=True)
         self.fields['i_cw'] = self.get_field_dict('float', 'Icw (1s)', 'kA', 1,
                                                           alter_structure=True)

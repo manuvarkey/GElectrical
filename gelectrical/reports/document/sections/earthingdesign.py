@@ -186,7 +186,7 @@ def _place(item):
         return '(%g, %g) to (%g, %g)' % (xa, ya, xb, yb)
     text = '(%g, %g)' % (item['values']['x'], item['values']['y'])
     angle = item['values'].get('angle')
-    return text + (', turned %g deg' % angle if angle else '')
+    return text + (', turned %g°' % angle if angle else '')
 
 
 def _columns(*columns):
@@ -224,11 +224,11 @@ class EarthingDesignSection(SectionKind):
         ground = layouts.soil(project, layout)
         layered = layouts.is_layered(ground)
         if layered:
-            rows = [Row('Soil resistivity of the upper layer', Cell(ground.rho, 'Ohm.m')),
-                    Row('Soil resistivity of the lower layer', Cell(ground.rho_lower, 'Ohm.m')),
+            rows = [Row('Soil resistivity of the upper layer', Cell(ground.rho, 'Ω·m')),
+                    Row('Soil resistivity of the lower layer', Cell(ground.rho_lower, 'Ω·m')),
                     Row('Depth of the upper layer', Cell(ground.layer_depth, 'm'))]
         else:
-            rows = [Row('Soil resistivity (uniform)', Cell(ground.rho, 'Ohm.m'))]
+            rows = [Row('Soil resistivity (uniform)', Cell(ground.rho, 'Ω·m'))]
         rows += [Row('Limits of the touch and step voltage', Cell(values['limit'])),
                  Row('Fault duration', Cell(layouts.time_text(t_s))), Row('Fault duration from', Cell(basis))]
         if limits['touch'] is not None:
@@ -239,7 +239,7 @@ class EarthingDesignSection(SectionKind):
             where = 'the electrodes' if not layered else 'electrodes in the %s layer' % layer
             rows.append(Row('Permissible current density at %s' % where, Cell(limit, 'A/m²', decimals=0)))
         if values['surface_layer'] and values['limit'] in (layouts.LIMIT_IEEE80_50, layouts.LIMIT_IEEE80_70):
-            rows.append(Row('Surface layer', Cell('%g Ohm.m, %g m thick' % (values['surface_rho'],
+            rows.append(Row('Surface layer', Cell('%g Ω·m, %g m thick' % (values['surface_rho'],
                                                                            values['surface_thickness']))))
         blocks = [Heading(values['name'], anchor), KeyValues(tuple(rows))]
         if layered:
@@ -343,14 +343,14 @@ class EarthingDesignSection(SectionKind):
         note.append('Difference: + if the reading is above the curve of the soil found.')
         blocks = [Heading('Soil measurements', anchor + '-measurements', 4),
                   Table('design-measurements', _columns(
-                      ('Sl.No.', 10, False), ('Used', 10, False), ('Spacing (m)', 18, True), ('Resistance (Ohm)', 21, True),
-                      ('Resistivity (Ohm.m)', 21, True), ('Difference from curve (%)', 20, True)), rows, style='fixed'),
+                      ('Sl.No.', 10, False), ('Used', 10, False), ('Spacing (m)', 18, True), ('Resistance (Ω)', 21, True),
+                      ('Resistivity (Ω·m)', 21, True), ('Difference from curve (%)', 20, True)), rows, style='fixed'),
                   Text(tuple(note), 'note'), self._measurement_figure(context, found)]
         # Step 2: the soil found, and what to know about it
         soil = found['soil']
         if soil:
-            blocks += [KeyValues((Row('Upper layer found', Cell(layouts.plain(soil['rho_upper']), 'Ohm.m')),
-                                  Row('Lower layer found', Cell(layouts.plain(soil['rho_lower']), 'Ohm.m')),
+            blocks += [KeyValues((Row('Upper layer found', Cell(layouts.plain(soil['rho_upper']), 'Ω·m')),
+                                  Row('Lower layer found', Cell(layouts.plain(soil['rho_lower']), 'Ω·m')),
                                   Row('Depth of the upper layer found', Cell(layouts.plain(soil['layer_depth']), 'm')),
                                   Row('Largest difference between readings and curve',
                                       Cell('%.1f' % found['largest'], '%')))),
@@ -373,7 +373,7 @@ class EarthingDesignSection(SectionKind):
                                'xval': [item['spacing'] for item in readings],
                                'yval': [item['resistivity'] for item in readings]})
         limits = [[*found['ranges'][axis], 0, 'log'] for axis in ('spacing', 'resistivity')]
-        graph = GraphImage(*limits, '', 'Spacing (m)', 'Resistivity (Ohm.m)',
+        graph = GraphImage(*limits, '', 'Spacing (m)', 'Resistivity (Ω·m)',
                            graph_params={'marker': False, 'legend': 'below'}, font=context.graph_font)
         graph.add_plots(models)
         return Figure(graph.data_url(figsize=PROFILE_SIZE))
@@ -388,7 +388,7 @@ class EarthingDesignSection(SectionKind):
                       Cell(currents.get(uid, 0.0) if has_currents else '', decimals=1),
                       Cell(rises[uid] if has_currents else '', decimals=0, fixed=True)) for k, uid in enumerate(uids))
         blocks = [Table('design-resistances', _columns(
-            ('Earth network', 37, False), ('Resistance (Ohm)', 21, True), ('Earth current (A)', 21, True),
+            ('Earth network', 37, False), ('Resistance (Ω)', 21, True), ('Earth current (A)', 21, True),
             ('UE (V)', 21, True)), rows, style='fixed')]
         if layout['fault'] and has_currents:
             blocks.append(Text(('Earth currents: line-to-earth fault at %s, %.3g kA.'
@@ -401,7 +401,7 @@ class EarthingDesignSection(SectionKind):
                       for k, a in enumerate(uids) for m in range(k + 1, len(uids)))
         if pairs:
             blocks += [Table('design-transfer', _columns(('Earth networks', 70, False),
-                                                         ('Transfer resistance (Ohm)', 30, True)), pairs, style='fixed'),
+                                                         ('Transfer resistance (Ω)', 30, True)), pairs, style='fixed'),
                        Text((TRANSFER_NOTE,), 'note')]
         check = solution['check']
         accuracy = '%d elements.' % solution['elements']

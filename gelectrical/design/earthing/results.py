@@ -240,10 +240,10 @@ def network_results(layout, names):
     voltages = network_voltages(layout, layout['currents']) if any(totals.values()) else None
     results = {}
     for k, uid in enumerate(uids):
-        rows = [_row('RE', r[k][k], 'Ohm', 'Resistance of the earth network to remote earth.')]
+        rows = [_row('RE', r[k][k], 'Ω', 'Resistance of the earth network to remote earth.')]
         for m, other in enumerate(uids):
             if m != k:
-                rows.append(_row('RT to %s' % names.get(other, ''), r[k][m], 'Ohm', 'Transfer resistance: voltage that 1 A '
+                rows.append(_row('RT to %s' % names.get(other, ''), r[k][m], 'Ω', 'Transfer resistance: voltage that 1 A '
                                  'in one earth network causes in the other one through the soil.'))
         if voltages:
             rows += [_row('IE', signed(totals.get(uid, 0)), 'A', 'Current from the earth network into the soil. A negative '

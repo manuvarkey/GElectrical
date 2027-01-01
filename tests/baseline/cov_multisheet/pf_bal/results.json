@@ -618,7 +618,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9971 < -30.31"
   },
   "vn_kv": {
@@ -1906,7 +1906,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9935 < -30.19"
   },
   "vn_kv": {
@@ -3229,7 +3229,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "pu < deg",
+   "unit": "pu < °",
    "value": "0.9955 < -30.26"
   },
   "vn_kv": {

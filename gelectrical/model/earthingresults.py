@@ -143,7 +143,7 @@ def write_element_results(node_results, earthing, it_faults, hv_faults):
     # Step 2: IT first fault at the IT check points
     for ekey, result in it_faults.first.items():
         res = net.base_elements[ekey].res_fields
-        res['it_c_total_uf'] = get_field_dict('float', 'IT: capacitance to earth', 'uF', round(result['c_total_uf'], 6))
+        res['it_c_total_uf'] = get_field_dict('float', 'IT: capacitance to earth', 'µF', round(result['c_total_uf'], 6))
         if result['id_a'] is not None:
             res['it_id_a'] = get_field_dict('float', 'IT: first fault current Id', 'A', round(result['id_a'], 6))
             res['it_u_touch_v'] = get_field_dict('float', 'IT: touch voltage RA x Id', 'V', round(result['u_touch_v'], 6))

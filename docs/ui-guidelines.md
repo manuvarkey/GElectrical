@@ -126,6 +126,9 @@ two-tone icon grammar, used as references only).
 - **Edits:** committed on Enter or focus loss; Escape reverts the field. Invalid
   input stays in the field with the backend's message; it is never silently
   replaced.
+- **Units:** written with their symbols: Ω (U+03A9), · (U+00B7), ° (U+00B0),
+  µ (U+00B5), mm². Names of library items keep *sq.mm*, as projects refer to
+  them by name.
 - **Numbers:** unit shown beside the field; arithmetic entry allowed where it
   is today; values displayed with the field's `decimal` precision; raw value
   preserved for editing.

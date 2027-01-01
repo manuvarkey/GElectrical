@@ -463,7 +463,7 @@ def test_earthing_design_tools(runtime, client):
         {'op': 'set', 'layout': layout, 'uids': [detail['electrodes'][0]['uid']], 'changes': {'values': {'backfill': 'Concrete'}}},
         {'op': 'set_layout', 'layout': layout, 'currents': {network: 1000}}]})
     filled = client.call('run_earthing_design', {'layout': layout})['data']
-    # Half of the rod is in the layer of 50 ohm metre, which conducts better than the concrete
+    # Half of the rod is in the layer of 50 Ω·m, which conducts better than the concrete
     assert filled['result']['r'][0][0] > layered['result']['r'][0][0]
     texts = ' '.join(warning['text'] for warning in filled['warnings'])
     assert 'conducts worse than the soil around it (90 against 50' in texts and 'concrete can split' in texts

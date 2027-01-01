@@ -34,7 +34,7 @@
      0.0291,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "Pa, Pb, Pc (MW, MW, MW)",
     {}
    ],
@@ -161,7 +161,7 @@
      0.0872,
      0.0872
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P (MW)",
     {}
    ],
@@ -242,7 +242,7 @@
      1.0,
      1.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "PF ()",
     {}
    ],
@@ -359,7 +359,7 @@
      3.5,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "% Loading (%)",
     {}
    ],
@@ -441,7 +441,7 @@
      0.0291,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "Pa, Pb, Pc (MW, MW, MW)",
     {}
    ],
@@ -568,7 +568,7 @@
      0.0872,
      0.0872
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P (MW)",
     {}
    ],
@@ -649,7 +649,7 @@
      1.0,
      1.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "PF ()",
     {}
    ],
@@ -730,7 +730,7 @@
      0.0248,
      0.0248
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P Loss (MW)",
     {}
    ],
@@ -895,7 +895,7 @@
      0.0001,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P, Q (MW, MVAr)",
     {}
    ],
@@ -991,7 +991,7 @@
      0.1,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "PF ()",
     {}
    ],
@@ -1059,7 +1059,7 @@
      0.0,
      0.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "ΔV (%)",
     {}
    ],
@@ -1125,7 +1125,7 @@
      0.0,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "ΔVa, ΔVb, ΔVc (%, %, %)",
     {}
    ],
@@ -1477,7 +1477,7 @@
      0.0,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "U N-PE (V)",
     {}
    ],
@@ -1559,7 +1559,7 @@
      0.0,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "U PE (V)",
     {}
    ],
@@ -1653,7 +1653,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "Ohm",
+   "unit": "Ω",
    "value": "0.0503 + j0.0131"
   },
   "zk0_ohm_1ph_min": {
@@ -1669,7 +1669,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "Ohm",
+   "unit": "Ω",
    "value": "0.0503 + j0.0131"
   },
   "zk_ohm_1ph_max": {
@@ -1685,7 +1685,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "Ohm",
+   "unit": "Ω",
    "value": "0.0504 + j0.0145"
   },
   "zk_ohm_1ph_min": {
@@ -1701,7 +1701,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "Ohm",
+   "unit": "Ω",
    "value": "0.0503 + j0.0177"
   },
   "zk_ohm_max": {
@@ -1717,7 +1717,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "Ohm",
+   "unit": "Ω",
    "value": "0.0504 + j0.0145"
   },
   "zk_ohm_min": {
@@ -1733,7 +1733,7 @@
    "status_floating": false,
    "status_inactivate": true,
    "type": "str",
-   "unit": "Ohm",
+   "unit": "Ω",
    "value": "0.0503 + j0.0177"
   }
  },
@@ -1819,7 +1819,7 @@
      0.0,
      0.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "I (max phase) (kA)",
     {}
    ],
@@ -1901,7 +1901,7 @@
      0.0,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "IN (kA)",
     {}
    ],
@@ -1983,7 +1983,7 @@
      0.0,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "% Loading (%)",
     {}
    ],
@@ -2065,7 +2065,7 @@
      0.0,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "Pa, Pb, Pc (MW, MW, MW)",
     {}
    ],
@@ -2192,7 +2192,7 @@
      0.0,
      0.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P (MW)",
     {}
    ],
@@ -2273,7 +2273,7 @@
      1.0,
      1.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "PF ()",
     {}
    ],
@@ -2354,7 +2354,7 @@
      0.0,
      0.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P Loss (MW)",
     {}
    ],
@@ -2435,7 +2435,7 @@
      0.0,
      0.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "% P Loss (%)",
     {}
    ],
@@ -2600,7 +2600,7 @@
      0.0,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P, Q (MW, MVAr)",
     {}
    ],
@@ -2696,7 +2696,7 @@
      1.0,
      1.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "PF ()",
     {}
    ],
@@ -2828,7 +2828,7 @@
      0.0,
      0.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "I (max phase) (kA)",
     {}
    ],
@@ -2910,7 +2910,7 @@
      0.0,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "IN (kA)",
     {}
    ],
@@ -2992,7 +2992,7 @@
      0.0,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "% Loading (%)",
     {}
    ],
@@ -3074,7 +3074,7 @@
      0.0,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "Pa, Pb, Pc (MW, MW, MW)",
     {}
    ],
@@ -3201,7 +3201,7 @@
      -0.0,
      0.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P (MW)",
     {}
    ],
@@ -3282,7 +3282,7 @@
      1.0,
      1.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "PF ()",
     {}
    ],
@@ -3363,7 +3363,7 @@
      0.0,
      0.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P Loss (MW)",
     {}
    ],
@@ -3444,7 +3444,7 @@
      0.0,
      0.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "% P Loss (%)",
     {}
    ],
@@ -3609,7 +3609,7 @@
      0.0,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P, Q (MW, MVAr)",
     {}
    ],
@@ -3705,7 +3705,7 @@
      1.0,
      1.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "PF ()",
     {}
    ],
@@ -3837,7 +3837,7 @@
      0.0956,
      0.0956
     ],
-    "Time (Hr)",
+    "Time (h)",
     "I (max phase) (kA)",
     {}
    ],
@@ -3919,7 +3919,7 @@
      0.0,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "IN (kA)",
     {}
    ],
@@ -4001,7 +4001,7 @@
      130.9,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "% Loading (%)",
     {}
    ],
@@ -4083,7 +4083,7 @@
      0.0208,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "Pa, Pb, Pc (MW, MW, MW)",
     {}
    ],
@@ -4210,7 +4210,7 @@
      0.0624,
      0.0624
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P (MW)",
     {}
    ],
@@ -4291,7 +4291,7 @@
      1.0,
      1.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "PF ()",
     {}
    ],
@@ -4372,7 +4372,7 @@
      0.00243,
      0.00243
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P Loss (MW)",
     {}
    ],
@@ -4453,7 +4453,7 @@
      3.89,
      3.89
     ],
-    "Time (Hr)",
+    "Time (h)",
     "% P Loss (%)",
     {}
    ],
@@ -4618,7 +4618,7 @@
      0.06,
      0.1
     ],
-    "Time (Hr)",
+    "Time (h)",
     "P, Q (MW, MVAr)",
     {}
    ],
@@ -4714,7 +4714,7 @@
      1.0,
      1.0
     ],
-    "Time (Hr)",
+    "Time (h)",
     "PF ()",
     {}
    ],

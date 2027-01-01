@@ -68,7 +68,7 @@ def systems_table(context):
         rows.append((Cell(system), Cell(', '.join(reference(source) for source in sources)),
                      Cell(monitored), Cell(leakage)))
     return _table('earthing-systems', (('Earthing system', 23, False), ('Sources', 36, False), ('IMD', 8, False),
-                                       ('Additional leakage capacitance (uF)', 26, True)), rows)
+                                       ('Additional leakage capacitance (µF)', 26, True)), rows)
 
 
 def networks_table(context):
@@ -87,7 +87,7 @@ def networks_table(context):
                      Cell(potentials[uid], decimals=0, fixed=True) if uid in potentials else Cell(''),
                      Cell(network.get('notes', ''))))
     rows.sort(key=lambda row: natural_key(row[0].value))
-    return _table('earth-networks', (('Earth network', 18, False), ('Resistance (Ohm)', 14, True),
+    return _table('earth-networks', (('Earth network', 18, False), ('Resistance (Ω)', 14, True),
                                      ('Connections', 33, False), ('Highest UE (V)', 11, True), ('Notes', 17, False)), rows)
 
 
@@ -98,8 +98,8 @@ def links_table(context):
 
     rows = [(Cell(link.get('name', '')), Cell(name(link['a'])), Cell(name(link['b'])), Cell(link['r_ohm']),
              Cell(link['x_ohm']), Cell(link.get('notes', ''))) for link in context.earth_links.values()]
-    return _table('earth-links', (('Link', 17, False), ('From', 18, False), ('To', 18, False), ('R (Ohm)', 11, True),
-                                  ('X (Ohm)', 11, True), ('Notes', 18, False)), rows)
+    return _table('earth-links', (('Link', 17, False), ('From', 18, False), ('To', 18, False), ('R (Ω)', 11, True),
+                                  ('X (Ω)', 11, True), ('Notes', 18, False)), rows)
 
 
 def couplings_table(context):
@@ -109,7 +109,7 @@ def couplings_table(context):
     rows = [(Cell(names[a]), Cell(names[b]), Cell(r_ohm, decimals=3, fixed=True))
             for a, b, r_ohm in coupled_pairs(project)]
     return _table('soil-couplings', (('Earth network', 33, False), ('Earth network', 33, False),
-                                     ('Transfer resistance (Ohm)', 27, True)), rows)
+                                     ('Transfer resistance (Ω)', 27, True)), rows)
 
 
 def ends_table(context):

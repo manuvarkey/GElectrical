@@ -504,7 +504,7 @@ def _disconnection_limits(disc_limits, max_disc_time):
 
 def _energy_graph(items):
     return {'title': 'Let-through energy', 'x_limits': LT_CURRENT_LIMITS, 'y_limits': LT_ENERGY_LIMITS,
-            'x_label': 'PROSPECTIVE CURRENT IN AMPERES', 'y_label': 'I2t IN A2S', 'axes': AXES_ENERGY, 'items': items}
+            'x_label': 'PROSPECTIVE CURRENT IN AMPERES', 'y_label': 'I²t IN A²s', 'axes': AXES_ENERGY, 'items': items}
 
 
 def _peak_graph(items):

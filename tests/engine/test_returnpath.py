@@ -343,7 +343,7 @@ def test_report_prints_the_earth_resistivity_used():
     cable = new('element_line_cable')
     rho = cable.kwargs['project_settings']['Earthing']['soil_resistivity']['value']
     field = cable.report_fields()['soil_resistivity']
-    assert field['value'] == '%g' % rho and field['unit'] == 'Ohm.m (project value)'
+    assert field['value'] == '%g' % rho and field['unit'] == 'Ω·m (project value)'
     assert cable.fields['soil_resistivity']['value'] == 0   # the input is unchanged
     cable.set_text_field_value('soil_resistivity', 500)
     assert cable.report_fields()['soil_resistivity']['value'] == 500

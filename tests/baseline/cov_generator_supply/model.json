@@ -264,7 +264,7 @@
     "status_floating": false,
     "status_inactivate": false,
     "type": "float",
-    "unit": "Ohm.m",
+    "unit": "Ω·m",
     "value": 100
    },
    "sub_head_disc_times": {
@@ -731,7 +731,7 @@
     "status_floating": false,
     "status_inactivate": false,
     "type": "float",
-    "unit": "Ohm",
+    "unit": "Ω",
     "value": 0
    },
    "run_diagnostics": {
@@ -875,7 +875,7 @@
     "status_floating": false,
     "status_inactivate": false,
     "type": "float",
-    "unit": "Ohm",
+    "unit": "Ω",
     "value": 0
    }
   }
@@ -1072,7 +1072,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uF",
+       "unit": "µF",
        "value": 0
       },
       "name": {
@@ -1210,7 +1210,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.002
       },
       "rdss_ohm": {
@@ -1226,7 +1226,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.003511
       },
       "ref": {
@@ -1258,7 +1258,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "sn_mva": {
@@ -1370,7 +1370,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "z_imd_ohm": {
@@ -1386,7 +1386,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       }
      },
@@ -2823,7 +2823,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -2839,7 +2839,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 125.0
       },
       "armour_material": {
@@ -2999,7 +2999,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 300.0
       },
       "conductor_material": {
@@ -3057,7 +3057,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 150.0
       },
       "cpe_insulation": {
@@ -3257,7 +3257,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 250
       },
       "ext_cpe_sc_current_rating": {
@@ -3289,7 +3289,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -3321,7 +3321,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -3649,7 +3649,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.926
       },
       "r0n_ohm_per_km": {
@@ -3665,7 +3665,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.88
       },
       "r_ohm_per_km": {
@@ -3681,7 +3681,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.126
       },
       "ref": {
@@ -3734,7 +3734,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -3850,7 +3850,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 90
       },
       "x0g_ohm_per_km": {
@@ -3866,7 +3866,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.04
       },
       "x0n_ohm_per_km": {
@@ -3882,7 +3882,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.385
       },
       "x_ohm_per_km": {
@@ -3898,7 +3898,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.08
       }
      },
@@ -4105,7 +4105,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uF",
+       "unit": "µF",
        "value": 0
       },
       "name": {
@@ -4243,7 +4243,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.0049
       },
       "rdss_ohm": {
@@ -4259,7 +4259,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.00465
       },
       "ref": {
@@ -4291,7 +4291,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "sn_mva": {
@@ -4403,7 +4403,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "z_imd_ohm": {
@@ -4419,7 +4419,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       }
      },
@@ -7878,7 +7878,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -7894,7 +7894,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 125.0
       },
       "armour_material": {
@@ -8054,7 +8054,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 300.0
       },
       "conductor_material": {
@@ -8112,7 +8112,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 150.0
       },
       "cpe_insulation": {
@@ -8312,7 +8312,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 250
       },
       "ext_cpe_sc_current_rating": {
@@ -8344,7 +8344,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -8376,7 +8376,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -8704,7 +8704,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.926
       },
       "r0n_ohm_per_km": {
@@ -8720,7 +8720,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.88
       },
       "r_ohm_per_km": {
@@ -8736,7 +8736,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.126
       },
       "ref": {
@@ -8789,7 +8789,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -8905,7 +8905,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 90
       },
       "x0g_ohm_per_km": {
@@ -8921,7 +8921,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.04
       },
       "x0n_ohm_per_km": {
@@ -8937,7 +8937,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.385
       },
       "x_ohm_per_km": {
@@ -8953,7 +8953,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.08
       }
      },
@@ -9024,7 +9024,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -10802,7 +10802,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -10818,7 +10818,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 125.0
       },
       "armour_material": {
@@ -10978,7 +10978,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 300.0
       },
       "conductor_material": {
@@ -11036,7 +11036,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 150.0
       },
       "cpe_insulation": {
@@ -11236,7 +11236,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 250
       },
       "ext_cpe_sc_current_rating": {
@@ -11268,7 +11268,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -11300,7 +11300,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -11628,7 +11628,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.926
       },
       "r0n_ohm_per_km": {
@@ -11644,7 +11644,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.88
       },
       "r_ohm_per_km": {
@@ -11660,7 +11660,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.126
       },
       "ref": {
@@ -11713,7 +11713,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -11829,7 +11829,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 90
       },
       "x0g_ohm_per_km": {
@@ -11845,7 +11845,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.04
       },
       "x0n_ohm_per_km": {
@@ -11861,7 +11861,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.385
       },
       "x_ohm_per_km": {
@@ -11877,7 +11877,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.08
       }
      },
@@ -11948,7 +11948,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -13726,7 +13726,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -13742,7 +13742,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 125.0
       },
       "armour_material": {
@@ -13902,7 +13902,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 300.0
       },
       "conductor_material": {
@@ -13960,7 +13960,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 300.0
       },
       "cpe_insulation": {
@@ -14160,7 +14160,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 250
       },
       "ext_cpe_sc_current_rating": {
@@ -14192,7 +14192,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -14224,7 +14224,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -14552,7 +14552,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.234
       },
       "r0n_ohm_per_km": {
@@ -14568,7 +14568,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.88
       },
       "r_ohm_per_km": {
@@ -14584,7 +14584,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.126
       },
       "ref": {
@@ -14637,7 +14637,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -14753,7 +14753,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 90
       },
       "x0g_ohm_per_km": {
@@ -14769,7 +14769,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.04
       },
       "x0n_ohm_per_km": {
@@ -14785,7 +14785,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.385
       },
       "x_ohm_per_km": {
@@ -14801,7 +14801,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.08
       }
      },
@@ -15933,7 +15933,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -15949,7 +15949,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 76.0
       },
       "armour_material": {
@@ -16109,7 +16109,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 95.0
       },
       "conductor_material": {
@@ -16167,7 +16167,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 150.0
       },
       "cpe_insulation": {
@@ -16367,7 +16367,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 250
       },
       "ext_cpe_sc_current_rating": {
@@ -16399,7 +16399,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -16431,7 +16431,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -16759,7 +16759,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 2.509
       },
       "r0n_ohm_per_km": {
@@ -16775,7 +16775,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 2.661
       },
       "r_ohm_per_km": {
@@ -16791,7 +16791,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.397
       },
       "ref": {
@@ -16844,7 +16844,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -16960,7 +16960,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 90
       },
       "x0g_ohm_per_km": {
@@ -16976,7 +16976,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.04
       },
       "x0n_ohm_per_km": {
@@ -16992,7 +16992,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.381
       },
       "x_ohm_per_km": {
@@ -17008,7 +17008,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.08
       }
      },
@@ -17079,7 +17079,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -18086,7 +18086,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -18102,7 +18102,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 76.0
       },
       "armour_material": {
@@ -18262,7 +18262,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 95.0
       },
       "conductor_material": {
@@ -18320,7 +18320,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 150.0
       },
       "cpe_insulation": {
@@ -18520,7 +18520,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 250
       },
       "ext_cpe_sc_current_rating": {
@@ -18552,7 +18552,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -18584,7 +18584,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -18912,7 +18912,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 2.509
       },
       "r0n_ohm_per_km": {
@@ -18928,7 +18928,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 2.661
       },
       "r_ohm_per_km": {
@@ -18944,7 +18944,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.397
       },
       "ref": {
@@ -18997,7 +18997,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -19113,7 +19113,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 90
       },
       "x0g_ohm_per_km": {
@@ -19129,7 +19129,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.04
       },
       "x0n_ohm_per_km": {
@@ -19145,7 +19145,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.381
       },
       "x_ohm_per_km": {
@@ -19161,7 +19161,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.08
       }
      },
@@ -19232,7 +19232,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -20070,7 +20070,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -20086,7 +20086,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 0
       },
       "armour_material": {
@@ -20247,7 +20247,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 16.0
       },
       "conductor_material": {
@@ -20305,7 +20305,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 16.0
       },
       "cpe_insulation": {
@@ -20505,7 +20505,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 160
       },
       "ext_cpe_sc_current_rating": {
@@ -20537,7 +20537,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -20565,7 +20565,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -20895,7 +20895,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 5.539
       },
       "r0n_ohm_per_km": {
@@ -20911,7 +20911,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 5.539
       },
       "r_ohm_per_km": {
@@ -20927,7 +20927,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.385
       },
       "ref": {
@@ -20980,7 +20980,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -21096,7 +21096,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 70
       },
       "x0g_ohm_per_km": {
@@ -21112,7 +21112,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.68
       },
       "x0n_ohm_per_km": {
@@ -21128,7 +21128,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.68
       },
       "x_ohm_per_km": {
@@ -21144,7 +21144,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.17
       }
      },
@@ -21215,7 +21215,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -22176,7 +22176,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -22192,7 +22192,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 0
       },
       "armour_material": {
@@ -22353,7 +22353,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 6.0
       },
       "conductor_material": {
@@ -22411,7 +22411,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 6.0
       },
       "cpe_insulation": {
@@ -22611,7 +22611,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 160
       },
       "ext_cpe_sc_current_rating": {
@@ -22643,7 +22643,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -22671,7 +22671,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -23001,7 +23001,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 14.771
       },
       "r0n_ohm_per_km": {
@@ -23017,7 +23017,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 14.771
       },
       "r_ohm_per_km": {
@@ -23033,7 +23033,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 3.693
       },
       "ref": {
@@ -23086,7 +23086,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -23202,7 +23202,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 70
       },
       "x0g_ohm_per_km": {
@@ -23218,7 +23218,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.68
       },
       "x0n_ohm_per_km": {
@@ -23234,7 +23234,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.68
       },
       "x_ohm_per_km": {
@@ -23250,7 +23250,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.17
       }
      },
@@ -23321,7 +23321,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -23865,7 +23865,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uF",
+       "unit": "µF",
        "value": 0
       },
       "name": {
@@ -24003,7 +24003,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.601
       },
       "rdss_ohm": {
@@ -24019,7 +24019,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.5858
       },
       "ref": {
@@ -24051,7 +24051,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "sn_mva": {
@@ -24163,7 +24163,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "z_imd_ohm": {
@@ -24179,7 +24179,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       }
      },
@@ -25742,7 +25742,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uF",
+       "unit": "µF",
        "value": 0
       },
       "mag0_percent": {
@@ -25998,7 +25998,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "shift_degree": {
@@ -26014,7 +26014,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "deg",
+       "unit": "°",
        "value": 330.0
       },
       "si0_hv_partial": {
@@ -26310,7 +26310,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "z_imd_ohm": {
@@ -26326,7 +26326,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       }
      },
@@ -29394,7 +29394,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -29410,7 +29410,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 125.0
       },
       "armour_material": {
@@ -29570,7 +29570,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 300.0
       },
       "conductor_material": {
@@ -29628,7 +29628,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 150.0
       },
       "cpe_insulation": {
@@ -29828,7 +29828,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 250
       },
       "ext_cpe_sc_current_rating": {
@@ -29860,7 +29860,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -29892,7 +29892,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -30220,7 +30220,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.926
       },
       "r0n_ohm_per_km": {
@@ -30236,7 +30236,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.88
       },
       "r_ohm_per_km": {
@@ -30252,7 +30252,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.126
       },
       "ref": {
@@ -30305,7 +30305,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -30421,7 +30421,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 90
       },
       "x0g_ohm_per_km": {
@@ -30437,7 +30437,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.04
       },
       "x0n_ohm_per_km": {
@@ -30453,7 +30453,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.385
       },
       "x_ohm_per_km": {
@@ -30469,7 +30469,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.08
       }
      },
@@ -30540,7 +30540,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -30924,7 +30924,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -31727,7 +31727,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -31743,7 +31743,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 0
       },
       "armour_material": {
@@ -31904,7 +31904,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 16.0
       },
       "conductor_material": {
@@ -31962,7 +31962,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 16.0
       },
       "cpe_insulation": {
@@ -32162,7 +32162,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 160
       },
       "ext_cpe_sc_current_rating": {
@@ -32194,7 +32194,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -32222,7 +32222,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -32552,7 +32552,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 5.539
       },
       "r0n_ohm_per_km": {
@@ -32568,7 +32568,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 5.539
       },
       "r_ohm_per_km": {
@@ -32584,7 +32584,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.385
       },
       "ref": {
@@ -32637,7 +32637,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -32753,7 +32753,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 70
       },
       "x0g_ohm_per_km": {
@@ -32769,7 +32769,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.68
       },
       "x0n_ohm_per_km": {
@@ -32785,7 +32785,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.68
       },
       "x_ohm_per_km": {
@@ -32801,7 +32801,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.17
       }
      },
@@ -32872,7 +32872,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -33307,7 +33307,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uF",
+       "unit": "µF",
        "value": 0
       },
       "name": {
@@ -33540,7 +33540,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "degree",
+       "unit": "°",
        "value": 0
       },
       "vm_pu": {
@@ -33620,7 +33620,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       }
      },
@@ -34655,7 +34655,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uF",
+       "unit": "µF",
        "value": 0
       },
       "name": {
@@ -34793,7 +34793,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.065
       },
       "rdss_ohm": {
@@ -34809,7 +34809,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.03563
       },
       "ref": {
@@ -34841,7 +34841,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "sn_mva": {
@@ -34953,7 +34953,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "z_imd_ohm": {
@@ -34969,7 +34969,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       }
      },
@@ -36182,7 +36182,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -36198,7 +36198,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 68.0
       },
       "armour_material": {
@@ -36358,7 +36358,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 70.0
       },
       "conductor_material": {
@@ -36416,7 +36416,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 75.0
       },
       "cpe_insulation": {
@@ -36616,7 +36616,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 250
       },
       "ext_cpe_sc_current_rating": {
@@ -36648,7 +36648,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -36680,7 +36680,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -37008,7 +37008,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 4.025
       },
       "r0n_ohm_per_km": {
@@ -37024,7 +37024,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 3.771
       },
       "r_ohm_per_km": {
@@ -37040,7 +37040,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.539
       },
       "ref": {
@@ -37093,7 +37093,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -37209,7 +37209,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 90
       },
       "x0g_ohm_per_km": {
@@ -37225,7 +37225,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.04
       },
       "x0n_ohm_per_km": {
@@ -37241,7 +37241,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.385
       },
       "x_ohm_per_km": {
@@ -37257,7 +37257,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.08
       }
      },
@@ -37328,7 +37328,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -39213,7 +39213,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -39229,7 +39229,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 0
       },
       "armour_material": {
@@ -39390,7 +39390,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 10.0
       },
       "conductor_material": {
@@ -39448,7 +39448,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 10.0
       },
       "cpe_insulation": {
@@ -39648,7 +39648,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 160
       },
       "ext_cpe_sc_current_rating": {
@@ -39680,7 +39680,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -39708,7 +39708,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -40038,7 +40038,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 8.863
       },
       "r0n_ohm_per_km": {
@@ -40054,7 +40054,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 8.863
       },
       "r_ohm_per_km": {
@@ -40070,7 +40070,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 2.216
       },
       "ref": {
@@ -40123,7 +40123,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -40239,7 +40239,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 70
       },
       "x0g_ohm_per_km": {
@@ -40255,7 +40255,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.68
       },
       "x0n_ohm_per_km": {
@@ -40271,7 +40271,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.68
       },
       "x_ohm_per_km": {
@@ -40287,7 +40287,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.17
       }
      },
@@ -40358,7 +40358,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -41196,7 +41196,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -41212,7 +41212,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 0
       },
       "armour_material": {
@@ -41373,7 +41373,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 25.0
       },
       "conductor_material": {
@@ -41431,7 +41431,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 16.0
       },
       "cpe_insulation": {
@@ -41631,7 +41631,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 160
       },
       "ext_cpe_sc_current_rating": {
@@ -41663,7 +41663,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -41691,7 +41691,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -42021,7 +42021,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 5.041
       },
       "r0n_ohm_per_km": {
@@ -42037,7 +42037,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 3.545
       },
       "r_ohm_per_km": {
@@ -42053,7 +42053,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.886
       },
       "ref": {
@@ -42106,7 +42106,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -42222,7 +42222,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 70
       },
       "x0g_ohm_per_km": {
@@ -42238,7 +42238,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.722
       },
       "x0n_ohm_per_km": {
@@ -42254,7 +42254,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.68
       },
       "x_ohm_per_km": {
@@ -42270,7 +42270,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.17
       }
      },
@@ -42341,7 +42341,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -42861,7 +42861,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uF",
+       "unit": "µF",
        "value": 0
       },
       "name": {
@@ -42999,7 +42999,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.254
       },
       "rdss_ohm": {
@@ -43015,7 +43015,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.08119
       },
       "ref": {
@@ -43047,7 +43047,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "sn_mva": {
@@ -43159,7 +43159,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "z_imd_ohm": {
@@ -43175,7 +43175,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       }
      },
@@ -44953,7 +44953,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -44969,7 +44969,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 0
       },
       "armour_material": {
@@ -45130,7 +45130,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 25.0
       },
       "conductor_material": {
@@ -45188,7 +45188,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 16.0
       },
       "cpe_insulation": {
@@ -45388,7 +45388,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 160
       },
       "ext_cpe_sc_current_rating": {
@@ -45420,7 +45420,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -45448,7 +45448,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -45778,7 +45778,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 5.041
       },
       "r0n_ohm_per_km": {
@@ -45794,7 +45794,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 3.545
       },
       "r_ohm_per_km": {
@@ -45810,7 +45810,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.886
       },
       "ref": {
@@ -45863,7 +45863,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -45979,7 +45979,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 70
       },
       "x0g_ohm_per_km": {
@@ -45995,7 +45995,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.722
       },
       "x0n_ohm_per_km": {
@@ -46011,7 +46011,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.68
       },
       "x_ohm_per_km": {
@@ -46027,7 +46027,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.17
       }
      },
@@ -46098,7 +46098,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -46429,7 +46429,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uF",
+       "unit": "µF",
        "value": 0
       },
       "name": {
@@ -46567,7 +46567,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.055
       },
       "rdss_ohm": {
@@ -46583,7 +46583,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0.03343
       },
       "ref": {
@@ -46615,7 +46615,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "sn_mva": {
@@ -46727,7 +46727,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       },
       "z_imd_ohm": {
@@ -46743,7 +46743,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm",
+       "unit": "Ω",
        "value": 0
       }
      },
@@ -47642,7 +47642,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
@@ -49523,7 +49523,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 30
       },
       "armour_cross_section": {
@@ -49539,7 +49539,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 0
       },
       "armour_material": {
@@ -49700,7 +49700,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 16.0
       },
       "conductor_material": {
@@ -49758,7 +49758,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "sq.mm.",
+       "unit": "mm²",
        "value": 16.0
       },
       "cpe_insulation": {
@@ -49958,7 +49958,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 160
       },
       "ext_cpe_sc_current_rating": {
@@ -49990,7 +49990,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "uS/km",
+       "unit": "µS/km",
        "value": 0
       },
       "ground_temp": {
@@ -50018,7 +50018,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "int",
-       "unit": "degC",
+       "unit": "°C",
        "value": 20
       },
       "head_cpe": {
@@ -50348,7 +50348,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 5.539
       },
       "r0n_ohm_per_km": {
@@ -50364,7 +50364,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 5.539
       },
       "r_ohm_per_km": {
@@ -50380,7 +50380,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 1.385
       },
       "ref": {
@@ -50433,7 +50433,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm.m",
+       "unit": "Ω·m",
        "value": 0
       },
       "soil_thermal_resistivity": {
@@ -50549,7 +50549,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "degC",
+       "unit": "°C",
        "value": 70
       },
       "x0g_ohm_per_km": {
@@ -50565,7 +50565,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.68
       },
       "x0n_ohm_per_km": {
@@ -50581,7 +50581,7 @@
        "status_floating": false,
        "status_inactivate": true,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.68
       },
       "x_ohm_per_km": {
@@ -50597,7 +50597,7 @@
        "status_floating": false,
        "status_inactivate": false,
        "type": "float",
-       "unit": "Ohm/km",
+       "unit": "Ω/km",
        "value": 0.17
       }
      },
@@ -50668,7 +50668,7 @@
          1.5,
          0.05
         ],
-        "Time (Hr)",
+        "Time (h)",
         "DF",
         {}
        ],
