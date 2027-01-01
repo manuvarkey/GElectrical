@@ -90,6 +90,7 @@ class Selectivity:
             if check is not None:
                 result = check.result()
                 result.upstream = case.upstream
+                result.kappa = case.pair.kappa
                 results.append(result)
         return combine(results)
 

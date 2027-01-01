@@ -154,13 +154,13 @@ describe("coordination curve list", () => {
           role: "prospective",
           uid: null,
           curve: null,
-          model: { mode: 0, title: "Prospective peak (n × √2 × Ik)", xval: [10, 200000], yval: [19.9, 622254] },
+          model: { mode: 0, title: "Prospective peak (n × Ik)", xval: [10, 200000], yval: [14.1, 440000] },
         },
       ],
     } as unknown as CoordinationGraph;
     const data = coordinationData(peak);
     expect(data.series.map((s) => [s.label, s.role, s.points.length])).toEqual([
-      ["Prospective peak (n × √2 × Ik)", "reference", 2],
+      ["Prospective peak (n × Ik)", "reference", 2],
     ]);
     expect(data.markers).toEqual([]);
   });
@@ -170,7 +170,7 @@ describe("coordination curve list", () => {
       role: "prospective",
       uid: null,
       curve: null,
-      model: { mode: 0, title, xval: [10, 200000], yval: [19.9, 622254] },
+      model: { mode: 0, title, xval: [10, 200000], yval: [14.1, 440000] },
     });
     const peak = {
       ...graph,

@@ -2732,7 +2732,7 @@ Selectivity
 | Q1
 | 18.97
 | 12.92
-| 53.65
+| 39.25
 | 3,598,448
 | 25.68
 | Curves
@@ -2741,7 +2741,7 @@ Selectivity
 | A1-Q1
 | 18.97
 | 0.41
-| 53.65
+| 39.25
 | 3,598,448
 | 4.03
 | Curves
@@ -2750,7 +2750,7 @@ Selectivity
 | A1-Q1
 | 18.97
 | 0.35
-| 53.65
+| 39.25
 | 3,598,448
 | 4.03
 | Curves
@@ -2759,7 +2759,7 @@ Selectivity
 | A1-Q1
 | 18.97
 | 12.92
-| 53.65
+| 39.25
 | 3,598,448
 | 4.03
 | Curves
@@ -2768,12 +2768,12 @@ Selectivity
 | A1-Q2
 | 5.41
 | 0.41
-| 11.47
+| 7.88
 | 292,600
 | 0.40
 | Curves
 | Not selective
-Is is the largest fault current at which a device opens and the protection device above it stays closed. Selectivity is total when Is is at least Ik max, the largest fault at the device (capped at its breaking capacity), partial otherwise. Ik min is the lowest fault in the circuit the device protects, line to line or line to earth as the earthing allows. Is comes from the trip curves, or above the instantaneous trip of the upstream device from the let-through energy (upstream fuse), the cut-off peak (upstream breaker) or the short-time withstand Icw, where the devices have that data. The prospective peak (n × √2 × Ik max, IEC 60947-2) and I²t (Ik max² × 0.01 s, without the DC part of the fault current) are what the fault would let through with no limiting device.
+Is is the largest fault current at which a device opens and the protection device above it stays closed. Selectivity is total when Is is at least Ik max, the largest fault at the device (capped at its breaking capacity), partial otherwise. Ik min is the lowest fault in the circuit the device protects, line to line or line to earth as the earthing allows. Is comes from the trip curves, or above the instantaneous trip of the upstream device from the let-through energy (upstream fuse), the cut-off peak (upstream breaker) or the short-time withstand Icw, where the devices have that data. The prospective peak (κ × √2 × Ik max, with the peak factor κ of the fault; where κ is not known, n × Ik max with the factor n of IEC 60947-2) and I²t (Ik max² × 0.01 s, without the DC part of the fault current) are what the fault would let through with no limiting device.
 Loads
 | Reference
 | Type

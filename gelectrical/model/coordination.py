@@ -310,13 +310,14 @@ def let_through_items(element, voltage, scale, frequency_hz):
 def prospective_items():
     """Prospective reference lines of the let-through graphs, drawn across
     the current range: ``{'energy': model, 'peak': model}``. I²t of half
-    a cycle with the largest DC part there can be, Ik² x 0.03 s; peak = n x sqrt 2 x Ik with the IEC 60947-2 n factor."""
+    a cycle with the largest DC part there can be, Ik² x 0.03 s; peak = n x Ik with
+    the factor n of IEC 60947-2."""
     from .shortcircuitdata import prospective_i2t, prospective_peak_points
     low, high = LT_CURRENT_LIMITS
     xval, yval = prospective_peak_points(low, high)
     return {'energy': _curve('Largest I²t in half a cycle, with DC part (Ik² × 0.03 s)', [low, high],
                              [prospective_i2t(i_a/1000, None, 50) for i_a in (low, high)]),
-            'peak': _curve('Prospective peak (n × √2 × Ik)', xval, yval)}
+            'peak': _curve('Prospective peak (n × Ik)', xval, yval)}
 
 
 def _prospective_peak_lines(bases):
@@ -333,7 +334,7 @@ def _prospective_peak_lines(bases):
     out = []
     for scale, voltages in sorted(bases.items(), reverse=True):
         xval, yval = prospective_peak_points(low/scale, high/scale)
-        title = 'Prospective peak (n × √2 × Ik)'
+        title = 'Prospective peak (n × Ik)'
         if len(bases) > 1:
             title += ' at {} kV'.format(' and '.join('{:g}'.format(round(v, 3)) for v in sorted(voltages, reverse=True)))
         out.append(_curve(title, [x*scale for x in xval], [y*scale for y in yval]))

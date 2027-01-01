@@ -172,17 +172,19 @@ baseline not updated until the owner approves it).
 ### A1. Prospective (non-limiting) reference
 
 - A device cannot let through more than the fault itself. The prospective
-  values are: peak n·√2·Ik with n from IEC 60947-2 Table 2 (ratio of
+  values are: peak n·Ik (until 2027-01-01 n·√2·Ik, which had √2 twice) with n from IEC 60947-2 Table 2 (ratio of
   making to breaking capacity by current), and I²t = Ik² × 0.01 s.
 - They are drawn as a dotted reference line on the let-through energy and
   cut-off peak graphs (coordination view and curve field dialog), and the
   selectivity table of the report gives them at the largest fault after
-  each device.
+  each device. *Since 2027-01-01* the peak in the table uses κ of the fault, like the
+  checks below, and n only where κ is not known. The graph has no single fault, so its line uses n.
 - In the checks every let-through value is clamped to min(chart,
   prospective). *Since 2026-12-31 the I²t of this limit has the DC part of the
   fault in it (B1).* The peak uses κ of the short-circuit result at the node
   (κ = ip / (√2 · I"k3) of the three phase maximum case) instead of n;
-  where the node has no peak result, n is used. Clamped: the downstream
+  where the node has no peak result, the largest peak there can be is used (κ = 2; until
+  2027-01-01 n). Clamped: the downstream
   device's I²t and peak in the energy and peak methods, the I²t of the
   line let-through tests (phase and protective conductor), and the cut-off
   peak of the bus trunking test (which was already limited to the
