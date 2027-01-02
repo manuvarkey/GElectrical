@@ -35,9 +35,9 @@ def import_legacy():
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
     sys.modules.setdefault('gi', None)
-    from gelectrical.core import constants, style, undoable, fields
+    from gelectrical.core import constants, style, fields
     ns = types.SimpleNamespace()
-    for module in (constants, fields, undoable):
+    for module in (constants, fields):
         for name in dir(module):
             if not name.startswith('__'):
                 setattr(ns, name, getattr(module, name))
@@ -54,22 +54,16 @@ class LegacySession:
     def __init__(self):
         _, misc = import_legacy()
         self.misc = misc
-        from gelectrical import undo
         from gelectrical.model.project import ProjectModel
-        self.stack = undo.Stack()
-        self.stack.savepoint()
-        self.project = ProjectModel(stack=self.stack)
+        self.project = ProjectModel()
 
     def open(self, filename):
         from gelectrical import persistence
         persistence.load_project(self.project, os.path.abspath(filename))
-        self.stack.clear()
-        self.stack.savepoint()
 
     def save(self, filename):
         from gelectrical import persistence
         persistence.save_project(self.project, os.path.abspath(filename))
-        self.stack.savepoint()
 
     def close(self):
         pass
