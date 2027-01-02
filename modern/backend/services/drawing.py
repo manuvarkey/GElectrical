@@ -9,11 +9,8 @@ Differences from the legacy interaction are listed in
 docs/architecture/backend.md section 5 (undo label table).
 """
 
-import copy
-
 from gelectrical.core import constants
 from gelectrical.core.fields import apply_alter_values
-from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_field_multiple
 from gelectrical.model import earthnetworks, earthnetworkview
 from gelectrical.model.clipboard import ClipboardError
 from gelectrical.model.networkmodel import NetworkModel
@@ -450,30 +447,28 @@ def set_fields(ctx, uids, values):
     if len({e.code for e in elements}) > 1 or (len(elements) > 1 and elements[0].code == 'element_wire'):
         raise validation('Multiple elements must be of the same type', field='uids')
     ctx.project.offer_load_profiles(elements)
-    stack = ctx.session.stack
     # Earthing systems before the change: a newly selected system applies
     # its preset below (ADR 0047 section 4a)
     systems_before = [earthnetworks.earthing_systems(element) for element in elements]
     if len(elements) == 1:
         element = elements[0]
-        setter = get_undoable_set_field(stack, None, element)
         for code, value in values.items():
-            setter(code, validate_field_value(element.fields, code, value))
+            element.set_text_field_value(code, validate_field_value(element.fields, code, value))
             if element.fields[code].get('alter_structure'):
                 apply_alter_values(element.fields, code)
     else:
         for element in elements:
             for code, value in values.items():
                 validate_field_value(element.fields, code, value)
-        multiselect_fields = copy.deepcopy(elements[0].fields)
-        setter = get_undoable_set_field_multiple(stack, None, elements, multiselect_fields)
         for code, value in values.items():
-            setter(code, validate_field_value(elements[0].fields, code, value))
+            validated = validate_field_value(elements[0].fields, code, value)
+            for element in elements:
+                element.set_text_field_value(code, validated)
     for element, before in zip(elements, systems_before):
         ctx.project.apply_new_earthing_presets(element, before, keep=set(values))
     # The fields that follow from the change count in the label. An earthing system
     # preset does not: it is part of the change of its field
-    count = len(values) + set_values_after_change(ctx, elements, values)
+    count = len(values) + set_values_after_change(elements, values)
     ctx.label = field_label(next(iter(values)), elements) if count == 1 else 'Modify %d fields' % count
     return {'uids': list(uids)}
 

@@ -218,14 +218,13 @@ def start(ctx, settings=None, rules_check=False):
         session.execute(lambda: _save_settings(ctx.project, analysis_settings, three_phase),
                         label=SAVE_SETTINGS_LABEL, source=ctx.source)
     snapshot = session.snapshot
-    factory = session.project_factory()
     key_to_uid = _key_to_uid(snapshot)
 
     def work(job):
         started = time.monotonic()
         state = AnalysisState(job.id, job.revision, analysis_settings, three_phase)
         job.report(0, 'Preparing project copy...', 'prepare')
-        project = document.new_project_from(snapshot, factory)
+        project = document.new_project_from(snapshot, session.new_project)
         project.fields['Simulation']['power_flow_3ph']['value'] = three_phase
         state.project = project
         state.snapshot = snapshot

@@ -8,17 +8,22 @@ it back, or the command does not count as a change of the project."""
 
 import copy
 import json
+import os
+import sys
 
 import pytest
 
 from modern.backend.document import storage_model
 
-from conftest import MULTISHEET
+from conftest import MULTISHEET, ROOT
+
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'baseline'))
+import capture  # noqa: E402
 
 # Attributes of a project that are stored. All others are the state of the
 # program: undo leaves them alone, or works them out again
 STORED_ATTRIBUTES = {'fields', 'loadprofiles', 'earth_networks', 'earth_links', 'report', 'designs', 'drawing_models'}
-OTHER_ATTRIBUTES = {'element_models', 'program_settings', 'drawing_model', 'stack', 'page_no', 'status', 'networkmodel',
+OTHER_ATTRIBUTES = {'element_models', 'program_settings', 'drawing_model', 'page_no', 'status', 'networkmodel',
                     'power_networks', 'results', '_analysis'}
 
 
@@ -189,6 +194,47 @@ def test_undo_and_redo(project, name):
         assert differences(state(project), before) == set()
         project.call('history.redo')
         assert differences(state(project), after) == set()
+
+
+@pytest.mark.parametrize('path', [pytest.param(path, id=capture.project_name(path))
+                                  for path in capture.default_projects()])
+def test_undo_all_and_redo_all(runtime, path):
+    """The same edits in each project of the baseline. Every step back and forth gives the complete project of
+    that step again"""
+    runtime.call('project.open', {'path': path})
+    sheet = sheets(runtime)[0]
+
+    def elements():
+        return runtime.call('drawing.sheet', {'sheet': sheet})['elements']
+
+    # Step 1: the edits, with the project after each of them
+    states, labels = [state(runtime)], []
+    def edit(method, **params):
+        labels.append(runtime.call(method, params)['label'])
+        states.append(state(runtime))
+
+    count = len(elements())
+    for x in (5000, 5200):
+        edit('drawing.insert', sheet=sheet, code='element_load', x=x, y=5000)
+    assert [item['code'] for item in elements()[count:]] == ['element_load', 'element_load']
+    named = next(item['uid'] for item in elements() if 'ref' in item['fields'])
+    edit('drawing.set_fields', uids=[named], values={'ref': 'UNDO-TEST'})
+    assert runtime.call('drawing.element', {'uid': named})['fields']['ref'] == 'UNDO-TEST'
+    first, *others = [item['uid'] for item in elements()]
+    edit('drawing.delete', uids=[first])
+    assert [item['uid'] for item in elements()] == others
+    edit('drawing.renumber', mode='All')
+    assert all(labels)
+
+    # Step 2: undo all, redo all, undo all
+    last = len(labels)
+    for order, method in ((range(last - 1, -1, -1), 'undo'), (range(1, last + 1), 'redo'),
+                          (range(last - 1, -1, -1), 'undo')):
+        for number in order:
+            runtime.call('history.' + method)
+            assert differences(state(runtime), states[number]) == set()
+        history = runtime.call('history.state')
+        assert not history['can_' + method] and history[('redo' if method == 'undo' else 'undo') + '_count'] == last
 
 
 def test_save_and_open(project, tmp_path):

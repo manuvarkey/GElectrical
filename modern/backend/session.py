@@ -98,7 +98,6 @@ class Session:
     def __init__(self, session_id, program_settings=None, history_limit=DEFAULT_HISTORY_LIMIT, emit=None):
         self.id = session_id
         self.program_settings = program_settings if program_settings is not None else new_program_settings()
-        self.stack = document.RecordingStack()
         self.project = self.new_project()
         self.history = History(history_limit)
         self.path = None
@@ -113,14 +112,9 @@ class Session:
     # -- document lifecycle ---------------------------------------------------
 
     def new_project(self):
-        return ProjectModel(stack=self.stack, program_settings=self.program_settings['Defaults'])
-
-    def project_factory(self):
-        """Factory of detached projects (analysis and export copies)"""
-        def factory():
-            return ProjectModel(stack=document.RecordingStack(),
-                                program_settings=self.program_settings['Defaults'])
-        return factory
+        """An empty project with the defaults of the program settings, for the document and for the copies that
+        the analysis and the exports use"""
+        return ProjectModel(program_settings=self.program_settings['Defaults'])
 
     def reset_document(self, loader=None, path=None, source='desktop'):
         """Replace the document (new or open): history cleared, as today.
@@ -139,7 +133,6 @@ class Session:
         self._saved = self._current
         self.revision += 1
         self.document_epoch += 1
-        self.stack.reset()
         self.emit_changed([{'kind': 'document'}], source=source)
         return old
 
@@ -185,7 +178,6 @@ class Session:
             return CommandResult(value=value, label=self._label_text(label), revision=self.revision)
         self.check_revision(if_revision)
         before = self._current
-        self.stack.reset()
         self._depth += 1
         try:
             value = func()
@@ -216,7 +208,6 @@ class Session:
         return label() if callable(label) else label
 
     def _rollback(self, before):
-        self.stack.reset()
         try:
             document.restore(self.project, before)
         except Exception:
@@ -276,7 +267,6 @@ class Session:
             self._rollback(self._current)
             raise
         self._current = target
-        self.stack.reset()
 
     # -- state ----------------------------------------------------------------
 

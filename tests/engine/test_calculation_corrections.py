@@ -216,11 +216,11 @@ def test_line_rules_use_origin_and_far_end_fault_currents():
 
 def test_power_models_use_project_frequency():
     import os
-    from gelectrical import persistence, undo
+    from gelectrical import persistence
     from gelectrical.model.project import ProjectModel
 
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, os.path.join(root, 'sample_files', 'sample.gepro'))
     project.get_project_fields(page='Simulation')['grid_frequency']['value'] = 60
     project.setup_base_model()
@@ -382,11 +382,11 @@ def test_pvc_final_temperature_above_300():
 
 def _sample_project(trafo_lv=None, three_phase=False):
     import os
-    from gelectrical import persistence, undo
+    from gelectrical import persistence
     from gelectrical.model.project import ProjectModel
 
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, os.path.join(root, 'sample_files', 'sample.gepro'))
     project.setup_base_model()
     trafo = next(e for e in project.networkmodel.base_elements.values() if e.code == 'element_transformer')
@@ -458,11 +458,11 @@ def test_voltage_drop_from_zone_origin_three_phase():
 
 def _trafo3w_project(**rated):
     import os
-    from gelectrical import persistence, undo
+    from gelectrical import persistence
     from gelectrical.model.project import ProjectModel
 
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, os.path.join(root, 'tests', 'projects', 'cov_trafo3w.gepro'))
     project.setup_base_model()
     trafo = next(e for e in project.networkmodel.base_elements.values() if e.code == 'element_transformer3w')

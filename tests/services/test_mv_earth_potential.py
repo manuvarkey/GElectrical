@@ -27,7 +27,7 @@ def _project(tmp_path, return_conductor='Connected at both ends', lv_board_elect
              lv_busbar=True):
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
-    from gelectrical import persistence, undo
+    from gelectrical import persistence
     from gelectrical.model.project import ProjectModel
 
     tmp_path.mkdir(parents=True, exist_ok=True)
@@ -59,7 +59,7 @@ def _project(tmp_path, return_conductor='Connected at both ends', lv_board_elect
         runtime.call('project.save_as', {'path': path})
     finally:
         runtime.close()
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     persistence.load_project(model, path)
     return model
 

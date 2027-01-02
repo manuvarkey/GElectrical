@@ -9,7 +9,7 @@ import os
 
 import pytest
 
-from gelectrical import analysis, persistence, undo
+from gelectrical import analysis, persistence
 from gelectrical.model.project import ProjectModel
 from gelectrical.model.hvfaultchecks import Check, worst
 
@@ -40,7 +40,7 @@ def _verdicts(messages, rule_id):
 
 @pytest.mark.parametrize('path', PROJECTS, ids=os.path.basename)
 def test_the_rules_judge_the_shown_voltages(path):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, path)
     analysis.run_analysis(project)
     messages = analysis.run_rules_check(project)

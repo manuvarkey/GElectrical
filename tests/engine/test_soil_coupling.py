@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from gelectrical import analysis, persistence, undo
+from gelectrical import analysis, persistence
 from gelectrical.core import constants
 from gelectrical.design.earthing import layout as layouts
 from gelectrical.model import earthnetworks, zonesolver
@@ -139,7 +139,7 @@ def test_coupling_joins_zones_but_no_metal():
 
 
 def _project(name):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, os.path.join(ROOT, 'tests', 'projects', name + '.gepro'))
     return project
 

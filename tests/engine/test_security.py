@@ -9,7 +9,7 @@ import zipfile
 
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.core.database import DatabaseReferenceError, parse_data_reference
 from gelectrical.core.expressions import ExpressionError, ExpressionNotAllowed, compile_expression
 from gelectrical.model.clipboard import CLIPBOARD_FORMAT, ClipboardError, decode_elements
@@ -21,7 +21,7 @@ INJECTION = "__import__('os').system('echo injected')"
 
 
 def _load(filename):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, filename)
     return project
 

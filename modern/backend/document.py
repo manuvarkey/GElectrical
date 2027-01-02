@@ -2,8 +2,8 @@
 # Copyright 2026 Manu Varkey
 
 """Project document helpers for services: stable identifiers, snapshots for
-transactions (ADR 0009), storage model with additive ``uid`` keys (ADR 0008)
-and the recording undo stack that captures legacy action labels.
+transactions (ADR 0009) and the storage model with additive ``uid`` keys
+(ADR 0008).
 
 A snapshot is the canonical state of the document as it would be saved: the
 project fields (full dictionaries, so derived states survive undo), load
@@ -23,44 +23,6 @@ from gelectrical.core.fields import get_fields_trunc, get_fields_dict_trunc
 from gelectrical.core.ids import new_uid, is_uid
 from gelectrical.design.registry import soil_couplings
 from gelectrical.model.drawing import DrawingModel
-
-
-class RecordingStack:
-    """Stand-in for ``undo.Stack`` used by service sessions.
-
-    Engine methods decorated with ``@undoable`` or wrapped in ``group()``
-    append their action here. Undo itself is snapshot based, so the actions
-    are dropped; only the description of each top-level action is kept: the
-    service uses it as the label of the command, which therefore matches the
-    legacy label for the same engine call."""
-
-    def __init__(self):
-        self.texts = []
-        self._receivers = []
-
-    def append(self, action):
-        if self._receivers:
-            self._receivers[-1].append(action)
-        else:
-            self.texts.append(action.text())
-
-    def setreceiver(self, receiver):
-        self._receivers.append(receiver)
-
-    def resetreceiver(self):
-        if self._receivers:
-            self._receivers.pop()
-
-    def haschanged(self):
-        return True
-
-    def reset(self):
-        self.texts = []
-        self._receivers = []
-
-    def take_texts(self):
-        texts, self.texts = self.texts, []
-        return texts
 
 
 def _plain(value):

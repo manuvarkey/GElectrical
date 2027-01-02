@@ -15,7 +15,7 @@ import os
 
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.model.project import ProjectModel   # first: elementmodel imports through model
 from gelectrical.core import constants
 from gelectrical.core.fields import apply_alter_values
@@ -44,7 +44,7 @@ def elements_of(runtime, codes=None):
 
 
 def legacy_project(path):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, path)
     return project
 
@@ -57,7 +57,7 @@ def _placeable_codes():
 
 def _legacy_element(code, x=400, y=400):
     """A new element placed as the legacy drawing view places it (new project)"""
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     dm = project.drawing_models[0]
     dm.set_floating_model_from_code(code)
     dm.floating_model.set_coordinates(*dm.get_grid_point(x, y))
@@ -386,6 +386,26 @@ def test_armour_taken_away_by_hand(runtime):
     assert cpe_of(runtime, new_cable(runtime, y=800, armour_cross_section=0))[0] == CPE_CORE
     runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'cpe': 'Cable armour', 'armour_cross_section': 0}})
     assert cpe_of(runtime, uid)[0] == 'Cable armour'
+
+
+@pytest.mark.parametrize('several', [False, True])
+def test_undo_of_the_line_type_restores_the_temperatures(runtime, several):
+    """The line type sets the temperatures of the conductors. Undo brings back those that were there before"""
+    sheet = first_sheet(runtime)
+    uids = [runtime.call('drawing.insert', {'sheet': sheet, 'code': 'element_line_custom', 'x': x, 'y': 5000,
+                                            'fields': fields})['value']['uids'][0]
+            for x, fields in ((5000, {'ref': 'L1'}), (5200, {'endtemp_degree': 180}))]
+
+    def temperatures():
+        lines = [runtime.call('drawing.element', {'uid': uid})['fields'] for uid in uids]
+        return [(line['working_temp_degree'], line['endtemp_degree']) for line in lines]
+
+    assert temperatures() == [(70, 200), (70, 180)]
+    runtime.call('drawing.set_fields', {'uids': uids if several else uids[:1],
+                                        'values': {'laying_type': 'UG cable - \n1 core with screen\nTrefoil'}})
+    assert temperatures() == [(90, 250), (70, 180)]
+    runtime.call('history.undo')
+    assert temperatures() == [(70, 200), (70, 180)]
 
 
 def test_user_library_adds_to_the_bundled_one(runtime, tmp_path, monkeypatch):

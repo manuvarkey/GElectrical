@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.analysis import pipeline
 from gelectrical.core import constants
 from gelectrical.core.database import load_library, validate_database_item
@@ -28,7 +28,7 @@ DATABASES = {code: registry.ELEMENT_MODELS[code](project_settings=new_project_se
 
 
 def load(path=SAMPLE):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, str(path))
     return project
 

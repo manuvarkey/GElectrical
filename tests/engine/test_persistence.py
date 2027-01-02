@@ -7,7 +7,7 @@ import zipfile
 
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.core.constants import PROJECT_FILE_VER
 from gelectrical.model.project import ProjectModel
 
@@ -17,7 +17,7 @@ PROJECTS = sorted(glob.glob(os.path.join(ROOT, 'sample_files', '**', '*.gepro'),
 
 
 def _load(filename):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, filename)
     return project
 

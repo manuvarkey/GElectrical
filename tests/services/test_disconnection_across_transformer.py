@@ -28,11 +28,10 @@ def _status(messages, caption, ref):
 
 @pytest.fixture(scope='module')
 def multisheet():
-    from gelectrical import undo
     from gelectrical.analysis import pipeline
     from gelectrical.model.project import ProjectModel
     from gelectrical.persistence import load_project
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     load_project(model, os.path.join(ROOT, 'tests', 'projects', 'cov_multisheet.gepro'))
     pipeline.run_analysis(model)
     messages = pipeline.run_rules_check(model)

@@ -7,7 +7,7 @@ import os
 
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.core import constants
 from gelectrical.model import project
 from gelectrical.model import earthingrules as er
@@ -214,7 +214,7 @@ def test_tie_of_a_part_without_return_carries_no_current_for_faults_elsewhere():
 
 
 def _load(name):
-    model = project.ProjectModel(stack=undo.Stack())
+    model = project.ProjectModel()
     persistence.load_project(model, os.path.join(ROOT, name))
     return model
 
@@ -790,7 +790,7 @@ def test_new_network_names_are_unique():
 
 def test_a_placed_element_and_a_changed_earthing_system_get_their_preset():
     """The project decides when a preset applies, without the services"""
-    model = project.ProjectModel(stack=undo.Stack())
+    model = project.ProjectModel()
     t3 = new('element_transformer3w', ref='T3')
     model.assign_element_networks(t3)
     neutral_mv, neutral_lv = 'neutral_earthing_mv', 'neutral_earthing_lv'

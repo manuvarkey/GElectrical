@@ -4,12 +4,10 @@
 """Equipment library: catalogue of an element's database, item values and
 applying an item to the element (legacy *Load values from database*)"""
 
-import copy
 import os
 import re
 
 from gelectrical.core.database import load_library, validate_database_item
-from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_field_multiple, group
 
 from ..protocol import ServiceError, FILE_ERROR, invalid, not_found, validation
 from ..registry import query, command
@@ -88,12 +86,10 @@ def apply(ctx, uid, category, item, uids=None):
         elements = [entry[3] for entry in find_elements(ctx.project, uids)]
         if uid not in uids or len({e.code for e in elements}) > 1:
             raise validation('Elements must be of one type and include uid', field='uids')
-        setter = get_undoable_set_field_multiple(ctx.session.stack, None, elements, copy.deepcopy(element.fields))
     else:
         elements = [element]
-        setter = get_undoable_set_field(ctx.session.stack, None, element)
-    with group(ctx.session, 'Update data from database'):
+    for element in elements:
         for code, value in validated.items():
-            setter(code, value)
-        set_values_after_change(ctx, elements, validated, values)
+            element.set_text_field_value(code, value)
+    set_values_after_change(elements, validated, values)
     return {'uid': uid, 'fields': sorted(validated)}

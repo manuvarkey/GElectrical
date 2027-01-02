@@ -8,7 +8,7 @@ import os
 
 import pytest
 
-from gelectrical import analysis, persistence, undo
+from gelectrical import analysis, persistence
 from gelectrical.model.project import ProjectModel
 from gelectrical.elementmodel.tooltips import result_tooltip
 
@@ -19,7 +19,7 @@ PROJECTS = [os.path.join(ROOT, 'sample_files', 'sample.gepro'),
 
 
 def _analysed(path, pf_method=None):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, path)
     settings = analysis.AnalysisSettings.from_project(project)
     if pf_method:

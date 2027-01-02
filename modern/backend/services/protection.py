@@ -20,7 +20,6 @@ import weakref
 from gelectrical.core import constants
 from gelectrical.core.fields import (apply_alter_values, get_fields_from_params, update_params_from_fields,
                                      validate_protection_data_struct)
-from gelectrical.core.undoable import get_undoable_set_field
 from gelectrical.design.registry import soil_couplings
 from gelectrical.model.coordination import (base_curves_voltage, curves_voltage, element_voltage, let_through_view, project_dataset, refresh_voltages,
                                              voltage_bases)
@@ -134,7 +133,7 @@ def _snapshot_voltages(session):
         _VOLTAGE_CACHE[session] = (snapshot, cached[1])
         return cached[1]
     try:
-        project = document.new_project_from(snapshot, session.project_factory())
+        project = document.new_project_from(snapshot, session.new_project)
         refresh_voltages(project)
         voltages = {element.uid: (element_voltage(element), curves_voltage(element)) for drawing_model in project.drawing_models
                     for element in drawing_model.elements if getattr(element, 'uid', None)}
@@ -393,7 +392,7 @@ def path(ctx, uid):
     if context is not None and state.revision == ctx.session.revision:
         network, selectivity, keys = context.network, context.selectivity, state.key_to_uid
     else:
-        project = document.new_project_from(ctx.session.snapshot, ctx.session.project_factory())
+        project = document.new_project_from(ctx.session.snapshot, ctx.session.new_project)
         try:
             project.setup_base_model(add_node_elements=False)
         except Exception:
@@ -493,8 +492,7 @@ def set_parameters(ctx, uid, curve, parameters, source='coordination'):
         if changed and fields[code].get('alter_structure'):
             apply_alter_values(fields, code)
     update_params_from_fields(data_new['parameters'], fields)
-    setter = get_undoable_set_field(ctx.session.stack, None, element)
-    setter(curve, data_new)
+    element.set_text_field_value(curve, data_new)
     ctx.label = (field_label(curve, [element]) if source == 'properties'
                  else 'Update protection parameters - ' + element.name)
     return {'uid': uid, 'curve': curve}
@@ -519,7 +517,6 @@ def load_curve_file(ctx, uid, curve, path):
         raise ServiceError(FILE_ERROR, 'Data file could not be read: %s' % exc, field='path') from None
     if not validate_protection_data_struct(data_struct, curve):
         raise validation('Wrong data file selected. Data not loaded.', field='path')
-    setter = get_undoable_set_field(ctx.session.stack, None, element)
-    setter(curve, data_struct)
+    element.set_text_field_value(curve, data_struct)
     ctx.label = field_label(curve, [element])
     return {'uid': uid, 'curve': curve}

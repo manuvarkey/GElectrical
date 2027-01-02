@@ -11,7 +11,6 @@ import os
 from gelectrical.core.expressions import ExpressionError, evaluate_numeric
 from gelectrical.core.ids import is_uid
 from gelectrical.core.logo import logo_data
-from gelectrical.core.undoable import get_undoable_set_field
 
 from ..document import stored_elements
 from ..protocol import FILE_ERROR, ServiceError, invalid, not_found, validation
@@ -136,16 +135,15 @@ def analysis_state(ctx, require_fresh=False, require_completed=False):
 
 # -- field values -------------------------------------------------------------
 
-def set_values_after_change(ctx, elements, codes, library_item=None):
+def set_values_after_change(elements, codes, library_item=None):
     """Set what a new choice of the fields ``codes`` calls for in other fields
     of each element (``values_after_change``), as part of the same command.
     ``library_item`` is the row of the library when the values come from there.
     Returns the number of values set"""
     count = 0
     for element in elements:
-        setter = get_undoable_set_field(ctx.session.stack, None, element)
         for code, value in element.values_after_change(set(codes), library_item).items():
-            setter(code, value)
+            element.set_text_field_value(code, value)
             count += 1
     return count
 

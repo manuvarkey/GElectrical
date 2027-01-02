@@ -6,7 +6,7 @@ import os
 import cairo
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.core import constants
 from gelectrical.model.project import ProjectModel
 from gelectrical.symbols import text
@@ -25,7 +25,7 @@ def test_measure_multiline_and_empty():
 
 @pytest.mark.parametrize('filename', PROJECTS, ids=os.path.basename)
 def test_dimensions_without_render_equal_rendered(filename):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, filename)
     elements = [e for d in project.drawing_models for e in d.elements]
     before = [e.get_dimensions() for e in elements]

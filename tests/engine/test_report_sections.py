@@ -8,7 +8,7 @@ import re
 
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.analysis import AnalysisSettings, run_analysis, run_rules_check
 from gelectrical.core import constants
 from gelectrical.model import earthnetworkview, resultoverlay, ruleinfo, rulescheck
@@ -34,7 +34,7 @@ ALL = {'powerflow': True, 'sc_sym': True, 'sc_gf': True}
 
 
 def _project(name, method='Power flow', unbalanced=False):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, os.path.join(ROOT, name))
     project.fields['Simulation']['power_flow_3ph']['value'] = unbalanced
     settings = AnalysisSettings.from_project(project, run_all=False)

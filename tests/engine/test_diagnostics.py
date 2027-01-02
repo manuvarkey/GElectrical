@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pandapower as pp
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.model.powerengine.diagnostics import run_diagnostics
 from gelectrical.model.project import ProjectModel
 
@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 def test_nominal_voltage_message_names_the_transformer(name, ref):
     """Only one transformer has a rated voltage that does not fit to its network. The message
     names this one, and it is the one selected in the drawing"""
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, os.path.join(ROOT, 'tests', 'projects', name + '.gepro'))
     (key,) = [(sheet, index) for sheet, drawing in enumerate(project.drawing_models)
               for index, element in enumerate(drawing.elements)

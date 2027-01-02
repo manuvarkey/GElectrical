@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.analysis import pipeline
 from gelectrical.core import constants
 from gelectrical.elementmodel import busbar
@@ -32,7 +32,7 @@ CU_25, CU_16, CU_10, CU_6 = 0.886 + 0.17j, 1.385 + 0.17j, 2.216 + 0.17j, 3.693 +
 
 def analysed(**generator_values):
     """The project after an analysis and a rules check, with other values of all its generators"""
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     persistence.load_project(model, PROJECT)
     for element in (element for drawing in model.drawing_models for element in drawing.elements):
         for code, value in generator_values.items() if element.code == 'element_generator' else ():

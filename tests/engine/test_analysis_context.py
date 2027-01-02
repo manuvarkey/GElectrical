@@ -7,7 +7,7 @@ import os
 import networkx as nx
 import pytest
 
-from gelectrical import analysis, persistence, undo
+from gelectrical import analysis, persistence
 from gelectrical.model.project import ProjectModel
 from gelectrical.model.protectionduty import NodeFaults, largest
 from gelectrical.model.zonesolver import ReturnPathModel, model, zones
@@ -70,7 +70,7 @@ def test_the_disconnection_rules_do_not_depend_on_selectivity_code():
 
 @pytest.fixture(scope='module')
 def analysed():
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, os.path.join(ROOT, 'tests', 'projects', 'cov_multisheet.gepro'))
     analysis.run_analysis(project)
     return project
@@ -96,7 +96,7 @@ def test_one_return_path_model_serves_the_whole_run(monkeypatch, name, node_sets
         zones_built.append(frozenset(nodes)) or earth_zones(network, nodes)))
     monkeypatch.setattr(model, 'analysis_earth_model', lambda *args: (
         earth_models.append(args) or earth_model(*args)))
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, os.path.join(ROOT, *name.split('/')) + '.gepro')
     analysis.run_analysis(project)
     analysis.run_rules_check(project)
@@ -123,7 +123,7 @@ def test_a_return_path_model_of_other_settings_is_not_shared(analysed):
 
 
 def test_the_rules_check_runs_without_an_analysis():
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, os.path.join(ROOT, 'tests', 'projects', 'cov_multisheet.gepro'))
     assert project.analysis is None
     project.setup_base_model()

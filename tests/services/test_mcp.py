@@ -352,10 +352,17 @@ def test_edit_drawing_is_one_transaction(runtime, client, events):
     assert len(runtime.call('drawing.sheet', {'sheet': sheet})['elements']) == 4
 
 
-def test_single_op_keeps_engine_label(runtime, client):
-    done = client.call('edit_drawing', {'ops': [{'op': 'add_sheet', 'ref': 's2'}]})
-    assert done['data']['undo_label'].startswith('AI: ')
-    assert runtime.call('history.state')['undo_text'] == 'Undo ' + done['data']['undo_label']
+def test_single_op_has_the_label_of_its_command(runtime, client):
+    load, grid = (client.call('edit_drawing', {'ops': [{'op': 'insert', 'code': code, 'x': x, 'y': 96, 'ref': 'a'}]})
+                  ['data'] for code, x in (('element_load', 400), ('element_grid', 800)))
+    assert load['undo_label'] == grid['undo_label'] == 'AI: Insert element(s) at None'
+    uids = [load['result']['ops'][0]['uid']]
+    for op, label in (({'op': 'add_sheet'}, 'Add page at 1'),
+                      ({'op': 'set_fields', 'uids': uids, 'values': {'ref': 'L1', 'sn_kva': 50}}, 'Modify 2 fields'),
+                      ({'op': 'move', 'uids': uids, 'dx': 16, 'dy': 0}, 'Move element(s)')):
+        done = client.call('edit_drawing', {'ops': [op]})
+        assert done['data']['undo_label'] == 'AI: ' + label
+        assert runtime.call('history.state')['undo_text'] == 'Undo AI: ' + label
 
 
 def test_batch_shares_refs_and_undo(runtime, client):

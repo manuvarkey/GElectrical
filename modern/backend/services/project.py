@@ -146,9 +146,8 @@ def set_settings(ctx, values=None, report=None):
                                                                    field_name='values.' + page)
             if new_fields[page][code].get('alter_structure'):
                 apply_alter_values(new_fields[page], code)
-    if report is None:
-        project.update_project_fields(new_fields)
-    else:
+    if report is not None:
         from .report import parse_definition
-        project.update_project_settings(new_fields, parse_definition(report, field='report').stored())
+        project.update_report_definition(parse_definition(report, field='report').stored())
+    project.update_project_fields(new_fields)
     return settings(ctx)

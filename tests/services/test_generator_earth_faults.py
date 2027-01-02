@@ -24,7 +24,7 @@ def _model(tmp_path, generators, extra=()):
     """Generators side by side on one busbar B1. ``extra``: elements below it"""
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
-    from gelectrical import persistence, undo
+    from gelectrical import persistence
     from gelectrical.analysis import pipeline
     from gelectrical.model.project import ProjectModel
 
@@ -45,7 +45,7 @@ def _model(tmp_path, generators, extra=()):
         runtime.call('project.save_as', {'path': path})
     finally:
         runtime.close()
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     persistence.load_project(model, path)
     # Without a grid the load flow has no reference source yet, so the network
     # diagnostics would stop the run

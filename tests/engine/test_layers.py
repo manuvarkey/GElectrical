@@ -10,7 +10,7 @@ import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # The packages from the lowest to the highest, with those that each may use. The
-# modules beside the packages (undo, __version__) are below all of them
+# module beside the packages (__version__) is below all of them
 LAYERS = {
     'core': (),
     'elementmodel': ('core',),

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.analysis import pipeline
 from gelectrical.model.coordination import base_curves_voltage, coordination_dataset, project_dataset
 from gelectrical.model.coordinationstudy import _drawn_share, _protection_strips, _Voltage, study
@@ -28,7 +28,7 @@ Z_UNIT = complex(R_UNIT, math.sqrt((0.03*230**2/10e3)**2 - R_UNIT**2))
 
 def analyse(change=None, **simulation):
     """The project after an analysis and a rules check. ``change``: ``(ref, field, value)``"""
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     persistence.load_project(model, PROJECT)
     if change:
         ref, code, value = change

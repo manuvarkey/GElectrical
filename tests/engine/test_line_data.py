@@ -483,21 +483,6 @@ def test_entered_temperatures_stay():
     assert temperatures(line) == (80, 200)
 
 
-@pytest.mark.parametrize('several', [False, True])
-def test_undo_of_the_line_type_restores_the_temperatures(several):
-    from gelectrical import undo
-    from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_field_multiple
-    lines = [new('element_line_custom'), new('element_line_custom', endtemp_degree=180)]
-    stack = undo.Stack()
-    if several:
-        get_undoable_set_field_multiple(stack, None, lines, lines[0].fields)('laying_type', UG_TREFOIL)
-    else:
-        get_undoable_set_field(stack, None, lines[0])('laying_type', UG_TREFOIL)
-    assert temperatures(lines[0]) == (90, 250) and temperatures(lines[1]) == (70, 180)
-    stack.undo()
-    assert [temperatures(line) for line in lines] == [(70, 200), (70, 180)]
-
-
 @pytest.mark.parametrize('laying_type, insulation, stored, loaded', [
     (UG_MULTICORE, 'XLPE/EPR', (70, 200), (90, 250)),
     (UG_MULTICORE, 'PVC', (70, 200), (70, 160)),

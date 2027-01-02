@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from gelectrical import analysis, persistence, undo
+from gelectrical import analysis, persistence
 from gelectrical.core import constants
 from gelectrical.elementmodel.generator import StaticGenerator
 from gelectrical.elementmodel.registry import ELEMENT_MODELS
@@ -23,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 def _load_powers(df, profile_factor):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, os.path.join(ROOT, 'tests', 'projects', 'cov_radial_lv.gepro'))
     profiles = copy.deepcopy(project.loadprofiles)
     for _title, graphs in profiles.values():
@@ -61,16 +61,16 @@ PROFILES = {'first': _flat(0.5), 'load_prof_1': _flat(0.8)}
 @pytest.mark.parametrize('stored, factor', [(0, 0.5), ('deleted', 0.5), (None, 0.8), ('load_prof_1', 0.8), ('first', 0.5)])
 def test_loading_gives_an_element_a_profile_of_the_project(stored, factor):
     """``None``: the file has no such field, so the element keeps its default"""
-    source = ProjectModel(stack=undo.Stack())
+    source = ProjectModel()
     element = StaticGenerator(project_settings=source.fields)
-    source.drawing_model.insert_element_at_index(element)
+    source.drawing_model.add_element(element)
     element.fields['load_profile']['value'] = stored
     source.loadprofiles = PROFILES
     settings, pages = copy.deepcopy(source.get_model())
     pages = dict(pages)
     if stored is None:
         del pages['proj_drawing_page_0.json'][1]['elements'][0]['fields']['load_profile']
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_stored(project, {'_file_version': constants.PROJECT_FILE_VER, **settings}, pages)
 
     loaded, = project.all_elements()
