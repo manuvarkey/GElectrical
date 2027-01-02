@@ -48,20 +48,20 @@ def _layout(project, uid):
     return layouts.layouts(project)[_index(project, uid)]
 
 
-def _save(ctx, items, text, earth_networks=None):
+def _save(ctx, items, earth_networks=None):
     project = ctx.project
     if not readable(project.designs, layouts.MODULE):
         raise validation('The earthing design of this project was made with a newer version of the program')
-    project.modify_design(layouts.MODULE, layouts.SCHEMA, {'layouts': items}, text, earth_networks)
+    project.modify_design(layouts.MODULE, layouts.SCHEMA, {'layouts': items}, earth_networks)
 
 
 @contextmanager
-def _edit(ctx, uid, text):
+def _edit(ctx, uid):
     """The layout to change; it is saved at the end"""
     items = copy.deepcopy(layouts.layouts(ctx.project))
     with _checked():
         yield items[_index(ctx.project, uid)]
-    _save(ctx, items, text)
+    _save(ctx, items)
 
 
 def _unlocked(project, uids):
@@ -276,7 +276,7 @@ def shape(ctx, type, values=None):
 
 # Layouts -------------------------------------------------------------------
 
-@command('earthing_design.add_layout')
+@command('earthing_design.add_layout', label='Add earthing layout')
 def add_layout(ctx, name=None, copy_from=None):
     """Add a layout and return its uid. A copy has the electrodes and outlines of ``copy_from`` on new earth
     networks, because an earth network is in one layout only"""
@@ -310,23 +310,23 @@ def add_layout(ctx, name=None, copy_from=None):
     if name is not None:
         with _checked():
             layout['values'] = layouts.check_values(layouts.LAYOUT_FIELDS, {'name': name}, layout['values'])
-    _save(ctx, items + [layout], 'Add earthing layout', networks)
+    _save(ctx, items + [layout], networks)
     return layout['uid']
 
 
-@command('earthing_design.remove_layout')
+@command('earthing_design.remove_layout', label='Remove earthing layout')
 def remove_layout(ctx, layout):
     """Remove a layout. Its earth networks stay in the project with their last resistance"""
     items = copy.deepcopy(layouts.layouts(ctx.project))
     removed = items.pop(_index(ctx.project, layout))
-    _save(ctx, items, 'Remove earthing layout', _unlocked(ctx.project, removed['networks']))
+    _save(ctx, items, _unlocked(ctx.project, removed['networks']))
 
 
-@command('earthing_design.set_layout')
+@command('earthing_design.set_layout', label='Update earthing layout')
 def set_layout(ctx, layout, values=None, currents=None):
     """Change the name, soil or design data of a layout, or the earth currents ``{network uid: A}`` (typed: no longer
     those of a fault)"""
-    with _edit(ctx, layout, 'Update earthing layout') as item:
+    with _edit(ctx, layout) as item:
         if values is not None:
             item['values'] = layouts.check_values(layouts.LAYOUT_FIELDS, values, item['values'])
             if not item['values']['name']:
@@ -336,28 +336,28 @@ def set_layout(ctx, layout, values=None, currents=None):
             item['fault'] = None    # typed by the user
 
 
-@command('earthing_design.set_measurements')
+@command('earthing_design.set_measurements', label='Change soil measurements')
 def set_measurements(ctx, layout, values=None, readings=None):
     """Change the soil measurements with four pins of a layout. ``values``: ``reading`` (Resistance or Resistivity, what
     the instrument shows) and ``pin_depth`` (m). ``readings``: all of them, ``[{use, spacing, resistance}]`` or
     ``[{use, spacing, resistivity}]``. The soil of the layout does not change. With several wrong readings the error has
     ``details.errors`` ``{path: message}``"""
-    with _edit(ctx, layout, 'Change soil measurements') as item:
+    with _edit(ctx, layout) as item:
         item['measurements'] = layouts.check_measurements(item['measurements'], values or {}, readings)
 
 
-@command('earthing_design.use_measurements')
+@command('earthing_design.use_measurements', label='Use soil measurements')
 def use_measurements(ctx, layout):
     """Set the soil of a layout to the two layers found from its soil measurements"""
-    with _edit(ctx, layout, 'Use soil measurements') as item:
+    with _edit(ctx, layout) as item:
         layouts.use_measurements(item, soil_measurements.found_soil(item))
 
 
-@command('earthing_design.use_fault')
+@command('earthing_design.use_fault', label='Earth currents of a fault')
 def use_fault(ctx, layout, node):
     """Take the earth currents and the duration of a fault of the last analysis (``node`` from earthing_design.faults).
     They stay as they are until this is called again"""
-    with _edit(ctx, layout, 'Earth currents of a fault') as item:
+    with _edit(ctx, layout) as item:
         fault = _faults(ctx.session, item).get(node)
         if fault is None:
             raise not_found('The last analysis has no earth current for a fault at this node', field='node')
@@ -367,7 +367,7 @@ def use_fault(ctx, layout, node):
 
 # Earth networks ------------------------------------------------------------
 
-@command('earthing_design.add_network')
+@command('earthing_design.add_network', label='Add earth network to layout')
 def add_network(ctx, layout, network):
     """Add an earth network of the project to a layout. Its resistance is then worked out by the layout"""
     project = ctx.project
@@ -376,11 +376,11 @@ def add_network(ctx, layout, network):
     other = layouts.locked_networks(project).get(network)
     if other is not None:
         raise validation('The earth network is already in the layout %s' % other['values']['name'], field='network')
-    with _edit(ctx, layout, 'Add earth network to layout') as item:
+    with _edit(ctx, layout) as item:
         item['networks'].append(network)
 
 
-@command('earthing_design.remove_network')
+@command('earthing_design.remove_network', label='Remove earth network from layout')
 def remove_network(ctx, layout, network):
     """Take an earth network and its electrodes out of a layout. The network stays in the project with its last
     resistance"""
@@ -398,14 +398,14 @@ def remove_network(ctx, layout, network):
     # The stored matrix is for another set of networks
     if item['solution'] and network in item['solution']['networks']:
         item['solution'] = None
-    _save(ctx, items, 'Remove earth network from layout', _unlocked(project, [network]))
+    _save(ctx, items, _unlocked(project, [network]))
 
 
 # Electrodes, outlines and lines -------------------------------------------
 # The kinds of item and their checks are in layouts.ITEMS, so each command
 # treats them alike
 
-@command('earthing_design.add')
+@command('earthing_design.add', label='Add to earthing layout')
 def add(ctx, layout, electrodes=None, outlines=None, lines=None):
     """Add electrodes ``{type, network, values, points}``, outlines ``{kind, name, network, isolated, points}`` and
     lines of the voltages along them ``{name, points}`` (two points, A and B); returns their uids"""
@@ -413,7 +413,7 @@ def add(ctx, layout, electrodes=None, outlines=None, lines=None):
     if not all(isinstance(records, list) for records in given.values()) or not any(given.values()):
         raise invalid('Expected lists of electrodes, outlines or lines', field='electrodes')
     uids = []
-    with _edit(ctx, layout, 'Add to earthing layout') as item:
+    with _edit(ctx, layout) as item:
         for key, (make, _changes) in layouts.ITEMS.items():
             for index, record in enumerate(given[key]):
                 if isinstance(record, dict):
@@ -424,7 +424,7 @@ def add(ctx, layout, electrodes=None, outlines=None, lines=None):
     return uids
 
 
-@command('earthing_design.set')
+@command('earthing_design.set', label='Update earthing layout')
 def set_items(ctx, layout, uids, changes):
     """Change electrodes, outlines or lines: ``values`` (electrodes), ``network``, ``points``, ``kind`` and ``isolated``
     (outlines), and ``name`` (outlines and lines). An outline without a network is checked as metal without a
@@ -432,7 +432,7 @@ def set_items(ctx, layout, uids, changes):
     require_uid_list(uids)
     if not isinstance(changes, dict) or not changes:
         raise invalid('Expected an object of changes', field='changes')
-    with _edit(ctx, layout, 'Update earthing layout') as item:
+    with _edit(ctx, layout) as item:
         left = set(uids)
         for key, (make, allowed) in layouts.ITEMS.items():
             for index, record in enumerate(item[key]):
@@ -453,35 +453,35 @@ def _selected(item, uids):
     return found
 
 
-@command('earthing_design.delete')
+@command('earthing_design.delete', label='Delete from earthing layout')
 def delete(ctx, layout, uids):
     """Delete electrodes, outlines and lines"""
     uids = set(require_uid_list(uids))
-    with _edit(ctx, layout, 'Delete from earthing layout') as item:
+    with _edit(ctx, layout) as item:
         _selected(item, uids)
         for key in layouts.ITEMS:
             item[key] = [record for record in item[key] if record['uid'] not in uids]
 
 
-@command('earthing_design.move')
+@command('earthing_design.move', label='Move in earthing layout')
 def move(ctx, layout, uids, dx, dy):
     """Move electrodes, outlines and lines by (dx, dy) in metres"""
     uids = set(require_uid_list(uids))
     dx, dy = require_number(dx, 'dx'), require_number(dy, 'dy')
-    with _edit(ctx, layout, 'Move in earthing layout') as item:
+    with _edit(ctx, layout) as item:
         _selected(item, uids)
         for key in layouts.ITEMS:
             item[key] = [layouts.moved(record, dx, dy) if record['uid'] in uids else record for record in item[key]]
 
 
-@command('earthing_design.copy')
+@command('earthing_design.copy', label='Copy in earthing layout')
 def copy_items(ctx, layout, uids, dx, dy, network=None):
     """Copy electrodes, outlines and lines by (dx, dy) in metres, optionally to another earth network of the layout;
     returns the new uids"""
     chosen = set(require_uid_list(uids))
     dx, dy = require_number(dx, 'dx'), require_number(dy, 'dy')
     new = []
-    with _edit(ctx, layout, 'Copy in earthing layout') as item:
+    with _edit(ctx, layout) as item:
         _selected(item, chosen)
         if network is not None and network not in item['networks']:
             raise layouts.LayoutError('Choose an earth network of this layout', 'network')
@@ -540,9 +540,9 @@ def solve(ctx, layout):
             items[_index(project, layout)]['solution'] = record
             networks = {uid: dict(project.earth_networks[uid], r_earth=round(record['r'][k][k], 6),
                                   basis=layouts.BASIS_DESIGN) for k, uid in enumerate(record['networks'])}
-            _save(ctx, items, 'Earthing design: resistances of %s' % found['values']['name'], networks)
+            _save(ctx, items, networks)
 
-        session.execute(apply, source=ctx.source)
+        session.execute(apply, label='Earthing design: resistances of %s' % found['values']['name'], source=ctx.source)
         return {'layout': layout, 'applied': True}
 
     return ctx.runtime.start_job(session, 'earthing_solve', work, finish).summary()

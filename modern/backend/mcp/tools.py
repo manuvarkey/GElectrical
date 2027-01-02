@@ -33,7 +33,7 @@ import time
 from gelectrical.core import constants
 from gelectrical.core.fields import NETWORK_FIELD_CODES
 
-from .. import dto
+from .. import dto, registry
 from ..document import stored_elements
 from ..protocol import ServiceError, json_safe
 from ..services.common import find_element
@@ -179,9 +179,13 @@ class Owner:
         self.runtime = runtime
         self.server = server
         self.warnings = []
+        self.labels = []   # of the commands of this tool call
 
     def call(self, method, params=None):
-        return self.runtime.dispatch(method, dict(params or {}), None, 'mcp')
+        result = self.runtime.dispatch(method, dict(params or {}), None, 'mcp')
+        if registry.METHODS[method].kind == 'command':
+            self.labels.append(result['label'])
+        return result
 
     @property
     def session(self):
@@ -771,8 +775,9 @@ def transaction(owner, args, tool_label, func):
             'Expected the revision number', field='if_revision')
     session = require_session(owner)
 
-    def label(texts):
-        return 'AI: ' + (texts[0] if len(texts) == 1 else tool_label)
+    def label():
+        """The label of the command, or of the tool if it ran several"""
+        return 'AI: ' + (owner.labels[0] if len(owner.labels) == 1 else tool_label)
 
     result = session.execute(func, label=label, preview=preview, if_revision=if_revision, source='mcp')
     data = {'result': result.value, 'changes': result.changes, 'preview': preview}

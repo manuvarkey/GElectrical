@@ -47,6 +47,7 @@ class Context:
         self.runtime = runtime
         self.session = session
         self.source = source
+        self.label = None   # of the running command, for the undo menu and the change event
 
     @property
     def project(self):
@@ -208,7 +209,8 @@ class Runtime:
             if if_revision is not None and (not isinstance(if_revision, int) or isinstance(if_revision, bool)):
                 raise invalid('if_revision must be an integer', field='if_revision')
             entry.bind(ctx, params)
-            result = session.execute(lambda: entry.func(ctx, **params), label=entry.label,
+            ctx.label = entry.label
+            result = session.execute(lambda: entry.func(ctx, **params), label=lambda: ctx.label,
                                      preview=preview, if_revision=if_revision, source=source)
             return result.to_dict()
         entry.bind(ctx, params)

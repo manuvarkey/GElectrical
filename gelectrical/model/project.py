@@ -243,9 +243,8 @@ class ProjectModel:
         return registry_of_designs.soil_couplings(self)
 
     @undoable
-    def modify_design(self, module_id, schema, data, text, earth_networks=None):
-        """Replace the data of a design module (ADR 0080). ``text`` is the undo
-        label. ``earth_networks`` are the changed records of the earth network
+    def modify_design(self, module_id, schema, data, earth_networks=None):
+        """Replace the data of a design module (ADR 0080). ``earth_networks`` are the changed records of the earth network
         list (``{uid: record}``), for resistances that the module works out."""
         old_designs, old_networks = self.designs, copy.deepcopy(self.earth_networks)
         self.designs = {**self.designs, module_id: {'schema': schema, 'data': copy.deepcopy(data)}}
@@ -253,7 +252,7 @@ class ProjectModel:
             self.earth_networks.update(copy.deepcopy(earth_networks))
             self.refresh_earth_networks()
 
-        yield text
+        yield "Update design data"
         # Undo action
         self.designs = old_designs
         self.earth_networks = old_networks

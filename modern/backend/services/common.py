@@ -139,11 +139,21 @@ def analysis_state(ctx, require_fresh=False, require_completed=False):
 def set_values_after_change(ctx, elements, codes, library_item=None):
     """Set what a new choice of the fields ``codes`` calls for in other fields
     of each element (``values_after_change``), as part of the same command.
-    ``library_item`` is the row of the library when the values come from there"""
+    ``library_item`` is the row of the library when the values come from there.
+    Returns the number of values set"""
+    count = 0
     for element in elements:
         setter = get_undoable_set_field(ctx.session.stack, None, element)
         for code, value in element.values_after_change(set(codes), library_item).items():
             setter(code, value)
+            count += 1
+    return count
+
+
+def field_label(code, elements):
+    """Label of a command that changes one field of an element, or of several elements of one type"""
+    several = ' (multiple) elements' if len(elements) > 1 else ' element'
+    return "Modify '%s' field  of '%s'" % (code, elements[0].name) + several
 
 
 def validate_field_value(fields, code, value, field_name='values'):

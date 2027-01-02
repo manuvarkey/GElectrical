@@ -32,7 +32,7 @@ class Method:
     kind: str
     func: Callable
     summary: str
-    label: Optional[object] = None   # command label fallback (str or callable)
+    label: Optional[str] = None   # of a command, unless the function sets ctx.label
 
     def params(self):
         """Public parameter names and defaults (``ctx`` excluded)"""
@@ -66,6 +66,8 @@ def query(name):
 
 
 def command(name, label=None):
+    """``label``: what the command does, as the undo menu shows it. A command whose
+    label depends on its arguments or its result sets ``ctx.label`` instead"""
     return _register(name, 'command', label)
 
 

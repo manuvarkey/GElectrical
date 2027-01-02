@@ -20,7 +20,7 @@ import weakref
 from gelectrical.core import constants
 from gelectrical.core.fields import (apply_alter_values, get_fields_from_params, update_params_from_fields,
                                      validate_protection_data_struct)
-from gelectrical.core.undoable import get_undoable_set_field, group
+from gelectrical.core.undoable import get_undoable_set_field
 from gelectrical.design.registry import soil_couplings
 from gelectrical.model.coordination import (base_curves_voltage, curves_voltage, element_voltage, let_through_view, project_dataset, refresh_voltages,
                                              voltage_bases)
@@ -32,8 +32,8 @@ from .. import document
 from ..dto import fields_schema, field_values
 from ..protocol import FILE_ERROR, ServiceError, invalid, json_safe, validation
 from ..registry import query, command
-from .common import (find_element, find_elements, key_to_uid, require_choice, require_path, require_values,
-                     validate_field_value)
+from .common import (field_label, find_element, find_elements, key_to_uid, require_choice, require_path,
+                     require_values, validate_field_value)
 
 log = logging.getLogger(__name__)
 
@@ -471,8 +471,8 @@ def export_settings(ctx, uids, path):
 @command('protection.set_parameters')
 def set_parameters(ctx, uid, curve, parameters, source='coordination'):
     """Change parameters of an element's protection or damage curve (one undo
-    entry). ``source`` ``coordination`` records the coordination view label,
-    ``properties`` the field label of the properties pane parameter dialog."""
+    entry). ``source`` only chooses the label: ``coordination`` that of the coordination
+    view, ``properties`` that of a field changed in the properties pane."""
     page, index, drawing_model, element = find_element(ctx.project, uid)
     require_choice(curve, CURVES, 'curve')
     require_choice(source, ('coordination', 'properties'), 'source')
@@ -494,11 +494,9 @@ def set_parameters(ctx, uid, curve, parameters, source='coordination'):
             apply_alter_values(fields, code)
     update_params_from_fields(data_new['parameters'], fields)
     setter = get_undoable_set_field(ctx.session.stack, None, element)
-    if source == 'properties':
-        setter(curve, data_new)
-    else:
-        with group(ctx.session, 'Update protection parameters - ' + element.name):
-            setter(curve, data_new)
+    setter(curve, data_new)
+    ctx.label = (field_label(curve, [element]) if source == 'properties'
+                 else 'Update protection parameters - ' + element.name)
     return {'uid': uid, 'curve': curve}
 
 
@@ -523,4 +521,5 @@ def load_curve_file(ctx, uid, curve, path):
         raise validation('Wrong data file selected. Data not loaded.', field='path')
     setter = get_undoable_set_field(ctx.session.stack, None, element)
     setter(curve, data_struct)
+    ctx.label = field_label(curve, [element])
     return {'uid': uid, 'curve': curve}
