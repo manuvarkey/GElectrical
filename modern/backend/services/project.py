@@ -127,7 +127,7 @@ def settings(ctx):
                       for page, page_fields in fields.items()}}
 
 
-@command('project.set_settings', label='Update project settings')
+@command('project.set_settings', label='Change project settings')
 def set_settings(ctx, values=None, report=None):
     """Change project settings (``{page: {code: value}}``) and, with ``report``
     (a report definition as in ``report.set_definition``), the report settings;

@@ -31,7 +31,7 @@ from .. import document
 from ..dto import fields_schema, field_values
 from ..protocol import FILE_ERROR, ServiceError, invalid, json_safe, validation
 from ..registry import query, command
-from .common import (field_label, find_element, find_elements, key_to_uid, require_choice, require_path,
+from .common import (change_label, find_element, find_elements, key_to_uid, require_choice, require_path,
                      require_values, validate_field_value)
 
 log = logging.getLogger(__name__)
@@ -468,13 +468,11 @@ def export_settings(ctx, uids, path):
 
 
 @command('protection.set_parameters')
-def set_parameters(ctx, uid, curve, parameters, source='coordination'):
+def set_parameters(ctx, uid, curve, parameters):
     """Change parameters of an element's protection or damage curve (one undo
-    entry). ``source`` only chooses the label: ``coordination`` that of the coordination
-    view, ``properties`` that of a field changed in the properties pane."""
+    entry)"""
     page, index, drawing_model, element = find_element(ctx.project, uid)
     require_choice(curve, CURVES, 'curve')
-    require_choice(source, ('coordination', 'properties'), 'source')
     require_values(parameters, 'parameters')
     value = element.fields.get(curve, {}).get('value')
     if not isinstance(value, dict) or 'parameters' not in value:
@@ -493,8 +491,7 @@ def set_parameters(ctx, uid, curve, parameters, source='coordination'):
             apply_alter_values(fields, code)
     update_params_from_fields(data_new['parameters'], fields)
     element.set_text_field_value(curve, data_new)
-    ctx.label = (field_label(curve, [element]) if source == 'properties'
-                 else 'Update protection parameters - ' + element.name)
+    ctx.label = change_label(element.fields, [curve], element.name)
     return {'uid': uid, 'curve': curve}
 
 
@@ -518,5 +515,5 @@ def load_curve_file(ctx, uid, curve, path):
     if not validate_protection_data_struct(data_struct, curve):
         raise validation('Wrong data file selected. Data not loaded.', field='path')
     element.set_text_field_value(curve, data_struct)
-    ctx.label = field_label(curve, [element])
+    ctx.label = change_label(element.fields, [curve], element.name)
     return {'uid': uid, 'curve': curve}

@@ -55,7 +55,7 @@ def get(ctx):
     return json_safe(ctx.project.loadprofiles)
 
 
-@command('loadprofiles.set', label='Update load profiles')
+@command('loadprofiles.set', label='Change load profiles')
 def set_profiles(ctx, profiles):
     """Replace all load profiles. Elements whose profile is left out get the first one of the list"""
     ctx.project.modify_loadprofiles(validate_profiles(profiles))

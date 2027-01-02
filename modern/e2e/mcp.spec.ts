@@ -85,13 +85,13 @@ test("an assistant edits the open project through MCP and the user reviews and u
   expect(reply.ok()).toBe(true);
   const result = (await reply.json()).result;
   expect(result.isError).toBe(false);
-  expect(result.structuredContent.data.undo_label).toBe("AI: Edit drawing (2 operations)");
+  expect(result.structuredContent.data.undo_label).toBe("AI: Change drawing (2 operations)");
 
   // The desktop shows the change and lists it for review
   await expect(page.getByTestId("schematic")).toHaveAttribute("aria-label", /2 elements/);
   await ribbon(page, "Assistant", "ai-changes");
   const panel = page.getByRole("region", { name: "AI changes" });
-  await expect(panel).toContainText("AI: Edit drawing (2 operations)");
+  await expect(panel).toContainText("AI: Change drawing (2 operations)");
   await panel.locator(".ai-changes__item").first().click();
   await expect(statusBar(page)).toContainText("2 selected");
 

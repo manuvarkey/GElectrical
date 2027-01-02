@@ -71,7 +71,7 @@ def item(ctx, category, item, uid=None, code=None):
     return {'category': category, 'item': item, 'values': dict(_item(data, category, item))}
 
 
-@command('library.apply', label='Update data from database')
+@command('library.apply', label='Load from database')
 def apply(ctx, uid, category, item, uids=None):
     """Load the values of a database item into the element (one undo entry).
     ``uids`` applies it to several elements of the element's type at once

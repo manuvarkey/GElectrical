@@ -7602,5 +7602,15 @@ Parts F16, F11 and F14 pass the unchanged baseline (84 passed). For the two chan
 - **Speed**, median of 9, two runs each, in ms before / after. `sample.gepro`: field edit 5.0 / 5.1, delete of all 20 elements 2.2 / 2.2, paste of them 43 / 44. `cov_generator_supply`: 11.8 / 12.0, 8.6 / 8.5 for its 29 elements, 74 / 75. The differences are within the scatter of the runs.
 - **Tests**: engine 3523 passed, 24 expected failures; services 645 passed, 2 skipped. Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
 - **Generated documents**: one description in the method table changed, the schemas did not.
-- **Baseline**: the capture has no undo actions any more, so `undo.json` of 24 projects and the undo entries of `renumber.json` are to be removed from the stored files. This waits for the approval of the owner; until then `tests/test_baseline.py` fails on this branch (the 24 projects). With the change prepared it passes (84 passed). No stored value changes.
-- Not run: `npm run check` and the Storybook build (no frontend file and no DTO changed), `cargo check`, the packaged app, Windows and macOS.
+- **Baseline**: the capture has no undo actions any more. `undo.json` of 24 projects is deleted, and 144 undo entries are removed from `renumber.json`, approved by the owner on 2027-01-02. The rest of these files is the same, and no stored value changes. 84 passed.
+- Not run before the next part: `npm run check`, as no frontend file had changed.
+
+### Plain wording of the undo labels
+
+Approved by the owner on 2027-01-02; the texts are in [backend protocol §5](../architecture/backend-protocol.md#5-undo-labels-legacy-action--service-command). The same 227 cases were compared with `master` again: only labels differ. Stored documents, change events, undo and redo are identical.
+
+- Services: 644 passed, 2 skipped, and one test that still expected the old count was corrected and passed: a delete on two sheets counts all elements now. Before, its label named the first sheet only.
+- Baseline: 84 passed. No stored file holds a label.
+- Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as above.
+- `npm run check` passed (373 and 108 tests, and the builds). Its component tests and the browser tests ran on the browser of this container, which is older than the pinned one.
+- The engine suite was not repeated, as no engine code changed. Not run: the Storybook build, `cargo check`, the packaged app, Windows and macOS.

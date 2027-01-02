@@ -221,9 +221,9 @@ class FakeTransport implements Transport {
         };
       case "history.undo":
       case "history.redo":
-        return { label: "Move element(s)" };
+        return { label: "Move element" };
       case "drawing.set_fields":
-        return { value: { uids: params?.uids }, changes: [], label: "Modify", revision: 1, preview: false };
+        return { value: { uids: params?.uids }, changes: [], label: "Change", revision: 1, preview: false };
       case "report.definition":
         return this.report;
       case "report.set_definition": {
@@ -236,7 +236,7 @@ class FakeTransport implements Transport {
           analysis: state!.analysis && { ...state!.analysis, revision },
         });
         this.changed(session!);
-        return { value: this.report, changes: [], label: "Update report settings", revision, preview: false };
+        return { value: this.report, changes: [], label: "Change report settings", revision, preview: false };
       }
       case "report.preview": {
         const job = `preview-${this.next++}`;
@@ -469,13 +469,13 @@ describe("App shell", () => {
   it("reports the undone step in the notifications (A18)", async () => {
     const transport = new FakeTransport();
     const state = projectState("main", null, true);
-    state.history = { ...state.history, undo_text: "Undo Move element(s)" };
+    state.history = { ...state.history, undo_text: "Undo Move element" };
     transport.states.set("main", state);
     const { wrapper } = await mountApp(transport);
     await wrapper.get('[data-command="undo"]').trigger("click");
     await flushPromises();
     expect(transport.calls.some((c) => c.method === "history.undo" && c.session === "main")).toBe(true);
-    expect(notices(wrapper)).toContain("Undo Move element(s)");
+    expect(notices(wrapper)).toContain("Undo Move element");
   });
 
   it("holds a command back until a running undo has given its revision", async () => {
@@ -585,7 +585,7 @@ describe("App shell", () => {
       changes: [{ kind: "element_added", uids: ["load-1"] }],
       source: "mcp",
       dirty: true,
-      label: "AI: Edit drawing (2 operations)",
+      label: "AI: Change drawing (2 operations)",
     });
     await flushPromises();
     await showTab(wrapper, "Assistant");
@@ -593,7 +593,7 @@ describe("App shell", () => {
     await wrapper.get('[data-command="ai-changes"]').trigger("click");
     await flushPromises();
     const panel = wrapper.get('section[aria-label="AI changes"]');
-    expect(panel.text()).toContain("AI: Edit drawing (2 operations)");
+    expect(panel.text()).toContain("AI: Change drawing (2 operations)");
     await panel.get(".ai-changes__item").trigger("click");
     await flushPromises();
     expect(wrapper.find('footer[aria-label="Status bar"]').text()).toContain("1 selected");

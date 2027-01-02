@@ -278,7 +278,7 @@ export function createProperties(workspace: Workspace, editor: Editor, notify: (
     curveErrors.value = {};
     await editor.run(
       "protection.set_parameters",
-      { uid: request.uid, curve: request.code, parameters: values, source: "properties" },
+      { uid: request.uid, curve: request.code, parameters: values },
       "Could not change the curve",
       (error) => {
         const [, code] = errorPath(error);

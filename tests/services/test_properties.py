@@ -223,7 +223,7 @@ def test_library_apply_to_several_elements(runtime):
     category = catalogue['categories'][-1]
     result = runtime.call('library.apply', {'uid': uids[0], 'uids': uids, 'category': category['category'],
                                             'item': category['items'][-1]})
-    assert result['label'] == 'Update data from database'
+    assert result['label'] == 'Load from database'
     after = [runtime.call('drawing.element', {'uid': uid})['fields'] for uid in uids]
     assert all(after[0][code] == after[1][code] for code in result['value']['fields'])
     breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
@@ -466,7 +466,7 @@ def test_load_profile_library_matches_legacy_editor_entries(runtime):
     profiles = runtime.call('loadprofiles.get')
     profiles['imported'] = library[0]['profile']
     result = runtime.call('loadprofiles.set', {'profiles': profiles})
-    assert result['label'] == 'Update load profiles'
+    assert result['label'] == 'Change load profiles'
     assert runtime.call('loadprofiles.get')['imported'] == library[0]['profile']
 
 
@@ -896,7 +896,7 @@ def test_project_settings_pages_and_one_entry(runtime):
     assert list(pages) == ['Information', 'Simulation', 'Earthing', 'Rules Check']
     result = runtime.call('project.set_settings', {'values': {'Information': {'project_name': 'PLANT'},
                                                               'Rules Check': {'max_disc_time': '0.4*10'}}})
-    assert result['label'] == 'Update project settings'
+    assert result['label'] == 'Change project settings'
     assert runtime.call('history.state')['undo_count'] == 1
     values = runtime.call('project.settings')['pages']
     assert values['Information']['values']['project_name'] == 'PLANT'

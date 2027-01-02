@@ -69,7 +69,7 @@ def get_definition(ctx):
                        'signatures': report_document.MAX_SIGNATURES}}
 
 
-@command('report.set_definition', label='Update report settings')
+@command('report.set_definition', label='Change report settings')
 def set_definition(ctx, definition):
     """Change the report definition, one undo entry"""
     ctx.project.update_report_definition(parse_definition(definition).stored())

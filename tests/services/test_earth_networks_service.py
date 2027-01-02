@@ -117,7 +117,7 @@ def test_earthing_system_presets_on_a_source(runtime):
     # TN-S: earthed again, PE on the neutral's network
     result = runtime.call('drawing.set_fields', {'uids': [uid], 'values': {'earthing_system': 'TN-S'}})
     assert _fields(runtime, uid)['neutral_earthing'] == 'Solid'
-    assert result['label'].startswith("Modify 'earthing_system' field")
+    assert result['label'].startswith('Change Earthing system of ')
     # The preset and the selection are one undo entry
     runtime.call('history.undo')
     fields = _fields(runtime, uid)

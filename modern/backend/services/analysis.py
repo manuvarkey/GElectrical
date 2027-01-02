@@ -172,7 +172,7 @@ def _settings(project, options):
     return base, three_phase
 
 
-SAVE_SETTINGS_LABEL = 'Update analysis settings'
+SAVE_SETTINGS_LABEL = 'Change analysis settings'
 # AnalysisSettings attribute -> Simulation field (legacy MainWindow.on_run_analysis)
 _SIMULATION_FIELDS = (('diagnostics', 'run_diagnostics'), ('powerflow', 'run_powerflow'),
                       ('pf_method', 'pf_method'), ('sc_sym', 'run_sc_sym'), ('sc_gf', 'run_sc_gf'))

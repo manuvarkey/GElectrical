@@ -20,6 +20,7 @@ from gelectrical.core.database import load_database, validate_database_item
 from gelectrical.core.fields import get_fields_from_params, update_params_from_fields
 from gelectrical.model.project import ProjectModel
 from modern.backend.registry import load_services
+from modern.backend.services.common import change_label
 
 from conftest import MULTISHEET, strip_uids
 
@@ -339,12 +340,6 @@ def service_library_multiple(rt, engine):
     return rt.call('library.apply', {'uid': uids[0], 'uids': uids, 'category': category, 'item': item})
 
 
-def service_curve_parameters(rt, engine):
-    index, element, code, value = _protection_change(engine)
-    return rt.call('protection.set_parameters', {'uid': uid_at(rt, 0, index), 'curve': 'pcurve_l',
-                                                 'parameters': {code: value}, 'source': 'properties'})
-
-
 def _curve_file(engine, tmp=[]):
     """A curve file holding another breaker's line protection (custom breaker)"""
     import json
@@ -482,43 +477,41 @@ def service_sheet_fields(rt, engine):
 
 # (name, label, engine calls, command, command that prepares the project)
 CASES = [
-    ('set_field', "Modify 'ref' field  of 'Circuit Breaker' element", engine_set_field, service_set_field, None),
-    ('set_field_multiple', "Modify 'ref' field  of 'Circuit Breaker' (multiple) elements",
+    ('set_field', 'Change Reference of Circuit Breaker', engine_set_field, service_set_field, None),
+    ('set_field_multiple', 'Change Reference of 2 elements',
      engine_set_field_multiple, service_set_field_multiple, None),
-    ('set_two_fields', 'Modify 2 fields', engine_set_two_fields, service_set_two_fields, None),
-    ('earthing_system_with_preset', "Modify 'earthing_system' field  of 'External Grid' element",
+    ('set_two_fields', 'Change 2 fields of Circuit Breaker', engine_set_two_fields, service_set_two_fields, None),
+    ('earthing_system_with_preset', 'Change Earthing system of External Grid',
      engine_earthing_system, service_earthing_system, None),
-    ('load_profile_choice', "Modify 'load_profile' field  of 'Load 3ph' element",
+    ('load_profile_choice', 'Change Load Profile of Load 3ph',
      engine_load_profile_choice, service_load_profile_choice, service_loadprofiles),
-    ('insert', 'Insert element(s) at None', engine_insert, service_insert, None),
-    ('insert_at_port', 'Insert element(s) at (400, 224)', engine_insert_at_port, service_insert_at_port, None),
-    ('paste', 'Insert element(s) at None', engine_paste, service_paste, None),
-    ('delete', "Delete draw elements at '[2, 0]'", engine_delete, service_delete, None),
-    ('delete_on_two_sheets', "Delete draw elements at '[4, 1]'", engine_delete_two_sheets, service_delete_two_sheets,
+    ('insert', 'Insert element', engine_insert, service_insert, None),
+    ('insert_at_port', 'Insert element', engine_insert_at_port, service_insert_at_port, None),
+    ('paste', 'Insert 2 elements', engine_paste, service_paste, None),
+    ('delete', 'Delete 2 elements', engine_delete, service_delete, None),
+    ('delete_on_two_sheets', 'Delete 3 elements', engine_delete_two_sheets, service_delete_two_sheets,
      None),
-    ('add_wire', "Add draw element at '14'", engine_wire, service_wire, None),
-    ('edit_wire', "Update draw element at '14'", engine_edit_wire, service_edit_wire, service_wire),
-    ('assemble', "Add draw element at '14'", engine_assemble, service_assemble, None),
-    ('extend_assembly', "Update draw element at '12'", engine_extend_assembly, service_extend_assembly, None),
-    ('ungroup_by_delete', "Delete draw elements at '[12]'", engine_ungroup, service_ungroup, None),
-    ('link_references', 'Link reference CR1', engine_link, service_link, None),
-    ('renumber_all', 'Renumber Elements - All', *_renumber('All'), None),
-    ('renumber_new', 'Renumber Elements - New elements only', *_renumber('New elements only'), None),
-    ('renumber_selected', 'Renumber Elements - Selected elements only', *_renumber('Selected elements only'), None),
-    ('add_sheet', 'Add page at 3', engine_add_sheet, service_add_sheet, None),
-    ('remove_sheet', 'Remove page at 1', engine_remove_sheet, service_remove_sheet, None),
-    ('reorder_sheet', 'Reorder tab - from 2 to 1', engine_reorder, service_reorder, None),
-    ('sheet_field', 'Update page field', engine_sheet_field, service_sheet_field, None),
-    ('sheet_fields', 'Update page fields', engine_sheet_fields, service_sheet_fields, None),
-    ('project_settings', 'Update project settings', engine_project_settings, service_project_settings, None),
-    ('loadprofiles', 'Update load profiles', engine_loadprofiles, service_loadprofiles, None),
-    ('library_apply', 'Update data from database', engine_library, service_library, None),
-    ('library_apply_multiple', 'Update data from database', engine_library_multiple, service_library_multiple, None),
-    ('protection_parameters', 'Update protection parameters - Circuit Breaker', engine_protection, service_protection,
+    ('add_wire', 'Draw wire', engine_wire, service_wire, None),
+    ('edit_wire', 'Change wire', engine_edit_wire, service_edit_wire, service_wire),
+    ('assemble', 'Group elements', engine_assemble, service_assemble, None),
+    ('extend_assembly', 'Group elements', engine_extend_assembly, service_extend_assembly, None),
+    ('ungroup', 'Ungroup elements', engine_ungroup, service_ungroup, None),
+    ('link_references', 'Link references', engine_link, service_link, None),
+    ('renumber_all', 'Renumber elements', *_renumber('All'), None),
+    ('renumber_new', 'Renumber elements', *_renumber('New elements only'), None),
+    ('renumber_selected', 'Renumber elements', *_renumber('Selected elements only'), None),
+    ('add_sheet', 'Add sheet', engine_add_sheet, service_add_sheet, None),
+    ('remove_sheet', 'Delete sheet', engine_remove_sheet, service_remove_sheet, None),
+    ('reorder_sheet', 'Move sheet', engine_reorder, service_reorder, None),
+    ('sheet_field', 'Change Title of sheet', engine_sheet_field, service_sheet_field, None),
+    ('sheet_fields', 'Change 2 fields of sheet', engine_sheet_fields, service_sheet_fields, None),
+    ('project_settings', 'Change project settings', engine_project_settings, service_project_settings, None),
+    ('loadprofiles', 'Change load profiles', engine_loadprofiles, service_loadprofiles, None),
+    ('library_apply', 'Load from database', engine_library, service_library, None),
+    ('library_apply_multiple', 'Load from database', engine_library_multiple, service_library_multiple, None),
+    ('protection_parameters', 'Change Line Protection of Circuit Breaker', engine_protection, service_protection,
      None),
-    ('curve_parameters_properties', "Modify 'pcurve_l' field  of 'Circuit Breaker' element",
-     engine_protection, service_curve_parameters, None),
-    ('curve_file', "Modify 'pcurve_l' field  of 'Circuit Breaker' element",
+    ('curve_file', 'Change Line Protection of Circuit Breaker',
      engine_curve_file, service_curve_file, setup_curve_file),
 ]
 
@@ -550,13 +543,17 @@ def test_one_entry_with_its_label(runtime, events, name, label, engine_action, c
 
 
 def test_every_command_has_a_label():
-    """Commands without a fixed label give it while they run. Each of them is in ``CASES``: add a case for a new one"""
+    """Commands without a fixed label give it while they run. Each of them has a test in this file: add one for a new command"""
     without = {name for name, method in load_services().items() if method.kind == 'command' and not method.label}
     assert without == {
-        'drawing.set_fields', 'drawing.insert', 'drawing.paste', 'drawing.delete', 'drawing.add_wire',
-        'drawing.edit_wire', 'drawing.assemble', 'drawing.ungroup', 'drawing.link_references', 'drawing.renumber',
-        'drawing.add_sheet', 'drawing.remove_sheet', 'drawing.reorder_sheet', 'drawing.set_sheet_fields',
+        'drawing.set_fields', 'drawing.paste', 'drawing.delete', 'drawing.move', 'drawing.set_sheet_fields',
         'protection.set_parameters', 'protection.load_curve_file'}
+
+
+def test_label_shows_the_caption_on_one_line():
+    fields = {'closed': {'caption': 'Closed ?'}, 'area': {'caption': 'CPE nominal\ncross-sectional area'}}
+    assert change_label(fields, ['closed'], 'Switch') == 'Change Closed of Switch'
+    assert change_label(fields, ['area'], '3 elements') == 'Change CPE nominal cross-sectional area of 3 elements'
 
 
 def test_move_is_one_entry_and_keeps_order(runtime):
@@ -565,7 +562,7 @@ def test_move_is_one_entry_and_keeps_order(runtime):
     sheet = runtime.call('drawing.sheet', {'sheet': sheet_uid(runtime, 0)})
     target = sheet['elements'][1]
     result = runtime.call('drawing.move', {'uids': [target['uid']], 'dx': 32, 'dy': 16})
-    assert result['label'] == 'Move element(s)'
+    assert result['label'] == 'Move element'
     after = runtime.call('drawing.sheet', {'sheet': sheet_uid(runtime, 0)})
     assert [e['uid'] for e in after['elements']] == [e['uid'] for e in sheet['elements']]
     moved = after['elements'][1]

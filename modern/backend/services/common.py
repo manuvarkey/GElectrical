@@ -138,20 +138,27 @@ def analysis_state(ctx, require_fresh=False, require_completed=False):
 def set_values_after_change(elements, codes, library_item=None):
     """Set what a new choice of the fields ``codes`` calls for in other fields
     of each element (``values_after_change``), as part of the same command.
-    ``library_item`` is the row of the library when the values come from there.
-    Returns the number of values set"""
-    count = 0
+    ``library_item`` is the row of the library when the values come from there"""
     for element in elements:
         for code, value in element.values_after_change(set(codes), library_item).items():
             element.set_text_field_value(code, value)
-            count += 1
-    return count
 
 
-def field_label(code, elements):
-    """Label of a command that changes one field of an element, or of several elements of one type"""
-    several = ' (multiple) elements' if len(elements) > 1 else ' element'
-    return "Modify '%s' field  of '%s'" % (code, elements[0].name) + several
+def elements_text(count):
+    """Number of elements in the label of a command"""
+    return 'element' if count == 1 else '%d elements' % count
+
+
+def change_label(fields, codes, owner):
+    """Label of a command that changes the fields ``codes`` of ``owner`` (text), for example
+    'Change Length of Line' or 'Change 2 fields of 3 elements'"""
+    if len(codes) > 1:
+        what = '%d fields' % len(codes)
+    else:
+        # The caption on the screen, on one line and without the question mark of a yes or no field
+        caption = fields[next(iter(codes))]['caption']
+        what = caption.replace('\n', ' ').rstrip(' ?')
+    return 'Change %s of %s' % (what, owner)
 
 
 def validate_field_value(fields, code, value, field_name='values'):

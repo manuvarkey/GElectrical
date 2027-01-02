@@ -2,7 +2,7 @@
 // M11 acceptance workflows: properties, settings, databases, load profiles
 // and protection through the shell and the real backend (feature rows
 // A10-A13, C01-C10, D01-D07). Each change is checked against the committed
-// document and its undo entry (legacy labels, tests/services/test_undo_labels.py).
+// document and its undo entry (labels: tests/services/test_undo_labels.py).
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -74,7 +74,7 @@ test("project settings (A10) and program settings with theme (A11, A13)", async 
   await minVoltage.press("Enter");
   await dialog.getByTestId("pages-apply").click();
   await expect(dialog).toBeHidden();
-  await expectUndo(page.request, "Update project settings", count + 1);
+  await expectUndo(page.request, "Change project settings", count + 1);
   const session = await activeSession(page.request);
   const settings = await backend<{ pages: Record<string, { values: Record<string, unknown> }> }>(
     page.request,
@@ -95,7 +95,7 @@ test("project settings (A10) and program settings with theme (A11, A13)", async 
   await reportPage.locator('[data-section="boq"] input[type="checkbox"]').uncheck();
   await dialog.getByTestId("pages-apply").click();
   await expect(dialog).toBeHidden();
-  await expectUndo(page.request, "Update project settings", count + 2);
+  await expectUndo(page.request, "Change project settings", count + 2);
   const report = await backend<{ definition: { title: string; sections: { kind: string; enabled: boolean }[] } }>(
     page.request,
     "report.definition",
@@ -156,7 +156,7 @@ test("multiple selection editing (C02) and load from database (C07)", async ({ p
   const length = inspector.locator('[data-field="length_km"] input');
   await length.fill("0.25*2");
   await length.press("Enter");
-  await expectUndo(page.request, "Modify 'length_km' field  of 'LV Cable (IEC)' (multiple) elements");
+  await expectUndo(page.request, "Change Length of 2 elements");
   for (const cable of cables) expect((await fieldsOf(page, cable.uid)).length_km).toBe(0.5);
 
   // Load from database for one cable
@@ -176,7 +176,7 @@ test("multiple selection editing (C02) and load from database (C07)", async ({ p
   expect(share).toBeGreaterThan(0.35);
   await dialog.getByRole("button", { name: "Apply" }).click();
   await expect(dialog).toBeHidden();
-  await expectUndo(page.request, "Update data from database");
+  await expectUndo(page.request, "Load from database");
   const designation = String((await fieldsOf(page, cables[0]!.uid)).designation ?? "");
   expect(designation).toContain("240");
 });
@@ -209,7 +209,7 @@ test("load profile editor (D01), profile choice and inline graph (D02, C09)", as
   await dialog.getByTestId("profiles-apply").click();
   await expect(dialog).toBeHidden();
   // All editor changes are one entry, as the legacy editor
-  await expectUndo(page.request, "Update load profiles", count + 1);
+  await expectUndo(page.request, "Change load profiles", count + 1);
   const session = await activeSession(page.request);
   const profiles = await backend<Record<string, [string, unknown[]]>>(page.request, "loadprofiles.get", {}, session);
   const titles = Object.values(profiles).map((p) => p[0]);
@@ -220,7 +220,7 @@ test("load profile editor (D01), profile choice and inline graph (D02, C09)", as
   await select(page, load);
   const field = page.getByTestId("element-properties").locator('[data-field="load_profile"]');
   await chooseOption(page, field, "Imported profile");
-  await expectUndo(page.request, "Modify 'load_profile' field  of 'Load 3ph' element", count + 2);
+  await expectUndo(page.request, "Change Load Profile of Load 3ph", count + 2);
   const key = Object.entries(profiles).find(([, p]) => p[0] === "Imported profile")![0];
   expect((await fieldsOf(page, load.uid)).load_profile).toBe(key);
   await expect(
@@ -257,13 +257,13 @@ test("coordination view: plot, field and parameter changes, ground mode, setting
   const parameter = dialog.getByTestId("coordination-parameters").locator('[data-field="i_r"] input');
   await parameter.fill("0.8");
   await parameter.press("Enter");
-  await expectUndo(page.request, "Update protection parameters - Circuit Breaker");
+  await expectUndo(page.request, "Change Line Protection of Circuit Breaker");
   await expect(parameter).toHaveValue(/^0\.8/);
 
   const isc = dialog.getByTestId("coordination-fields").locator('[data-field="Isc"] input');
   await isc.fill("36");
   await isc.press("Enter");
-  await expectUndo(page.request, "Modify 'Isc' field  of 'Circuit Breaker' element");
+  await expectUndo(page.request, "Change Isc of Circuit Breaker");
   const index = data.tabs.findIndex((t) => t.title === "A1-Q1 - L");
   expect((await fieldsOf(page, data.tabs[index]!.uid)).Isc).toBe(36);
 
@@ -404,11 +404,11 @@ test("curve field dialog: plot, parameters and data file (D07, C09)", async ({ p
   await select(page, target);
   const inspector = page.getByTestId("element-properties");
   await inspector.locator('[data-field="custom"] input[type="checkbox"]').check();
-  await expectUndo(page.request, "Modify 'custom' field  of 'Circuit Breaker' element");
+  await expectUndo(page.request, "Change Custom of Circuit Breaker");
   // Legacy field view buttons: load data from file, edit parameters, display graph
   await inspector.getByRole("button", { name: "Load data from file – Line Protection" }).click();
   await answerPath(page, file);
-  await expectUndo(page.request, "Modify 'pcurve_l' field  of 'Circuit Breaker' element");
+  await expectUndo(page.request, "Change Line Protection of Circuit Breaker");
   const loaded = (await fieldsOf(page, target.uid)).pcurve_l as { parameters: Record<string, unknown> };
   expect(loaded.parameters).toEqual((source.fields.pcurve_l as { parameters: unknown }).parameters);
 
@@ -436,7 +436,7 @@ test("curve field dialog: plot, parameters and data file (D07, C09)", async ({ p
   await float.press("Enter");
   const count = (await historyOf(page.request)).undo_count;
   await dialog.getByTestId("curve-apply").click();
-  await expectUndo(page.request, "Modify 'pcurve_l' field  of 'Circuit Breaker' element", count + 1);
+  await expectUndo(page.request, "Change Line Protection of Circuit Breaker", count + 1);
   const edited = (await fieldsOf(page, target.uid)).pcurve_l as { parameters: Record<string, unknown[]> };
   expect(edited.parameters[code!]![2]).not.toEqual(current);
   await dialog.getByRole("button", { name: "Close" }).first().click();
@@ -544,7 +544,7 @@ test("let-through data: curve field dialog and let-through graphs of the coordin
   await inspector.locator('[data-field="custom"] input[type="checkbox"]').check();
   await inspector.getByRole("button", { name: "Load data from file – Line Protection" }).click();
   await answerPath(page, file);
-  await expectUndo(page.request, "Modify 'pcurve_l' field  of 'Circuit Breaker' element");
+  await expectUndo(page.request, "Change Line Protection of Circuit Breaker");
 
   await inspector.getByRole("button", { name: "Edit parameters – Line Protection" }).click();
   const dialog = page.getByRole("dialog", { name: /Line Protection/ });

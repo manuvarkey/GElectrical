@@ -777,7 +777,8 @@ def transaction(owner, args, tool_label, func):
 
     def label():
         """The label of the command, or of the tool if it ran several"""
-        return 'AI: ' + (owner.labels[0] if len(owner.labels) == 1 else tool_label)
+        count = len(owner.labels)
+        return 'AI: ' + (owner.labels[0] if count == 1 else '%s (%d operations)' % (tool_label, count))
 
     result = session.execute(func, label=label, preview=preview, if_revision=if_revision, source='mcp')
     data = {'result': result.value, 'changes': result.changes, 'preview': preview}
@@ -806,21 +807,20 @@ DRAWING_OP_SCHEMA = obj({
 def edit_drawing(owner, args):
     refs = Refs()
     ops = args.get('ops')
-    return transaction(owner, args, 'Edit drawing (%d operations)' % (len(ops) if isinstance(ops, list) else 0),
-                       lambda: {'ops': apply_drawing_ops(owner, ops, refs)})
+    return transaction(owner, args, 'Change drawing', lambda: {'ops': apply_drawing_ops(owner, ops, refs)})
 
 
 @tool('apply_library_item', 'Copy equipment database values (search_library) into an element or same-type uids.',
       {'uid': S, 'category': S, 'item': S, 'uids': UIDS}, ('uid', 'category', 'item'), write=True,
       transaction=True)
 def apply_library_item(owner, args):
-    return transaction(owner, args, 'Update data from database', lambda: apply_library(owner, args, Refs()))
+    return transaction(owner, args, 'Load from database', lambda: apply_library(owner, args, Refs()))
 
 
 @tool('edit_load_profiles', 'Create, replace (set {key: [title, [{mode,title,xval,yval}]]}) or delete load profiles.',
       {'set': ANY_OBJ, 'delete': arr(S, 100)}, write=True, transaction=True)
 def edit_load_profiles(owner, args):
-    return transaction(owner, args, 'Update load profiles', lambda: apply_load_profiles(owner, args))
+    return transaction(owner, args, 'Change load profiles', lambda: apply_load_profiles(owner, args))
 
 
 EARTHING_OPS = ('add_layout', 'remove_layout', 'set_layout', 'set_measurements', 'use_measurements', 'use_fault', 'add_network',
@@ -882,9 +882,7 @@ def _earthing_op(owner, op, refs, field):
       {'ops': arr({'type': 'object', 'properties': {'op': enum(*EARTHING_OPS)}, 'required': ['op']}, MAX_OPS)},
       ('ops',), write=True, transaction=True, destructive=True)
 def edit_earthing_design(owner, args):
-    ops = args.get('ops')
-    count = len(ops) if isinstance(ops, list) else 0
-    return transaction(owner, args, 'Edit earthing layout (%d operations)' % count,
+    return transaction(owner, args, 'Change earthing layout',
                        lambda: {'ops': apply_earthing_design(owner, args, Refs())})
 
 
@@ -922,7 +920,7 @@ def batch(owner, args):
             except (ServiceError, ToolError) as error:
                 raise _prefixed(error, prefix + '.arguments')
         return results
-    return transaction(owner, args, 'Batch (%d tools)' % len(ops), run)
+    return transaction(owner, args, 'Change project', run)
 
 
 # -- write tools: project, history ----------------------------------------------
@@ -948,7 +946,7 @@ def project_tool(owner, args):
     actions = ('new', 'open', 'save', 'save_as', 'set_settings')
     require(action in actions, 'Unknown action', field='action', allowed=list(actions))
     if action == 'set_settings':
-        return transaction(owner, args, 'Update project settings', lambda: apply_project_settings(owner, args))
+        return transaction(owner, args, 'Change project settings', lambda: apply_project_settings(owner, args))
     require(not args.get('preview'), 'preview applies to set_settings only', field='preview')
     session = require_session(owner)
     session.check_revision(args.get('if_revision'))

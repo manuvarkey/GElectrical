@@ -148,7 +148,7 @@ def test_commands_emit_changed_events(backend):
     assert event['changes'][0]['kind'] == 'element_added' and event['source'] == 'desktop'
     response = next((m for m in seen if m.get('id') == identity), None) or backend.response(identity)
     assert response['result']['revision'] == event['revision']
-    assert response['result']['label'] == 'Insert element(s) at None'
+    assert response['result']['label'] == 'Insert element'
 
 
 def test_end_of_input_stops_the_backend(backend):

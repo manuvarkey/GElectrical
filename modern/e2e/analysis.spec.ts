@@ -79,11 +79,11 @@ test("Export all writes every output into a folder", async ({ page }) => {
       "report.pdf",
     ].sort(),
   );
-  // Run stored the dialog values in the project (one undo entry, legacy label)
+  // Run stored the dialog values in the project (one undo entry)
   await expect(page).toHaveTitle(/^\*sample\.gepro/);
   const session = await activeSession(page.request);
   const state = await backend<{ history: { undo_text: string } }>(page.request, "project.state", {}, session);
-  expect(state.history.undo_text).toBe("Undo Update analysis settings");
+  expect(state.history.undo_text).toBe("Undo Change analysis settings");
 });
 
 test("time-series results show their graphs in the inspector", async ({ page }) => {

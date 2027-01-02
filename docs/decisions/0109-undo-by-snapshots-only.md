@@ -1,6 +1,6 @@
 # 0109. Undo by snapshots only
 
-- Status: Accepted (owner, 2027-01-02); the changed labels of AI changes (point 4) wait for approval
+- Status: Accepted (owner, 2027-01-02)
 - Date: 2027-01-02
 - Related: [ADR 0009](0009-undo-transactions.md), [ADR 0019](0019-service-layer-implementation.md) (replaces its point 2),
   [evaluation of the code structure](../audits/2027-01-01-code-structure.md) question 4
@@ -23,7 +23,21 @@ could meet: undoing the deletion of the first element put it at the end of the s
 3. **The command gives its label.** A fixed label stands in `@command(name, label='...')`. A label that names an element
    or a number is set by the command in `ctx.label`.
 4. **Labels of AI changes.** An MCP call that runs one command has the label of this command, with `AI: ` in front. A call
-   that runs several has the label of the tool, as before.
+   that runs several has the label of the tool and the number of operations.
+5. **Plain wording.** The labels were the texts of the GTK application, with field codes, list positions and
+   coordinates. Now a label is a verb and what it changes, in the words of the screens: the caption of a field, *sheet*
+   and not *page*, the names of the buttons. No indexes, no coordinates, singular or plural by number. Examples:
+
+   | Before | Now |
+   | --- | --- |
+   | `Modify 'ref' field  of 'Bus Bar' element` | `Change Reference of Bus Bar` |
+   | `Delete draw elements at '[4, 1]'` | `Delete 2 elements` |
+   | `Insert element(s) at None` | `Insert element` |
+   | `Add page at 2` | `Add sheet` |
+   | `Reorder tab - from 0 to 1` | `Move sheet` |
+
+   The label names the field that the user changed. Fields that follow from it do not count. All labels are listed in
+   [backend protocol §5](../architecture/backend-protocol.md#5-undo-labels-legacy-action--service-command).
 
 ## Alternatives considered
 
@@ -32,8 +46,9 @@ could meet: undoing the deletion of the first element put it at the end of the s
 
 ## Consequences
 
-- All labels of the desktop are the same as before. Of the MCP calls, those with one operation that had no label in the
-  engine now name the change, for example `AI: Rotate element` in place of `AI: Edit drawing (1 operations)`.
+- Most commands need only a fixed label. Two small functions make the others (`change_label`, `elements_text`).
+- A protection curve changed in the coordination view and in the properties has the same label, so
+  `protection.set_parameters` has no parameter `source` any more.
 - Code that uses the engine without the services (tools, tests) has no undo.
 
 ## Verification

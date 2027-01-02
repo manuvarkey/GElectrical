@@ -83,7 +83,7 @@ def test_analysis_settings_dialog_values_and_storage(runtime):
     assert job['status'] == 'finished'
     assert runtime.call('analysis.settings')['values'] == wanted
     state = runtime.call('project.state')
-    assert state['history']['undo_text'] == 'Undo Update analysis settings'
+    assert state['history']['undo_text'] == 'Undo Change analysis settings'
 
 
 def test_an_analysis_run_has_no_export_option(runtime, tmp_path):

@@ -24,7 +24,7 @@ from ..protocol import json_safe, validation, invalid, not_found
 from ..registry import query, command
 from .common import (sheet_index, find_element, find_elements, require_number, require_int, require_str,
                      require_bool, require_choice, require_point, require_uid_list, require_values,
-                     field_label, set_values_after_change, validate_field_value)
+                     change_label, elements_text, set_values_after_change, validate_field_value)
 
 ORIENTATIONS = ('vertical', 'horizontal')
 RENUMBER_MODES = ('All', 'New elements only', 'Selected elements only')
@@ -327,7 +327,7 @@ def _turn_floating(floating, orientation, attachment_port):
     return port_count
 
 
-def _place_floating(ctx, drawing_model, x, y, orientation, attachment_port):
+def _place_floating(drawing_model, x, y, orientation, attachment_port):
     floating = drawing_model.floating_model
     _turn_floating(floating, orientation, attachment_port)
     port = drawing_model.get_port_around_coordinate(x, y, ignore_display_elements=True)
@@ -336,10 +336,9 @@ def _place_floating(ctx, drawing_model, x, y, orientation, attachment_port):
         floating.set_coordinates(gx, gy)
     drawing_model.make_floating_model_permenant(port)
     drawing_model.reset_floating_model()
-    ctx.label = 'Insert element(s) at ' + str(port)
 
 
-@command('drawing.insert')
+@command('drawing.insert', label='Insert element')
 def insert(ctx, sheet, code, x, y, orientation='vertical', attachment_port=0, fields=None):
     """Insert an element; its attachment port goes to (x, y), snapped to a nearby port or the grid.
     A source starts with the neutral earthing its earthing system needs, unless ``fields`` gives one"""
@@ -356,7 +355,7 @@ def insert(ctx, sheet, code, x, y, orientation='vertical', attachment_port=0, fi
         if fields is not None:
             _apply_insert_fields(element, fields)
             drawing_model.add_floating_model([element])   # attachment port from the updated ports
-        _place_floating(ctx, drawing_model, x, y, orientation, attachment_port)
+        _place_floating(drawing_model, x, y, orientation, attachment_port)
     finally:
         drawing_model.reset_floating_model()
     # The preset of the earthing system the element starts with (*Default*: the
@@ -376,10 +375,12 @@ def paste(ctx, sheet, text, x, y, orientation='vertical', attachment_port=0):
     count = len(stored_elements(drawing_model))
     drawing_model.add_floating_model(elements, assembly_dict)
     try:
-        _place_floating(ctx, drawing_model, x, y, orientation, attachment_port)
+        _place_floating(drawing_model, x, y, orientation, attachment_port)
     finally:
         drawing_model.reset_floating_model()
-    return {'uids': _new_uids(ctx.project, drawing_model, count)}
+    uids = _new_uids(ctx.project, drawing_model, count)
+    ctx.label = 'Insert ' + elements_text(len(uids))
+    return {'uids': uids}
 
 
 @command('drawing.delete')
@@ -391,12 +392,11 @@ def delete(ctx, uids):
         by_page.setdefault(page, []).append(index)
     for page, indices in by_page.items():
         ctx.project.drawing_models[page].delete_rows(indices)
-    # Of the first sheet, if the elements are on several
-    ctx.label = "Delete draw elements at '%s'" % sorted(next(iter(by_page.values())), reverse=True)
+    ctx.label = 'Delete ' + elements_text(len(found))
     return {'deleted': list(uids)}
 
 
-@command('drawing.move', label='Move element(s)')
+@command('drawing.move')
 def move(ctx, uids, dx, dy):
     """Move elements by (dx, dy) in place; moving an assembly moves its children"""
     found = find_elements(ctx.project, uids)
@@ -420,6 +420,7 @@ def move(ctx, uids, dx, dy):
                             if 0 <= i < len(drawing_model.elements)]
                 if any(child in moved for child in children):
                     element.set_children(element.get_children(), children)
+    ctx.label = 'Move ' + elements_text(len(found))
     return {'moved': list(uids)}
 
 
@@ -466,19 +467,14 @@ def set_fields(ctx, uids, values):
                 element.set_text_field_value(code, validated)
     for element, before in zip(elements, systems_before):
         ctx.project.apply_new_earthing_presets(element, before, keep=set(values))
-    # The fields that follow from the change count in the label. An earthing system
-    # preset does not: it is part of the change of its field
-    count = len(values) + set_values_after_change(elements, values)
-    ctx.label = field_label(next(iter(values)), elements) if count == 1 else 'Modify %d fields' % count
+    set_values_after_change(elements, values)
+    # The label names what the user changed, not the fields that follow from it
+    ctx.label = change_label(elements[0].fields, values,
+                             elements[0].name if len(elements) == 1 else elements_text(len(elements)))
     return {'uids': list(uids)}
 
 
 # -- wires --------------------------------------------------------------------
-
-def _added_label(drawing_model):
-    """Label of a command that added one element to the end of the list"""
-    return "Add draw element at '%d'" % (len(drawing_model.elements) - 1)
-
 
 def _wire_points(drawing_model, points, field='points'):
     if not isinstance(points, list) or not 2 <= len(points) <= MAX_WIRE_POINTS:
@@ -491,7 +487,7 @@ def _wire_points(drawing_model, points, field='points'):
     return snapped
 
 
-@command('drawing.add_wire')
+@command('drawing.add_wire', label='Draw wire')
 def add_wire(ctx, sheet, points):
     """Add a wire; points snap to nearby ports, otherwise to the grid"""
     page, drawing_model = _drawing(ctx, sheet)
@@ -499,11 +495,10 @@ def add_wire(ctx, sheet, points):
     count = len(stored_elements(drawing_model))
     drawing_model.wire_points = list(snapped[:-1])
     drawing_model.make_wire_permenant(*snapped[-1], grid_constraint=False)
-    ctx.label = _added_label(drawing_model)
     return {'uids': _new_uids(ctx.project, drawing_model, count)}
 
 
-@command('drawing.edit_wire')
+@command('drawing.edit_wire', label='Change wire')
 def edit_wire(ctx, uid, points):
     """Replace the points of a wire"""
     page, index, drawing_model, element = find_element(ctx.project, uid)
@@ -517,13 +512,12 @@ def edit_wire(ctx, uid, points):
     wire.set_gid_assembly(element.get_gid_assembly())
     wire.uid = element.uid
     drawing_model.update_element_at_index(wire, index)
-    ctx.label = "Update draw element at '%d'" % index
     return {'uid': uid}
 
 
 # -- assemblies and references ------------------------------------------------
 
-@command('drawing.assemble')
+@command('drawing.assemble', label='Group elements')
 def assemble(ctx, uids):
     """Group elements of one sheet into an assembly (an assembly in the selection is extended)"""
     found = find_elements(ctx.project, uids, same_sheet=True)
@@ -541,13 +535,11 @@ def assemble(ctx, uids):
         element = drawing_model.elements[index]
         if element.code == 'element_assembly' and getattr(element, 'uid', None) is None:
             element.uid = uid
-            ctx.label = "Update draw element at '%d'" % index
             return {'uid': uid}
-    ctx.label = _added_label(drawing_model)
     return {'uid': _new_uids(ctx.project, drawing_model, count)[0]}
 
 
-@command('drawing.ungroup')
+@command('drawing.ungroup', label='Ungroup elements')
 def ungroup(ctx, uid):
     """Remove an assembly; its children stay"""
     page, index, drawing_model, element = find_element(ctx.project, uid)
@@ -557,11 +549,10 @@ def ungroup(ctx, uid):
         if 0 <= child < len(drawing_model.elements):
             drawing_model.elements[child].set_gid_assembly(None)
     drawing_model.delete_rows([index])
-    ctx.label = "Delete draw elements at '[%d]'" % index
     return {'uid': uid}
 
 
-@command('drawing.link_references')
+@command('drawing.link_references', label='Link references')
 def link_references(ctx, uid, targets, copy_titles=False):
     """Link a cross-reference element with reference elements on other sheets"""
     page, index, drawing_model, element = find_element(ctx.project, uid)
@@ -575,11 +566,10 @@ def link_references(ctx, uid, targets, copy_titles=False):
         selected[t_page].append(t_index)
     ctx.project.link_references((page, index), selected, copy_titles=copy_titles)
     reference = ctx.project.drawing_models[page].elements[index].fields['ref']['value']
-    ctx.label = 'Link reference ' + reference
     return {'reference': reference}
 
 
-@command('drawing.renumber')
+@command('drawing.renumber', label='Renumber elements')
 def renumber(ctx, mode, uids=None):
     """Renumber element references: All, New elements only, Selected elements only"""
     require_choice(mode, RENUMBER_MODES, 'mode')
@@ -591,13 +581,12 @@ def renumber(ctx, mode, uids=None):
         ctx.project.renumber_elements(mode)
     finally:
         ctx.project.de_select_all()
-    ctx.label = 'Renumber Elements - ' + mode
     return {'mode': mode}
 
 
 # -- sheets -------------------------------------------------------------------
 
-@command('drawing.add_sheet')
+@command('drawing.add_sheet', label='Add sheet')
 def add_sheet(ctx, copy_from=None):
     """Append a sheet; fields copied from ``copy_from`` (default: first sheet)"""
     project = ctx.project
@@ -607,28 +596,25 @@ def add_sheet(ctx, copy_from=None):
     else:
         project.append_page(copy_selected_sheet=False)
     document.ensure_uids(project)
-    ctx.label = 'Add page at %d' % (len(project.drawing_models) - 1)
     return {'uid': project.drawing_models[-1].uid}
 
 
-@command('drawing.remove_sheet')
+@command('drawing.remove_sheet', label='Delete sheet')
 def remove_sheet(ctx, sheet):
     """Remove a sheet (not the first one, as in the legacy app)"""
     page = sheet_index(ctx.project, sheet)
     if page == 0:
         raise validation('Deleting sheet number 1 not permitted.', field='sheet')
     ctx.project.remove_page(page)
-    ctx.label = 'Remove page at %d' % page
     return {'uid': sheet}
 
 
-@command('drawing.reorder_sheet')
+@command('drawing.reorder_sheet', label='Move sheet')
 def reorder_sheet(ctx, sheet, index):
     """Move a sheet to a new position"""
     page = sheet_index(ctx.project, sheet)
     index = require_int(index, 'index', minimum=0, maximum=len(ctx.project.drawing_models) - 1)
     ctx.project.reorder_tab(page, index)
-    ctx.label = 'Reorder tab - from %d to %d' % (page, index)
     return {'uid': sheet, 'index': index}
 
 
@@ -640,5 +626,5 @@ def set_sheet_fields(ctx, sheet, values):
     validated = {code: validate_field_value(drawing_model.fields, code, value) for code, value in values.items()}
     for code, value in validated.items():
         drawing_model.update_page_field(code, value)
-    ctx.label = 'Update page field' if len(validated) == 1 else 'Update page fields'
+    ctx.label = change_label(drawing_model.fields, validated, 'sheet')
     return dto.sheet_summary(drawing_model, page)

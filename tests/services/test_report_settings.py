@@ -29,14 +29,14 @@ def test_definition_and_set_definition(runtime):
     definition['sections'] = [dict(s, enabled=s['kind'] != 'boq') for s in definition['sections']]
     definition['sections'].insert(0, dict(data['templates']['signoff'], id='signoff-1'))
     result = runtime.call('report.set_definition', {'definition': definition})
-    assert result['label'] == 'Update report settings'
+    assert result['label'] == 'Change report settings'
     result = result['value']
     assert result['definition']['title'] == 'Design report'
     assert result['definition']['sections'][0]['id'] == 'signoff-1'
     assert not next(s for s in result['definition']['sections'] if s['kind'] == 'boq')['enabled']
     assert 'Reports' not in runtime.call('project.settings')['pages']
     history = runtime.call('history.state')
-    assert history['undo_text'] == 'Undo Update report settings'
+    assert history['undo_text'] == 'Undo Change report settings'
     runtime.call('history.undo')
     assert runtime.call('report.definition')['definition'] == data['definition']
 
@@ -114,7 +114,7 @@ def test_project_settings_apply_the_report_in_one_entry(runtime):
     runtime.call('project.set_settings', {'values': {'Information': {'drawing_field_logo': PNG}},
                                           'report': definition})
     history = runtime.call('history.state')
-    assert history['undo_count'] == count + 1 and history['undo_text'] == 'Undo Update project settings'
+    assert history['undo_count'] == count + 1 and history['undo_text'] == 'Undo Change project settings'
     data = runtime.call('report.definition')
     assert data['definition']['title'] == 'From settings'
     assert not next(s for s in data['definition']['sections'] if s['kind'] == 'boq')['enabled']

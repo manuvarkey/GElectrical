@@ -314,7 +314,7 @@ def add_layout(ctx, name=None, copy_from=None):
     return layout['uid']
 
 
-@command('earthing_design.remove_layout', label='Remove earthing layout')
+@command('earthing_design.remove_layout', label='Delete earthing layout')
 def remove_layout(ctx, layout):
     """Remove a layout. Its earth networks stay in the project with their last resistance"""
     items = copy.deepcopy(layouts.layouts(ctx.project))
@@ -322,7 +322,7 @@ def remove_layout(ctx, layout):
     _save(ctx, items, _unlocked(ctx.project, removed['networks']))
 
 
-@command('earthing_design.set_layout', label='Update earthing layout')
+@command('earthing_design.set_layout', label='Change earthing layout')
 def set_layout(ctx, layout, values=None, currents=None):
     """Change the name, soil or design data of a layout, or the earth currents ``{network uid: A}`` (typed: no longer
     those of a fault)"""
@@ -353,7 +353,7 @@ def use_measurements(ctx, layout):
         layouts.use_measurements(item, soil_measurements.found_soil(item))
 
 
-@command('earthing_design.use_fault', label='Earth currents of a fault')
+@command('earthing_design.use_fault', label='Use earth currents of a fault')
 def use_fault(ctx, layout, node):
     """Take the earth currents and the duration of a fault of the last analysis (``node`` from earthing_design.faults).
     They stay as they are until this is called again"""
@@ -424,7 +424,7 @@ def add(ctx, layout, electrodes=None, outlines=None, lines=None):
     return uids
 
 
-@command('earthing_design.set', label='Update earthing layout')
+@command('earthing_design.set', label='Change earthing layout')
 def set_items(ctx, layout, uids, changes):
     """Change electrodes, outlines or lines: ``values`` (electrodes), ``network``, ``points``, ``kind`` and ``isolated``
     (outlines), and ``name`` (outlines and lines). An outline without a network is checked as metal without a
@@ -542,7 +542,7 @@ def solve(ctx, layout):
                                   basis=layouts.BASIS_DESIGN) for k, uid in enumerate(record['networks'])}
             _save(ctx, items, networks)
 
-        session.execute(apply, label='Earthing design: resistances of %s' % found['values']['name'], source=ctx.source)
+        session.execute(apply, label='Calculate earth resistances of %s' % found['values']['name'], source=ctx.source)
         return {'layout': layout, 'applied': True}
 
     return ctx.runtime.start_job(session, 'earthing_solve', work, finish).summary()
