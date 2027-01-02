@@ -1,12 +1,10 @@
 # 2. Zone solver and earthing systems
 
-*Current (2027-01-01, commit `cbe9646`).* Part of the [code study](README.md).
+*Current (2027-01-02, commit `3ffb97e` of `master`).* Part of the [code study](README.md).
 
 **Slice:** how an earth fault current flows back, which earthing system applies at each node, and the design of earth electrodes.
 **Entry point:** `EarthFaultStudy.run` in [`faults.py:138`](../../gelectrical/model/studies/faults.py#L138). The second entry point is the calculation of an electrode layout, `solve` in [`solver.py:259`](../../gelectrical/design/earthing/solver.py#L259).
 **Object we follow:** the zone, with its conductors and earth networks.
-
-**One result is wrong in a special case.** See the first point of [part 4](#4-audit).
 
 A *zone* is a group of nodes that are connected without passing a transformer. pandapower knows the phases and a zero-sequence impedance. It does not know where the neutral, the protective conductor and the earth electrodes really are. The zone solver works with L1, L2, L3, N and PE as single conductors and gives a correction for Z0.
 
@@ -248,14 +246,14 @@ sequenceDiagram
 
 | Step | File and function | Input, units | What happens | Output, units |
 | --- | --- | --- | --- | --- |
-| 1 | `build_earth_model` [`earthnetworks.py:615`](../../gelectrical/model/earthnetworks.py#L615) | Network fields of busbars, sources and windings; project list of earth networks (ohm) | Collects what connects where: electrodes, neutrals, bodies, links, soil couplings | `EarthModel` |
+| 1 | `build_earth_model` [`earthnetworks.py:535`](../../gelectrical/model/earthnetworks.py#L535) | Network fields of busbars, sources and windings; project list of earth networks (ohm) | Collects what connects where: electrodes, neutrals, bodies, links, soil couplings | `EarthModel` |
 | 2 | `line_section` [`zones.py:52`](../../gelectrical/model/zonesolver/zones.py#L52) | Line data (ohm/km, km), soil resistivity (ohm m), frequency | Carson formulas; the impedance of the whole length | `Section`: matrix in ohm |
 | 3 | `ZoneSet.model` [`zones.py:343`](../../gelectrical/model/zonesolver/zones.py#L343) | Zone, sections, sources, case `max`, `min` or `load` | Joins the sections and earths of one zone, and attaches zones that share an earth network | `ZoneModel` (ohm) |
 | 4 | `ZoneModel.solve` [`solver.py:624`](../../gelectrical/model/zonesolver/solver.py#L624) | Equations | Solves the nodal equations for 1 A into each node; subtracts what pandapower already counts | `ZoneSolution`: `dz` in ohm, voltages in V per A |
 | 5 | `_zone_corrections` [`model.py:636`](../../gelectrical/model/zonesolver/model.py#L636) | `dz` | ΔZ0 = 3·dz; marks nodes without a return path or without data | `{'max', 'min', 'basis', 'split', 'networks'}` |
 | 6 | `corrected_earth_fault` [`faults.py:115`](../../gelectrical/model/studies/faults.py#L115) | Z1, Z0, ΔZ0 in ohm; Un in kV | Ik1 from the corrected loop | kA |
 | 7 | `earth_potentials`, `network_currents` [`earthvoltages.py:76`](../../gelectrical/model/earthvoltages.py#L76) | V per A, and Ik1 in kA | **kA to A (times 1000)**; voltage of the earth | `epr_v` in V, `i_e_ka` in kA, network currents in A |
-| 8 | `resolve` [`earthing.py:144`](../../gelectrical/model/earthing.py#L144) | System of each source, overrides of busbars | One system for each zone, changed below a busbar that sets its own | `node_system` |
+| 8 | `resolve` [`earthing.py:146`](../../gelectrical/model/earthing.py#L146) | System of each source, overrides of busbars | Zones from `supply_graph`: what is connected in service, and places without a supply joined to one beside them. Each zone takes the system of its source in service, changed below a busbar that sets its own | `node_system` |
 | 9 | `write_node_results`, `write_element_results` [`earthingresults.py:115`](../../gelectrical/model/earthingresults.py#L115) | Values of 7 and 8 | Result fields | `earthing_system`, `epr_v`, `disc_time_limit` (s) |
 | 10 | `solve` [`solver.py:259`](../../gelectrical/design/earthing/solver.py#L259) | Electrodes in m, soil in ohm m | Library; stored for 1 A, so that no new solve is needed for another current | Resistance matrix in ohm |
 | 11 | `soil_couplings` [`layout.py:816`](../../gelectrical/design/earthing/layout.py#L816) | Stored matrix | Gives the mutual resistances to the network analysis | ohm |
@@ -265,19 +263,12 @@ In the unbalanced load flow the units change at the border between pandapower an
 
 ## 4. Audit
 
-Known and not repeated here: F7 (the design package and the model package import each other) of the [code structure audit](../audits/2027-01-01-code-structure.md), and the earth model limits in the [backlog](../backlog.md).
+Each observation of the first study (2027-01-01, commit `cbe9646`) is marked: **corrected**, **left on purpose** or **still open**. New ones are marked **new**.
 
-- **Wrong earthing system behind an open coupler (wrong result, proven).** `resolve` takes the zones from the graph that also holds open switches and sources out of service ([`earthing.py:156`](../../gelectrical/model/earthing.py#L156), `in_service=False` in [`topology.py:561`](../../gelectrical/model/topology.py#L561)), and then the system of the *first* source for the whole zone ([`earthing.py:160`](../../gelectrical/model/earthing.py#L160)).
-  *Example:* T1 (TN-S) feeds board B1 and T2 (TT) feeds board B2. A breaker QC between the boards is open. Load X2 is on B2, 240 V, 16 A, socket outlets.
-
-  | Result at X2 | Without QC | With QC, open |
-  | --- | --- | --- |
-  | Earthing system | TT (from T2) | TN-S (from T1) |
-  | Limit of the disconnection time | 0.2 s | 0.4 s |
-  | E-10 (TT: load protected by an RCD) | Warning | Not in the list at all |
-  | E-02 (sources of a zone have the same system) | Passed | Failed for T1 and T2 |
-
-  *Effect:* the time limit is twice as long as allowed, and the RCD check is missing. The failed rule E-02 does tell the user that something is wrong, but names the sources and not these results. It needs two sources with different systems and an open device between them. With the same system on both sides nothing changes. That zones also pass open devices is wanted for the protective conductor ([ADR 0048](../decisions/0048-open-switching-devices-keep-the-pe.md)). For the system of a part that is supplied, I found no decision that asks for it.
-- **The same question, two graphs.** Supplies are worked out on the graph in service (`supply_parts`, [`topology.py:572`](../../gelectrical/model/topology.py#L572)), the earthing system on the graph with open switches. This is the cause of the point above. `AGENTS.md` rule 11 asks for one place for "is it in service".
-- **Shortcut beside the full solution.** A zone without electrodes and with one ideally earthed source gets the correction 0 without a solve. It is deliberate and explained in the code ([`model.py:636`](../../gelectrical/model/zonesolver/model.py#L636), step 4; ADR 0066 section 4; backlog C77).
+- **Wrong earthing system behind an open coupler: corrected** ([ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md)). `resolve` now takes its zones from `supply_graph` ([`earthing.py:159`](../../gelectrical/model/earthing.py#L159), [`topology.py:600`](../../gelectrical/model/topology.py#L600)) and asks only the sources in service. So a source that is switched off or behind an open coupler no longer sets the system, the time limit, the insulation monitor or the leakage capacitance of a part that another source supplies. `tests/engine/test_earthing_system_of_the_supply.py` has the example of the first study and more cases.
+- **The same question, two graphs: corrected.** What supplies a place is now worked out from the graph in service, for the earthing system as for the supplies. Two questions remain and have a name each: `supply_graph` (which source does a place belong to) and `joined_nodes` (what can be connected, also through open switches). The second is used for HV earth faults, as the protective conductor is not switched ([ADR 0048](../decisions/0048-open-switching-devices-keep-the-pe.md)).
+- **Shortcut beside the full solution: left on purpose.** A zone without electrodes and with one ideally earthed source gets the correction 0 without a solve ([`model.py:636`](../../gelectrical/model/zonesolver/model.py#L636), step 4). The difference is some mΩ in constructed cases; the owner dropped it (backlog C77).
 - **State: nothing found.** The models are built new for each run. `solver.py` keeps up to four solved layouts in memory, behind a lock and found by the geometry hash ([`solver.py:290`](../../gelectrical/design/earthing/solver.py#L290)), so a changed layout cannot read an old one.
+- F7 of the [code structure audit](../audits/2027-01-01-code-structure.md) (packages that import each other) is **corrected**: `design` uses only `core`, with one named exception for a drawing. `tests/engine/test_layers.py` holds this.
+
+The limits of the earth model are in the [backlog](../backlog.md). One of them is not on the safe side: steel armour counts without a reactance, so the earth fault current comes out somewhat high (C43).

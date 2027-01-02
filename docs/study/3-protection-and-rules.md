@@ -1,6 +1,6 @@
 # 3. Protection, selectivity and rules check
 
-*Current (2027-01-01, commit `cbe9646`).* Part of the [code study](README.md).
+*Current (2027-01-02, commit `3ffb97e` of `master`).* Part of the [code study](README.md).
 
 **Slice:** trip curves, which device clears which fault, disconnection, line protection, selectivity and the rules.
 **Entry point:** `run_rules_check` in [`pipeline.py:200`](../../gelectrical/analysis/pipeline.py#L200). The second user of the same code is the coordination study, `study` in [`coordinationstudy.py:90`](../../gelectrical/model/coordinationstudy.py#L90).
@@ -49,6 +49,7 @@ classDiagram
     }
     class Duty {
         +outcome
+        +key
         +ref
         +t_s
         +fault
@@ -117,7 +118,9 @@ classDiagram
     Selectivity ..> PairCheck
 ```
 
-- Which device is asked is decided by a *role* in `devices_above`: nearest, clearing, overcurrent, second earth fault or RCD ([`topology.py:429`](../../gelectrical/model/topology.py#L429)).
+- Which device is asked is decided by a *role* in `devices_above`: nearest, clearing, overcurrent, second earth fault or RCD ([`topology.py:430`](../../gelectrical/model/topology.py#L430)).
+- A device without a usable trip curve is passed over, and the next one above counts. If no device on the way has a curve, the nearest breaker or fuse is returned, and the checks fail for the missing curve ([ADR 0107](../decisions/0107-devices-without-a-usable-trip-curve.md)).
+- `circuit_devices` gives the devices of one circuit. It passes over an RCCB, and stops upwards at a transformer ([ADR 0106](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md)).
 - An element that is fed from both sides has two `SupplySide` entries. For each, the element is cut open and the faults are worked out again ([`supplysides.py:47`](../../gelectrical/model/supplysides.py#L47)).
 
 ### 1c. Rules
@@ -215,19 +218,19 @@ Steps 6 to 12 happen inside `_outcome`. The example is rule P-01, *Automatic dis
 
 The results were worked out before: `update_results` calls `write_protection_results` in the analysis ([slice 1](1-model-and-analysis.md)). The rules read them from the element, or ask the same `AnalysisContext`.
 
-This slice calls no outside solver, with one exception: for an element that is fed from both sides, `SupplySides` starts a new fault calculation with pandapower ([`project.py:64`](../../gelectrical/model/project.py#L64)).
+This slice calls no outside solver, with one exception: for an element that is fed from both sides, `SupplySides` starts a new fault calculation with pandapower ([`project.py:63`](../../gelectrical/model/project.py#L63)).
 
 ## 3. Data flow: one trip curve
 
 | Step | File and function | Input, units | What happens | Output, units |
 | --- | --- | --- | --- | --- |
-| 1 | `apply` [`library.py:77`](../../modern/backend/services/library.py#L77) | Row of the library: In in A, Isc in kA, curve data | Checks the values, sets the fields | `fields` of the breaker |
-| 2 | `release` [`switch.py:125`](../../gelectrical/elementmodel/switch.py#L125) | Field `pcurve_l` or `pcurve_g`: parameters in multiples of In (`xIn`), times in s | Makes the curve again; a release that is off or has an error counts as not there | `ProtectionModel` or None |
-| 3 | `evaluate_curves` [`protection.py:232`](../../gelectrical/model/protection.py#L232) | Expressions over `f` (fields) and `d` (parameters) | Safe expressions; **multiples of In to A**, **kA to A** (`1000*f.Isc`); lower and upper curve | Points (A, s), also on a log scale |
-| 4 | `node_faults` [`protectionduty.py:332`](../../gelectrical/model/protectionduty.py#L332) | Result fields of the nodes | Reads the currents of each fault type | `NodeFaults` in kA |
-| 5 | `seen_by` [`protectionduty.py:226`](../../gelectrical/model/protectionduty.py#L226) | Fault in kA at the voltage of its node | **kA to A**, refers the current to the voltage of the device and takes the share that it sees through a transformer | A at the device |
-| 6 | `clearing_time` [`protectionduty.py:468`](../../gelectrical/model/protectionduty.py#L468) | Devices and the faults they see | The longest time of the upper curves counts | `Duty`: s and the device that decides |
-| 7 | `trip_values` [`disconnection.py:222`](../../gelectrical/model/disconnection.py#L222) | Time limit in s from `EarthingModel` | Current at which the device trips in the limit | Ia and If in A |
+| 1 | `apply` [`library.py:75`](../../modern/backend/services/library.py#L75) | Row of the library: In in A, Isc in kA, curve data | Checks the values, sets the fields | `fields` of the breaker |
+| 2 | `release` [`switch.py:124`](../../gelectrical/elementmodel/switch.py#L124) | Field `pcurve_l` or `pcurve_g`: parameters in multiples of In (`xIn`), times in s | Makes the curve again; a release that is off or has an error counts as not there | `ProtectionModel` or None |
+| 3 | `evaluate_curves` [`protection.py:245`](../../gelectrical/core/protection.py#L245) | Expressions over `f` (fields) and `d` (parameters) | Safe expressions; an error in any part gives no curve at all; **multiples of In to A**, **kA to A** (`1000*f.Isc`); lower and upper curve | Points (A, s), also on a log scale |
+| 4 | `node_faults` [`protectionduty.py:321`](../../gelectrical/model/protectionduty.py#L321) | Result fields of the nodes | Reads the currents of each fault type | `NodeFaults` in kA |
+| 5 | `seen_by` [`protectionduty.py:215`](../../gelectrical/model/protectionduty.py#L215) | Fault in kA at the voltage of its node | **kA to A**, refers the current to the voltage of the device and takes the share that it sees through a transformer | A at the device |
+| 6 | `clearing_time` [`protectionduty.py:458`](../../gelectrical/model/protectionduty.py#L458) | Devices and the faults they see | The longest time of the upper curves counts | `Duty`: s and the device that decides |
+| 7 | `trip_values` [`disconnection.py:221`](../../gelectrical/model/disconnection.py#L221) | Time limit in s from `EarthingModel` | Current at which the device trips in the limit | Ia and If in A |
 | 8 | `PairCheck.result` [`selectivity.py:403`](../../gelectrical/model/selectivity.py#L403) | Two devices, largest fault in A, tables of the maker | Compares curves, energy (A²s) and peak; finds the limit Is | `SelectivityResult`; Is in A |
 | 9 | `write_element_results` [`protectionresults.py:98`](../../gelectrical/model/protectionresults.py#L98) | Results of 6 and 8 | **A to kA** for the display | `sel_is_ka`, `sel_result`, `disc_time`, `ik_max_ka` |
 | 10 | `RuleChecker.results` [`rulescheck.py:764`](../../gelectrical/model/rulescheck.py#L764) | Rule expressions and the views | Evaluates *when*, the inputs and *check* | `RuleResult`: passed, failed, warning, not checked, program error |
@@ -237,10 +240,12 @@ The coordination study takes steps 4 to 8 with the same classes, and the verdict
 
 ## 4. Audit
 
-Known and not repeated here: F9 (the combined view is worked out once in TypeScript and once in Python for the report) and F15 (one function of 400 lines makes all generic curves) of the [code structure audit](../audits/2027-01-01-code-structure.md).
+Each observation of the first study (2027-01-01, commit `cbe9646`) is marked: **corrected**, **left on purpose** or **still open**. New ones are marked **new**.
 
-- **The system behind an open coupler also changes rules here.** The limit of rules P-01 and P-02 and the E rules come from `EarthingModel`. See the first point of [slice 2, part 4](2-zone-solver-and-earthing.md#4-audit).
-- **Typing error in a table of defaults (display only).** For a circuit breaker with a motor trip class and an instantaneous release, the list of fields to hide when the instantaneous protection is off has `tol_ii_m` twice and lacks `t_i_m`: [`protection.py:795`](../../gelectrical/model/protection.py#L795). The table of the electronic trip unit has it right. Effect: after the protection is switched on and off again, *Ti (min)* stays visible without a meaning. No result changes.
-- **A device is found again by its reference text (small risk).** `time` takes the deciding device from its reference, not from its key: [`disconnection.py:192`](../../gelectrical/model/disconnection.py#L192). Effect: if two devices above an element have the same reference, the text of the result can name the current at the other one. The time itself is right, as it comes from `clearing_time`.
-- **Functions used only by tests.** `selectivity_limit` and `status_intervals` ([`selectivity.py:467`](../../gelectrical/model/selectivity.py#L467)) and `split_message` ([`ruleinfo.py:326`](../../gelectrical/model/ruleinfo.py#L326)) have no caller in the product. Effect: none on results; a reader may take the first two for the main way in, which is `PairCheck`.
-- **One circular pair, explained in the code.** `SupplySides` imports `AnalysisContext` inside a method, and the context holds `SupplySides` ([`supplysides.py:78`](../../gelectrical/model/supplysides.py#L78)). It follows from the problem: each side is an analysis of its own.
+- **The system behind an open coupler: corrected,** see [slice 2, part 4](2-zone-solver-and-earthing.md#4-audit). The rules P-01, P-02 and the E rules read the corrected system.
+- **Typing error in a table of defaults: corrected.** The table of the breaker with a motor trip class now hides *Ti (min)* too: [`protection.py:807`](../../gelectrical/core/protection.py#L807). The cause remains: the same tables are written out for each type of release in one function (F15, next point).
+- **One long function makes all generic curves (F15): still open, by decision.** `get_protection_model` has 315 lines: [`protection.py:476`](../../gelectrical/core/protection.py#L476). It is a chain of four types with one table of parameters each. Each branch is easy to read, but a tolerance is written in several places; the typing error above came from that. To be done when a curve type is changed anyway.
+- **A device is found again by its reference text: corrected.** `Duty` holds the key of the deciding device, and `time` uses it ([`protectionduty.py:452`](../../gelectrical/model/protectionduty.py#L452)).
+- **Functions used only by tests: corrected but for one.** `selectivity_limit` and `status_intervals` are gone. `split_message` ([`ruleinfo.py:326`](../../gelectrical/model/ruleinfo.py#L326)) still has no caller in the product. No effect on results; it can move to the tests.
+- **One circular pair: left on purpose.** `SupplySides` imports `AnalysisContext` inside a method, and the context holds `SupplySides` ([`supplysides.py:78`](../../gelectrical/model/supplysides.py#L78)). Each side is an analysis of its own, and the line says so.
+- **The combined view is worked out twice (F9): left on purpose** ([ADR 0078](../decisions/0078-protection-coordination-in-the-report.md)). Axis, factors and shifted curves are in [`coordinationgraph.py:131`](../../gelectrical/reports/coordinationgraph.py#L131) for the report and in [`combined.ts:182`](../../modern/src/combined.ts#L182) for the app. Verdicts, currents and shares come from Python in both. Only a comment keeps the two alike, so a change of one can make screen and report differ.

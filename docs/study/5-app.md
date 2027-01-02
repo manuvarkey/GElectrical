@@ -1,12 +1,10 @@
 # 5. App
 
-*Current (2027-01-01, commit `cbe9646`).* Part of the [code study](README.md).
+*Current (2027-01-02, commit `3ffb97e` of `master`).* Part of the [code study](README.md).
 
 **Slice:** the Vue app in `modern/src`, the Rust bridge in `modern/src-tauri`, and the package EngineeringUI.
 **Entry points:** the user presses *Analyse*; second, the user changes a value in the property panel.
 **Object we follow:** the result field, from Python to the screen.
-
-**One display fault is proven:** after a second analysis, result nodes are missing on other sheets. See the first point of [part 4](#4-audit).
 
 ## 1. Class structure
 
@@ -179,9 +177,10 @@ sequenceDiagram
     P-->>R: progress
     R-->>W: backend-event, doc.job
     alt finished
-        P-->>W: changed, then job_finished
-        W->>W: refresh() twice<br/>#8203;
-        W->>P: analysis.results, drawing.scene
+        P-->>W: changed
+        W->>P: refresh(): state, results, scene
+        P-->>W: job_finished
+        W->>W: resultsLoaded() waits<br/>#8203;
         P-->>W: ResultField per uid
         W-->>U: inspector and result nodes
     else failed or cancelled
@@ -228,7 +227,7 @@ The value goes to Python as the text that the user typed. Python evaluates, chec
 | 2 | `encode` [`protocol.py:154`](../../modern/backend/protocol.py#L154) | Records | One JSON line | Text on stdout |
 | 3 | `read_stdout` [`sidecar.rs:260`](../../modern/src-tauri/src/sidecar.rs#L260) | JSON line | Finds the waiting request by its id; an event goes to the window | JSON value, unchanged |
 | 4 | `results` [`backend.ts:197`](../../modern/src/services/backend.ts#L197) | Reply | Gives it the type | `AnalysisResults` |
-| 5 | `loadResults` [`useWorkspace.ts:194`](../../modern/src/composables/useWorkspace.ts#L194) | `AnalysisResults` | Stores it with the document | `doc.results` |
+| 5 | `loadResults` [`useWorkspace.ts:183`](../../modern/src/composables/useWorkspace.ts#L183) | `AnalysisResults` | Stores it with the document | `doc.results` |
 | 6 | `useSelectionDetail` [`useSelectionDetail.ts:32`](../../modern/src/composables/useSelectionDetail.ts#L32) | Selected uid or node | Takes the records of the element or node | `ResultField[]` |
 | 7 | `formatResult` [`format.ts:19`](../../modern/src/format.ts#L19) | Value, `decimal`, `unit` | Rounds to the decimals and adds the unit of Python; no conversion | Text, for example `12.35 kA` |
 | 8 | `InspectorPanel` [`modern/src/components/InspectorPanel.vue`](../../modern/src/components/InspectorPanel.vue) | Records | Table with headings and tooltips; a note if the results are stale | Screen |
@@ -237,11 +236,11 @@ Units do not change in the app. One place moves values: the combined protection 
 
 ## 4. Audit
 
-Known and not repeated here: F9 (the combined view is worked out in TypeScript and again in Python for the report) of the [code structure audit](../audits/2027-01-01-code-structure.md). The commands such as `poc_paths` in Rust look dead, but the check of the packaged app uses them; the audit says so too.
+Each observation of the first study (2027-01-01, commit `cbe9646`) is marked: **corrected**, **left on purpose** or **still open**. New ones are marked **new**.
 
-- **Result nodes missing on other sheets after a second analysis (display fault, proven).** When a job ends, the backend sends `changed` and directly after it `job_finished`. The app answers both with `refresh`. The first would clear the stored scenes of all sheets, but the second starts before the first is done and replaces it, and it reloads only the sheet that is shown: [`useWorkspace.ts:351`](../../modern/src/composables/useWorkspace.ts#L351), [`useWorkspace.ts:282`](../../modern/src/composables/useWorkspace.ts#L282). `showSheet` then takes the stored scene: [`useWorkspace.ts:548`](../../modern/src/composables/useWorkspace.ts#L548).
-  *Example,* run in the real app in a browser with `tests/projects/cov_multisheet.gepro`: analyse, change a reference, look at sheet *Board*, go back to *Supply*, analyse again with the same settings, show *Board*. The sheet has no result nodes. The backend gives 8 for it. Without the look at *Board* before the run, all 8 are shown.
-  *Effect:* the user cannot select the nodes on that sheet and may think that there are no results there. The values of the elements are right. The next edit repairs it. If the settings were changed in the dialog, the fault does not occur, as saving them clears the scenes first.
-- **Everything is loaded twice after a job.** Same cause: state, and often results and overlays, are asked for two times. Effect: time only, more with a large project.
-- **Codes repeated in TypeScript (small).** `useShell.ts` holds the codes of the reference elements and the texts that mean "not linked": [`useShell.ts:39`](../../modern/src/composables/useShell.ts#L39), [`useShell.ts:41`](../../modern/src/composables/useShell.ts#L41). Effect: a new reference element in Python would not open the link dialog until this list is changed too.
-- **Engineering logic: nothing found.** Verdicts, limits, colours of states and margins come from Python. EngineeringUI imports nothing of the app and names no backend method.
+- **Result nodes missing on other sheets after a second analysis: corrected.** `changed` starts the one reload, which drops the stored scenes of all sheets when the new one has arrived. `job_finished` only waits for it: [`useWorkspace.ts:268`](../../modern/src/composables/useWorkspace.ts#L268), [`useWorkspace.ts:330`](../../modern/src/composables/useWorkspace.ts#L330). A unit test and a test in the browser with a real backend hold this.
+- **Everything is loaded twice after a job: corrected** with it. The unit test counts one request for the state.
+- **Codes repeated in TypeScript: still open, small.** `useShell.ts` holds the codes of the reference elements and the texts that mean "not linked": [`useShell.ts:39`](../../modern/src/composables/useShell.ts#L39), [`useShell.ts:41`](../../modern/src/composables/useShell.ts#L41). Effect: a new reference element in Python would not open the link dialog until this list is changed too. It matters only to somebody who adds such an element.
+- **F9** (the combined view is worked out twice): left on purpose, see [slice 3, part 4](3-protection-and-rules.md#4-audit).
+- **Engineering logic: nothing found.** Verdicts, limits, colours of states and margins come from Python. EngineeringUI imports nothing of the app and names no backend method; `npm run check:boundaries` holds the imports.
+- The commands such as `poc_paths` in Rust look dead, but the check of the packaged app uses them.

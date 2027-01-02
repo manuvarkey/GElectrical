@@ -1,8 +1,8 @@
 # Code study
 
-*Current (2027-01-01, commit `cbe9646` of `claude/structure-step-3`).* A map of the code for a reader who wants to understand it. It describes the code as it is. It decides nothing.
+*Current (2027-01-02, commit `3ffb97e` of `master`).* A map of the code for a reader who wants to understand it, and a review of the migration from the old GTK program. It describes the code as it is. It decides nothing. The first study was of 2027-01-01, commit `cbe9646`.
 
-Each document has the same four parts: class diagrams, the main sequence, a table of the data flow with units, and an audit with new observations.
+Documents 1 to 5 have the same four parts: class diagrams, the main sequence, a table of the data flow with units, and an audit. The audit says what became of each observation of the first study.
 
 | Document | Slice | Entry point |
 | --- | --- | --- |
@@ -11,10 +11,14 @@ Each document has the same four parts: class diagrams, the main sequence, a tabl
 | [3. Protection and rules](3-protection-and-rules.md) | Trip curves, selectivity, rules | `run_rules_check` |
 | [4. Backend, MCP and persistence](4-backend-mcp-persistence.md) | Commands, undo, jobs, `.gepro` | `drawing.set_fields`, `analysis.start` |
 | [5. App](5-app.md) | Vue, Rust, EngineeringUI | *Analyse* in the window |
+| [6. Migration review](6-migration-review.md) | The whole migration: completeness, results, rules, tests, open work | For the owner; can be read alone |
 
 Read 1 first, then 4. Together they show the whole way of an analysis. Then take 2, 3 or 5 as needed.
 
-**Most important observations:** two are faults that a user can meet. An open coupler between supplies with different earthing systems gives one side the wrong system and time limit ([slice 2, part 4](2-zone-solver-and-earthing.md#4-audit)). Result nodes are missing on other sheets after a second analysis ([slice 5, part 4](5-app.md#4-audit)).
+**Most important observations:** both faults of the first study are corrected (earthing system behind an open coupler, missing result nodes). Two things are new:
+
+- A project with a three-winding transformer, an impedance, an inductance or an XWard equivalent gets no rules check at all ([slice 1, part 4](1-model-and-analysis.md#4-audit)).
+- After a sheet is deleted, sheet numbers and cross references can be wrong in the printed drawing ([slice 4, part 4](4-backend-mcp-persistence.md#4-audit)).
 
 ## The layers
 
@@ -43,7 +47,7 @@ flowchart TB
     E --> F
 ```
 
-OpenDSS is not a part of the application. Seven test files in `tests/engine/` use it to check results.
+OpenDSS is not a part of the application. Eight test files in `tests/engine/` use it to check results.
 
 ## Main modules
 
@@ -60,7 +64,7 @@ OpenDSS is not a part of the application. Seven test files in `tests/engine/` us
 | [`gelectrical/model/studyresults.py`](../../gelectrical/model/studyresults.py) | Makes result fields out of the numbers of the studies |
 | [`gelectrical/model/analysiscontext.py`](../../gelectrical/model/analysiscontext.py) | Holds one analysis with all parts that the checks use |
 | [`gelectrical/model/earthing.py`](../../gelectrical/model/earthing.py) | Earthing system, time limits and earth potentials |
-| [`gelectrical/model/protection.py`](../../gelectrical/model/protection.py) | The trip curve of a device |
+| [`gelectrical/core/protection.py`](../../gelectrical/core/protection.py) | The trip curve of a device |
 | [`gelectrical/model/protectionduty.py`](../../gelectrical/model/protectionduty.py) | What a device sees of a fault, and how long it takes to clear it |
 | [`gelectrical/model/rulescheck.py`](../../gelectrical/model/rulescheck.py) | The electrical rules and the code that checks all rules |
 | `gelectrical/design/earthing/` | Design of earth electrodes, with the library `earthing` |
@@ -99,7 +103,7 @@ OpenDSS is not a part of the application. Seven test files in `tests/engine/` us
 | `ekey` | Key of an element in an analysis: (page, number on the page). It changes when elements are added or removed |
 | `uid` | Permanent name of an element or sheet, used by the backend and the app |
 | role | Which device above an element is asked for: nearest, clearing, overcurrent, second earth fault or RCD |
-| zone | Nodes joined without passing a transformer. In `topology.py` it can hold open switches; in the zone solver it holds closed ones, and open ones only as bonds of the protective conductor |
+| zone | Nodes joined without passing a transformer. In `earthing.py` each zone belongs to one supply; in `topology.py` it can hold open switches; in the zone solver it holds closed ones, and open ones only as bonds of the protective conductor |
 | zone of a device | In `faultzones.py`: the nodes that a protection device protects |
 | island | In the zone solver: points that are joined by conductors or sources |
 | anchor | A source that sets the earthing system of its zone |
@@ -119,4 +123,4 @@ OpenDSS is not a part of the application. Seven test files in `tests/engine/` us
 
 - [Architecture](../../ARCHITECTURE.md), [backend](../architecture/backend.md), [protocol](../architecture/backend-protocol.md), [frontend](../architecture/frontend.md), [project format](../architecture/project-format.md)
 - [Code structure audit](../audits/2027-01-01-code-structure.md) with the findings F1 to F17, and the [backlog](../backlog.md) with known limits
-- Decisions: [0009 undo](../decisions/0009-undo-transactions.md), [0011 safe expressions](../decisions/0011-safe-expressions.md), [0037 earthing systems](../decisions/0037-earthing-systems-and-disconnection-times.md), [0047 earth networks](../decisions/0047-earth-networks.md), [0048 open devices keep the protective conductor](../decisions/0048-open-switching-devices-keep-the-pe.md), [0065 network lookup](../decisions/0065-network-lookup-and-calculation-structure.md), [0086 zone solver](../decisions/0086-multiphase-zone-solver.md), [0098 supply configurations](../decisions/0098-supply-configurations.md), [0100 earthing library](../decisions/0100-earthing-library-as-a-dependency.md)
+- Decisions: [0009 undo](../decisions/0009-undo-transactions.md), [0011 safe expressions](../decisions/0011-safe-expressions.md), [0037 earthing systems](../decisions/0037-earthing-systems-and-disconnection-times.md), [0047 earth networks](../decisions/0047-earth-networks.md), [0048 open devices keep the protective conductor](../decisions/0048-open-switching-devices-keep-the-pe.md), [0065 network lookup](../decisions/0065-network-lookup-and-calculation-structure.md), [0086 zone solver](../decisions/0086-multiphase-zone-solver.md), [0098 supply configurations](../decisions/0098-supply-configurations.md), [0100 earthing library](../decisions/0100-earthing-library-as-a-dependency.md), [0106 rated current of a circuit](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md), [0107 devices without a curve](../decisions/0107-devices-without-a-usable-trip-curve.md), [0108 earthing system of the supply](../decisions/0108-earthing-system-of-the-supply-in-service.md), [0109 undo by snapshots](../decisions/0109-undo-by-snapshots-only.md)
