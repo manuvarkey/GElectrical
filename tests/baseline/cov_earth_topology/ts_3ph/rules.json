@@ -293,7 +293,7 @@
  ],
  "Electrical Rules Check - Passed": [
   [
-   "E-02 Sources of a zone have the same earthing system\nStandard: IEC 60364-1 312.2\nElements: G4, T5, T3, G1, T2, T1, G3, G2, T6, G5",
+   "E-02 Sources of a zone have the same earthing system\nStandard: IEC 60364-1 312.2\nElements: G4, T5, T3, G1, T2, T1, G3, G2, T6",
    [
     [
      "element",
@@ -333,10 +333,6 @@
       [
        0,
        34
-      ],
-      [
-       0,
-       18
       ]
      ]
     ]

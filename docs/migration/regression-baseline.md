@@ -127,9 +127,15 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
 
-**Pending, needs the approval of the owner:** a source out of service no longer counts beside one in service ([ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md) section 4, C197). `results.json` and `rules.json` of the six runs and `report.txt` of `cov_earth_topology` change, 13 files: generator G5 is no longer listed at E-02 (passed before), and T3 gets the *L-G fault current share on HV side* 0.577. No current, voltage or time moves, and no other verdict. Until then the baseline tests that read these files fail for this project.
+Applied on 2027-01-02, approved by the owner on the same day, 13 files ([validation log](validation.md)): a source out of service no longer counts beside one in service ([ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md) section 4, C197). No current, voltage or time moves, and no other verdict:
 
-Applied on 2027-01-02, approved by the owner on the same day, 15 files ([validation log](validation.md)). No current, voltage, time or verdict moves:
+| File | Change |
+| --- | --- |
+| `results.json` of the six runs of `cov_earth_topology` | T3 gets the *L-G fault current share on HV side* 0.577 |
+| `rules.json` of the six runs of `cov_earth_topology` | Generator G5, out of service, is no longer listed at E-02 (passed before) |
+| `report.txt` of `cov_earth_topology` | The same, T3 alone in the row of the sources, and the electrode of B4 is RA instead of E |
+
+Before that: applied on 2027-01-02, approved by the owner on the same day, 15 files ([validation log](validation.md)). No current, voltage, time or verdict moves:
 
 | File | Change |
 | --- | --- |

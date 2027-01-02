@@ -402,7 +402,7 @@ Passed
 | E-02
 | Sources of a zone have the same earthing system
 | IEC 60364-1 312.2
-| G1, G2, G3, G4, G5, T1, T2, T3, T5, T6
+| G1, G2, G3, G4, T1, T2, T3, T5, T6
 | E-03
 | TN-S zone fed by a single source at a time
 | IEC 60364-4-44 444.4.7
@@ -3558,7 +3558,7 @@ Earthing systems
 | –
 | 3
 | TN-S
-| T3, G5
+| T3
 | –
 | –
 | 4
@@ -3602,7 +3602,7 @@ Earth networks
 | 2
 | RA B4
 | 20.0
-| E B4
+| RA B4
 | 32
 |
 | 3
@@ -6259,6 +6259,9 @@ T3 - Transformer
 | 5
 | Earthing system
 | TN-S
+| 6
+| L-G fault current share on HV side
+| 0.577
 T5 - Transformer
 | Sl.No.
 | Description

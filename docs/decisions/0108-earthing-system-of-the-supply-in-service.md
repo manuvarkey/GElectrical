@@ -1,6 +1,6 @@
 # 0108. The earthing system of a place is that of the source that supplies it
 
-- Status: Accepted by the owner on 2027-01-02, with the moved values. The values that section 4 moves need their own approval
+- Status: Accepted by the owner on 2027-01-02, with the moved values, also those of section 4
 - Date: 2027-01-02
 - Related: [ADR 0037](0037-earthing-systems-and-disconnection-times.md) section 2,
   [ADR 0048](0048-open-switching-devices-keep-the-pe.md),
@@ -112,7 +112,7 @@ The example of the context:
   system that is really there. Limits can become shorter and verdicts can change from passed to failed.
 - If the switch position changes, the earthing system can change with it, as the supply does.
 - The baseline of `cov_earth_topology` and `cov_generator_supply` is updated: `results.json` of the six runs of each and
-  `report.txt`.
+  `report.txt`, and for section 4 also `rules.json` of the six runs of `cov_earth_topology`.
 
 ## Limits
 
