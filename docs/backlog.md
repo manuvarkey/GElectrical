@@ -71,7 +71,6 @@ Inputs, messages and builds that should behave better. No calculated value is wr
 | --- | --- | --- |
 | C12 | Nominal voltage 0.415 kV of a new busbar: check it against IS 1180 and IEC 60038. |  |
 | C41 | Bus trunking from the library does not set its start and end temperature (155 °C is the default). | [ADR 0063](decisions/0063-bus-trunking-r-temperature-and-element-defaults.md) |
-| C46 | Elements pasted from the clipboard of an earlier version do not go through the migrations of a project file. A generic line or bus trunking without *Temperature of R values* then takes the present default; a transformer without system voltages and the old texts 0.8 and >8 of an IEC cable are not converted either. Only text copied with an earlier development build and pasted in a later one is concerned; released versions had another clipboard format. Left as it is: the text has no file version, so the migration would have to assume one. Joined with C66. | [ADR 0056](decisions/0056-line-data-temperature-armour-return-and-defaults.md), [ADR 0063](decisions/0063-bus-trunking-r-temperature-and-element-defaults.md) |
 | C65 | Custom line: the default rating of 0.1 kA for 50 mm² aluminium has no published source (IS 398 or maker data). | [ADR 0063](decisions/0063-bus-trunking-r-temperature-and-element-defaults.md) |
 | C88 | Linux package: with an older GLib in the operating system the build takes a mixed set of libraries, and makes no PDF. The build stops with a message. Set `LD_LIBRARY_PATH` to the bundle environment in `modern/bundle_backend.py`. |  |
 | C106 | Default tap limits of a transformer are -2 to +4. IS 1180 has +5 to -10 %. Decide the default. | [ADR 0088](decisions/0088-equipment-library-sources-and-user-items.md) |
@@ -190,6 +189,7 @@ Step 4 of the current order, on hold until the owner says so.
 | C39 | Data of an 11 kV cable | [ADR 0056](decisions/0056-line-data-temperature-armour-return-and-defaults.md) |
 | C40 | Custom cables start with sensible values | [ADR 0099](decisions/0099-results-that-could-be-wrong.md) |
 | C45 | X0 of the A2XFY cables. Known limit: 3·X1 is a rule of thumb; the geometry gives about 0.13 in place of 0.3 Ohm/km | Dropped by the owner, 2026-12-31 |
+| C46 | Elements pasted from the clipboard of an earlier version do not go through the migrations of a project file. Known limit: only text copied with an earlier development build and pasted in a later one is concerned. The text has no file version, so a migration would have to assume one | Dropped by the owner, not worth doing, 2027-01-02 |
 | C47 | HV earth fault voltages on every LV board | [ADR 0062](decisions/0062-earth-fault-result-placement-and-categories.md) |
 | C48 | Energy classes of MCBs: replaced by C62 | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C51 | Let-through graphs in the coordination view and report | [ADR 0078](decisions/0078-protection-coordination-in-the-report.md) |

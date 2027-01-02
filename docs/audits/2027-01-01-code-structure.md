@@ -82,12 +82,12 @@ There is no import cycle when modules are loaded. The cycles are between package
 | F8 | **Done.** Statistics of a time series are written as text and read back from it in two places | written `model/studyresults.py:561`; read `reports/document/formatting.py:37`, `modern/src/format.ts:36` | A change of the wording breaks the report and the app | Send minimum, mean and maximum as numbers beside the text | small | low | no |
 | F9 | The combined protection view is worked out twice | `gelectrical/reports/coordinationgraph.py:131-290`, `modern/src/combined.ts:147-302` | Accepted in ADR 0078, held together by a comment ("keep the two alike") | One Python function for axis range, factors and shifts; each side only draws | medium | low | no |
 | F10 | **Done.** The steps to build a network are written out in six places | `model/project.py:426-431`, `persistence/migrations.py:539-541`, `reports/document/context.py:116-125`, `services/earthnetworks.py`, `services/drawing.py` (twice) | The caller must know the order | One constructor function of `NetworkModel` | small | low | no |
-| F11 | `Line` is the base class and also the generic line | `elementmodel/line.py:197`, `243`, `324`, `605`, `613`, `627`, `658` | Seven tests for "am I the generic line?" | A class `GenericLine(Line)` with the same element code | medium | medium | no |
+| F11 | **Done.** `Line` is the base class and also the generic line | `elementmodel/line.py:197`, `243`, `324`, `605`, `613`, `627`, `658` | Seven tests for "am I the generic line?" | A class `GenericLine(Line)` with the same element code | medium | medium | no |
 | F12 | **Done.** MCP searches the equipment library itself | `modern/backend/mcp/tools.py:440-465` against `services/library.py:38-56` | Two searches that can differ | Let the service accept an element code or a uid | small | low | no |
 | F13 | **Done.** The service decides when an earthing preset applies | `modern/backend/services/drawing.py:370-374`, `486-490` | The CLI or another caller gets another behaviour | One engine function for "earthing system was set" | small | low | no |
-| F14 | Positions in a list are used as names of a laying type | `elementmodel/line.py:1188-1193`, `1577-1589`, `1621-1663`, `1683` | The reader must count entries; a new entry in the list shifts the meaning | Named constants | small | low | no |
+| F14 | **Done.** Positions in a list are used as names of a laying type | `elementmodel/line.py:1188-1193`, `1577-1589`, `1621-1663`, `1683` | The reader must count entries; a new entry in the list shifts the meaning | Named constants | small | low | no |
 | F15 | All curve types are built in one function of about 400 lines with copied tables | `model/protection.py:452-860` | A tolerance changed in one branch is easily missed in another (585/746, 592/850) | Shared parameter groups; one function per type | medium | medium | no |
-| F16 | The list of the parts of a project is repeated | `model/project.py` (load, save, clear), `backend/document.py` (snapshot, compare, restore) | A new part must be added in about eight places; a forgotten one is lost by undo | First a test that changes each part and undoes it; then decide | small | low | no |
+| F16 | **Done:** the test; the list stays as it is (see below). The list of the parts of a project is repeated | `model/project.py` (load, save, clear), `backend/document.py` (snapshot, compare, restore) | A new part must be added in about eight places; a forgotten one is lost by undo | First a test that changes each part and undoes it; then decide | small | low | no |
 | F17 | **Done.** Small repetitions in the services and tools | see below | Little each | Do together with other work | small | low | no |
 
 ### F1: the RCCB gives the rated current
@@ -131,11 +131,15 @@ The analysis works on a rebuilt copy and uses the right value in both cases. Rep
 - `LTCableIEC.set_text_field_value` turns the old values 0.8 and `>8` into new ones, for every edit and not only on loading.
 - `earthnetworks.v1_networks` is the mapping of file version 1. Only `persistence/migrations.py:231` and `:256` call it. With it go the constants marked for old files, such as `NEUTRAL_ELECTRODE` (`core/constants.py:152`).
 
-Backlog C46 (clipboard elements skip the migrations) becomes simple with one such function. *Later: it does not. The clipboard text has no file version, and the model reads it, which knows no old data; see the backlog.*
+Backlog C46 (clipboard elements skip the migrations) becomes simple with one such function. *Later: it does not. The clipboard text has no file version, and the model reads it, which knows no old data. Dropped by the owner, 2027-01-02.*
 
 ### F7: directions
 
 `model/protection.py` and `curvefunctions.py` use only `core`, and `shortcircuitdata.py` uses nothing of the engine. They can move below the elements without a change inside. `tests/engine/test_layers.py` can then also check `core`, `elementmodel` and `persistence`. `model/project.py` is the top of the engine and uses `design` and `persistence` for that reason; after F6 the second one goes.
+
+### F16: the list of the parts stays
+
+*Current, 2027-01-02.* `tests/services/test_undo_of_every_part.py` changes each part that the project stores, undoes and redoes it, and compares the complete project. It takes the parts from `get_model`, so a new part without a case makes it fail. It found no fault. The repeated list stays: each part is copied, compared and put back in its own way, so one common list would need a function for each of these steps and would be harder to read. Only `Snapshot.storage`, which nothing used, is removed.
 
 ### F17: small repetitions
 
@@ -164,7 +168,7 @@ Each step can be reviewed and merged alone. Steps 1 to 5 move no result.
 2. **One place for shared steps**: F8, F10, F12, F13 and F17. *Done 2027-01-01.*
 3. **Loader**: F6, checked by loading every sample and test project before and after. *Done 2027-01-02.*
 4. **Directions**: F7, with the extended layer test. *Done 2027-01-02.*
-5. **Test for F16**, then F14 and F11.
+5. **Test for F16**, then F14 and F11. *Done 2027-01-02.*
 6. **Faulty curves**: F2. *Done 2027-01-01.*
 7. **Rated current of a circuit**: F1, with ADR. *Done 2027-01-01, before the others.*
 

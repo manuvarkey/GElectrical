@@ -55,7 +55,9 @@ their own (`gelectrical-block`, JSON, ADR 0085 D3), not part of a project.
 Only `value` and `type` are stored per field (`misc.get_fields_trunc`). On load,
 `misc.update_fields_dict` copies values onto the current default definitions
 **only when the key exists and the type matches**; unknown keys are ignored and
-missing keys keep defaults. This is the de facto migration mechanism.
+missing keys keep defaults. This is the de facto migration mechanism. A stored
+setting that no longer exists is left out (`export_results`, unused since
+[ADR 0083](../decisions/0083-report-tab-and-separate-exports.md)).
 
 ### Drawing page
 
@@ -156,11 +158,13 @@ missing keys keep defaults. This is the de facto migration mechanism.
 
 | any | `VER_2` | `gelectrical/persistence/migrations.py` `migrate_element_defaults` for every version | *Phase* of the single phase loads, motors and static generators ([ADR 0086](../decisions/0086-multiphase-zone-solver.md) D5): the default is now *As circuit*, so an element stored without the field gets *A*, the default it was saved with. The new field *Circuit phases* needs no migration: a missing one is *Inherit*, which gives three phases. A transformer stored without its system voltages gets them from its rated voltages. The element `element_transformer_1ph` (stage 5) is new and needs no migration: older versions of the program cannot read a file that has it |
 
+| any | `VER_2` | `gelectrical/persistence/migrations.py` `migrate_load_profiles` for every version | An element whose `load_profile` is no profile of the project gets the first one of the list: the value 0 of generators and motors in older files, or the name of a deleted profile. The first one was used for them before, so the results stay |
+
 The chain runs on load, in the order of `current_form`: `migrate_v0_to_v1`
 rewrites the stored element fields of a `VER_0` file, and `migrate_v1_to_v2`
 turns the earthing inputs of `VER_0` and `VER_1` files into networks. Then
-`migrate_line_data`, `migrate_element_defaults` and `migrate_earthing_design`
-run on every file. Last, `finish_v0_to_v1` moves source busbar electrodes of a
+`migrate_line_data`, `migrate_element_defaults`, `migrate_earthing_design` and
+`migrate_load_profiles` run on every file. Last, `finish_v0_to_v1` moves source busbar electrodes of a
 `VER_0` file (the source's RE network takes the resistance). It needs the nodes
 of the network, so it loads the data, which has the current form by then, into
 a project of its own; its changes go into the stored data. `load_stored` in

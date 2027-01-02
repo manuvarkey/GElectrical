@@ -7,7 +7,7 @@ This section displays the various features available in GElectrical for the anal
 
 ![Load profile editor](assets/images/load_profiles.png)
 
-Daily load profiles are used in `Time series` power analysis to model variation of load/ power generation over the day. Load profiles are supported by all load elements and static generation elements.
+Daily load profiles are used in `Time series` power analysis to model variation of load/ power generation over the day. Load profiles are supported by all load elements and static generation elements. If a load profile is deleted, the elements that use it get the first profile of the list.
 
 In each hour, the power of a load is *rated power × DF × profile*. So the value 1.0 of the profile decides what to enter. The library dialog shows this *basis* for each profile:
 
