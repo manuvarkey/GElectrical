@@ -725,6 +725,16 @@ def test_curve_parameters_do_not_depend_on_their_order(runtime, order):
     assert change({code: values[code] for code in order})['tr_i2t'] == 10
 
 
+def test_choosing_the_stored_curve_type_again_keeps_its_parameters(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
+    runtime.call('drawing.set_fields', {'uids': [breaker], 'values': {'prot_curve_type': 'Microprocessor'}})
+    for parameters in ({'curve_l': 'I2T', 'tr_i2t': 10}, {'curve_l': 'I2T'}):
+        runtime.call('protection.set_parameters', {'uid': breaker, 'curve': 'pcurve_l', 'parameters': parameters})
+    values = runtime.call('protection.curve_field', {'uid': breaker, 'curve': 'pcurve_l'})['parameters']['values']
+    assert values['tr_i2t'] == 10
+
+
 def test_curve_field_tells_which_parameters_a_choice_hides(runtime):
     # The curve dialog leaves these out before the choice is applied. A hidden parameter is refused
     runtime.call('project.open', {'path': SAMPLE})
