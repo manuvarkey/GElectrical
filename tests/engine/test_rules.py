@@ -132,6 +132,25 @@ def test_voltage_ratios_of_a_device_beyond_a_transformer():
     assert view.get('from_far_end') == refer(1, 0.41, 11)
 
 
+def test_voltage_ratio_of_a_device_beyond_a_three_winding_transformer():
+    """It has no vector group data, but the current changes with the voltage all the same. With
+    a factor of 1 rule L-04 compared the 20 A at 33 kV with the rating of the LV cable"""
+    from gelectrical.model.disconnection import DeviceView
+    from gelectrical.model.protectionduty import LINE_EARTH, LINE_LINE, LINE_NEUTRAL, fault_of, refer
+    net, k = network(('G1', 'grid', [1]), ('Q1', 'circuitbreaker', [1, 2]), ('T1', 'transformer3w', [2, 3, 4]),
+                     ('W1', 'line_cable', [4, 5]), ('X1', 'load', [5]))
+    net.model.node_elements = {(0, 4): _Node(0.415), (0, 5): _Node(0.415)}
+    net.model.base_elements[k['Q1']].res_fields = {'vn_kv': {'value': 33}}
+    view = DeviceView(AnalysisContext(net.model).disconnection, k['W1'], k['Q1'])
+    assert view.get('to_line') == refer(1, 33, 0.415)
+    # The division between the phases and the releases that trip stay as they are
+    for kind in (LINE_EARTH, LINE_LINE, LINE_NEUTRAL):
+        fault = fault_of(kind, 1, 0.415)
+        seen = fault.through(net.model.base_elements[k['T1']])
+        assert seen.transformed
+        assert (seen.phases, seen.trips_earth_release) == (fault.phases, fault.trips_earth_release)
+
+
 @pytest.mark.parametrize('device_kv, source_kv', [(None, 0.415), (11, None), (11, 0), ('11', 0.415)])
 def test_a_missing_voltage_is_missing_data(device_kv, source_kv):
     from gelectrical.core.expressions import ExpressionError

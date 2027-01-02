@@ -161,9 +161,10 @@ class FaultCurrent:
         """The same fault as it is seen on the HV side of a transformer.
 
         There is no vector group data for a three-winding transformer. The
-        division between the phases is then left as it is."""
+        division between the phases is then left as it is, and the earth fault
+        releases that detect the fault are the same on both sides."""
         if not hasattr(transformer, 'hv_phase_currents'):
-            return self
+            return replace(self, transformed=True, returns_by_neutral=not self.trips_earth_release)
         return replace(self, phases=transformer.hv_phase_currents(self.phases), transformed=True,
                        returns_by_neutral=False)
 
