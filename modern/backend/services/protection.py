@@ -477,8 +477,11 @@ def set_parameters(ctx, uid, curve, parameters, source='coordination'):
         raise validation('Element has no %s parameters' % curve, field='curve')
     data_new = copy.deepcopy(value)
     fields = get_fields_from_params(data_new['parameters'])
-    for code, item in parameters.items():
-        fields[code]['value'] = validate_field_value(fields, code, item, 'parameters')
+    # A parameter that changes the structure of the curve sets its dependent ones to their defaults. So these
+    # come first, and the result does not depend on the order of ``parameters``
+    structure = [code for code in parameters if fields.get(code, {}).get('alter_structure')]
+    for code in structure + [code for code in parameters if code not in structure]:
+        fields[code]['value'] = validate_field_value(fields, code, parameters[code], 'parameters')
         if fields[code].get('alter_structure'):
             apply_alter_values(fields, code)
     update_params_from_fields(data_new['parameters'], fields)

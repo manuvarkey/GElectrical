@@ -709,6 +709,22 @@ def test_coordination_parameter_change_redraws_and_applies_defaults(runtime):
     assert after['graphs']['line']['items'][0]['model'] != before['graphs']['line']['items'][0]['model']
 
 
+@pytest.mark.parametrize('order', [('curve_l', 'tr_i2t'), ('tr_i2t', 'curve_l')])
+def test_curve_parameters_do_not_depend_on_their_order(runtime, order):
+    # The choice of the curve type sets Tr i2t to its default (16 s), which must not replace a given value
+    runtime.call('project.open', {'path': SAMPLE})
+    breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
+    runtime.call('drawing.set_fields', {'uids': [breaker], 'values': {'prot_curve_type': 'Microprocessor'}})
+
+    def change(parameters):
+        runtime.call('protection.set_parameters', {'uid': breaker, 'curve': 'pcurve_l', 'parameters': parameters})
+        return runtime.call('protection.curve_field', {'uid': breaker, 'curve': 'pcurve_l'})['parameters']['values']
+
+    assert change({'curve_l': 'I2T'})['tr_i2t'] == 16
+    values = {'curve_l': 'I2T', 'tr_i2t': 10}
+    assert change({code: values[code] for code in order})['tr_i2t'] == 10
+
+
 def test_export_settings_spreadsheet(runtime, tmp_path):
     import pandas as pd
     runtime.call('project.open', {'path': SAMPLE})
