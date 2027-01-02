@@ -7625,3 +7625,14 @@ Approved by the owner on 2027-01-02; the texts are in [backend protocol §5](../
 - **Links**: 1530 relative links in the documents before, 1544 after. The same 22 do not resolve before and after: 19 are references inside the user manual that only Sphinx knows, and 3 point to an old heading of the [schematic editor](../architecture/schematic-editor.md).
 - **Corrected in other documents**: the planned directory list of the app that was never built ([frontend §2](../architecture/frontend.md#2-directory-layout-modernsrc)), the table of the migrations and the next file version ([project format](../architecture/project-format.md)), one label and the state of the MCP events ([backend protocol](../architecture/backend-protocol.md), [backend](../architecture/backend.md)).
 - **Tests**: `test_code_overview.py` and `test_layers.py` passed. Not run, as no program code changed: the full engine, service and baseline suites, `npm run check`, browser tests and the sidecar build.
+
+## 2027-01-02 — A circuit behind a transformer, and L-04 behind a three-winding transformer (branch `claude/circuit-behind-transformer`)
+
+*Current.* Backlog C193, [ADR 0106 D5](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md). All comparisons are with `master` at 769aa564. The changed values wait for the approval of the owner; `tests/baseline` is not changed.
+
+- **C193**: the search for the breaker or fuse of a circuit stops at the transformer. Without a device of its own the circuit gets the distribution time.
+- **L-04 and the motor rules**: a current at a device in front of a three-winding transformer was not converted to the voltage of the circuit behind it. In a test network of 33/0.415 kV the factor was 1 and is 79.5 now. L-04 could pass wrongly. No sample or test project has a breaker or fuse in front of a three-winding transformer.
+- **Results**: 26 projects, balanced and unbalanced, 17263 results and rule verdicts compared at full precision. `cov_multisheet` X1: limit 0.4 to 5 s, and its text. `sample.gepro` W5: text only. No rule verdict changes.
+- **Engine**: 3542 passed, 24 expected failures.
+- **Baseline**: 74 passed, 2 failed: `cov_multisheet` and `sample__sample`, with the changes above only, in six `results.json` and `report.txt` of each.
+- **Services**: 641 passed, 2 skipped, 4 failed: the analysis and the report text of the same two projects against the baseline.
