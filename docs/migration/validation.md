@@ -7636,3 +7636,5 @@ Approved by the owner on 2027-01-02; the texts are in [backend protocol §5](../
 - **Engine**: 3542 passed, 24 expected failures.
 - **Baseline**: 74 passed, 2 failed: `cov_multisheet` and `sample__sample`, with the changes above only, in six `results.json` and `report.txt` of each.
 - **Services**: 641 passed, 2 skipped, 4 failed: the analysis and the report text of the same two projects against the baseline.
+- **Browser tests**, on the Chromium of this container, older than the pinned one: 51 passed, 6 failed in the full run. Two are "labels stay inside their element boxes", as before in this container. The other four (three in `earthing-design.spec.ts`, one in `editing.spec.ts`) passed when they were run again alone. Two of them had run into the time limit of 180 s. The cause was not looked into, and the full run was not repeated.
+- Not run: the rest of `npm run check` (only the format check, which passed), as no frontend file changed, the Storybook build, `cargo check`, the packaged app, Windows and macOS.
