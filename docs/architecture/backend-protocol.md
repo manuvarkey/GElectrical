@@ -290,7 +290,7 @@ Generated from the service registry
 | `library.item` | query | `category`, `item`, `uid?`, `code?` | Text values of one item in the database of an element (``uid``) or element type (``code``) |
 | `loadprofiles.get` | query | - | Load profiles of the project |
 | `loadprofiles.library` | query | - | Load profiles of the equipment library (``load_profiles.csv``, with those of the user library) as ``[{category, item, profile: [title, graphs], basis, basis_help, source}]``. ``profile`` has the form the legacy editor adds; ``basis`` says what the value 1.0 stands for (empty when not known) |
-| `loadprofiles.set` | command | `profiles`, `preview?`, `if_revision?` | Replace all load profiles |
+| `loadprofiles.set` | command | `profiles`, `preview?`, `if_revision?` | Replace all load profiles. Elements whose profile is left out get the first one of the list |
 | `mcp.configure` | runtime | `values` | Change MCP settings (``enabled``, ``port``, ``access`` read/read-write, ``token``, ``regenerate_token``, ``skill_library``); port, access and token only while stopped |
 | `mcp.open_skills_folder` | runtime | - | Create the user skill library folder and return its path (the shell opens it) |
 | `mcp.refresh_skills` | runtime | - | Reload the bundled and user skill libraries |

@@ -193,8 +193,8 @@ def test_final_circuit_with_a_large_breaker(project):
 
 
 def test_report_of_a_solar_inverter_without_a_profile(project):
-    """The inverter was placed with the profile 0, before C157. The report names the one that is used"""
-    assert project.element('G46').fields['load_profile']['value'] == 0
+    """The inverter was placed with the profile 0, before C157. Loading gives it the first profile"""
+    assert project.element('G46').fields['load_profile']['value'] == 'load_prof_1'
     row = next(row for row in field_table(project.element('G46').report_fields()).rows if row.caption == 'Generation Profile')
     assert row.cell.value == 'Flat'
 

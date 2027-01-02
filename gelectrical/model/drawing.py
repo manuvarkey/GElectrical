@@ -452,11 +452,6 @@ class DrawingModel:
                     element_copy = self.get_element_copy(element)
                     element_copy.pasted = getattr(element, 'pasted', False)
                     self.parent.offer_load_profiles([element_copy])
-                    if element_copy.code in constants.LOADPROFILE_CODES:
-                        load_profile = element_copy.fields['load_profile']
-                        # A copy from another project may name a profile that is not in this
-                        # one (ADR 0085), a new element one that was deleted
-                        load_profile['value'] = constants.profile_key(load_profile['value'], self.parent.loadprofiles)
                     # Earth networks: defaults for a new element, none for a
                     # pasted one (ADR 0085)
                     if hasattr(self.parent, 'assign_element_networks'):

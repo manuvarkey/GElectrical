@@ -23,7 +23,6 @@
 
 """Time series study"""
 
-from ...core import constants
 from ..graph import GraphModel
 from ..powerengine.timeseries import HourlyPowers, run_time_series
 from ..studyresults import ElementFlow, TimeSeriesResult, series_quantities
@@ -103,8 +102,8 @@ class TimeSeriesStudy:
         for ekey, element in self.power_network.network.base_elements.items():
             if 'load_profile' not in element.fields:
                 continue
-            uid = constants.profile_key(element.fields['load_profile']['value'], self.load_profiles)
-            factor = GraphModel(self.load_profiles[uid][1][0]).get_value_func()
+            profile = self.load_profiles[element.fields['load_profile']['value']]
+            factor = GraphModel(profile[1][0]).get_value_func()
             factors[ekey] = [factor(hour) for hour in HOURS]
         return factors
 

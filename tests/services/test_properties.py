@@ -464,6 +464,26 @@ def test_load_profile_is_chosen_from_the_project_profiles(runtime):
                     {'uids': [uid], 'values': {'load_profile': 'missing'}}).code == 'VALIDATION_ERROR'
 
 
+def test_deleting_a_load_profile_gives_its_elements_the_first_one(runtime):
+    sheet = first_sheet(runtime)
+    night, flat = [runtime.call('drawing.insert', {'sheet': sheet, 'code': 'element_load', 'x': x, 'y': 400})['value']['uids'][0]
+                   for x in (400, 800)]
+
+    def used():
+        return [runtime.call('drawing.element', {'uid': uid})['fields']['load_profile'] for uid in (night, flat)]
+    graph = [{'mode': 1, 'title': '', 'xval': [0, 23], 'yval': [0.2, 0.2]}]
+    profiles = {'day': ['Day', graph], **runtime.call('loadprofiles.get'), 'night': ['Night', graph]}
+    runtime.call('loadprofiles.set', {'profiles': profiles})
+    runtime.call('drawing.set_fields', {'uids': [night], 'values': {'load_profile': 'night'}})
+    del profiles['night']
+    result = runtime.call('loadprofiles.set', {'profiles': profiles})
+    assert used() == ['day', 'load_prof_1']
+    assert result['changes'] == [{'kind': 'loadprofiles'}, {'kind': 'element', 'uids': [night]}]
+    # One undo entry for both
+    runtime.call('history.undo')
+    assert used() == ['night', 'load_prof_1'] and 'night' in runtime.call('loadprofiles.get')
+
+
 # -- D03-D07: protection -------------------------------------------------------------------
 
 @pytest.mark.parametrize('path', [SAMPLE, RADIAL])

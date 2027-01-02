@@ -274,7 +274,7 @@ def _load_rows(context):
     checks, rows, limit = _checks(context), [], context.limit('voltage_drop')
     for key, element in _elements(context, constants.LOAD_ELEMENT_CODES):
         gnode = _only(set(context.network.element_nodes(key)))
-        profile = context.load_profiles[constants.profile_key(element.fields['load_profile']['value'], context.load_profiles)]
+        profile = context.load_profiles[element.fields['load_profile']['value']]
         phase = load_phase(element)
         between = ', ' + phase if phase and '-' in phase else ''     # the power columns cannot show it
         rows.append({'ref': reference(element), 'item': element.name + between, 'name': _value(element, 'name'), 'node': gnode,

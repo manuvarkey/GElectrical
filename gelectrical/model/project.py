@@ -195,10 +195,15 @@ class ProjectModel:
         return [element for drawing_model in self.drawing_models for element in drawing_model.elements]
 
     def offer_load_profiles(self, elements):
-        """Let the elements with a load profile choose from those of the project"""
+        """Let the elements with a load profile choose from those of the project. An element with
+        a profile that the project does not have gets the first one: after a profile was deleted,
+        for a copy from another project (ADR 0085) and for a new element without its default profile"""
         for element in elements:
             if element.code in constants.LOADPROFILE_CODES:
-                element.fields['load_profile']['selection_list'] = self.loadprofiles
+                field = element.fields['load_profile']
+                field['selection_list'] = self.loadprofiles
+                if field['value'] not in self.loadprofiles:
+                    field['value'] = next(iter(self.loadprofiles), field['value'])
 
     def refresh_earth_networks(self):
         """Selection lists of the network fields from the network list"""
@@ -308,12 +313,19 @@ class ProjectModel:
 
     @undoable
     def modify_loadprofiles(self, loadprofiles):
+        """Replace the load profiles. Elements whose profile is left out get the first one"""
         loadprofiles_old = copy.deepcopy(self.loadprofiles)
+        elements = [element for element in self.all_elements() if element.code in constants.LOADPROFILE_CODES]
+        old_values = [element.fields['load_profile']['value'] for element in elements]
         self.loadprofiles = loadprofiles
+        self.offer_load_profiles(elements)
 
         yield "Update load profiles"
         # Undo action
         self.loadprofiles = loadprofiles_old
+        for element, value in zip(elements, old_values):
+            element.fields['load_profile']['value'] = value
+        self.offer_load_profiles(elements)
     
     def append_page(self, copy_selected_sheet=False):
         model = DrawingModel(self)

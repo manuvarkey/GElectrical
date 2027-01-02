@@ -205,10 +205,3 @@ def default_load_profile():
     """Return a new copy of the default load profiles (no shared state, D4)."""
     import copy
     return copy.deepcopy(DEFAULT_LOAD_PROFILE)
-
-
-def profile_key(key, loadprofiles):
-    """Key of the profile that an element uses, if it names ``key``: that profile, or the first
-    one of the project where the project does not have it. This is the case after a profile was
-    deleted, and for the value 0 of generators and motors in older files."""
-    return key if key in loadprofiles else next(iter(loadprofiles))

@@ -40,6 +40,8 @@ read and write stored data, so the project model knows the current form only:
    field whose default changed (ADR 0063) its earlier value, and transformers
    their system voltages. :func:`migrate_earthing_design` gives stored
    layouts of the earthing design the standard of the current density.
+   :func:`migrate_load_profiles` gives an element that names no load profile
+   of its project the first one.
 4. :func:`finish_v0_to_v1` (version 0 only) moves a busbar electrode that
    sits at a source node to the source. It loads the data into a project of
    its own to find the network nodes.
@@ -102,6 +104,7 @@ def current_form(document, pages):
     pages = migrate_line_data(pages)
     pages = migrate_element_defaults(pages)
     pages = migrate_earthing_design(pages)
+    pages = migrate_load_profiles(pages)
     document = {**document, '_file_version': constants.PROJECT_FILE_VER,
                 'proj_earth_networks': earthnetworks.stored_networks(networks)}
     if version == PROJECT_FILE_VER_0:
@@ -649,6 +652,32 @@ def migrate_earthing_design(pages):
         if isinstance(values, dict) and values.get('limit') == earthing_layout.LIMIT_TS4124:
             values.setdefault('density_limit', earthing_layout.DENSITY_S34)
     return {**pages, name: page}
+
+
+# Load profile of a new element, for one stored without the field
+DEFAULT_PROFILE = next(iter(constants.DEFAULT_LOAD_PROFILE))
+
+
+def migrate_load_profiles(pages):
+    """Step 3 (every version): an element that names no load profile of its
+    project gets the first one. Older versions stored the value 0 for
+    generators and motors, and kept the name of a deleted profile. They used
+    the first profile for both, so the results stay. Returns new pages; the
+    argument is not changed."""
+    # A block has no profiles of its own: pasting it into a project does the same
+    profiles = list(pages.get('proj_loadprofiles.json') or ())
+    if not profiles:
+        return pages
+    pages = copy.deepcopy(pages)
+    for name, page in pages.items():
+        if not name.startswith('proj_drawing_page_') or not isinstance(page, list) or len(page) < 2:
+            continue
+        for element in page[1].get('elements', []):
+            fields = element.get('fields')
+            if (element.get('code') in constants.LOADPROFILE_CODES and isinstance(fields, dict)
+                    and _value(fields, 'load_profile', DEFAULT_PROFILE) not in profiles):
+                _set(fields, 'load_profile', profiles[0], 'graph')
+    return pages
 
 
 def finish_v0_to_v1(document, pages):
