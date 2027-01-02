@@ -21,10 +21,11 @@ from gelectrical.model.faultzones import FaultZones
 from gelectrical.model.letthrough import LetThrough
 from gelectrical.model.networkselectivity import Selectivity
 from gelectrical.model.protectionduty import curve_clearing_time, largest, node_faults
-from gelectrical.model.selectivity import Device, selectivity_limit
+from gelectrical.model.selectivity import Device
 from gelectrical.model.shortcircuitdata import (ShortCircuitData, device_sc_data, log_interpolate, select_chart,
                                                validate_let_through)
 
+from .helpers import selectivity_limit
 from .test_earthing import Net, new
 
 

@@ -460,7 +460,8 @@ def overload_setting(device):
 class Duty:
     """How the devices above a fault clear it (:func:`clearing_time`)"""
     outcome: str               # CLEARED, NO_CURVE or BELOW_CURVE
-    ref: str                   # reference of the device that decides it
+    key: tuple                 # key of the device that decides it
+    ref: str                   # its reference
     t_s: Optional[float]       # clearing time (s); None without a curve time
     fault: Optional[FaultCurrent] = None   # the fault that decides it, at the device
 
@@ -480,13 +481,13 @@ def clearing_time(devices, faults):
         for fault in faults[key]:
             model = fault.curve_of(device)
             if model is None:
-                return Duty(NO_CURVE, ref, None, fault)
+                return Duty(NO_CURVE, key, ref, None, fault)
             try:
-                times.append((max(model.get_time(fault.seen_by(device))), ref, fault))
+                times.append((max(model.get_time(fault.seen_by(device))), ref, key, fault))
             except (TypeError, ValueError):
-                return Duty(BELOW_CURVE, ref, None, fault)
-    t_s, ref, fault = max(times, key=lambda time: time[:2])
-    return Duty(BELOW_CURVE if t_s >= NO_TRIP_TIME else CLEARED, ref, t_s, fault)
+                return Duty(BELOW_CURVE, key, ref, None, fault)
+    t_s, ref, key, fault = max(times, key=lambda time: time[:2])
+    return Duty(BELOW_CURVE if t_s >= NO_TRIP_TIME else CLEARED, key, ref, t_s, fault)
 
 
 def operating_current(device, fault, limit):

@@ -59,6 +59,12 @@ def test_all_devices_must_trip_each_with_its_first_release():
     assert (duty.ref, duty.t_s) == ('Q2', pytest.approx(0.4))
 
 
+def test_the_deciding_device_is_known_if_two_have_the_same_reference():
+    fault = fault_of(LINE_EARTH, 2, None)
+    duty = clearing_time({1: device(), 2: device(line=None)}, {1: [fault], 2: [fault]})
+    assert (duty.key, duty.ref, duty.t_s) == (2, 'Q1', pytest.approx(0.4))
+
+
 @pytest.mark.parametrize('limit, i_a', [(5, 200), (0.45, 200), (0.1, 1000)])
 def test_the_current_that_trips_a_device_in_time(limit, i_a):
     """5 s and 0.45 s: the earth fault release from 200 A. 0.1 s: only the line curve, from 1000 A"""

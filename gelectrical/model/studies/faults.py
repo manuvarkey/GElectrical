@@ -249,10 +249,7 @@ class EarthFaultStudy:
             gnodes = network.element_nodes(ekey)
             if len(gnodes) != 2:
                 continue
-            try:
-                upstream = network.topology.nodes_above(ekey) & set(gnodes)
-            except Exception:
-                continue
+            upstream = network.topology.nodes_above(ekey) & set(gnodes)
             if len(upstream) != 1:
                 continue
             (node_a,) = upstream

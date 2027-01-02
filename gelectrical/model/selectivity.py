@@ -51,7 +51,7 @@ METHOD_NO_DATA = 'No maker data'  # only in intervals: why a status is not prove
 RESULT_TOTAL = 'Total'
 RESULT_PARTIAL = 'Partial'
 RESULT_NONE = 'Not selective'
-# Status of a pair at one current (:func:`status_intervals`, ADR 0075 D4)
+# Status of a pair at one current (:meth:`PairCheck.intervals`, ADR 0075 D4)
 SELECTIVE = 'selective'
 NOT_SELECTIVE = 'not_selective'
 NOT_PROVEN = 'not_proven'     # the curves overlap below 0.1 s and there is no maker data
@@ -462,18 +462,6 @@ def break_currents(i_curve, method, icw_limit):
     of the curves, for :func:`split_range`"""
     found = (i_curve, method.start if method is not None else None, icw_limit)
     return [current for current in found if current is not None and current < math.inf]
-
-
-def selectivity_limit(down, up, ik_max_a, ratio=1.0, kappa=None):
-    """:meth:`PairCheck.result` of two devices, or None if a trip curve is missing"""
-    check = PairCheck.of(Pair(down, up, ratio, kappa), ik_max_a)
-    return check.result() if check is not None else None
-
-
-def status_intervals(down, up, ik_max_a, ratio=1.0, kappa=None):
-    """:meth:`PairCheck.intervals` of two devices, empty if a trip curve is missing"""
-    check = PairCheck.of(Pair(down, up, ratio, kappa), ik_max_a)
-    return check.intervals() if check is not None else []
 
 
 def combine(results):

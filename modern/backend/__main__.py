@@ -153,7 +153,6 @@ def main(argv=None):
     out = protocol_stream()
     sys.stdin.reconfigure(encoding='utf-8')
     setup_logging(None if args.no_log_file else (args.log_file or default_log_file()))
-    sys.modules.setdefault('gi', None)  # the backend never loads GTK
     log.info('Backend starting (pid %d)', os.getpid())
     try:
         serve(sys.stdin, out, warm_up=os.environ.get('GELECTRICAL_WARM_UP', '1') != '0')

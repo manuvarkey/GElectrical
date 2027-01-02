@@ -48,7 +48,7 @@ class AnalysisState:
         self.revision = revision
         self.settings = settings
         self.three_phase = three_phase
-        self.project = None         # analysed copy (job thread only)
+        self.project = None         # analysed copy; the job thread fills it, the owner thread reads it too
         self.snapshot = None        # the document as it was analysed
         self.key_to_uid = {}        # element key of the copy -> uid
         self.result = None          # AnalysisResult

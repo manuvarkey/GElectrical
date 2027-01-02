@@ -9,10 +9,11 @@ from gelectrical.core.fields import validate_protection_data_struct
 from gelectrical.core.paths import abs_path
 from gelectrical.model import earthselectivity, selectivity, selectivitytables
 from gelectrical.model.protection import ProtectionModel
-from gelectrical.model.selectivity import Device, selectivity_limit, status_intervals
+from gelectrical.model.selectivity import Device
 from gelectrical.model.selectivitytables import NOTE_SETTINGS, TableLimit, read_cells, read_tables, table_limit
 from gelectrical.model.shortcircuitdata import device_sc_data
 
+from .helpers import selectivity_limit, status_intervals
 from .test_selectivity import MCB_C16, MCCB_250, _library_pick, block, model
 
 FOLDER = abs_path('database', 'selectivity')
