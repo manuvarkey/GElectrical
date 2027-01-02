@@ -20,7 +20,10 @@ import logging
 
 from ..core import constants
 from ..core.fields import shown_value
+from ..core.shortcircuitdata import (HALF_CYCLE, chart_voltage_range, covers_rating, device_sc_data, let_through_block,
+                                     prospective_i2t, prospective_peak_points, select_chart)
 from .protectionduty import NodeFaults
+from .selectivity import Device, instantaneous_pickup
 
 log = logging.getLogger(__name__)
 
@@ -249,8 +252,6 @@ def let_through_items(element, voltage, scale, frequency_hz):
     at the element. Nothing is drawn beyond the chart points of the data (no
     extrapolation). ``frequency_hz`` is the grid frequency: a pre-arcing I²t
     derived from the cut-off chart depends on it."""
-    from .selectivity import Device, instantaneous_pickup
-    from ..core.shortcircuitdata import device_sc_data
     out = {'energy': [], 'peak': []}
     ref = element.fields['ref']['value']
     if element.code in constants.PROTECTION_ELEMENT_CODES:
@@ -312,7 +313,6 @@ def prospective_items():
     the current range: ``{'energy': model, 'peak': model}``. I²t of half
     a cycle with the largest DC part there can be, Ik² x 0.03 s; peak = n x Ik with
     the factor n of IEC 60947-2."""
-    from ..core.shortcircuitdata import prospective_i2t, prospective_peak_points
     low, high = LT_CURRENT_LIMITS
     xval, yval = prospective_peak_points(low, high)
     return {'energy': _curve('Largest I²t in half a cycle, with DC part (Ik² × 0.03 s)', [low, high],
@@ -329,7 +329,6 @@ def _prospective_peak_lines(bases):
     the graph voltage. Elements at different voltages need a line each, unless
     the current is the same on both sides of a single-phase transformer. (The
     I²t line is the same at every voltage: both of its axes move together.)"""
-    from ..core.shortcircuitdata import prospective_peak_points
     low, high = LT_CURRENT_LIMITS
     out = []
     for scale, voltages in sorted(bases.items(), reverse=True):
@@ -528,7 +527,6 @@ def project_dataset(project, elements, voltages=None, result_nodes=(), disc_limi
 
 def _voltage_text(un_kv):
     """Chart voltage in words: '415 V', '380-415 V' or 'any voltage'"""
-    from ..core.shortcircuitdata import chart_voltage_range
     span = chart_voltage_range(un_kv)
     if span is None:
         return 'any voltage'
@@ -545,7 +543,6 @@ def let_through_view(element, un_kv, frequency_hz):
     element's rating at ``un_kv`` (the analysis voltage, None before an
     analysis) and the grid frequency, and graphs in the coordination graph format of every chart
     for the rating. A chart for another voltage is drawn but marked."""
-    from ..core.shortcircuitdata import covers_rating, device_sc_data, let_through_block, select_chart
     block = let_through_block(element)
     if block is None:
         return None
@@ -610,7 +607,6 @@ def _let_through_rows(block, in_a, un_kv, chart, note, sc):
 def _let_through_graphs(shown, used, sc):
     """The graphs of the charts ``shown``, of which ``used`` is the one of the analysis, and of the
     values that are worked out without a chart (``sc``)"""
-    from ..core.shortcircuitdata import HALF_CYCLE
     energy, peak = [], []
     # Step 1: the charts of the maker
     for chart in shown:

@@ -51,7 +51,7 @@ from collections import Counter
 
 from ..core import constants, paths
 from ..model.clipboard import CLIPBOARD_FORMAT, CLIPBOARD_VERSION, ClipboardError, decode_elements
-from ..model.earthnetworks import NETWORK_FIELD_CODES
+from ..core.fields import NETWORK_FIELD_CODES
 from ..elementmodel.registry import ELEMENT_MODELS, STRUCTURAL_MODELS, get_element_class
 from . import migrations
 

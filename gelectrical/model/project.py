@@ -39,6 +39,8 @@ from .studyresults import StudyResults
 from .analysiscontext import AnalysisContext
 from . import earthnetworks
 from ..design import registry as registry_of_designs
+# The studies are imported in the functions that use them: pandapower takes seconds
+# to load, so it waits for the first analysis
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -450,7 +452,7 @@ class ProjectModel:
         if self.status['net_model']:
             sim_settings = self.get_project_fields(page='Simulation')
             f_hz = sim_settings['grid_frequency']['value']
-            from .studies import PowerNetworks  # lazy: pandapower loads on the first analysis
+            from .studies import PowerNetworks
             self.power_networks = PowerNetworks(self.networkmodel, f_hz, which)
             self.networkmodel.two_wire.set_node_voltages(self.power_networks.load_flow.node_voltages)
             self.results = StudyResults()

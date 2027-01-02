@@ -58,7 +58,9 @@ import copy
 import logging
 
 from ..core import constants, standards
+from ..core.database import load_database
 from ..core.fields import BUSBAR_NETWORK_CODE
+from ..core.paths import abs_path
 from ..design.earthing import layout as earthing_layout
 from ..model import earthnetworks
 from ..model.networkmodel import NetworkModel
@@ -569,8 +571,6 @@ BUS_TRUNKING_MATCH = ('r_ohm_per_km', 'x_ohm_per_km', 'r_n_ohm_per_km', 'x_n_ohm
 def _bus_trunking_library():
     """``{designation: row}`` of the bundled bus trunking library: the
     items earlier versions offered (the user library may differ)"""
-    from ..core.database import load_database
-    from ..core.paths import abs_path
     rows = {}
     for items in load_database(abs_path('database', 'line_busbar.csv')).values():
         for row in items.values():

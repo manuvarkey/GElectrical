@@ -31,7 +31,7 @@ import os
 import time
 
 from gelectrical.core import constants
-from gelectrical.model.earthnetworks import NETWORK_FIELD_CODES
+from gelectrical.core.fields import NETWORK_FIELD_CODES
 
 from .. import dto
 from ..document import stored_elements

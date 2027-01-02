@@ -86,7 +86,7 @@ import networkx as nx
 from networkx.utils import UnionFind
 
 from ..core import constants
-from ..core.fields import BUSBAR_NETWORK_CODE, RETURN_NETWORK_CODE, WINDING_NETWORK_CODES
+from ..core.fields import BUSBAR_NETWORK_CODE, NETWORK_FIELD_CODES, RETURN_NETWORK_CODE, WINDING_NETWORK_CODES
 
 log = logging.getLogger(__name__)
 
@@ -355,10 +355,6 @@ def network_choices(networks):
             caption = '%s (ideal)' % record['name']
         choices[uid] = [caption, r]
     return choices
-
-
-NETWORK_FIELD_CODES = (BUSBAR_NETWORK_CODE,) + tuple(code + suffix for code in WINDING_NETWORK_CODES
-                                                     for suffix in ('', '_mv', '_lv')) + (RETURN_NETWORK_CODE,)
 
 
 def network_field_codes(element):

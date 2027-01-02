@@ -1,7 +1,6 @@
-"""Layers of the engine: ``reports`` and ``symbols`` (documents and drawings)
-read the calculation layers, never the other way round. The two solvers are kept
-apart from each other and from the elements (ADR 0087). And every data file of
-the engine is packaged."""
+"""Layers of the engine: its packages use each other in one direction. The two
+solvers are kept apart from each other and from the elements (ADR 0087). And
+every data file of the engine is packaged."""
 
 import ast
 import os
@@ -10,13 +9,23 @@ import re
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CALCULATION = ('analysis', 'core', 'elementmodel', 'model', 'persistence')
-VIEW = ('gelectrical.reports', 'gelectrical.symbols')
-# Drawing methods of the elements, from the GTK version. Do not add to them.
-KNOWN = {
-    ('elementmodel/element.py', 'gelectrical.symbols.render'),
-    ('elementmodel/element.py', 'gelectrical.symbols.geometry'),
-    ('elementmodel/displayelements.py', 'gelectrical.symbols.geometry'),
+# The packages from the lowest to the highest, with those that each may use. The
+# modules beside the packages (undo, __version__) are below all of them
+LAYERS = {
+    'core': (),
+    'elementmodel': ('core',),
+    'design': ('core',),
+    'model': ('core', 'elementmodel', 'design'),
+    'persistence': ('core', 'elementmodel', 'design', 'model'),
+    'symbols': ('core', 'model'),
+    'analysis': ('core', 'design', 'model'),
+    'reports': ('core', 'design', 'model', 'symbols'),
+}
+# {(file, package it uses): why}. Do not add to them
+EXCEPTIONS = {
+    ('elementmodel/element.py', 'symbols'): 'an element draws and measures itself, from the GTK version',
+    ('elementmodel/displayelements.py', 'symbols'): 'the same for the result boxes at the nodes',
+    ('design/earthing/soilsection.py', 'symbols'): 'a drawing in the format of the symbols, for every view',
 }
 
 
@@ -34,23 +43,6 @@ def _imports(path, package):
             yield from ('%s.%s' % (module, alias.name) for alias in node.names)
 
 
-def test_calculation_layers_do_not_import_the_view_layers():
-    found = set()
-    engine = os.path.join(ROOT, 'gelectrical')
-    for layer in CALCULATION:
-        for folder, _dirs, files in os.walk(os.path.join(engine, layer)):
-            for name in files:
-                if not name.endswith('.py'):
-                    continue
-                path = os.path.join(folder, name)
-                package = os.path.relpath(folder, ROOT).replace(os.sep, '.')
-                for module in _imports(path, package):
-                    parts = module.split('.')
-                    if '.'.join(parts[:2]) in VIEW:
-                        found.add((os.path.relpath(path, engine).replace(os.sep, '/'), '.'.join(parts[:3])))
-    assert found == KNOWN
-
-
 # Layers of the analysis (ADR 0087)
 
 POWER_ENGINE, ZONE_SOLVER, STUDIES = ('gelectrical.model.' + name for name in ('powerengine', 'zonesolver', 'studies'))
@@ -66,6 +58,22 @@ def _engine_imports():
                 path = os.path.join(folder, name)
                 found[os.path.relpath(path, engine).replace(os.sep, '/')] = set(_imports(path, package))
     return found
+
+
+def test_the_packages_use_each_other_in_one_direction():
+    """Imports inside functions count too: they hide a circle, but it is there"""
+    # Step 1: a package may only use those listed before it
+    for number, allowed in enumerate(LAYERS.values()):
+        assert set(allowed) <= set(list(LAYERS)[:number])
+    # Step 2: what the files of each package use beyond that
+    imports = {path: names for path, names in _engine_imports().items() if '/' in path}
+    assert {path.split('/')[0] for path in imports} == set(LAYERS)
+    found = set()
+    for path, names in imports.items():
+        package = path.split('/')[0]
+        used = {name.split('.')[1] for name in names if name.startswith('gelectrical.')}
+        found |= {(path, other) for other in used & set(LAYERS) if other not in (package, *LAYERS[package])}
+    assert found == set(EXCEPTIONS)
 
 
 def _users(imports, module):

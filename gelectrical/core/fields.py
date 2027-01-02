@@ -29,6 +29,7 @@ from collections.abc import MutableMapping
 
 from . import constants, style
 from .expressions import ExpressionError, Policy, evaluate_numeric
+from .shortcircuitdata import validate_let_through
 
 
 class ReferenceCounter:
@@ -194,6 +195,9 @@ BUSBAR_NETWORK_CODE = 'earth_network'
 # *Automatic*: the rule of ``earthnetworks.pe_network_of``. A new code: the
 # version 2 field ``pe_network`` is not reused, so a stale value cannot come back.
 RETURN_NETWORK_CODE = 'return_network'
+# All fields that hold the uid of an earth network
+NETWORK_FIELD_CODES = (BUSBAR_NETWORK_CODE,) + tuple(code + suffix for code in WINDING_NETWORK_CODES
+                                                     for suffix in ('', '_mv', '_lv')) + (RETURN_NETWORK_CODE,)
 
 def network_field(caption):
     """A connection to an earth network of the project list (none by default).
@@ -474,7 +478,6 @@ def validate_protection_data_struct(data_struct, code):
                 # Short-circuit data (ADR 0059): only in a line protection
                 # curve, and only when it is well formed
                 if 'let_through' in data_struct:
-                    from .shortcircuitdata import validate_let_through
                     if code != 'pcurve_l' or validate_let_through(data_struct['let_through']):
                         return False
                 # Name of the library curve file (ADR 0079)

@@ -36,6 +36,8 @@ from ... import __version__
 from ...core.fields import shown_value
 from ...core.logo import logo_data
 from ...model import resultoverlay
+from ...model.earthing import EarthingModel
+from ...model.networkmodel import NetworkModel
 from .content import Cell
 
 ProjectInfo = namedtuple('ProjectInfo', 'name approved department created address language logo program_version '
@@ -106,8 +108,6 @@ class ReportContext:
     def of_project(cls, project, options, graph_font=None, preview=False, paper='A4'):
         """``options``: analysis options of the run (``powerflow``,
         ``sc_sym``, ``sc_gf``); none of them set: no results"""
-        from ...model.earthing import EarthingModel
-        from ...model.networkmodel import NetworkModel
         settings = project.get_project_fields(full=True)
         analysed = bool(options.get('powerflow') or options.get('sc_sym') or options.get('sc_gf'))
         analysis = project.analysis if analysed else None
