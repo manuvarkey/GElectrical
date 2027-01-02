@@ -331,9 +331,8 @@ class HvFaultStudy:
         in_service = self.network.in_service_keys()
         per_node = {}
         for winding in self.windings:
-            if winding.node not in earthing.node_zone:
-                continue
-            zone_nodes = earthing.zones[earthing.node_zone[winding.node]]['nodes']
+            # The protective conductor brings the voltage also behind open switches
+            zone_nodes = self.network.topology.joined_nodes(winding.node)
             for node in sorted(zone_nodes, key=str):
                 # Step 1: take only LV nodes with a busbar in service, or inside
                 # the substation
@@ -430,10 +429,10 @@ class HvFaultStudy:
         It is at the HV side of a transformer that feeds the zone, or it raises the voltage here or at
         the LV neutral. This does not depend on the supply of the LV part itself: the protective
         conductor brings the voltage also behind an open switch."""
-        earthing, nodes = self.earthing, set(self.network.element_nodes(ekey))
-        zones, faults = {earthing.node_zone.get(node) for node in nodes}, set()
+        earthing, nodes, faults = self.earthing, set(self.network.element_nodes(ekey)), set()
+        joined = set().union(*(self.network.topology.joined_nodes(node) for node in nodes))
         for winding in self.windings:
-            if earthing.node_zone.get(winding.node) in zones:
+            if winding.node in joined:
                 nodes.add(winding.node)
                 faults |= {winding.hv_node, *self._own_neutral_rises(winding)}
         for node in nodes:

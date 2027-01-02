@@ -95,7 +95,7 @@ class EarthingModel:
         self.return_path = return_path
 
         # Filled by resolve()
-        self.zones = []  # [{'nodes', 'anchors': [Anchor], 'system', 'conflict'}]
+        self.zones = []  # [{'nodes', 'anchors': [Anchor], 'system', 'conflict'}]; see resolve()
         self.node_zone = dict()  # gnode -> zone index
         self.node_system = dict()  # gnode -> system (None: no source)
         self.node_origin = dict()  # gnode -> ekey of the element that sets the system
@@ -144,26 +144,30 @@ class EarthingModel:
     def resolve(self):
         """Fill the zones and the system of every node.
 
-        A zone is a group of nodes connected without passing a transformer.
-        Its system comes from its sources; busbar overrides change it below
-        them."""
+        A zone is a group of nodes connected in service without passing a
+        transformer, and the places without a supply beside it
+        (:meth:`NetworkTopology.supply_graph`, ADR 0108). Its system comes from
+        its sources; busbar overrides change it below them."""
+        import networkx as nx  # lazy: keeps networkx off the backend start path
         net = self.network
-        graph = net.topology.zone_graph()
-        if graph is None:
+        if net.topology.zone_graph() is None:
             return
         anchors = self.anchors()
         busbar_overrides = self.busbar_overrides()
-        for index, nodes in enumerate(net.topology.zones()):
-            # Step 1: the zone takes the system of its first source
+        graph = net.topology.supply_graph(tuple(anchor.node for anchor in anchors))
+        for index, nodes in enumerate(sorted(nx.connected_components(graph), key=min)):
+            # Step 1: the zone takes the system of its first source in service. If
+            # none is in service, it keeps the system of its first source
             zone_anchors = [anchor for anchor in anchors if anchor.node in nodes]
-            systems = set(anchor.system for anchor in zone_anchors)
-            system = zone_anchors[0].system if zone_anchors else None
-            origin = zone_anchors[0].ekey if zone_anchors else None
+            supplies = [anchor for anchor in zone_anchors if net.element_in_service(anchor.ekey)] or zone_anchors
+            systems = set(anchor.system for anchor in supplies)
+            system = supplies[0].system if supplies else None
+            origin = supplies[0].ekey if supplies else None
             self.zones.append({'nodes': nodes, 'anchors': zone_anchors, 'system': system,
                                'conflict': len(systems) > 1})
 
             # Step 2: find the nodes each busbar override applies to
-            anchor_nodes = set(anchor.node for anchor in zone_anchors)
+            anchor_nodes = set(anchor.node for anchor in supplies)
             zone_overrides = [Override(ekey, gnode, value, self._downstream(graph, nodes, gnode, anchor_nodes))
                               for ekey, gnode, value in busbar_overrides if gnode in nodes]
 

@@ -593,6 +593,38 @@ class NetworkTopology:
         return next(part for part in self.supply_parts() if gnode in part.nodes)
 
     @remembered
+    def supply_graph(self, source_nodes):
+        """The graph that says which source each place belongs to, up to the next transformer. Each
+        connected part of it holds one supplied part of the network, and the places without a supply
+        beside it.
+
+        ``source_nodes``: the nodes at which sources feed the network, as a tuple. If a place without a
+        supply is beside several supplied parts, it goes to the one whose source is first here."""
+        import networkx as nx  # lazy: keeps networkx off the backend start path
+        every_link = self.zone_graph()
+        # Step 1: what is connected in service. ``source_of`` has the first source of each node
+        graph = nx.MultiGraph(self.zone_graph(in_service=True))
+        source_of = dict()
+        for order, source_node in enumerate(source_nodes):
+            for node in nx.node_connected_component(graph, source_node):
+                source_of.setdefault(node, order)
+        # Step 2: places without a source, which are behind open switches or elements out of service
+        without = every_link.subgraph([node for node in every_link if node not in source_of])
+        for place in nx.connected_components(without):
+            graph.add_edges_from(without.subgraph(place).edges)
+            # Join the place to one of the parts beside it
+            beside = [(u, w) for u, w in every_link.edges(place) if w in source_of]
+            first = min((source_of[w] for _u, w in beside), default=None)
+            graph.add_edges_from((u, w) for u, w in beside if source_of[w] == first)
+        return nx.freeze(graph)
+
+    @remembered
+    def joined_nodes(self, gnode):
+        """The nodes that can be connected to ``gnode`` up to the next transformer, also through open
+        switches. The protective conductor is not switched, so it joins these nodes at any time (ADR 0048)."""
+        return next(zone for zone in self.zones() if gnode in zone)
+
+    @remembered
     def nodes_beyond(self, ekey, cut_keys=frozenset()):
         """The nodes that the element ``ekey`` feeds: from its load side on, up to the
         next transformer, open switch or element in ``cut_keys``. In a ring these are also the nodes
