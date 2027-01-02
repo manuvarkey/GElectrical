@@ -78,7 +78,8 @@ Key rules:
 3. **Every mutation is a command** that validates, applies, records one undo
    entry, increments the revision and emits a change event.
 4. **Engine is headless:** importable and testable without GTK, a display,
-   Tauri or a frontend (headless Cairo is allowed).
+   Tauri or a frontend (headless Cairo is allowed). Its packages use each
+   other in one direction ([backend](docs/architecture/backend.md)).
 5. **Compatibility:** existing `.gepro` files, element codes, field semantics
    and engineering results are preserved; deviations need an ADR and evidence.
 
@@ -88,11 +89,11 @@ Key rules:
 GElectrical/
 ├── AGENTS.md, ARCHITECTURE.md
 ├── gelectrical/                 # headless engine (Python package; name kept)
-│   ├── core/                    # fields, units, ids, safe expressions, constants
+│   ├── core/                    # fields, units, ids, safe expressions, constants, trip curves
 │   ├── elementmodel/            # element classes (domain only) + registry
 │   ├── symbols/                 # declarative symbol definitions and geometry
 │   ├── model/                   # project, drawing, network, powerengine (pandapower), zonesolver, studies, results, protection, rules
-│   ├── persistence/             # .gepro format and migrations
+│   ├── persistence/             # .gepro format and everything about old files
 │   ├── reports/                 # report, drawing PDF, graphs
 │   ├── analysis/                # analysis pipeline and rules check
 │   ├── design/                  # design modules: registry, earthing/

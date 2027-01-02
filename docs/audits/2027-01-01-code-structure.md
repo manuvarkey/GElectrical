@@ -48,7 +48,7 @@ Double arrows go in both directions. The diagram leaves out arrows that only ski
 
 There is no import cycle when modules are loaded. The cycles are between packages.
 
-*F1 to F5, F8, F10, F12, F13 and F17 were corrected on 2027-01-01 ([validation log](../migration/validation.md)). The text below describes the state before.*
+*F1 to F8, F10, F12, F13 and F17 were corrected on 2027-01-01 and 2027-01-02 ([validation log](../migration/validation.md)). The text below describes the state before.*
 
 ## 2. The mandatory rules
 
@@ -77,8 +77,8 @@ There is no import cycle when modules are loaded. The cycles are between package
 | F3 | **Done.** Undo of a settings change does not reach the elements | `modern/backend/document.py:296-301` | The next edit calculates with the undone frequency | Call `refresh_element_settings` in `restore` | small | low | no |
 | F4 | **Done.** A library cable keeps its old impedances after a change of the grid frequency | `gelectrical/elementmodel/line.py:654` | Inspector, MCP and saved file show an old value; the analysis is right | Every line recalculates in `Line.project_settings_changed` | small | low | no |
 | F5 | **Done,** also in `get_reference_code`. Renumbering can give a reference twice | `gelectrical/model/project.py:654` | Two devices with one name in messages and reports | `removeprefix` in place of `lstrip` | small | low | no, names only |
-| F6 | Parts of the loader are outside `persistence` | `project.py:779-824`, `line.py:1068-1075`, `earthnetworks.py:418-473` (all in `gelectrical/`) | The order of the migrations is in the project model, and part of it again in `persistence/blocks.py:186` | One function in `persistence` that returns current data | medium | medium | no |
-| F7 | Packages depend on each other in both directions | `elementmodel/switch.py:30-31`, `line.py:31`, `load.py:29`, `transformer.py:30`; `core/fields.py:477`, `core/database.py:260`; `model/project.py:41-42` | Imports inside functions hide it; no test stops new ones | Move the curve modules below the elements, then test the directions | medium | low | no |
+| F6 | **Done.** Parts of the loader are outside `persistence` | `project.py:779-824`, `line.py:1068-1075`, `earthnetworks.py:418-473` (all in `gelectrical/`) | The order of the migrations is in the project model, and part of it again in `persistence/blocks.py:186` | One function in `persistence` that returns current data | medium | medium | no |
+| F7 | **Done.** Packages depend on each other in both directions | `elementmodel/switch.py:30-31`, `line.py:31`, `load.py:29`, `transformer.py:30`; `core/fields.py:477`, `core/database.py:260`; `model/project.py:41-42` | Imports inside functions hide it; no test stops new ones | Move the curve modules below the elements, then test the directions | medium | low | no |
 | F8 | **Done.** Statistics of a time series are written as text and read back from it in two places | written `model/studyresults.py:561`; read `reports/document/formatting.py:37`, `modern/src/format.ts:36` | A change of the wording breaks the report and the app | Send minimum, mean and maximum as numbers beside the text | small | low | no |
 | F9 | The combined protection view is worked out twice | `gelectrical/reports/coordinationgraph.py:131-290`, `modern/src/combined.ts:147-302` | Accepted in ADR 0078, held together by a comment ("keep the two alike") | One Python function for axis range, factors and shifts; each side only draws | medium | low | no |
 | F10 | **Done.** The steps to build a network are written out in six places | `model/project.py:426-431`, `persistence/migrations.py:539-541`, `reports/document/context.py:116-125`, `services/earthnetworks.py`, `services/drawing.py` (twice) | The caller must know the order | One constructor function of `NetworkModel` | small | low | no |
@@ -131,7 +131,7 @@ The analysis works on a rebuilt copy and uses the right value in both cases. Rep
 - `LTCableIEC.set_text_field_value` turns the old values 0.8 and `>8` into new ones, for every edit and not only on loading.
 - `earthnetworks.v1_networks` is the mapping of file version 1. Only `persistence/migrations.py:231` and `:256` call it. With it go the constants marked for old files, such as `NEUTRAL_ELECTRODE` (`core/constants.py:152`).
 
-Backlog C46 (clipboard elements skip the migrations) becomes simple with one such function.
+Backlog C46 (clipboard elements skip the migrations) becomes simple with one such function. *Later: it does not. The clipboard text has no file version, and the model reads it, which knows no old data; see the backlog.*
 
 ### F7: directions
 
@@ -162,8 +162,8 @@ Each step can be reviewed and merged alone. Steps 1 to 5 move no result.
 
 1. **Small corrections**: F3, F4, F5, each with a test. *Done 2027-01-01.*
 2. **One place for shared steps**: F8, F10, F12, F13 and F17. *Done 2027-01-01.*
-3. **Loader**: F6, checked by loading every sample and test project before and after.
-4. **Directions**: F7, with the extended layer test.
+3. **Loader**: F6, checked by loading every sample and test project before and after. *Done 2027-01-02.*
+4. **Directions**: F7, with the extended layer test. *Done 2027-01-02.*
 5. **Test for F16**, then F14 and F11.
 6. **Faulty curves**: F2. *Done 2027-01-01.*
 7. **Rated current of a circuit**: F1, with ADR. *Done 2027-01-01, before the others.*
