@@ -122,17 +122,6 @@ function pristine(doc: ProjectDocument): boolean {
   return !doc.state.path && !doc.state.dirty && doc.state.history.undo_count === 0;
 }
 
-const SCENE_KINDS = new Set([
-  "document",
-  "project",
-  "sheet",
-  "sheet_removed",
-  "element_added",
-  "element",
-  "element_removed",
-  "analysis",
-]);
-
 export function createWorkspace(client: BackendClient, notify: (notice: Notice) => void) {
   const dialogs = useDialogs();
   const documents = ref<ProjectDocument[]>([]);
@@ -270,11 +259,20 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     resultsView.value = overlay === "results" && !resultsView.value;
   }
 
+  /** The newest reload of each document. */
+  const reloads = new Map<string, Promise<void>>();
+
   /** Reloads state, results and the active scene; other sheets reload when shown.
    *  The shown scene is replaced only when the new one has arrived, so the
    *  editor stays mounted (view, focus) across edits. */
+  function refresh(doc: ProjectDocument): Promise<void> {
+    const reload = reloadDocument(doc);
+    reloads.set(doc.id, reload);
+    return reload;
+  }
+
   const refreshes = new Map<string, number>();
-  async function refresh(doc: ProjectDocument, scenes = true) {
+  async function reloadDocument(doc: ProjectDocument) {
     // Edits can follow each other faster than the reloads: an older reload never overwrites a newer one
     const token = (refreshes.get(doc.id) ?? 0) + 1;
     refreshes.set(doc.id, token);
@@ -287,10 +285,6 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     await loadResults(doc);
     await loadEarthing(doc);
     await loadResultOverlay(doc);
-    if (!scenes) {
-      await loadScene(doc);
-      return;
-    }
     let sheet: string;
     let scene: BackendScene | null;
     // Another sheet may be shown while its scene loads: then load that one
@@ -331,6 +325,12 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     if (finishedEarly.size > 50) finishedEarly.delete(finishedEarly.keys().next().value!);
   }
 
+  /** Waits for the new results of an analysis or rules check. The backend sends "changed" just before the
+   *  end of such a job, and that event has started the reload. */
+  async function resultsLoaded(doc: ProjectDocument) {
+    await reloads.get(doc.id);
+  }
+
   function finishJob(doc: ProjectDocument, event: JobFinished) {
     const job = doc.job;
     if (!job) return;
@@ -348,11 +348,13 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     } else if (job.kind === "print") {
       void openPrintPdf(doc, event.job);
     } else {
-      void refresh(doc, false).then(() => {
-        const summary = doc.state.analysis;
-        if (summary?.error) notify({ tone: "warning", title: `${job.label} stopped`, text: summary.error });
-        else notify({ tone: "success", title: `${job.label} finished` });
-      });
+      void resultsLoaded(doc)
+        .then(() => {
+          const summary = doc.state.analysis;
+          if (summary?.error) notify({ tone: "warning", title: `${job.label} stopped`, text: summary.error });
+          else notify({ tone: "success", title: `${job.label} finished` });
+        })
+        .catch(() => undefined); // the reload itself reports an error
     }
   }
 
@@ -368,12 +370,11 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
       }
       doc.state = { ...doc.state, revision: event.revision, dirty: event.dirty };
       const kinds = new Set(event.changes.map((change) => change.kind));
-      const scenes = [...kinds].some((kind) => SCENE_KINDS.has(kind));
       if (kinds.has("saved") && kinds.size === 1) {
         void client.state(doc.id).then((state) => (doc.state = state));
         return;
       }
-      void refresh(doc, scenes).catch((error) => report(error, "Could not refresh the project"));
+      void refresh(doc).catch((error) => report(error, "Could not refresh the project"));
     } else if (event.event === "progress") {
       if (doc.job?.id === event.job) doc.job = { ...doc.job, stage: event.stage, fraction: event.fraction };
     } else if (event.event === "job_finished") {
@@ -642,7 +643,7 @@ export function createWorkspace(client: BackendClient, notify: (notice: Notice) 
     if (!doc) return;
     await startJob(doc, "analysis", "Analysis", () => client.startAnalysis(doc.id), undefined, {
       finished: async () => {
-        await refresh(doc, false);
+        await resultsLoaded(doc);
         const error = doc.state.analysis?.error;
         if (error) {
           notify({ tone: "warning", title: "Analysis stopped", text: error });

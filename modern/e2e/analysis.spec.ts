@@ -21,6 +21,7 @@ import {
   statusBar,
   waitForNotice,
 } from "./harness";
+import { sheetOf } from "./editing";
 
 const MULTISHEET = "tests/projects/cov_multisheet.gepro";
 
@@ -163,6 +164,31 @@ test("messages select their elements in the warning colour", async ({ page }) =>
   await canvas.focus();
   await canvas.press("Escape");
   await expect(canvas).not.toHaveClass(/sch-host--highlight/);
+});
+
+test("a sheet seen before shows its node markers after a second analysis", async ({ page }) => {
+  const sheets = page.getByRole("tablist", { name: "Sheets" });
+  const markers = page.locator(".sch-overlay [data-id]");
+  await startApp(page);
+  await openProject(page, MULTISHEET);
+  await waitForNotice(page, "Project opened");
+  await runAnalysis(page, PF_BAL_DIALOG);
+  await expect(statusBar(page)).toContainText("Results current", { timeout: 120_000 });
+  await sheets.getByRole("tab", { name: "Board" }).click();
+  await expect(markers.first()).toBeAttached();
+  const count = await markers.count();
+  // An edit removes the results, and sheet Board is seen without them
+  const session = await activeSession(page.request);
+  const supply = await sheetOf(page.request);
+  const load = supply.elements.find((element) => element.code === "element_load")!;
+  await backend(page.request, "drawing.set_fields", { uids: [load.uid], values: { ref: "X99" } }, session);
+  await expect(markers).toHaveCount(0);
+  await sheets.getByRole("tab", { name: "Supply" }).click();
+  await runAnalysis(page, PF_BAL_DIALOG);
+  await expect(statusBar(page)).toContainText("Results current", { timeout: 120_000 });
+  await expect(markers.first()).toBeAttached();
+  await sheets.getByRole("tab", { name: "Board" }).click();
+  await expect(markers).toHaveCount(count);
 });
 
 test("clear results removes results and node markers", async ({ page }) => {

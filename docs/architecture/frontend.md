@@ -121,6 +121,11 @@ the committed position always comes from the backend response.
 - *Current:* backend events arrive as one Tauri event `backend-event` (or the
   bridge's server-sent `backend-event`) and are dispatched by session in
   `useWorkspace`; `backend-exited` reports a crashed backend.
+- *Current:* a `changed` event reloads state, results, overlays and the shown
+  sheet, and drops the stored scenes of the other sheets, which load again when
+  shown. Before the end of an analysis or rules check the backend sends
+  `changed`, so `job_finished` only waits for this reload and then shows the
+  notice.
 - *Current (M10):* commands send `if_revision` from the cache and adopt the
   revision of the result. `STALE_REVISION` reloads the document and asks the
   user to retry; a rejected field value keeps the typed text with the
