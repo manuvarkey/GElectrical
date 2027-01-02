@@ -7,7 +7,6 @@ import json
 import pytest
 
 from gelectrical.core.paths import abs_path
-from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.elementmodel.switch import CircuitBreaker, Contactor
 from gelectrical.model.coordination import coordination_dataset
 from gelectrical.core.protection import releases

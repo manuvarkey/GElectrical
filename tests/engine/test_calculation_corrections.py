@@ -5,7 +5,6 @@ import math
 import pytest
 
 from gelectrical.core import constants, fields
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.elementmodel import registry
 from gelectrical.model.powerengine.translation import translate
 from gelectrical.persistence import migrations

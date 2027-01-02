@@ -5,7 +5,6 @@ from types import SimpleNamespace
 import pytest
 
 from gelectrical.core import fields
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.elementmodel import registry
 
 CAPTION = 'Neutral current < Neutral conductor rating'

@@ -4,7 +4,6 @@ import types
 
 import pytest
 
-from gelectrical.analysis import pipeline  # noqa: F401  (loaded first: importing an element alone is circular)
 from gelectrical.core.fields import new_project_settings
 from gelectrical.elementmodel import impedance
 from gelectrical.elementmodel.registry import get_element_models

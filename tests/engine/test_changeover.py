@@ -6,7 +6,6 @@ both, so the power model and the network links are the same."""
 
 import pytest
 
-from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.core import constants
 from gelectrical.elementmodel import busbar
 from gelectrical.elementmodel.switch import ChangeOver

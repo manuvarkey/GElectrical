@@ -8,7 +8,6 @@ import math
 import numpy as np
 import pytest
 
-from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.elementmodel import switch
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.core.protection import SHORTEST_TRIP_TIME

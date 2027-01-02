@@ -2,7 +2,6 @@
 
 import pytest
 
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import zonesolver
 from gelectrical.core.equipment import BOND, EARTH, PHASE, Section
 from gelectrical.model.zonesolver import ZoneEarth, ZoneModel

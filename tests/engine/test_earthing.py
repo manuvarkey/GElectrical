@@ -5,7 +5,6 @@ import math
 import pytest
 
 from gelectrical.core import constants, fields
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthing as em
 from gelectrical.model import earthingrules as er
 from gelectrical.model import earthnetworks

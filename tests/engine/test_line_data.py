@@ -7,7 +7,6 @@ import math
 import pytest
 
 from gelectrical.core import constants, fields
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.core.database import load_database, validate_database_item
 from gelectrical.elementmodel import registry
 from gelectrical.elementmodel.line import BUS_TRUNKING_DEFAULTS, GENERIC_LINE_DEFAULTS

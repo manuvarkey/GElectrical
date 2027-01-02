@@ -8,7 +8,6 @@ for a closed bypass, two sources and a ring.
 import pytest
 
 from gelectrical.core import constants, fields
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model.disconnection import Disconnection
 from gelectrical.model.faultzones import FaultZones
 from gelectrical.model.topology import CLEARING, OVERCURRENT

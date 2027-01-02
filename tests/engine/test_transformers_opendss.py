@@ -8,7 +8,6 @@ import numpy as np
 import pytest
 from dss import DSS
 
-from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.elementmodel import busbar, load, transformer
 from gelectrical.model.powerengine.loadflow import unbalanced_obstacles
 from gelectrical.model.studies import LoadFlowStudy, PowerNetworks

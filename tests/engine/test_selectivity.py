@@ -12,7 +12,6 @@ import numpy as np
 import pytest
 
 from gelectrical.core import fields
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import rulescheck, selectivity
 from gelectrical.core.protection import ProtectionModel
 from gelectrical.model.analysiscontext import AnalysisContext

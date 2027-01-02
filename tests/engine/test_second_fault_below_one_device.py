@@ -4,7 +4,6 @@ that device, so its earth fault release or residual current part does not trip. 
 
 import pytest
 
-from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.model.topology import SECOND_EARTH_FAULT
 
 from .test_circuit_phases import network

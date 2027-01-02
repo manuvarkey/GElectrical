@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
+from gelectrical.model.project import ProjectModel
 from gelectrical.core import constants
 from gelectrical.core.fields import new_project_settings
 from gelectrical.elementmodel import busbar, generator, grid, impedance, line, load, switch, transformer

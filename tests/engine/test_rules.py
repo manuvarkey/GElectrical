@@ -3,7 +3,6 @@
 
 import pytest
 
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthingrules, rulescheck
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.ruleinfo import (CLEARING_DEVICE, FAIL, SELF, UPSTREAM, UPSTREAM_NODE, WARNING, Each, Rule)

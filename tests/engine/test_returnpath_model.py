@@ -10,7 +10,6 @@ import random
 
 import pytest
 
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthvoltages, zonesolver
 from gelectrical.core.equipment import BOND, COUPLED, EARTH, PHASE, ZERO, Section
 from gelectrical.model.zonesolver import ZoneEarth, ZoneModel

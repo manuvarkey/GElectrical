@@ -8,7 +8,6 @@ import math
 import pytest
 
 from gelectrical.core import constants
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model.powerengine.network import PowerNetwork
 from gelectrical.model.powerengine.shortcircuit import FaultSettings
 from gelectrical.model.studies.faults import EarthFaultStudy, SymmetricalFaultStudy

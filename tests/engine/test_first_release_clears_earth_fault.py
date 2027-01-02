@@ -6,7 +6,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.core import constants
 from gelectrical.model import earthnetworks
 from gelectrical.core.protection import ProtectionModel

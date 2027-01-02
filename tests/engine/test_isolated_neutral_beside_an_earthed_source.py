@@ -6,7 +6,6 @@ import math
 
 import pytest
 
-from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.elementmodel import transformer
 from gelectrical.model import earthnetworks
 

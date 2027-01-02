@@ -8,7 +8,6 @@ import math
 
 import pytest
 
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.coordinationstudy import study
 from gelectrical.model.earthselectivity import (NO_TRIP, REASON_NOT_COUNTED, REASON_UNKNOWN, EarthPair,

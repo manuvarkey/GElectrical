@@ -7,7 +7,7 @@ import os
 
 import pytest
 
-from gelectrical.analysis import pipeline  # noqa: F401  (loaded first: importing an element alone is circular)
+from gelectrical.analysis import pipeline
 from gelectrical.core import constants
 from gelectrical.elementmodel import busbar, generator, load
 from gelectrical.model.project import ProjectModel

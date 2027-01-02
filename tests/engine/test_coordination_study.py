@@ -8,7 +8,6 @@ import math
 
 import pytest
 
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import coordinationstudy, ruleinfo, selectivity
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.coordination import voltage_bases

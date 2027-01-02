@@ -9,7 +9,6 @@ import numpy as np
 import pytest
 
 from gelectrical.core import constants, equipment
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.core.equipment import (COUPLED, EARTH, L1, N, NO_NEUTRAL, OWN_NEUTRAL, PE, PEN_NEUTRAL,
                                         PHASE, UNKNOWN_NEUTRAL, SourceData)
 from gelectrical.model.earthvoltages import BASIS_NO_NEUTRAL_DATA

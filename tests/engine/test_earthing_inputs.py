@@ -9,7 +9,7 @@ import pytest
 
 from gelectrical import persistence, undo
 from gelectrical.core import constants
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
+from gelectrical.model import project
 from gelectrical.model import earthingrules as er
 from gelectrical.model import hvfaultchecks as hv
 from gelectrical.model import earthvoltages, zonesolver

@@ -23,7 +23,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 sys.modules.setdefault('gi', None)  # headless: GTK must not be imported
 
-from gelectrical.model.project import ProjectModel  # noqa: E402  (first: import order)
+from gelectrical.model.project import ProjectModel  # noqa: E402
 from gelectrical import undo  # noqa: E402
 from gelectrical.elementmodel import registry  # noqa: E402
 from gelectrical.symbols import scene, text as symbol_text  # noqa: E402

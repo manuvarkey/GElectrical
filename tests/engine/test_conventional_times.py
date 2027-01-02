@@ -8,7 +8,6 @@ import math
 
 import pytest
 
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.elementmodel.conventionaltime import fuse_conventional_time
 from gelectrical.elementmodel.line import LTCableIEC
 from gelectrical.elementmodel.switch import CircuitBreaker, Contactor, Fuse

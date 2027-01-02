@@ -5,7 +5,6 @@ import math
 import pytest
 
 from gelectrical.core import constants, fields
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import coordination
 from gelectrical.model.protectionduty import LINE_EARTH, LINE_LINE, fault_of
 from gelectrical.elementmodel import registry
