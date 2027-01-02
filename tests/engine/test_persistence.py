@@ -79,3 +79,16 @@ def test_projects_do_not_share_defaults():
     b = ProjectModel()
     assert b.fields['Information']['project_name']['value'] == 'PROJECT'
     assert b.loadprofiles['load_prof_1'][0] == 'Flat'
+
+
+def test_settings_that_are_not_used_any_more_are_dropped(tmp_path):
+    """export_results has no effect since ADR 0083"""
+    project = _load(PROJECTS[0])
+    settings, pages = project.get_model()
+    settings['proj_fields']['Simulation']['export_results'] = {'value': True, 'type': 'bool'}
+    old, new = str(tmp_path / 'old.gepro'), str(tmp_path / 'new.gepro')
+    persistence.write_gepro(old, settings, pages)
+    persistence.save_project(_load(old), new)
+    document, _pages = persistence.read_gepro(new)
+    assert 'export_results' not in document['proj_fields']['Simulation']
+    assert document['proj_fields'] == project.get_model()[0]['proj_fields']

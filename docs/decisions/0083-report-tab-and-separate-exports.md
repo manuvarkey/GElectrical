@@ -35,6 +35,7 @@ report view with the settings beside the preview.
    *Analysis* tab, and the banner offers the run when it is needed.
 5. **The analysis run writes no files.** `analysis.start` has no `export_folder` and no `export`
    setting. The project field `export_results` stays, unused, so that old files load.
+   *Later (2027-01-02): the field is removed; loading drops it from old files.*
 6. `export.report` (folder with HTML, CSS and PDF) stays for the MCP tool `export`.
 7. **EngineeringUI:** a ribbon command can be `primary`, filled with the accent colour.
 
