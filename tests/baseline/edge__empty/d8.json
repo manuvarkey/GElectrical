@@ -15,9 +15,10 @@
  "counts": {
   "added": 10,
   "changed": 0,
-  "removed": 1
+  "removed": 2
  },
  "removed": [
-  "/proj_fields/Reports"
+  "/proj_fields/Reports",
+  "/proj_fields/Simulation/export_results"
  ]
 }

@@ -127,12 +127,14 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
 
-Applied on 2027-01-02, approved by the owner on the same day as a one-time update, `model.json` of 24 projects ([validation log](validation.md)). No result and no verdict changes. Not applied yet, as it needs its own approval: `d8.json` of the same 24 projects, which records what loading changes, and the counts in `undo.json` of `edge__missing_loadprofile`. Applied:
+Applied on 2027-01-02, approved by the owner on the same day as a one-time update, `model.json` and `d8.json` of 24 projects and `undo.json` of one ([validation log](validation.md)). No result and no verdict changes:
 
 | Change | Projects |
 | --- | --- |
 | The entry of the unused setting `export_results` is removed (24 entries) | All 24 |
 | `load_profile` of 9 elements is the first profile of the project, `load_prof_1`, as loading sets it now. Before: 0, or a profile that the project does not have | `cov_generation` (2), `cov_generator_supply` (3), `cov_static_generation` (2), `edge__missing_loadprofile` (2) |
+| `d8.json`, the record of what loading changes in a file, lists these 33 entries | All 24 |
+| `undo.json`: 18 counts of differences are 1 or 2 lower, as the unknown profile is not there any more | `edge__missing_loadprofile` |
 
 Before that: applied on 2027-01-02, approved by the owner on the same day, 13 files ([validation log](validation.md)): a source out of service no longer counts beside one in service ([ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md) section 4, C197). No current, voltage or time moves, and no other verdict:
 

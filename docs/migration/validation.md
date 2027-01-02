@@ -7586,7 +7586,7 @@ Parts F16, F11 and F14 pass the unchanged baseline (84 passed). For the two chan
 
 - Engine: 3525 passed, 24 expected failures (the same number as before).
 - Services: 612 passed, 2 skipped.
-- Baseline and its wording tests: 60 passed, **24 failed**. All 24 are `test_project_matches_baseline`, and no result or verdict is among the differences. Two kinds of files that follow from the same two changes still hold the old state, and wait for the approval of the owner:
+- Baseline and its wording tests, before the second part of the update: 60 passed, 24 failed, no result or verdict among the differences. Two more kinds of files follow from the same two changes. The owner approved their update on 2027-01-02 as well; a comparison of old and new files finds only these entries, and all comparisons pass with them:
   - `d8.json` of 24 projects lists what loading changes in a file. `export_results` is now in the list of removed entries, and the 9 load profiles are in the list of changed values.
   - `undo.json` of `edge__missing_loadprofile`: 18 counts of differences are 1 or 2 lower, as the unknown profile is not there any more.
 - Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.

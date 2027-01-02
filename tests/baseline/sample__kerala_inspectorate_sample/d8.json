@@ -22,7 +22,7 @@
  "counts": {
   "added": 17,
   "changed": 0,
-  "removed": 13
+  "removed": 14
  },
  "removed": [
   "/pages/proj_drawing_page_0.json/1/elements/0/uid",
@@ -37,6 +37,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/9/uid",
   "/pages/proj_drawing_page_0.json/1/elements/10/uid",
   "/pages/proj_drawing_page_0.json/1/uid",
-  "/proj_fields/Reports"
+  "/proj_fields/Reports",
+  "/proj_fields/Simulation/export_results"
  ]
 }
