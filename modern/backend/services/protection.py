@@ -486,10 +486,11 @@ def set_parameters(ctx, uid, curve, parameters, source='coordination'):
     # come first, and the result does not depend on the order of ``parameters``
     structure = [code for code in parameters if fields.get(code, {}).get('alter_structure')]
     for code in structure + [code for code in parameters if code not in structure]:
-        before = fields[code]['value']
-        fields[code]['value'] = validate_field_value(fields, code, parameters[code], 'parameters')
+        new_value = validate_field_value(fields, code, parameters[code], 'parameters')
+        changed = new_value != fields[code]['value']
+        fields[code]['value'] = new_value
         # The stored choice made again keeps the parameters that belong to it
-        if fields[code].get('alter_structure') and fields[code]['value'] != before:
+        if changed and fields[code].get('alter_structure'):
             apply_alter_values(fields, code)
     update_params_from_fields(data_new['parameters'], fields)
     setter = get_undoable_set_field(ctx.session.stack, None, element)

@@ -735,6 +735,14 @@ def test_choosing_the_stored_curve_type_again_keeps_its_parameters(runtime):
     assert values['tr_i2t'] == 10
 
 
+def test_unknown_curve_parameter_is_refused(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
+    with pytest.raises(ServiceError, match="Unknown field 'no_such'") as error:
+        runtime.call('protection.set_parameters', {'uid': breaker, 'curve': 'pcurve_l', 'parameters': {'no_such': 1}})
+    assert error.value.field == 'parameters.no_such'
+
+
 def test_curve_field_tells_which_parameters_a_choice_hides(runtime):
     # The curve dialog leaves these out before the choice is applied. A hidden parameter is refused
     runtime.call('project.open', {'path': SAMPLE})
