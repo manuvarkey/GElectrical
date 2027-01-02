@@ -83,6 +83,18 @@ BUS_TRUNKING_DEFAULTS = {
 
 # Where the protective conductor of a cable (LTCableIEC) is: positions in its list of choices
 NO_CPE, CPE_NEUTRAL, CPE_CORE, CPE_ARMOUR, CPE_EXTERNAL, CPE_ARMOUR_AND_EXTERNAL = range(6)
+# The laying arrangements of method F from this position on are in trefoil, those before it flat
+FIRST_TREFOIL = 3
+
+# Line types of LTCableCustom: positions in its list of choices. Overhead lines (OH) with
+# three phases and earth return, and with a neutral; cables in the ground (UG)
+(OH_EARTH_GENERAL, OH_EARTH_TRIANGULAR, OH_EARTH_FLAT,
+ OH_NEUTRAL_HORIZONTAL, OH_NEUTRAL_VERTICAL, OH_SINGLE_PHASE,
+ UG_ARMOURED, UG_SCREENED_TREFOIL, UG_SCREENED_FLAT) = range(9)
+OH_WITH_EARTH_RETURN = (OH_EARTH_GENERAL, OH_EARTH_TRIANGULAR, OH_EARTH_FLAT)
+OH_WITH_NEUTRAL = (OH_NEUTRAL_HORIZONTAL, OH_NEUTRAL_VERTICAL, OH_SINGLE_PHASE)
+OVERHEAD = OH_WITH_EARTH_RETURN + OH_WITH_NEUTRAL
+UG_SCREENED = (UG_SCREENED_TREFOIL, UG_SCREENED_FLAT)
 
 MU_0 = 4*math.pi*10**-7
 EPS_0 = 8.8541878128e-12
@@ -1010,7 +1022,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                                            alter_structure=True)
         self.fields['head_cpe'] = self.get_field_dict('heading', 'CPE sizing', '', '')
         # The default of a new cable is armour, set at the end of __init__
-        self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', self.cpe_list[1],
+        self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', self.cpe_list[CPE_NEUTRAL],
                                                  selection_list=self.cpe_list,
                                                  alter_structure=True,)
         # Return conductor (ADR 0043): a CPE connected at both ends carries
@@ -1072,8 +1084,8 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         # (model_loading holds back the recalculation until all are set)
         self.model_loading = True
         self.set_text_field_value('insulation_material', self.insulation_materials[1])
-        self.set_text_field_value('laying_type', self.laying_types[6])
-        self.set_text_field_value('cpe', self.cpe_list[3])
+        self.set_text_field_value('laying_type', self.laying_types[standards.METHODS.index('D2')])
+        self.set_text_field_value('cpe', self.cpe_list[CPE_ARMOUR])
         self.model_loading = False
         self.calculate_parameters()
         self.assign_tootltips()
@@ -1113,7 +1125,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             elif code == 'laying_type':
                 set_field_selection_list(self.fields, 'laying_type_sub', 
                                               self.laying_arrangements_dict[value], modified)
-                in_ground = value in self.laying_types[5:7]
+                in_ground = self.laying_method() in ('D1', 'D2')
                 self.enable(('ground_temp', 'soil_thermal_resistivity'), in_ground)
                 self.enable(('ambient_temp',), not in_ground)
             if code in ('laying_type', 'laying_type_sub'):
@@ -1145,13 +1157,12 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         named = [method.strip() for method in (item.get('laying_methods') or '').split(',')]
         # A user library may name none, or one that is not in the tables
         methods = [method for method in named if method in standards.METHODS]
-        laid = standards.METHODS[self.laying_types.index(self.fields['laying_type']['value'])]
-        if not methods or laid in methods:
+        if not methods or self.laying_method() in methods:
             return {}
         values = {'laying_type': self.laying_types[standards.METHODS.index(methods[0])]}
         if methods[0] == 'F':
             # Trefoil has a lower rating than flat, so it is the safe side
-            values['laying_type_sub'] = self.f_arrangements[3]
+            values['laying_type_sub'] = self.f_arrangements[FIRST_TREFOIL]
         return values
 
     def _cpe_without_armour(self, codes):
@@ -1161,15 +1172,19 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         Table 54.2. Other choices of the protective conductor are kept."""
         fields = self.fields
         if ('armour_cross_section' not in codes or 'cpe' in codes
-                or fields['armour_cross_section']['value'] or fields['cpe']['value'] != self.cpe_list[3]):
+                or fields['armour_cross_section']['value'] or self.choice('cpe') != CPE_ARMOUR):
             return {}
         material = fields['conductor_material']['value']
         size = standards.protective_conductor_size(fields['conductor_cross_section']['value'],
                                                    self.cross_section_dict[material])
-        return {'cpe': self.cpe_list[2],
+        return {'cpe': self.cpe_list[CPE_CORE],
                 'cpe_material': material,
                 'cpe_insulation': fields['insulation_material']['value'],
                 'cpe_cross_section': size}
+
+    def laying_method(self):
+        """Reference method of the laying type, A1 to G"""
+        return standards.METHODS[self.choice('laying_type')]
 
     def sc_resistances(self):
         """Resistances at 20 degC computed by calculate_parameters"""
@@ -1210,14 +1225,14 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         s_ph = self.fields['conductor_cross_section']['value']
         r_c = math.sqrt(max(s_ph, 0)/math.pi)
         r_bundle = 2.42*(r_c + 1)  # Core bundle radius of a 4 core cable, mm
-        if code_cpe == 1:  # Neutral core used as PEN
+        if code_cpe == CPE_NEUTRAL:  # Neutral core used as PEN
             r_r = math.sqrt(s_ph*self.fields['neutral_xsec']['value']/math.pi)
             d_cs = r_c + r_r + 2
-        elif code_cpe == 2:  # Additional core in the cable
+        elif code_cpe == CPE_CORE:  # Additional core in the cable
             d_cs = r_c + math.sqrt(self.fields['cpe_cross_section']['value']/math.pi) + 2
-        elif code_cpe == 4:  # Separate conductor laid alongside
+        elif code_cpe == CPE_EXTERNAL:  # Separate conductor laid alongside
             d_cs = r_bundle + 3 + math.sqrt(self.fields['cpe_cross_section']['value']/math.pi)
-        else:  # Armour (3), armour with external CPE (5)
+        else:  # Armour, also with an external CPE
             d_cs = r_bundle + 2
         section = section_from_loop(z_m, r['r']*k_t, s_ph, d_cs, self.fields['length_km']['value'],
                                     self.fields['parallel']['value'], f_hz, self.soil_resistivity(rho_ohm_m))
@@ -1235,7 +1250,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
     def return_bonding(self):
         """``'both'``, ``'source'``, ``'load'`` or None (no CPE, or a CPE
         that is not connected), see :meth:`Line.return_bonding`"""
-        if self.fields['cpe']['value'] == self.cpe_list[0]:
+        if self.choice('cpe') == NO_CPE:
             return None
         return constants.RETURN_BONDING.get(self.fields['return_conductor']['value'])
 
@@ -1357,10 +1372,10 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         # Step 1: the published cell of IS 732:2019 (ADR 0041): its column (method, loaded
         # conductors, and for single-core cables the formation). A combination the tables do
         # not give (for example a size above 300 sq.mm in a multi-core method) has no rating
-        method = standards.METHODS[self.choice('laying_type')]
+        method = self.laying_method()
         formation = None
         if method == 'F':
-            formation = 'flat' if self.choice('laying_type_sub') < 3 else 'trefoil'
+            formation = 'flat' if self.choice('laying_type_sub') < FIRST_TREFOIL else 'trefoil'
         elif method == 'G':
             formation = 'horizontal' if self.choice('laying_type_sub') == 0 else 'vertical'
         i_table = standards.tabulated_capacity(
@@ -1488,8 +1503,8 @@ Use this element for overhead lines where parameters of the line are not known b
                                     'line_custom_ug3.svg']
         self.screen_materials = ['Copper', 'Aluminium']
         self.screen_permittivity = 2.5  # XLPE insulation between core and screen
-        # Relative permittivity of the insulation of the multicore cable
-        # (type 6), from conductors.json (IEC 60287-1-1 Table 3)
+        # Relative permittivity of the insulation of the multicore cable,
+        # from conductors.json (IEC 60287-1-1 Table 3)
         self.insulation_permittivity = {i: v['relative_permittivity']
                                         for i, v in standards.conductors()['insulations'].items()}
         self.conductor_materials = ['Copper','Aluminium','Steel']
@@ -1503,7 +1518,7 @@ Use this element for overhead lines where parameters of the line are not known b
                                                                 self.conductor_materials[1],
                                                                 selection_list=self.conductor_materials,
                                                                 alter_structure=True)
-        # Insulation of the multicore cable (type 6): its capacitance and the
+        # Insulation of the multicore cable: its capacitance and the
         # temperatures of its armour in a short circuit. New lines are XLPE;
         # files store their own value (ADR 0056).
         self.fields['insulation_material']['status_enable'] = False
@@ -1521,7 +1536,7 @@ Use this element for overhead lines where parameters of the line are not known b
         
         # Add new fields
         self.fields['head_geom'] = self.get_field_dict('heading', 'Geometry', '', '')
-        self.fields['laying_type'] = self.get_field_dict('str', 'Line type', '', self.laying_types[1],
+        self.fields['laying_type'] = self.get_field_dict('str', 'Line type', '', self.laying_types[OH_EARTH_TRIANGULAR],
                                                          selection_list=self.laying_types,
                                                          selection_image_list=self.laying_types_images,
                                                          alter_structure=True)
@@ -1535,9 +1550,9 @@ Use this element for overhead lines where parameters of the line are not known b
         self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', self.cpe_list[0],
                                                  selection_list=self.cpe_list,
                                                  alter_structure=True)
-        # Return conductor of the cables: armour (type 6) or screens (types
-        # 7, 8). Only a conductor connected at both ends carries fault
-        # current back; cross-bonded screens count as connected (ADR 0043).
+        # Return conductor of the cables: armour or screens. Only a conductor
+        # connected at both ends carries fault current back; cross-bonded
+        # screens count as connected (ADR 0043).
         self.fields['return_conductor'] = return_conductor_field()
         self.fields['armour_material'] = self.get_field_dict('str', 'Armour material', '', self.cpe_materials[2], 
                                                                 selection_list=self.cpe_materials,
@@ -1562,10 +1577,10 @@ Use this element for overhead lines where parameters of the line are not known b
     def default_temperatures(self):
         """Ti and Tf (degC) of the line type: those of the insulation of a cable (C40), or
         of bare conductors. The single core cables are XLPE, as in calculate_parameters."""
-        laying_type = self.fields['laying_type']['value']
-        if laying_type not in self.laying_types[6:9]:
+        laying_type = self.choice('laying_type')
+        if laying_type in OVERHEAD:
             return self.BARE_TEMPERATURES
-        insulation = self.fields['insulation_material']['value'] if laying_type == self.laying_types[6] else 'XLPE/EPR'
+        insulation = self.fields['insulation_material']['value'] if laying_type == UG_ARMOURED else 'XLPE/EPR'
         return self.insulation_max_working_temp_dict[insulation], self.insulation_ultimate_working_temp_dict[insulation]
 
     def set_text_field_value(self, code, value):
@@ -1584,30 +1599,33 @@ Use this element for overhead lines where parameters of the line are not known b
             if code == 'laying_type':
                 self._use_laying_type(self.choice('laying_type'), modified)
             if code == 'cpe':
-                if self.fields['laying_type']['value'] in self.laying_types[3:6]:
-                    self.fields['symbol']['value'] = 'PEN' if value == self.cpe_list[0] else 'N'
+                if self.choice('laying_type') in OH_WITH_NEUTRAL:
+                    self.fields['symbol']['value'] = 'PEN' if value == constants.OH_CPE_PEN else 'N'
             if not self.model_loading:
                 self.calculate_parameters()
             return modified
 
     def _use_laying_type(self, laying_type, modified):
-        """Show the fields that a line type (its number) uses, and set what follows from it"""
-        overhead, screened = laying_type <= 5, laying_type in (7, 8)
+        """Show the fields that a line type uses, and set what follows from it"""
+        overhead, screened = laying_type in OVERHEAD, laying_type in UG_SCREENED
         # Step 1: the inputs
-        self.enable(('dims_d',), laying_type in (2, 4, 5, 7, 8))
-        self.enable(('dims_d1', 'dims_d2'), laying_type in (0, 1, 3, 6))
-        self.enable(('dims_d3',), laying_type == 0)
-        self.enable(('cpe',), laying_type in (3, 4, 5))
-        self.enable(('armour_material', 'armour_cross_section', 'insulation_material'), laying_type == 6)
+        self.enable(('dims_d',), laying_type in (OH_EARTH_FLAT, OH_NEUTRAL_VERTICAL, OH_SINGLE_PHASE, *UG_SCREENED))
+        self.enable(('dims_d1', 'dims_d2'), laying_type in (
+            OH_EARTH_GENERAL, OH_EARTH_TRIANGULAR, OH_NEUTRAL_HORIZONTAL, UG_ARMOURED))
+        self.enable(('dims_d3',), laying_type == OH_EARTH_GENERAL)
+        self.enable(('cpe',), laying_type in OH_WITH_NEUTRAL)
+        self.enable(('armour_material', 'armour_cross_section', 'insulation_material'),
+                    laying_type == UG_ARMOURED)
         self.enable(('screen_material', 'screen_cross_section'), screened)
         # The multicore cable needs the screen diameter of its cores for the capacitance (ADR 0056)
-        self.enable(('screen_dia',), screened or laying_type == 6)
+        self.enable(('screen_dia',), screened or laying_type == UG_ARMOURED)
         self.enable(('return_conductor',), not overhead)
         # Step 2: the values
-        if laying_type in (3, 4, 5):
+        if laying_type in OH_WITH_NEUTRAL:
             set_field_selection_list(self.fields, 'cpe', self.cpe_list, modified)
         self.fields['type']['value'] = 'Over Head' if overhead else 'Under Ground'
-        self.fields['symbol']['value'] = {3: 'PEN', 4: 'N', 5: 'N'}.get(laying_type, 'None')
+        self.fields['symbol']['value'] = {OH_NEUTRAL_HORIZONTAL: 'PEN', OH_NEUTRAL_VERTICAL: 'N', OH_SINGLE_PHASE: 'N'
+                                          }.get(laying_type, 'None')
 
     def sc_resistances(self):
         """Resistances at 20 degC computed by calculate_parameters"""
@@ -1627,7 +1645,7 @@ Use this element for overhead lines where parameters of the line are not known b
         With ``connected`` armour or screens connected at one end only give
         their COUPLED section as if they were connected at both ends, from
         the metallic loop, for the open-end fault place (ADR 0066)."""
-        code = self.choice('laying_type')
+        laying_type = self.choice('laying_type')
         one_end = connected and self.return_bonding() in ('source', 'load')
         z_m = self.metallic_loop_impedance(case) if one_end else self.loop_impedance(case)
 
@@ -1636,9 +1654,9 @@ Use this element for overhead lines where parameters of the line are not known b
             return Section(EARTH, z_m)
 
         # Step 2: phase to return distance (mm)
-        if code in (3, 4, 5):
+        if laying_type in OH_WITH_NEUTRAL:
             d_cs = self.neutral_distance()*1000
-        elif code == 6:
+        elif laying_type == UG_ARMOURED:
             d_cs = self.fields['dims_d2']['value']/2*1000
         else:
             d_cs = self.screen_distance()*1000
@@ -1655,10 +1673,10 @@ Use this element for overhead lines where parameters of the line are not known b
     def return_bonding(self):
         """``'both'``, ``'source'``, ``'load'`` or None (no metallic
         return), see :meth:`Line.return_bonding`"""
-        code = self.choice('laying_type')
-        if code in (0, 1, 2):
+        laying_type = self.choice('laying_type')
+        if laying_type in OH_WITH_EARTH_RETURN:
             return None
-        if code in (3, 4, 5):
+        if laying_type in OH_WITH_NEUTRAL:
             return 'both' if self.fields['cpe']['value'] == constants.OH_CPE_PEN else None
         return constants.RETURN_BONDING.get(self.fields['return_conductor']['value'])
 
@@ -1668,14 +1686,12 @@ Use this element for overhead lines where parameters of the line are not known b
     def has_pen(self):
         """True for an overhead line with a neutral whose CPE is *Neutral
         (PEN)* (rule E-21)"""
-        code = self.choice('laying_type')
-        return code in (3, 4, 5) and self.fields['cpe']['value'] == constants.OH_CPE_PEN
+        return self.choice('laying_type') in OH_WITH_NEUTRAL and self.fields['cpe']['value'] == constants.OH_CPE_PEN
 
     def neutral_coupling(self, f_hz, rho_ohm_m):
         """Coupling (Ohm, whole line) of the neutral of an overhead line with a
         phase, from their distance"""
-        code = self.choice('laying_type')
-        if code not in (3, 4, 5):
+        if self.choice('laying_type') not in OH_WITH_NEUTRAL:
             return None
         n = self.parallel_circuits()
         z_cn = earth_coupling_per_km(f_hz, self.soil_resistivity(rho_ohm_m), self.neutral_distance()*1000)
@@ -1684,22 +1700,21 @@ Use this element for overhead lines where parameters of the line are not known b
 
     def neutral_distance(self):
         """Geometric mean distance (m) from the phases to the neutral of the
-        overhead lines with a neutral (types 3 to 5)"""
-        code = self.choice('laying_type')
+        overhead lines with a neutral"""
+        laying_type = self.choice('laying_type')
         d1 = self.fields['dims_d1']['value']
         d2 = self.fields['dims_d2']['value']
         d = self.fields['dims_d']['value']
-        if code == 3:
+        if laying_type == OH_NEUTRAL_HORIZONTAL:
             return (d1*(d1 + d2)*(2*d1 + d2))**(1/3)
-        if code == 4:
+        if laying_type == OH_NEUTRAL_VERTICAL:
             return (6*d**3)**(1/3)
         return d
 
     def axial_gmd(self):
         """Geometric mean distance (m) of the single core cables"""
-        code = self.choice('laying_type')
         d = self.fields['dims_d']['value']
-        return d if code == 7 else d*2**(1/3)
+        return d if self.choice('laying_type') == UG_SCREENED_TREFOIL else d*2**(1/3)
 
     def screen_distance(self):
         """Geometric mean distance (m) from a core to the three screens"""
@@ -1737,17 +1752,17 @@ Use this element for overhead lines where parameters of the line are not known b
             return (2*math.pi*EPS_0)/math.log(d_e/r)*1e12
 
         # Step 1: geometric mean distance d_e of the phases
-        if laying_type == 0:
+        if laying_type == OH_EARTH_GENERAL:
             d_e = (d1*d2*d3)**(1/3)
-        elif laying_type == 1:
+        elif laying_type == OH_EARTH_TRIANGULAR:
             d_e = (d1*(d2**2+d1**2/4))**(1/3)
-        elif laying_type in (2, 4):
+        elif laying_type in (OH_EARTH_FLAT, OH_NEUTRAL_VERTICAL):
             d_e = (2*d**3)**(1/3)
-        elif laying_type == 3:
+        elif laying_type == OH_NEUTRAL_HORIZONTAL:
             d_e = (d1*d2*(d1+d2))**(1/3)
-        elif laying_type == 5:
+        elif laying_type == OH_SINGLE_PHASE:
             d_e = d
-        elif laying_type == 6:
+        elif laying_type == UG_ARMOURED:
             d_e = d1
         else:
             d_e = self.axial_gmd()
@@ -1756,23 +1771,26 @@ Use this element for overhead lines where parameters of the line are not known b
         s_ph = fields['conductor_cross_section']['value']
         r_1 = OPEN_OHM if s_ph == 0 else self.resistivity(fields['conductor_material']['value'], t_w)*10**6/s_ph
         x_1 = reactance_ll(d_e)
-        if laying_type <= 4:
+        if laying_type == OH_SINGLE_PHASE:
+            c_1 = 0
+        elif laying_type in OVERHEAD:
             c_1 = capacitance(d_e)
-        elif laying_type == 5 or r_s <= r:
+        elif r_s <= r:
             c_1 = 0
         else:
             # Each core has its own screen, so the capacitance is that of a coaxial core between
             # conductor and screen, with the permittivity of the insulation (ADR 0056)
-            permittivity = (self.insulation_permittivity[fields['insulation_material']['value']] if laying_type == 6
+            insulation = fields['insulation_material']['value']
+            permittivity = (self.insulation_permittivity[insulation] if laying_type == UG_ARMOURED
                             else self.screen_permittivity)
             c_1 = permittivity*capacitance(r_s)
 
         # Step 3: zero sequence with return through the neutral
-        if laying_type in (3, 4):
+        if laying_type in (OH_NEUTRAL_HORIZONTAL, OH_NEUTRAL_VERTICAL):
             # In same lines as 3 phase line in "Power System Stability and Control - Leonard L. Grigsby"
             r_0n = 4*r_1
             x_0n = 4*omega*MU_0/(2*math.pi)*( 1/4 + math.log((1/r) * math.sqrt(self.neutral_distance()**3/d_e)))*1000
-        elif laying_type == 5:
+        elif laying_type == OH_SINGLE_PHASE:
             r_0n, x_0n = 4*r_1, 4*reactance_ll(d)
         else:
             r_0n = x_0n = OPEN_OHM
@@ -1783,9 +1801,9 @@ Use this element for overhead lines where parameters of the line are not known b
             delta = 1.85/math.sqrt(omega*MU_0/rho)  # As per IEC 60909-3 eq.(35)
             r_0 = r_1 + 3*omega*MU_0/8*1000  # As per IEC 60909-2 eq.(3)
             x_0 = omega*MU_0/(2*math.pi)*(1/4+3*math.log(delta/(r*d_e**2)**(1/3)))*1000  # As per IEC 60909-2 eq.(3)
-        elif laying_type <= 5:
+        elif laying_type in OVERHEAD:
             r_0, x_0 = r_0n, x_0n
-        elif laying_type == 6:
+        elif laying_type == UG_ARMOURED:
             # Armour: IEE Guidance notes 6, 6.3.1, 6.3.3
             material, s_ar = fields['armour_material']['value'], fields['armour_cross_section']['value']
             magnetic_effect = 1.1 if material == 'Steel' else 1
@@ -1826,12 +1844,12 @@ Use this element for overhead lines where parameters of the line are not known b
         phase = self.conductor_k_value(fields['conductor_material']['value'], fields['working_temp_degree']['value'],
                                        fields['endtemp_degree']['value'])*fields['conductor_cross_section']['value']
         cpe = 0
-        if laying_type == 6:
+        if laying_type == UG_ARMOURED:
             # Armour temperatures of the cable's insulation (IEC 60364-5-54
             # Table A.54.4), not always those of PVC (ADR 0056)
             temperatures = self.armour_temp_dict[fields['insulation_material']['value']]
             cpe = self.conductor_k_value(fields['armour_material']['value'], *temperatures)*fields['armour_cross_section']['value']
-        elif laying_type in (7, 8) and self.return_bonding() is not None:
+        elif laying_type in UG_SCREENED and self.return_bonding() is not None:
             k_s = self.conductor_k_value(fields['screen_material']['value'], *self.armour_temp_dict['XLPE/EPR'])
             cpe = 3*k_s*fields['screen_cross_section']['value']
         fields['phase_sc_current_rating']['value'] = round(phase/1000, 3)

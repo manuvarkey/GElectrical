@@ -6,9 +6,10 @@ import math
 
 import pytest
 
-from gelectrical.core import constants, fields
+from gelectrical.core import constants, fields, standards
 from gelectrical.core.database import load_database, validate_database_item
 from gelectrical.elementmodel import registry
+from gelectrical.elementmodel import line as lines
 from gelectrical.elementmodel.line import BUS_TRUNKING_DEFAULTS, GENERIC_LINE_DEFAULTS
 from gelectrical.persistence import migrations
 
@@ -517,3 +518,26 @@ def test_stored_cables_with_the_temperatures_of_a_bare_conductor(laying_type, in
     assert temperatures(line) == loaded
     # A second load changes nothing
     assert _migrated(line.get_model()) == line.get_model()
+
+
+def test_names_of_the_choices_stand_for_their_texts():
+    """The names are positions in the lists of choices, so a new entry in a list needs a new name"""
+    def texts(choices, positions):
+        return [choices[position] for position in positions]
+    custom, cable = new('element_line_custom'), new('element_line_cable')
+    named = (*lines.OH_WITH_EARTH_RETURN, *lines.OH_WITH_NEUTRAL, lines.UG_ARMOURED, *lines.UG_SCREENED)
+    assert sorted(named) == list(range(len(custom.laying_types)))
+    assert all(text.startswith('OH Line') for text in texts(custom.laying_types, lines.OVERHEAD))
+    assert all('with earth return' in text for text in texts(custom.laying_types, lines.OH_WITH_EARTH_RETURN))
+    assert all('with neutral' in text for text in texts(custom.laying_types, lines.OH_WITH_NEUTRAL))
+    assert all('with screen' in text for text in texts(custom.laying_types, lines.UG_SCREENED))
+    for position, word in ((lines.OH_EARTH_GENERAL, 'General'), (lines.OH_EARTH_TRIANGULAR, 'Triangular'),
+                           (lines.OH_EARTH_FLAT, 'Flat'), (lines.OH_NEUTRAL_HORIZONTAL, 'Horizontal'),
+                           (lines.OH_NEUTRAL_VERTICAL, 'Vertical'), (lines.OH_SINGLE_PHASE, '1 phase'),
+                           (lines.UG_ARMOURED, 'armour'), (lines.UG_SCREENED_TREFOIL, 'Trefoil'),
+                           (lines.UG_SCREENED_FLAT, 'Flat')):
+        assert word in custom.laying_types[position]
+    assert all('Reference method %s ' % method in text
+               for method, text in zip(standards.METHODS, cable.laying_types, strict=True))
+    assert ['Trefoil' in text for text in cable.f_arrangements] == [
+        position >= lines.FIRST_TREFOIL for position in range(len(cable.f_arrangements))]
