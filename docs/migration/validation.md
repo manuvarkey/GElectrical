@@ -7584,5 +7584,11 @@ Parts F16, F11 and F14 pass the unchanged baseline (84 passed). For the two chan
 
 ### Tests
 
+- Engine: 3525 passed, 24 expected failures (the same number as before).
 - Services: 612 passed, 2 skipped.
-- The final runs of the engine suite, the baseline and the browser tests are not finished yet.
+- Baseline and its wording tests: 60 passed, **24 failed**. All 24 are `test_project_matches_baseline`, and no result or verdict is among the differences. Two kinds of files that follow from the same two changes still hold the old state, and wait for the approval of the owner:
+  - `d8.json` of 24 projects lists what loading changes in a file. `export_results` is now in the list of removed entries, and the 9 load profiles are in the list of changed values.
+  - `undo.json` of `edge__missing_loadprofile`: 18 counts of differences are 1 or 2 lower, as the unknown profile is not there any more.
+- Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
+- The generated protocol document is updated (one description); the schemas are unchanged.
+- Not run: `npm run check` and the Storybook build (no frontend file and no DTO changed), the sidecar build, `cargo check`, the desktop window, Windows and macOS.

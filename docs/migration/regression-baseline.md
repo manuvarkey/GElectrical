@@ -127,7 +127,7 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
 
-Applied on 2027-01-02, approved by the owner on the same day as a one-time update, `model.json` of 24 projects ([validation log](validation.md)). No result, verdict or other file changes:
+Applied on 2027-01-02, approved by the owner on the same day as a one-time update, `model.json` of 24 projects ([validation log](validation.md)). No result and no verdict changes. Not applied yet, as it needs its own approval: `d8.json` of the same 24 projects, which records what loading changes, and the counts in `undo.json` of `edge__missing_loadprofile`. Applied:
 
 | Change | Projects |
 | --- | --- |
