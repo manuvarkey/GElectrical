@@ -69,7 +69,7 @@ def breaker(ref, phases='Inherit', **values):
 def wire(ref, phases='Inherit', r=2.0, x=0.2, rn=3.0, xn=0.3, **values):
     """A line with the conductor impedances R + jX of a phase and Rn + jXn of the
     neutral, in Ohm for its whole length: Z0 = Z1 + 3 Zn"""
-    return make(line.Line, **{'ref': ref, 'circuit_phases': phases, 'length_km': 1, 'r_ohm_per_km': r, 'x_ohm_per_km': x,
+    return make(line.GenericLine, **{'ref': ref, 'circuit_phases': phases, 'length_km': 1, 'r_ohm_per_km': r, 'x_ohm_per_km': x,
                               'r0n_ohm_per_km': r + 3*rn, 'x0n_ohm_per_km': x + 3*xn, 'c_nf_per_km': 0,
                               'c0n_nf_per_km': 0, 'max_i_ka': 0.05, 'df': 0.8, **values})
 
