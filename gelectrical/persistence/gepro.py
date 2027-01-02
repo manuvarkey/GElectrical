@@ -42,7 +42,7 @@ import json, logging, os, shutil, tempfile
 from zipfile import ZipFile
 
 from ..core.constants import PROJECT_FILE_VER
-from .migrations import PROJECT_FILE_VERSIONS
+from .migrations import PROJECT_FILE_VERSIONS, current_form
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -59,7 +59,7 @@ def read_gepro(filename):
         with ZipFile(filename, 'r') as projzip:
             with projzip.open('document.json') as document_file:
                 document = json.load(document_file)  # load data structure
-            # Older versions are migrated by ProjectModel.set_model
+            # Older versions are migrated by load_stored
             if document.get('_file_version') not in PROJECT_FILE_VERSIONS:
                 raise ProjectFileError('Wrong file type selected')
             pages = dict()
@@ -131,11 +131,17 @@ def _remove_quietly(path):
         pass
 
 
-def load_project(project, filename):
-    """Read ``filename`` into ``project`` (``ProjectModel.set_model``)"""
-    document, pages = read_gepro(filename)
-    if project.set_model(document, pages) is False:
+def load_stored(project, document, pages):
+    """Put the stored data of a file of any version (:func:`read_gepro`) into
+    ``project``. Raises ProjectFileError if a part is missing."""
+    if not ('proj_drawing_names' in document and 'proj_fields' in document and 'proj_loadprofiles.json' in pages):
         raise ProjectFileError('Project data incomplete')
+    project.set_model(*current_form(document, pages))
+
+
+def load_project(project, filename):
+    """Read ``filename`` into ``project``"""
+    load_stored(project, *read_gepro(filename))
     log.info('load_project - Project opened - ' + str(filename))
 
 

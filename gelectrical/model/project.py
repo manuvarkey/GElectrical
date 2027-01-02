@@ -39,7 +39,6 @@ from .studyresults import StudyResults
 from .analysiscontext import AnalysisContext
 from . import earthnetworks
 from ..design import registry as registry_of_designs
-from ..persistence import migrations
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -780,48 +779,24 @@ class ProjectModel:
         return [proj_settings, proj_pages]
             
     def set_model(self, document, pages):
-        """Set storage model"""
+        """Set storage model. ``document`` and ``pages`` are in the current form; files of any version come
+        through :func:`gelectrical.persistence.load_stored`"""
         self.clear_all()
-        if ('proj_drawing_names' in document and 
-            'proj_fields' in document and 
-            'proj_loadprofiles.json' in pages):
-            self.fields = update_fields_dict(self.fields, document['proj_fields'])
-            # Kept as stored, also when this version cannot read it (ADR 0031)
-            self.report = copy.deepcopy(document.get('proj_report'))
-            self.loadprofiles = pages['proj_loadprofiles.json']
-            # Older files: element fields and networks of the current
-            # version (ADR 0043, 0047). Step 1 works on the stored data.
-            version = document.get('_file_version')
-            version_0 = version == migrations.PROJECT_FILE_VER_0
-            if version_0:
-                pages = migrations.migrate_v0_to_v1(document, pages)
-            if version in (migrations.PROJECT_FILE_VER_0, migrations.PROJECT_FILE_VER_1):
-                networks, pages = migrations.migrate_v1_to_v2(document, pages)
-            else:
-                networks = earthnetworks.networks_from_storage(document.get('proj_earth_networks'))
-                pages = migrations.migrate_v2_grids(document, pages, networks)
-            # Line data of ADR 0056, from the stored values (every version)
-            pages = migrations.migrate_line_data(pages)
-            # Earlier defaults of fields added later (ADR 0063, every version)
-            pages = migrations.migrate_element_defaults(pages)
-            # Standard of the current density of the earthing design (ADR 0105, every version)
-            pages = migrations.migrate_earthing_design(pages)
-            self.earth_networks = networks
-            self.earth_links = earthnetworks.links_from_storage(document.get('proj_earth_links'), networks)
-            self.designs = registry_of_designs.from_storage(pages, self)
-            slno = 0
-            for page_name, page in pages.items():
-                if page_name.startswith('proj_drawing_page_'):
-                    if slno > 0:
-                        self.append_page()
-                    self.drawing_models[slno].set_model(page)
-                    slno += 1
-            # Step 2 needs the network nodes
-            if version_0:
-                migrations.finish_v0_to_v1(self)
-            self.refresh_earth_networks()
-        else:
-            return False
+        self.fields = update_fields_dict(self.fields, document['proj_fields'])
+        # Kept as stored, also when this version cannot read it (ADR 0031)
+        self.report = copy.deepcopy(document.get('proj_report'))
+        self.loadprofiles = pages['proj_loadprofiles.json']
+        self.earth_networks = earthnetworks.networks_from_storage(document.get('proj_earth_networks'))
+        self.earth_links = earthnetworks.links_from_storage(document.get('proj_earth_links'), self.earth_networks)
+        self.designs = registry_of_designs.from_storage(pages, self)
+        slno = 0
+        for page_name, page in pages.items():
+            if page_name.startswith('proj_drawing_page_'):
+                if slno > 0:
+                    self.append_page()
+                self.drawing_models[slno].set_model(page)
+                slno += 1
+        self.refresh_earth_networks()
         # Switch to first page
         self.update_tabs()
         self.set_page(0)

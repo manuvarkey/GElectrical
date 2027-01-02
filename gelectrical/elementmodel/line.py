@@ -901,7 +901,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                (8,5) : ['1', '2', '3'],
                                (9,0) : ['1'],
                                (9,1) : ['1']}
-        # IEC 60364-5-52 Table B.52.16 (ADR 0034); 0.8 in files before ADR 0034 means 0.7
+        # IEC 60364-5-52 Table B.52.16 (ADR 0034)
         self.soil_thermal_resistivities = [0.5, 0.7, 1, 1.5, 2, 2.5, 3]
         
         # Current-carrying capacity: the published cells of IS 732:2019
@@ -1064,14 +1064,6 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
 
     def set_text_field_value(self, code, value):
         if self.fields and code in self.fields:
-            if code == 'soil_thermal_resistivity' and value == 0.8:
-                # Pre ADR 0034 label of the 0.7 K.m/W row (same factors)
-                value = 0.7
-            elif (code == 'no_in_group' and value == '>8'
-                  and value not in self.fields[code]['selection_list']):
-                # Method C bunched used the '>8' list before the H1 fix (row 1 of
-                # Table B.52.17 has 9, 12, 16, 20)
-                value = '9'
             self.fields[code]['value'] = value
             # Modify variables based on selection
             modified = {}

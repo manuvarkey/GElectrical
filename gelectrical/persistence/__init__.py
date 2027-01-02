@@ -23,4 +23,4 @@
 
 """Project persistence: ``.gepro`` read and write. No GUI imports."""
 
-from .gepro import ProjectFileError, read_gepro, write_gepro, load_project, save_project
+from .gepro import ProjectFileError, read_gepro, write_gepro, load_project, load_stored, save_project

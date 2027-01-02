@@ -23,25 +23,26 @@
 Version 0 is the last release (v1.1), the reference for migrations (owner,
 2026-12-14). Version 1 changed the earthing inputs (ADR 0043); version 2
 made the earth electrodes a project list of earth networks that elements
-connect to (ADR 0047). ``ProjectModel.set_model`` runs the chain:
+connect to (ADR 0047). :func:`current_form` runs the chain. All its steps
+read and write stored data, so the project model knows the current form only:
 
 1. :func:`migrate_v0_to_v1` (version 0 only) rewrites the stored element
    fields. It needs no connectivity.
 2. :func:`migrate_v1_to_v2` (versions 0 and 1) turns the version 1 earthing
-   inputs into networks and connections, on the stored data.
-3. :func:`migrate_line_data` (every version) gives stored generic lines
-   the fields of ADR 0056 and corrects the armour return of the IS 7098-2
-   library cables. Custom geometry cables with the temperatures of a bare
-   conductor get those of their insulation (C40).
-   It looks at the stored data, not at the version, as
-   development builds saved version 2 files before and after it.
-   :func:`migrate_element_defaults` (every version) gives other stored
-   elements without a field whose default changed (ADR 0063) its earlier
-   value. :func:`migrate_earthing_design` (every version) gives stored
+   inputs into networks and connections.
+3. Steps for every version. They look at the stored data, not at the
+   version, as development builds saved version 2 files before and after them.
+   :func:`migrate_line_data` gives stored generic lines the fields of ADR 0056
+   and corrects the armour return of the IS 7098-2 library cables. Custom
+   geometry cables with the temperatures of a bare conductor get those of
+   their insulation (C40), and IEC cables the present texts of two choices.
+   :func:`migrate_element_defaults` gives other stored elements without a
+   field whose default changed (ADR 0063) its earlier value, and transformers
+   their system voltages. :func:`migrate_earthing_design` gives stored
    layouts of the earthing design the standard of the current density.
-4. :func:`finish_v0_to_v1` (version 0 only) runs on the loaded project. It
-   moves a busbar electrode that sits at a source node to the source,
-   which needs the network nodes.
+4. :func:`finish_v0_to_v1` (version 0 only) moves a busbar electrode that
+   sits at a source node to the source. It loads the data into a project of
+   its own to find the network nodes.
 
 File versions step from release to release: version 2 is the format of
 the next release, and versions 1 and 2 of development builds are only
@@ -57,9 +58,11 @@ import copy
 import logging
 
 from ..core import constants, standards
-from ..core.fields import BUSBAR_NETWORK_CODE, update_earthing_visibility
+from ..core.fields import BUSBAR_NETWORK_CODE
 from ..design.earthing import layout as earthing_layout
 from ..model import earthnetworks
+from ..model.networkmodel import NetworkModel
+from ..model.project import ProjectModel
 
 log = logging.getLogger(__name__)
 
@@ -80,6 +83,28 @@ EARTH_IDEAL = 'Ideal'
 EARTH_ELECTRODE = 'Electrode'
 ELECTRODE_NONE = 'No local electrode'
 ELECTRODE_LOCAL = 'Local electrode'
+
+
+def current_form(document, pages):
+    """Stored data of any file version in the form of the current version:
+    new ``(document, pages)``, the arguments are not changed. The one place
+    that knows the versions and the order of the steps."""
+    version = document.get('_file_version')
+    if version == PROJECT_FILE_VER_0:
+        pages = migrate_v0_to_v1(document, pages)
+    if version in (PROJECT_FILE_VER_0, PROJECT_FILE_VER_1):
+        networks, pages = migrate_v1_to_v2(document, pages)
+    else:
+        networks = earthnetworks.networks_from_storage(document.get('proj_earth_networks'))
+        pages = migrate_v2_grids(document, pages, networks)
+    pages = migrate_line_data(pages)
+    pages = migrate_element_defaults(pages)
+    pages = migrate_earthing_design(pages)
+    document = {**document, '_file_version': constants.PROJECT_FILE_VER,
+                'proj_earth_networks': earthnetworks.stored_networks(networks)}
+    if version == PROJECT_FILE_VER_0:
+        document, pages = finish_v0_to_v1(document, pages)
+    return document, pages
 
 
 def migrate_v0_to_v1(document, pages):
@@ -419,6 +444,17 @@ def _migrate_cable_temperatures(fields):
         log.info('migrate_line_data - temperatures of cable %s set to those of %s (C40)', _value(fields, 'ref', ''), insulation)
 
 
+def _migrate_cable_choices(fields):
+    """*Cable (IEC)*: two entries of selection lists that were corrected"""
+    # 0.8 was the label of the row 0.7 K.m/W, with the same factors (ADR 0034)
+    if _value(fields, 'soil_thermal_resistivity') == 0.8:
+        fields['soil_thermal_resistivity']['value'] = 0.7
+    # Bunched cables have rows for 9, 12, 16 and 20 cables (Table B.52.17 row 1).
+    # Only the single layers of method C still have '>8'
+    if _value(fields, 'no_in_group') == '>8' and not str(_value(fields, 'laying_type_sub')).startswith('Single layer'):
+        fields['no_in_group']['value'] = '9'
+
+
 def migrate_line_data(pages):
     """Step 3 (every version, ADR 0056): stored generic lines
     (``element_line``) with the line data fields of the current version.
@@ -432,6 +468,7 @@ def migrate_line_data(pages):
       materials and C0 of the library item. Its R values are 90 degC
       values. Any other line keeps its values.
     * A custom geometry cable: see _migrate_cable_temperatures.
+    * An IEC cable: see _migrate_cable_choices.
     All look at the stored values only, so a current file is unchanged."""
     pages = copy.deepcopy(pages)
     for name, page in pages.items():
@@ -441,6 +478,8 @@ def migrate_line_data(pages):
             fields = element.get('fields')
             if element.get('code') == 'element_line_custom' and isinstance(fields, dict):
                 _migrate_cable_temperatures(fields)
+            if element.get('code') == 'element_line_cable' and isinstance(fields, dict):
+                _migrate_cable_choices(fields)
             if element.get('code') != 'element_line' or not isinstance(fields, dict):
                 continue
             # Step 3a: the earlier armour return of a library cable
@@ -514,6 +553,13 @@ ELEMENT_V0_VALUES = {
 }
 
 
+# System voltage of transformer windings {field: rated voltage}. Before the
+# fields existed the network ran at the rated voltage
+SYSTEM_VOLTAGES = {
+    'element_transformer': {'vn_lv_sys_kv': 'vn_lv_kv'},
+    'element_transformer3w': {'vn_mv_sys_kv': 'vn_mv_kv', 'vn_lv_sys_kv': 'vn_lv_kv'},
+}
+
 # Fields of a bus trunking library row (line_busbar.csv) that must still
 # hold the library values for a stored element to count as that item
 BUS_TRUNKING_MATCH = ('r_ohm_per_km', 'x_ohm_per_km', 'r_n_ohm_per_km', 'x_n_ohm_per_km',
@@ -563,6 +609,9 @@ def migrate_element_defaults(pages):
             continue
         for element in page[1].get('elements', []):
             fields = element.get('fields')
+            for code, rated in SYSTEM_VOLTAGES.get(element.get('code'), {}).items():
+                if code not in fields and rated in fields:
+                    _set(fields, code, fields[rated]['value'], 'float')
             values = ELEMENT_V0_VALUES.get(element.get('code'))
             if not values or not isinstance(fields, dict):
                 continue
@@ -602,9 +651,13 @@ def migrate_earthing_design(pages):
     return {**pages, name: page}
 
 
-def finish_v0_to_v1(project):
-    """Step 3: move each busbar electrode at a source node to the source
-    windings there (ADR 0043 section 7).
+def finish_v0_to_v1(document, pages):
+    """Step 4: move each busbar electrode at a source node to the source
+    windings there (ADR 0043 section 7). Returns new ``(document, pages)``.
+
+    Which elements are at one node follows from the whole drawing. The data
+    has the current form by now, so it is loaded into a project of its own,
+    which is only asked for its network. The changes go into the stored data.
 
     In version 0 the busbar ``r_grid`` at a source node earthed the source
     neutral. It becomes the substation earth RE of a transformer or
@@ -614,25 +667,32 @@ def finish_v0_to_v1(project):
     then asks for one combined entry). Only in-service windings take it;
     otherwise the electrode stays on the busbar. The busbar's network
     leaves the list."""
-    from ..model.networkmodel import NetworkModel  # avoids an import cycle
-
-    # Step 1: nodes of the loaded project
+    # Step 1: nodes of the network, and the sources in service at them
+    project = ProjectModel()
+    project.set_model(document, pages)
     network = NetworkModel.of_project(project)
     graph = network.graph_with_status
     if graph is None:
-        return
-    networks = project.earth_networks
+        return document, pages
     in_service = {data.get('key') for _u, _v, data in graph.edges(data=True)}
     windings = {}
     for gnode, ekey, suffix in network.source_windings():
         if ekey in in_service:
             windings.setdefault(gnode, []).append((ekey, suffix))
 
+    # Step 2: the stored data to change. The key of an element is (sheet, number on the sheet)
+    pages = copy.deepcopy(pages)
+    networks = earthnetworks.networks_from_storage(document['proj_earth_networks'])
+    sheets = [page for name, page in pages.items() if name.startswith('proj_drawing_page_')]
+
+    def stored_fields(ekey):
+        return sheets[ekey[0]][1]['elements'][ekey[1]]['fields']
+
     def busbar_network(ekey):
-        uid = network.base_elements[ekey].fields[BUSBAR_NETWORK_CODE]['value']
+        uid = _value(stored_fields(ekey), BUSBAR_NETWORK_CODE)
         return uid if uid in networks and networks[uid]['r_earth'] > 0 else None
 
-    # Step 2: for each source node with busbar electrodes, move them
+    # Step 3: for each source node with busbar electrodes, move them
     for gnode, ekeys in network.topology.busbars_by_node().items():
         if gnode not in windings:
             continue
@@ -642,7 +702,7 @@ def finish_v0_to_v1(project):
         r = 1/sum(1/networks[uid]['r_earth'] for uid in uids)
         share = r*len(windings[gnode])
         for ekey, suffix in windings[gnode]:
-            fields = network.base_elements[ekey].fields
+            fields = stored_fields(ekey)
             if network.base_elements[ekey].code == 'element_grid':
                 # The grid's RB network: in parallel with an RB it had
                 # (version 0 *Electrode*), else the electrode replaces the
@@ -657,11 +717,9 @@ def finish_v0_to_v1(project):
                 re_uid = fields['body_network' + suffix]['value']
                 networks[re_uid]['r_earth'] = share
                 fields['neutral_network' + suffix]['value'] = re_uid
-            update_earthing_visibility(fields)
         for ekey in ekeys:
-            fields = network.base_elements[ekey].fields
+            fields = stored_fields(ekey)
             networks.pop(fields[BUSBAR_NETWORK_CODE]['value'], None)
             fields[BUSBAR_NETWORK_CODE]['value'] = constants.EARTH_NETWORK_NONE
-            network.base_elements[ekey].extents_stale = True
-            network.base_elements[ekey].update_symbol()
         log.info('finish_v0_to_v1 - busbar electrode at node %s moved to its sources', gnode)
+    return {**document, 'proj_earth_networks': earthnetworks.stored_networks(networks)}, pages

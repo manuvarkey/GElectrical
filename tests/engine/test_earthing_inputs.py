@@ -1,6 +1,7 @@
 """Earthing inputs and nodes without an earth return path (ADR 0043), with
 the earth networks of file version 2 (ADR 0047)"""
 
+import copy
 import math
 import os
 
@@ -372,6 +373,40 @@ def test_migration_moves_source_busbar_electrodes():
         assert model.earth_networks[re_uid] == earthnetworks.network_record('RE ' + trafo, value)
     # The busbar networks left the list
     assert not any(n['name'].startswith('RA B') for n in model.earth_networks.values())
+
+
+def test_version_0_file_gets_the_current_form():
+    """B1 is at the grid G1 and B2 in a part without a source. So the electrode of B1 goes to the
+    grid, in parallel with its own, and the one of B2 stays. The stored data is not changed."""
+    stored = persistence.read_gepro(os.path.join(ROOT, 'tests/projects/edge/islanded.gepro'))
+    assert stored[0]['_file_version'] == migrations.PROJECT_FILE_VER_0
+    for element in stored[1]['proj_drawing_page_0.json'][1]['elements']:
+        if element['code'] == 'element_busbar':
+            element['fields']['r_grid'] = {'value': 4, 'type': 'float'}
+        elif element['code'] == 'element_grid':
+            element['fields']['r_b'] = {'value': 12, 'type': 'float'}
+    before = copy.deepcopy(stored)
+    document, pages = migrations.current_form(*stored)
+    assert stored == before
+    assert document['_file_version'] == constants.PROJECT_FILE_VER
+    networks = {record['uid']: (record['name'], record['r_earth']) for record in document['proj_earth_networks']}
+    assert list(networks.values()) == [('RB G1', pytest.approx(3)), ('RA B2', 4)]
+    elements = {_v(e['fields'], 'ref'): e['fields'] for e in pages['proj_drawing_page_0.json'][1]['elements']
+                if 'ref' in e['fields']}
+    assert networks[_v(elements['G1'], 'neutral_network')][0] == 'RB G1'
+    assert _v(elements['B1'], 'earth_network') == constants.EARTH_NETWORK_NONE
+    assert networks[_v(elements['B2'], 'earth_network')][0] == 'RA B2'
+    # The current form stays as it is
+    assert migrations.current_form(document, pages) == (document, pages)
+
+
+def test_system_voltage_of_a_transformer_stored_without_it():
+    trafo = _element('element_transformer', vn_lv_kv=0.433)
+    given = _element('element_transformer3w', vn_mv_kv=11, vn_lv_kv=0.433, vn_lv_sys_kv=0.415)
+    _document, pages = migrations.current_form({'_file_version': constants.PROJECT_FILE_VER}, _page(trafo, given))
+    two, three = (e['fields'] for e in pages['proj_drawing_page_0.json'][1]['elements'])
+    assert _v(two, 'vn_lv_sys_kv') == 0.433
+    assert (_v(three, 'vn_mv_sys_kv'), _v(three, 'vn_lv_sys_kv')) == (11, 0.415)
 
 
 # Rules E-19, E-20, E-21

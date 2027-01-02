@@ -52,8 +52,10 @@ def open_project(ctx, path):
         raise ServiceError(FILE_ERROR, message, field='path') from None
 
     def loader(project):
-        if project.set_model(document_data, pages) is False:
-            raise ServiceError(FILE_ERROR, 'Project could not be opened: Project data incomplete', field='path')
+        try:
+            persistence.load_stored(project, document_data, pages)
+        except persistence.ProjectFileError as exc:
+            raise ServiceError(FILE_ERROR, 'Project could not be opened: ' + str(exc), field='path') from None
         document.apply_file_uids(project, pages)
 
     try:

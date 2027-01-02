@@ -64,7 +64,7 @@ MAX_NAME = 100
 MAX_DESCRIPTION = 1000
 # Largest block text; the clipboard text that a paste takes has about the same limit
 MAX_CONTENT = 1_800_000
-# File versions whose elements need no more than the migrations of read_block
+# File versions that a block can have; there are no blocks of earlier ones
 READABLE_VERSIONS = (constants.PROJECT_FILE_VER,)
 _ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,99}')
 
@@ -183,7 +183,7 @@ def read_block(source, block_id):
     # Step 2: elements saved by an earlier program get the values that their
     # missing fields had then, as when a project file is opened
     pages = {'proj_drawing_page_1': ['DrawingModel', {'elements': content['elements']}]}
-    pages = migrations.migrate_element_defaults(migrations.migrate_line_data(pages))
+    _document, pages = migrations.current_form({'_file_version': data['file_version']}, pages)
     content['elements'] = pages['proj_drawing_page_1'][1]['elements']
     return json.dumps(content)
 

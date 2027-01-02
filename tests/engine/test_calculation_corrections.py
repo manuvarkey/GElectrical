@@ -8,6 +8,7 @@ from gelectrical.core import constants, fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.elementmodel import registry
 from gelectrical.model.powerengine.translation import translate
+from gelectrical.persistence import migrations
 
 from .helpers import pandapower_values
 
@@ -19,6 +20,15 @@ def new(code):
 def set_values(element, **values):
     for code, value in values.items():
         element.set_text_field_value(code, value)
+
+
+def loaded_as_stored(model):
+    """The element of a project file that holds ``model``"""
+    document = {'_file_version': constants.PROJECT_FILE_VER}
+    _document, pages = migrations.current_form(document, {'proj_drawing_page_0.json': ['DrawingModel', {'elements': [model]}]})
+    element = new(model['code'])
+    element.set_model(pages['proj_drawing_page_0.json'][1]['elements'][0])
+    return element
 
 
 # C1, C2: motors
@@ -112,9 +122,12 @@ def test_soil_thermal_resistivity_factors():
 
 def test_soil_thermal_resistivity_old_value_loads():
     cable = new('element_line_cable')
-    set_values(cable, laying_type=cable.laying_types[6], soil_thermal_resistivity=0.8)
-    assert cable.fields['soil_thermal_resistivity']['value'] == 0.7
-    assert 'Ci=1.62' in cable.fields['dfs']['value']
+    set_values(cable, laying_type=cable.laying_types[6])
+    model = cable.get_model()
+    model['fields']['soil_thermal_resistivity']['value'] = 0.8
+    loaded = loaded_as_stored(model)
+    assert loaded.fields['soil_thermal_resistivity']['value'] == 0.7
+    assert 'Ci=1.62' in loaded.fields['dfs']['value']
 
 
 # H1: method C grouping factors (IEC 60364-5-52 Table B.52.17 rows 1-3)
@@ -135,10 +148,12 @@ def test_method_c_bunched_old_group_value_loads():
     model['fields']['laying_type']['value'] = cable.laying_types[4]
     model['fields']['laying_type_sub']['value'] = 'Bunched'
     model['fields']['no_in_group']['value'] = '>8'
-    loaded = new('element_line_cable')
-    loaded.set_model(model)
+    loaded = loaded_as_stored(model)
     assert loaded.fields['no_in_group']['value'] == '9'
     assert 'Cg=0.5,' in loaded.fields['dfs']['value']
+    # A single layer still has this entry
+    model['fields']['laying_type_sub']['value'] = cable.laying_arrangements_dict[cable.laying_types[4]][1]
+    assert loaded_as_stored(model).fields['no_in_group']['value'] == '>8'
 
 
 # H4: bus trunking short-circuit ratings (IEC 61439-6)
