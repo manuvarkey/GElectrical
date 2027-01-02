@@ -7518,3 +7518,31 @@ Tests on the code with all corrections of this entry:
 - Python: engine 3520 passed, 24 expected failures; services 588 passed, 2 skipped, 1 failed; baseline and the other project suites 83 passed, 1 failed. Both failures are `cov_earth_topology` with the values above, before the update of the baseline; they pass after it.
 - `npm run check` (373 and 108 tests) and the Storybook build pass. Browser tests: 55 passed, 2 failed, the same two label tests as above.
 - Not run: the sidecar build and its smoke test, `cargo check`, the desktop window, Windows and macOS.
+
+## 2027-01-02 — Findings F6 and F7 of the evaluation of the code structure (branch `claude/structure-step-4`)
+
+*Current.* [Evaluation](../audits/2027-01-01-code-structure.md). A refactoring: no calculated value, rule verdict, saved file or message of the app changes, and `tests/baseline/` is unchanged. All comparisons are with `master` at 8d2cf22e.
+
+- **F6**: `persistence.migrations.current_form` is the one place with the versions and the order of the steps. Files (`load_stored`) and blocks use it, and `ProjectModel.set_model` takes the current form only. The mapping of file version 1, its constants, the texts 0.8 and `>8` of an IEC cable and the system voltages of older transformers moved to `persistence`.
+- **F7**: the trip curves and the makers' short-circuit data moved from `model` to `core`. The layer test covers all packages of the engine, with three exceptions. It was seen failing with a wrong import at the top of a module and with one inside a function.
+
+### Loading
+
+The complete loaded model (fields, networks, settings, load profiles, sheets), the file written from it, and the answer or error of the app were compared for 1492 files, with 270 readings of blocks: 3254 results. The files are the sample and test projects, the blocks, the files made in tests, all project files in the history of the repository, and copies of the projects made as each file version, with old values and with damaged parts.
+
+- No loaded model, saved file or message of the app differs.
+- For 9 files with damaged parts the internal Python error is another one (`AttributeError` in place of `TypeError`). The app shows the same message for them as before, and only the log has the internal one.
+
+### Results
+
+Results and rule verdicts of 26 projects (`sample_files`, `tests/projects`, `circuit_phases`, `neutral_faults`) at full precision, balanced and unbalanced: 41748 values, all identical.
+
+### Start time
+
+From the start of the backend to the answer to `session.list`, 20 starts each in turn: median 0.417 s before, 0.412 s after.
+
+### Tests
+
+- Baseline and its wording tests: 84 passed.
+- Sidecar: the build and its smoke test pass (Linux). The spec needs no change, as it collects all modules of the engine.
+- Engine, services and browser tests: still running when this was written.
