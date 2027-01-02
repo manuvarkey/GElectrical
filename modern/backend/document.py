@@ -21,9 +21,8 @@ from gelectrical import __version__
 from gelectrical.core import constants
 from gelectrical.core.fields import get_fields_trunc, get_fields_dict_trunc
 from gelectrical.core.ids import new_uid, is_uid
-from gelectrical.design.registry import soil_couplings, to_storage as designs_to_storage
+from gelectrical.design.registry import soil_couplings
 from gelectrical.model.drawing import DrawingModel
-from gelectrical.model.earthnetworks import stored_links, stored_networks
 
 
 class RecordingStack:
@@ -192,28 +191,6 @@ class Snapshot:
             for k2, (uid, model) in enumerate(sheet.elements):
                 index[uid] = (k1, k2, model)
         return index
-
-    def storage(self):
-        """Storage model ``(proj_settings, proj_pages)`` of this snapshot"""
-        pages = []
-        names = []
-        for slno, sheet in enumerate(self.sheets):
-            name = 'proj_drawing_page_' + str(slno) + '.json'
-            models = [dict(model, uid=uid) for uid, model in sheet.elements]
-            pages.append((name, ['DrawingModel', {'fields': copy.deepcopy(sheet.fields),
-                                                  'elements': copy.deepcopy(models),
-                                                  'uid': sheet.uid}]))
-            names.append(name)
-        pages.append(('proj_loadprofiles.json', copy.deepcopy(self.loadprofiles)))
-        pages += designs_to_storage(self.designs)
-        settings = {'proj_drawing_names': names,
-                    'proj_fields': _plain(get_fields_dict_trunc(self.fields)),
-                    'proj_earth_networks': stored_networks(self.earth_networks)}
-        if self.earth_links:
-            settings['proj_earth_links'] = stored_links(self.earth_links)
-        if self.report is not None:
-            settings['proj_report'] = copy.deepcopy(self.report)
-        return settings, pages
 
 
 def capture(project, previous=None):
