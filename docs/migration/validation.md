@@ -7614,3 +7614,14 @@ Approved by the owner on 2027-01-02; the texts are in [backend protocol §5](../
 - Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as above.
 - `npm run check` passed (373 and 108 tests, and the builds). Its component tests and the browser tests ran on the browser of this container, which is older than the pinned one.
 - The engine suite was not repeated, as no engine code changed. Not run: the Storybook build, `cargo check`, the packaged app, Windows and macOS.
+
+## 2027-01-02 — Overview of the code for readers (branch `claude/structure-overview`)
+
+*Current.* Backlog C199. Documentation and one test; no program code changes, so no result can move.
+
+- **Document**: [overview of the code](../architecture/code-overview.md) with ten diagrams. It starts from the code study of 2027-01-01 (branch `claude/architecture-study`); every statement taken over was compared with the code of today.
+- **Test**: `tests/engine/test_code_overview.py` checks that the names in the overview exist. Six names were changed for a trial (a file, a function, two methods in class diagrams, a participant and a call in a sequence diagram), and the test listed all six.
+- **Diagrams**: all ten render with Mermaid 13 in Chromium. The pictures were looked at: no text lies over other text.
+- **Links**: 1530 relative links in the documents before, 1544 after. The same 22 do not resolve before and after: 19 are references inside the user manual that only Sphinx knows, and 3 point to an old heading of the [schematic editor](../architecture/schematic-editor.md).
+- **Corrected in other documents**: the planned directory list of the app that was never built ([frontend §2](../architecture/frontend.md#2-directory-layout-modernsrc)), the table of the migrations and the next file version ([project format](../architecture/project-format.md)), one label and the state of the MCP events ([backend protocol](../architecture/backend-protocol.md), [backend](../architecture/backend.md)).
+- **Tests**: `test_code_overview.py` and `test_layers.py` passed. Not run, as no program code changed: the full engine, service and baseline suites, `npm run check`, browser tests and the sidecar build.

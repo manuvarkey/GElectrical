@@ -12,7 +12,7 @@ The headless backend lives in `modern/backend/` and imports the engine
 (`gelectrical`), never GTK. The Tauri shell and the Vue app use it since M9
 (through the sidecar, or the Vite dev bridge in a browser,
 [ADR 0021](../decisions/0021-desktop-vertical-slice.md)); the MCP server
-(M13) will use the same methods.
+(M13) uses the same methods.
 
 ```bash
 pixi run backend                         # python -m modern.backend (JSON Lines on stdin/stdout)
@@ -106,7 +106,7 @@ thread; `progress` events report `stage` (`prepare`, `base_model`,
 between stages. Results are stored per session with their revision and are
 reported `stale` after any change. Optional `settings` are first saved into
 the project's Simulation settings, as the legacy analysis dialog does (owner
-decision 2026-11-27); when they change this is one undo entry `Update
+decision 2026-11-27); when they change this is one undo entry `Change
 analysis settings` and the run uses the new revision. The live document never receives node display
 elements (E09 *Changed*): `analysis.results` returns result fields per
 element `uid`, a node overlay (node key `N[uid:port|...]`, members, port

@@ -113,7 +113,7 @@ Rules for the engine refactor (applied in M2; still the rules for engine code):
   output and headless text measurement.
 - Make geometry independent of rendering: `get_dimensions()` must not depend on
   a prior `render_element()` call. Extents come from symbol geometry plus text
-  metrics computed by `gelectrical.symbols.metrics`.
+  metrics computed by `gelectrical.symbols.text`.
 - Element calculations must be deterministic and free of I/O except reading
   bundled or user libraries through `core.paths`.
 
@@ -311,7 +311,7 @@ with multiplexing and unsolicited events.
 Method names are namespaced by service (`project.open`, `drawing.insert`,
 `analysis.start`, ...). *Current (M4):* the canonical list is generated from
 the service registry into [backend protocol and services](backend-protocol.md#6-methods);
-`mcp_status` and `log` events are not emitted yet (M13).
+the `log` event is reserved and not emitted.
 
 ## 8. Data contracts (summary)
 

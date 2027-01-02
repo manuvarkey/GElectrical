@@ -100,7 +100,7 @@ GElectrical/
 │   └── database/, templates/, fonts/, icons/
 ├── modern/
 │   ├── backend/                 # runtime, services, JSON Lines, mcp/
-│   ├── src/                     # Vue application (views, composables, services, types)
+│   ├── src/                     # Vue application (components, composables, services)
 │   ├── src-tauri/               # Rust shell and sidecar lifecycle
 │   ├── sidecar/                 # PyInstaller spec of the backend sidecar
 │   └── e2e/                     # Playwright tests against the real backend
@@ -117,12 +117,14 @@ GElectrical/
 The structure was introduced milestone by milestone (M2–M15); see the
 [implementation plan](docs/migration/implementation-plan.md). The legacy GTK
 UI (`gelectrical/gtk/` from M2) was removed in M15 and is kept on the
-`archive/gtk` branch. AGENTS.md has the detailed file-level layout.
+`archive/gtk` branch. The main modules with one line each are in the
+[overview of the code](docs/architecture/code-overview.md).
 
 ## Where to read next
 
 | Topic | Document |
 | --- | --- |
+| Main modules, reading order, terms, diagrams of the main operations | [overview of the code](docs/architecture/code-overview.md) |
 | Backend layers, protocol, commands, undo, jobs | [backend](docs/architecture/backend.md) |
 | Vue application structure | [frontend](docs/architecture/frontend.md) |
 | Reusable UI library | [EngineeringUI](docs/architecture/engineering-ui.md) |

@@ -43,24 +43,7 @@ Current commands (repository root): `npm ci`, `npm run dev` (shell on
 
 ## 2. Directory layout (`modern/src/`)
 
-```text
-modern/src/
-├── main.ts                 # createApp, Quasar plugin, EngineeringUI theme, router-less shell
-├── App.vue                 # shell composition only (header bar, ribbon, rail, panels, status bar)
-├── views/                  # workspace views: SchematicView, DatabaseView, ProtectionView,
-│                           # LoadProfileView, AnalysisView, ReportView, StartView
-├── components/             # GElectrical-specific components (ribbons, dialogs, inspectors)
-├── composables/            # useSession, useDocuments, useSelection, useCommands,
-│                           # useAnalysisJob, useBackendEvents, useShortcuts
-├── services/
-│   ├── backend.ts          # typed JSON Lines client over Tauri invoke + events
-│   ├── commands.ts         # command wrappers: revision, preview, error mapping
-│   └── native.ts           # Tauri dialogs, clipboard, file-open queue
-├── types/                  # generated DTO types + hand-written view types
-└── assets/                 # app icons, symbol sprites (generated)
-```
-
-Current layout (M9–M12):
+*Current.* `App.vue` composes the window; the parts are:
 
 | Path | Contents |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Code structure: evaluation (2027-01-01)
 
-*Current* for the state of `master` at 56d1db5. All solutions are *proposed*; nothing of them is built, and no code, test or stored result was changed.
+*Current* for the state of `master` at 56d1db5. The evaluation itself changed no code, test or stored result. What has been done since is marked in section 1 and in the findings.
 
 **Result in short.** The layers are sound and most questions have one answer in one place. One finding gives a wrong result with ordinary input (F1), one with a faulty curve file (F2). Two leave an old input value on the screen (F3, F4), and one gives two elements the same reference (F5). The other findings are about maintenance; none of them needs a rewrite.
 
@@ -48,7 +48,7 @@ Double arrows go in both directions. The diagram leaves out arrows that only ski
 
 There is no import cycle when modules are loaded. The cycles are between packages.
 
-*F1 to F8, F10, F12, F13 and F17 were corrected on 2027-01-01 and 2027-01-02 ([validation log](../migration/validation.md)). The text below describes the state before.*
+*F1 to F8, F10 to F14, F16 and F17 are done, and the engine has no undo code any more (question 4), all on 2027-01-01 and 2027-01-02 ([validation log](../migration/validation.md)). F9 and F15 stay open by decision (section 5). The diagram, the table above and the text below describe the state before. The code of today is in the [overview of the code](../architecture/code-overview.md).*
 
 ## 2. The mandatory rules
 

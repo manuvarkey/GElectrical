@@ -18,6 +18,7 @@ A06 and A07. Do not start migration milestone work unless the user asks.
 
 | Task | Read |
 | --- | --- |
+| Find the way in the code: main modules, terms, diagrams | [overview of the code](docs/architecture/code-overview.md) |
 | Engine: elements, calculations, connectivity, pandapower | [backend](docs/architecture/backend.md), [regression baseline](docs/migration/regression-baseline.md) |
 | `.gepro` load/save, stored data | [project format](docs/architecture/project-format.md) |
 | Services, commands, undo, protocol | [backend protocol and services](docs/architecture/backend-protocol.md), [ADR 0019](docs/decisions/0019-service-layer-implementation.md) |
@@ -76,7 +77,8 @@ A06 and A07. Do not start migration milestone work unless the user asks.
    repository is GPL-3.0-or-later.
 9. **Document decisions.** Significant architectural or behavioural decisions
    get an ADR in [docs/decisions/](docs/decisions/README.md). Mark
-   documentation as *current* or *proposed*.
+   documentation as *current* or *proposed*. Who changes the structure updates
+   the [overview of the code](docs/architecture/code-overview.md) in the same change.
 10. **Report honestly.** Say which checks ran, their results and which were
     not run; when you change calculations, say which values moved. Record
     validation evidence in the [validation log](docs/migration/validation.md).
