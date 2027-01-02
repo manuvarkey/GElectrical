@@ -210,7 +210,7 @@ def tolerance_for(artefact, path, unit=''):
     if artefact == 'topology.json':
         # r_grid / DF values are field-derived
         return TOL_FIELD
-    if artefact in ('undo.json', 'renumber.json', 'diagnostics.json',
+    if artefact in ('renumber.json', 'diagnostics.json',
                     'rules.json', 'status.json'):
         return EXACT
     return EXACT
@@ -252,8 +252,8 @@ WORDING_KEYS = ('caption', 'tooltip', 'unit')
 # field is shown while an element is being inserted); no calculation reads them.
 DISPLAY_KEYS = ('status_floating',)
 # Per artefact: the rule message text (which elements fail is stored apart
-# from the message and stays strict) and the undo label.
-ARTEFACT_WORDING_KEYS = {'rules.json': ('message',), 'undo.json': ('label',)}
+# from the message and stays strict).
+ARTEFACT_WORDING_KEYS = {'rules.json': ('message',)}
 
 
 def is_wording(artefact, path):

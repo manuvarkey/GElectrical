@@ -1,20 +1,14 @@
 {
  "All": {
   "after": {},
-  "before": {},
-  "undo_restores": true,
-  "undo_text": "Undo Renumber Elements - All"
+  "before": {}
  },
  "New elements only": {
   "after": {},
-  "before": {},
-  "undo_restores": true,
-  "undo_text": "Undo Renumber Elements - New elements only"
+  "before": {}
  },
  "Selected elements only": {
   "after": {},
-  "before": {},
-  "undo_restores": true,
-  "undo_text": "Undo Renumber Elements - Selected elements only"
+  "before": {}
  }
 }

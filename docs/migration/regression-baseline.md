@@ -46,7 +46,6 @@ Stored as canonical, sorted JSON under `tests/baseline/<project>/`.
 | `rules.json` | Rules-check pass/fail sets per rule caption and element | Exact |
 | `curves.json` | Evaluated protection (line/ground) and damage curves per element, polygon vertices | Tolerance |
 | `renumber.json` | Element references after each renumber mode | Exact |
-| `undo.json` | Scripted action sequences with undo labels, model after each undo/redo | Exact |
 | `report.txt` | Text extracted from the report PDF (dates removed) | Exact after normalization |
 | `drawing_*.png` | Each sheet of the drawing PDF rasterized at fixed DPI | Pixel diff threshold |
 | `environment.json` | Python, pandapower, NumPy, SciPy, pandas, Shapely, NetworkX versions, pixi lock hash, platform | Informational; mismatch reported |
@@ -112,7 +111,7 @@ The baseline holds two kinds of data, and each kind has its own route
   rule pass/fail sets, element references, field values, selection lists
   and the set of keys and elements. This section's route below.
 - **Wording**: what the user reads but no calculation uses: captions, units
-  of display, tooltips, rule messages and undo labels, plus report text
+  of display, tooltips and rule messages, plus report text
   whose numbers stay the same and in the same order. Section 6.2.
 
 An intentional change of engineering behaviour (for example fixing D8 or
@@ -127,7 +126,14 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
 
-Applied on 2027-01-02, approved by the owner on the same day as a one-time update, `model.json` and `d8.json` of 24 projects and `undo.json` of one ([validation log](validation.md)). No result and no verdict changes:
+Applied on @DATE@, approved by the owner: the engine has no undo any more ([ADR 0109](../decisions/0109-undo-by-snapshots-only.md)). No result and no verdict changes:
+
+| Change | Projects |
+| --- | --- |
+| `undo.json` is removed. Labels, undo and redo of the service commands are tested in `tests/services/test_undo_labels.py` and `test_undo_of_every_part.py` | All 24 |
+| `renumber.json`: the entries `undo_text` and `undo_restores` are removed (144); the references stay | All 24 |
+
+Before that: applied on 2027-01-02, approved by the owner on the same day as a one-time update, `model.json` and `d8.json` of 24 projects and `undo.json` of one ([validation log](validation.md)). No result and no verdict changes:
 
 | Change | Projects |
 | --- | --- |
@@ -464,7 +470,6 @@ What counts as wording (`WORDING_KEYS`, `DISPLAY_KEYS`,
 | Any JSON artefact | `caption`, `tooltip`, `unit` (including one added or removed) |
 | Any JSON artefact | `status_floating` (the field is shown while an element is inserted; no calculation reads it) |
 | `rules.json` | `message` (the elements that fail are stored apart from the message and stay strict) |
-| `undo.json` | `label` |
 | `report.txt` | the whole text, when its numbers are the same and in the same order |
 
 Not wording, even if it looks like text: field values (a selection such as
@@ -533,9 +538,7 @@ directories, `GTK_THEME=Adwaita:light` and `LC_ALL=C.UTF-8`:
    `topology.json`, `pp_input.json` and `diagnostics.json` come from `pf_bal`.
 3. In the mode that matches the project's saved settings: export the report
    (`report.txt`) and rasterize every sheet (`drawing_<n>.png`).
-4. `renumber.json`: each renumber mode, then undo.
-5. `undo.json`: modify a field, insert a load, delete element 0, renumber all,
-   run `setup_base_model`; then undo all, redo all, undo all.
+4. `renumber.json`: each renumber mode, each from a fresh project.
 
 ### 7.2 Deviations from sections 2 and 4
 
@@ -553,11 +556,8 @@ directories, `GTK_THEME=Adwaita:light` and `LC_ALL=C.UTF-8`:
 - Drawings are rendered with the same `DrawingModel.export_drawing` code onto
   a Cairo image surface at 150 DPI. PNG comparison is skipped (with a warning)
   when the resolved fonts in `environment.json` differ from the baseline.
-- Undo snapshots store element codes/references and the number of storage
-  model differences against the initial model (floats compared with the
-  field tolerance) instead of full models; `undo.json` contains no floats.
-  `status.json` tracebacks list `file:function` frames without line numbers.
-  Both keep these artefacts independent of last-bit float results and of
+- `status.json` tracebacks list `file:function` frames without line numbers.
+  This keeps them independent of last-bit float results and of
   unrelated code moves (the first CI run showed ~1e-14 differences in curve
   points between machines, inside tolerance everywhere else).
   A function that moves to another file is entered in `MOVED_FRAMES` of
