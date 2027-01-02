@@ -3,6 +3,7 @@
 - Status: Accepted (owner, 2026-12-08; implemented in M4; points 4 and 7 approved
   by the owner 2026-11-27, with the change to point 4 below)
 - Date: 2026-11-27
+- Note: point 2 (labels recorded from the engine) is replaced by [ADR 0109](0109-undo-by-snapshots-only.md), 2027-01-02.
 - Related: [backend §3–8](../architecture/backend.md#3-domain-identity),
   [backend protocol](../architecture/backend-protocol.md),
   [ADR 0003](0003-backend-transport.md), [ADR 0008](0008-project-format-compatibility.md),

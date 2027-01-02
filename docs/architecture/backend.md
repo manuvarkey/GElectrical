@@ -235,17 +235,15 @@ Design: snapshot-based transactions over the canonical document.
   parts it touches (per-element `get_model()` plus `uid`, sheet fields, project
   fields, load profiles). Undo restores the captured "before" state; redo
   restores the "after" state.
-- Undo granularity and labels must match the current application for each
-  user action (verified by the undo tests in the
-  [regression baseline](../migration/regression-baseline.md)).
-- `undo.py` is the engine's undo stack, and `core/undoable.py` has `@undoable` and `group`; the
-  services record its actions (see *Current (M4)* below).
+- One user action is one entry with a readable label, given by the command
+  (`tests/services/test_undo_labels.py`).
+- The engine has no undo of its own; its methods only change the project
+  ([ADR 0109](../decisions/0109-undo-by-snapshots-only.md)).
 - History is bounded (configurable, default 200 entries). Opening or creating a
   project clears history, as today.
 
-*Current (M4):* whole-document snapshots with structural sharing; labels
-are recorded from the engine's `@undoable` actions through a recording stack
-(ADR 0019). The legacy-action-to-command table with its few differences is in
+*Current:* whole-document snapshots with structural sharing (ADR 0019). The
+labels are listed in
 [backend protocol §5](backend-protocol.md#5-undo-labels-legacy-action--service-command).
 
 ### Revisions and change events

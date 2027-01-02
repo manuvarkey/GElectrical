@@ -97,8 +97,7 @@ GElectrical/
 │   ├── reports/                 # report, drawing PDF, graphs
 │   ├── analysis/                # analysis pipeline and rules check
 │   ├── design/                  # design modules: registry, earthing/
-│   ├── database/, templates/, fonts/, icons/
-│   └── undo.py                  # undo stack (from a library, reduced)
+│   └── database/, templates/, fonts/, icons/
 ├── modern/
 │   ├── backend/                 # runtime, services, JSON Lines, mcp/
 │   ├── src/                     # Vue application (views, composables, services, types)

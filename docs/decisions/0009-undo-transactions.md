@@ -2,6 +2,7 @@
 
 - Status: Accepted (owner 2026-11-26)
 - Date: 2026-11-26
+- Note: since 2027-01-02 the engine has no undo code of its own, and commands give their labels themselves ([ADR 0109](0109-undo-by-snapshots-only.md)).
 - Related: [backend §5](../architecture/backend.md#5-application-services-modernbackendservices)
 
 ## Context

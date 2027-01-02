@@ -147,10 +147,13 @@ and `export.all` writes all of them into a folder
 
 ## 5. Undo labels (legacy action → service command)
 
-Labels are recorded from the engine's own `@undoable` calls, so they are
-the legacy texts. `tests/services/test_undo_labels.py` performs each legacy
-action and its command on the same file and checks label, granularity (one
-entry), resulting document, undo and redo.
+Each command gives its label itself: a fixed one in
+`@command(name, label='...')`, one that names an element or a number by
+setting `ctx.label` ([ADR 0109](../decisions/0109-undo-by-snapshots-only.md)).
+The texts are those of the legacy application.
+`tests/services/test_undo_labels.py` checks for each command the label, one
+entry, the resulting document (equal to that of the engine methods), undo and
+redo. An MCP call with one command shows its label with `AI: ` in front.
 
 | Legacy action | Service command | Undo label |
 | --- | --- | --- |

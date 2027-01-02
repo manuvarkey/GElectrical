@@ -52,9 +52,11 @@ A06 and A07. Do not start migration milestone work unless the user asks.
 3. **One writer.** Desktop and MCP call the same service commands on one owner
    thread, so undo, revisions and change events stay consistent. No second
    writable project copy, no MCP-only write path.
-4. **Mutations are undoable.** Engine models use `@undoable` generators and
-   `with group(self, "...")`. A service command is one transaction, one undo
-   entry, one revision and one change event (`Session.execute`).
+4. **The service command is the unit of undo.** One command is one
+   transaction, one undo entry, one revision and one change event
+   (`Session.execute`), and it gives the label of the entry. Engine methods
+   only change the project; they hold no undo code
+   ([ADR 0109](docs/decisions/0109-undo-by-snapshots-only.md)).
 5. **Old `.gepro` files must keep loading.** Element codes and field codes are
    permanent; a changed meaning needs a new code plus a migration. Migration and
    backward compatibility code lives only in the loader

@@ -179,7 +179,7 @@ F9 and F15: only when the combined view or a curve type is changed anyway.
 1. F1: does an RCCB below a cable end the final circuit? Proposed: no, as it gives no overcurrent protection. *Owner, 2027-01-01: no.*
 2. F1: a circuit type set by hand on an RCCB counts today. Shall it still count? Proposed: yes. *Owner, 2027-01-01: yes.*
 3. F2: shall a project that already holds a faulty curve open with the curve marked as missing? Proposed: yes, with a message. *Owner, 2027-01-01: the curve is missing, without a message. A rule lists the device.*
-4. Rule 4 asks for `@undoable` in the engine, but the app undoes by snapshots, so that undo code runs in tests only. Keep both, or make the snapshot the one way?
+4. Rule 4 asks for `@undoable` in the engine, but the app undoes by snapshots, so that undo code runs in tests only. Keep both, or make the snapshot the one way? *Owner, 2027-01-02: the snapshot only. Done ([ADR 0109](../decisions/0109-undo-by-snapshots-only.md)).*
 
 ## 7. How it was checked
 
