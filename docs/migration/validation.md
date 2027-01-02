@@ -7545,4 +7545,8 @@ From the start of the backend to the answer to `session.list`, 20 starts each in
 
 - Baseline and its wording tests: 84 passed.
 - Sidecar: the build and its smoke test pass (Linux). The spec needs no change, as it collects all modules of the engine.
-- Engine, services and browser tests: still running when this was written.
+- Engine: 3519 passed, 24 expected failures (the same number as before), 3 failed. The three were one test file that still looked for the short-circuit data in `model`; it was corrected and passes. The full suite was not repeated, as only that file changed.
+- Services: 589 passed, 2 skipped, as before.
+- Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
+- The generated protocol documents and schemas are unchanged.
+- Not run: `npm run check` and the Storybook build (no frontend file and no DTO changed), `cargo check`, the desktop window, Windows and macOS.
