@@ -7471,3 +7471,33 @@ Three corrections of the display go with it:
 - Browser tests: 53 passed, 2 failed, both "labels stay inside their element boxes". They fail on `master` in the same container too; the cause was not looked for. The container has an older Chromium than the one Playwright asks for.
 - The new tests of F8, F12, F13 and the three corrections were seen failing on the code before.
 - Not run: the sidecar build and its smoke test, `cargo check`, the desktop window, Windows and macOS.
+
+## 2027-01-02 — Three corrections of the code study (branch `claude/study-corrections`)
+
+*Current. The moved values need the approval of the owner; `tests/baseline/` is not touched.*
+
+### Earthing system behind an open device
+
+[ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md) (proposed). Results, rule verdicts and report texts of the 26 sample and test projects were compared at full precision before and after: load flow, load flow with diversity and time series, each balanced and unbalanced.
+
+| Project | Change |
+| --- | --- |
+| `cov_earth_topology` | T5, T6 and 10 elements behind them: TN-S from T3 to TN-S from T5 and T6. L-G fault current share on HV side of T5 and T6: not shown before, 0.5773502691896257 after. Report: one row for each supplied part, and the electrode of B7 is RA instead of E |
+| `cov_generator_supply` | G42 and 12 elements behind it: TN-S from G41 to TN-S from G42. Report: one row for each generator |
+| All others | None |
+
+No current, voltage, time or rule verdict moves. Where the sources have different systems the verdicts do move: the example in the ADR (a TN-S and a TT source with an open coupler) gives X2 TT with 0.2 s instead of TN-S with 0.4 s, and E-02 passes.
+
+### Display and curve settings
+
+- **Result nodes after a second analysis**: in the app, a sheet that was seen before showed 0 of 8 result nodes after an analysis, an edit and a second analysis. It shows all 8 now, and the state is loaded once instead of twice.
+- **Curve settings**: the same settings of a curve give the same result in any order. A setting that the chosen curve type does not have is now always refused with a message; before, it was accepted in one of the two orders.
+- **Small corrections**: no result moves. The stored curve of an overload relay without instantaneous protection has one more empty entry (`model.json` of `sample__sample`).
+
+### Tests
+
+- Python, full suites: engine 3512 passed, 24 expected failures. Services 584 passed, 2 skipped, 2 failed; baseline and the other project suites 81 passed, 3 failed. The five failures are the differences above, which wait for the approval: `cov_earth_topology` and `cov_generator_supply` in both suites, `sample__sample` in the baseline.
+- `npm run check` (373 tests of EngineeringUI, 108 of the app) and the Storybook build pass.
+- Browser tests: 54 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
+- New tests were seen failing on the code before: 5 of 8 for the earthing system (the other 3 hold behaviour that must not change), the sheet test of the app and the browser test for the result nodes, and one of the two orders of the curve settings.
+- Not run: the sidecar build and its smoke test, `cargo check`, the desktop window, Windows and macOS.
