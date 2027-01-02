@@ -890,7 +890,8 @@ export interface CurveField {
   curve: string;
   caption: string;
   value: CurveData | null;
-  parameters: FieldPage;
+  /** `hidden`: while the parameter `code` has this value, `fields` do not apply. */
+  parameters: FieldPage & { hidden: { code: string; value: EuiFieldValue; fields: string[] }[] };
   loadable: boolean;
   /** Line protection curve only; null without short-circuit data. */
   let_through?: LetThroughView | null;

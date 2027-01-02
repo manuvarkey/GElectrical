@@ -1,35 +1,36 @@
-"""Each legacy user action maps to one service command with the same undo
-granularity and label (M4 acceptance; backend.md section 5, undo table).
+"""Each user action is one service command with one undo entry and its label
+(backend.md section 5, undo table).
 
-Every case performs the legacy action on a ProjectModel with the legacy
-``undo.Stack`` (the calls the GTK views make) and the service command on a
-runtime session loaded from the same file, then checks:
+Every case runs the command on a runtime session and checks:
 
-* one legacy undo entry and one service history entry, same label;
-* the stored document is the same after both (identity keys stripped);
-* service undo restores the initial document, redo the edited one.
+* one history entry with the label that is written in the case;
+* the stored document is the one that plain engine calls give on a project
+  loaded from the same file (identity keys stripped), so the command changes
+  nothing else;
+* undo restores the initial document, redo the edited one.
 """
 
 import copy
 
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.core import constants
 from gelectrical.core.database import load_database, validate_database_item
 from gelectrical.core.fields import get_fields_from_params, update_params_from_fields
-from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_field_multiple, group
 from gelectrical.model.project import ProjectModel
+from modern.backend.registry import load_services
+from modern.backend.services.common import change_label
 
 from conftest import MULTISHEET, strip_uids
 
 
-class Legacy:
+class Engine:
+    """A project that is changed with plain engine calls"""
+
     def __init__(self, filename):
-        self.stack = undo.Stack()
-        self.project = ProjectModel(stack=self.stack)
+        self.project = ProjectModel()
         persistence.load_project(self.project, filename)
-        self.stack.clear()
 
     def stored(self):
         settings, pages = self.project.get_model()
@@ -62,30 +63,30 @@ def index_of(project, codes, page=0, nth=0):
     return found[nth]
 
 
-# -- legacy actions (as the GTK views call the engine) and service commands --
+# -- the same action by engine calls and by a service command --
 
-def legacy_set_field(lg):
-    element = lg.dm()[index_of(lg.project, ('element_circuitbreaker',))]
-    get_undoable_set_field(lg.stack, None, element)('ref', 'UNDO-TEST')
+def engine_set_field(engine):
+    element = engine.dm()[index_of(engine.project, ('element_circuitbreaker',))]
+    element.set_text_field_value('ref', 'UNDO-TEST')
 
 
-def service_set_field(rt, lg):
-    uid = uid_at(rt, 0, index_of(lg.project, ('element_circuitbreaker',)))
+def service_set_field(rt, engine):
+    uid = uid_at(rt, 0, index_of(engine.project, ('element_circuitbreaker',)))
     return rt.call('drawing.set_fields', {'uids': [uid], 'values': {'ref': 'UNDO-TEST'}})
 
 
-def legacy_set_field_multiple(lg):
-    elements = [lg.dm()[index_of(lg.project, ('element_circuitbreaker',), nth=n)] for n in (0, 1)]
-    get_undoable_set_field_multiple(lg.stack, None, elements, copy.deepcopy(elements[0].fields))('ref', 'Q-TEST')
+def engine_set_field_multiple(engine):
+    for n in (0, 1):
+        engine.dm()[index_of(engine.project, ('element_circuitbreaker',), nth=n)].set_text_field_value('ref', 'Q-TEST')
 
 
-def service_set_field_multiple(rt, lg):
-    uids = [uid_at(rt, 0, index_of(lg.project, ('element_circuitbreaker',), nth=n)) for n in (0, 1)]
+def service_set_field_multiple(rt, engine):
+    uids = [uid_at(rt, 0, index_of(engine.project, ('element_circuitbreaker',), nth=n)) for n in (0, 1)]
     return rt.call('drawing.set_fields', {'uids': uids, 'values': {'ref': 'Q-TEST'}})
 
 
-def _legacy_insert(lg, code, x, y):
-    dm = lg.dm()
+def _engine_insert(engine, code, x, y):
+    dm = engine.dm()
     dm.set_floating_model_from_code(code)
     port = dm.get_port_around_coordinate(x, y, ignore_display_elements=True)
     if port is None:
@@ -94,132 +95,132 @@ def _legacy_insert(lg, code, x, y):
     dm.reset_floating_model()
 
 
-def legacy_insert(lg):
-    _legacy_insert(lg, 'element_load', 5003, 5011)
+def engine_insert(engine):
+    _engine_insert(engine, 'element_load', 5003, 5011)
 
 
-def service_insert(rt, lg):
+def service_insert(rt, engine):
     return rt.call('drawing.insert', {'sheet': sheet_uid(rt, 0), 'code': 'element_load', 'x': 5003, 'y': 5011})
 
 
-def _busbar_port(lg):
-    return lg.dm()[index_of(lg.project, ('element_busbar',))].get_ports_global()[0]
+def _busbar_port(engine):
+    return engine.dm()[index_of(engine.project, ('element_busbar',))].get_ports_global()[0]
 
 
-def legacy_insert_at_port(lg):
-    x, y = _busbar_port(lg)
-    _legacy_insert(lg, 'element_circuitbreaker', x + 1, y + 1)
+def engine_insert_at_port(engine):
+    x, y = _busbar_port(engine)
+    _engine_insert(engine, 'element_circuitbreaker', x + 1, y + 1)
 
 
-def service_insert_at_port(rt, lg):
-    x, y = _busbar_port(lg)
+def service_insert_at_port(rt, engine):
+    x, y = _busbar_port(engine)
     return rt.call('drawing.insert', {'sheet': sheet_uid(rt, 0), 'code': 'element_circuitbreaker',
                                       'x': x + 1, 'y': y + 1})
 
 
-def legacy_delete(lg):
-    lg.dm().delete_rows([0, 2])
+def engine_delete(engine):
+    engine.dm().delete_rows([0, 2])
 
 
-def service_delete(rt, lg):
+def service_delete(rt, engine):
     return rt.call('drawing.delete', {'uids': [uid_at(rt, 0, 0), uid_at(rt, 0, 2)]})
 
 
 WIRE = [[5005, 5010], [5005, 5100], [5200, 5100]]
 
 
-def legacy_wire(lg):
-    dm = lg.dm()
+def engine_wire(engine):
+    dm = engine.dm()
     for x, y in WIRE[:-1]:
         dm.add_wire_point(x, y)
     dm.make_wire_permenant(*WIRE[-1])
 
 
-def service_wire(rt, lg):
+def service_wire(rt, engine):
     return rt.call('drawing.add_wire', {'sheet': sheet_uid(rt, 0), 'points': WIRE})
 
 
-def _plain_indices(lg):
-    return [i for i, e in enumerate(lg.dm().elements) if e.code == 'element_load'][:2]
+def _plain_indices(engine):
+    return [i for i, e in enumerate(engine.dm().elements) if e.code == 'element_load'][:2]
 
 
-def legacy_assemble(lg):
-    dm = lg.dm()
-    lg.project.de_select_all()
-    for index in _plain_indices(lg):
+def engine_assemble(engine):
+    dm = engine.dm()
+    engine.project.de_select_all()
+    for index in _plain_indices(engine):
         dm.elements[index].set_selection(True)
     dm.add_assembly_from_selection()
-    lg.project.de_select_all()
+    engine.project.de_select_all()
 
 
-def service_assemble(rt, lg):
-    return rt.call('drawing.assemble', {'uids': [uid_at(rt, 0, i) for i in _plain_indices(lg)]})
+def service_assemble(rt, engine):
+    return rt.call('drawing.assemble', {'uids': [uid_at(rt, 0, i) for i in _plain_indices(engine)]})
 
 
-def legacy_ungroup(lg):
-    lg.dm().delete_rows([index_of(lg.project, ('element_assembly',))])
+def engine_ungroup(engine):
+    engine.dm().delete_rows([index_of(engine.project, ('element_assembly',))])
 
 
-def service_ungroup(rt, lg):
-    return rt.call('drawing.ungroup', {'uid': uid_at(rt, 0, index_of(lg.project, ('element_assembly',)))})
+def service_ungroup(rt, engine):
+    return rt.call('drawing.ungroup', {'uid': uid_at(rt, 0, index_of(engine.project, ('element_assembly',)))})
 
 
 def _renumber(mode):
-    def legacy(lg):
+    def by_engine(engine):
         if mode == 'Selected elements only':
             for index in (1, 3):
-                lg.dm().elements[index].set_selection(True)
-        lg.project.renumber_elements(mode)
-        lg.project.de_select_all()
+                engine.dm().elements[index].set_selection(True)
+        engine.project.renumber_elements(mode)
+        engine.project.de_select_all()
 
-    def service(rt, lg):
+    def by_service(rt, engine):
         params = {'mode': mode}
         if mode == 'Selected elements only':
             params['uids'] = [uid_at(rt, 0, 1), uid_at(rt, 0, 3)]
         return rt.call('drawing.renumber', params)
-    return legacy, service
+    return by_engine, by_service
 
 
-def legacy_add_sheet(lg):
-    lg.project.set_page(1)
-    lg.project.append_page(copy_selected_sheet=True)
+def engine_add_sheet(engine):
+    engine.project.set_page(1)
+    engine.project.append_page(copy_selected_sheet=True)
 
 
-def service_add_sheet(rt, lg):
+def service_add_sheet(rt, engine):
     return rt.call('drawing.add_sheet', {'copy_from': sheet_uid(rt, 1)})
 
 
-def legacy_remove_sheet(lg):
-    lg.project.remove_page(1)
+def engine_remove_sheet(engine):
+    engine.project.remove_page(1)
 
 
-def service_remove_sheet(rt, lg):
+def service_remove_sheet(rt, engine):
     return rt.call('drawing.remove_sheet', {'sheet': sheet_uid(rt, 1)})
 
 
-def legacy_reorder(lg):
-    lg.project.reorder_tab(2, 1)
+def engine_reorder(engine):
+    engine.project.reorder_tab(2, 1)
 
 
-def service_reorder(rt, lg):
+def service_reorder(rt, engine):
     return rt.call('drawing.reorder_sheet', {'sheet': sheet_uid(rt, 2), 'index': 1})
 
 
-def legacy_sheet_field(lg):
-    lg.dm().update_page_field('title', 'NEW TITLE')
+def engine_sheet_field(engine):
+    engine.dm().update_page_field('title', 'NEW TITLE')
 
 
-def service_sheet_field(rt, lg):
+def service_sheet_field(rt, engine):
     return rt.call('drawing.set_sheet_fields', {'sheet': sheet_uid(rt, 0), 'values': {'title': 'NEW TITLE'}})
 
 
-def legacy_project_settings(lg):
-    fields = copy.deepcopy(lg.project.get_project_fields(full=True))
+def engine_project_settings(engine):
+    fields = copy.deepcopy(engine.project.get_project_fields(full=True))
     fields['Information']['project_name']['value'] = 'Renamed project'
-    lg.project.update_project_fields(fields)
+    engine.project.update_project_fields(fields)
 
 
-def service_project_settings(rt, lg):
+def service_project_settings(rt, engine):
     return rt.call('project.set_settings', {'values': {'Information': {'project_name': 'Renamed project'}}})
 
 
@@ -229,70 +230,65 @@ NEW_PROFILES = {'load_prof_1': ['Flat', [{'mode': constants.GRAPH_DATATYPE_PROFI
                                          'xval': [0, 8, 18, 23], 'yval': [0.2, 1, 1, 0.2]}]]}
 
 
-def legacy_loadprofiles(lg):
-    lg.project.modify_loadprofiles(copy.deepcopy(NEW_PROFILES))
+def engine_loadprofiles(engine):
+    engine.project.modify_loadprofiles(copy.deepcopy(NEW_PROFILES))
 
 
-def service_loadprofiles(rt, lg):
+def service_loadprofiles(rt, engine):
     return rt.call('loadprofiles.set', {'profiles': NEW_PROFILES})
 
 
-def _cable(lg):
-    index = index_of(lg.project, ('element_line_cable',))
-    element = lg.dm()[index]
+def _cable(engine):
+    index = index_of(engine.project, ('element_line_cable',))
+    element = engine.dm()[index]
     data = load_database(element.database_path)
     # The cables of the project are laid in conduit (A1), and these items suit it. For others the
-    # service sets the laying method too, which the legacy action did not
+    # service sets the laying method too
     category = 'Cu PVC - In conduit'
     item = list(data[category])[-1]
     return index, element, data, category, item
 
 
-def legacy_library(lg):
-    index, element, data, category, item = _cable(lg)
+def engine_library(engine):
+    index, element, data, category, item = _cable(engine)
     validated = validate_database_item(element.fields, data[category][item], element.database_path)
-    setter = get_undoable_set_field(lg.stack, None, element)
-
-    class View:
-        stack = lg.stack
-    with group(View, 'Update data from database'):
-        for code, value in validated.items():
-            setter(code, value)
+    for code, value in validated.items():
+        element.set_text_field_value(code, value)
 
 
-def service_library(rt, lg):
-    index, element, data, category, item = _cable(lg)
+def service_library(rt, engine):
+    index, element, data, category, item = _cable(engine)
     return rt.call('library.apply', {'uid': uid_at(rt, 0, index), 'category': category, 'item': item})
 
 
-def _references(lg):
+def _references(engine):
     """Base reference on sheet 1 and every reference on other sheets (one of
     them carries a different reference code, so linking changes it)"""
-    first = (0, index_of(lg.project, ('element_reference',), page=0))
+    first = (0, index_of(engine.project, ('element_reference',), page=0))
     others = []
-    for page in range(1, len(lg.project.drawing_models)):
-        others += [(page, i) for i, e in enumerate(lg.project.drawing_models[page].elements)
+    for page in range(1, len(engine.project.drawing_models)):
+        others += [(page, i) for i, e in enumerate(engine.project.drawing_models[page].elements)
                    if e.code in constants.REFERENCE_CODES]
     return first, others
 
 
-def legacy_link(lg):
-    first, others = _references(lg)
-    selected = {p: [] for p in range(len(lg.project.drawing_models))}
+def engine_link(engine):
+    first, others = _references(engine)
+    selected = {p: [] for p in range(len(engine.project.drawing_models))}
     for page, index in others:
         selected[page].append(index)
-    lg.project.link_references(first, selected)
+    engine.project.link_references(first, selected)
 
 
-def service_link(rt, lg):
-    first, others = _references(lg)
+def service_link(rt, engine):
+    first, others = _references(engine)
     return rt.call('drawing.link_references', {'uid': uid_at(rt, *first),
                                                'targets': [uid_at(rt, *other) for other in others]})
 
 
-def _protection_change(lg):
-    index = index_of(lg.project, ('element_circuitbreaker',))
-    element = lg.dm()[index]
+def _protection_change(engine):
+    index = index_of(engine.project, ('element_circuitbreaker',))
+    element = engine.dm()[index]
     fields = get_fields_from_params(element.fields['pcurve_l']['value']['parameters'])
     for code, field in fields.items():
         if not field.get('status_enable', True):
@@ -306,77 +302,51 @@ def _protection_change(lg):
     raise AssertionError('no editable protection parameter')
 
 
-def legacy_protection(lg):
-    index, element, code, value = _protection_change(lg)
+def engine_protection(engine):
+    index, element, code, value = _protection_change(engine)
     data_new = copy.deepcopy(element.fields['pcurve_l']['value'])
     fields = get_fields_from_params(data_new['parameters'])
     fields[code]['value'] = value
     update_params_from_fields(data_new['parameters'], fields)
-    setter = get_undoable_set_field(lg.stack, None, element)
-
-    class View:
-        stack = lg.stack
-    with group(View, 'Update protection parameters - ' + element.name):
-        setter('pcurve_l', data_new)
+    element.set_text_field_value('pcurve_l', data_new)
 
 
-def service_protection(rt, lg):
-    index, element, code, value = _protection_change(lg)
+def service_protection(rt, engine):
+    index, element, code, value = _protection_change(engine)
     return rt.call('protection.set_parameters', {'uid': uid_at(rt, 0, index), 'curve': 'pcurve_l',
                                                  'parameters': {code: value}})
 
 
-def _cables(lg):
-    """Two cables (legacy multiple selection) and the last item of their database"""
-    first = index_of(lg.project, ('element_line_cable',))
-    second = index_of(lg.project, ('element_line_cable',), nth=1)
-    index, element, data, category, item = _cable(lg)
+def _cables(engine):
+    """Two cables (multiple selection) and the last item of their database"""
+    first = index_of(engine.project, ('element_line_cable',))
+    second = index_of(engine.project, ('element_line_cable',), nth=1)
+    index, element, data, category, item = _cable(engine)
     return first, second, data, category, item
 
 
-def legacy_library_multiple(lg):
-    """Legacy DatabaseView applying through the multiple-selection field view"""
-    first, second, data, category, item = _cables(lg)
-    elements = [lg.dm()[first], lg.dm()[second]]
+def engine_library_multiple(engine):
+    first, second, data, category, item = _cables(engine)
+    elements = [engine.dm()[first], engine.dm()[second]]
     validated = validate_database_item(elements[0].fields, data[category][item], elements[0].database_path)
-    setter = get_undoable_set_field_multiple(lg.stack, None, elements, copy.deepcopy(elements[0].fields))
-
-    class View:
-        stack = lg.stack
-    with group(View, 'Update data from database'):
+    for element in elements:
         for code, value in validated.items():
-            setter(code, value)
+            element.set_text_field_value(code, value)
 
 
-def service_library_multiple(rt, lg):
-    first, second, data, category, item = _cables(lg)
+def service_library_multiple(rt, engine):
+    first, second, data, category, item = _cables(engine)
     uids = [uid_at(rt, 0, first), uid_at(rt, 0, second)]
     return rt.call('library.apply', {'uid': uids[0], 'uids': uids, 'category': category, 'item': item})
 
 
-def legacy_curve_parameters(lg):
-    """Legacy properties pane: Edit parameters dialog, then set_field of the data field"""
-    index, element, code, value = _protection_change(lg)
-    data_new = copy.deepcopy(element.fields['pcurve_l']['value'])
-    fields = get_fields_from_params(data_new['parameters'])
-    fields[code]['value'] = value
-    update_params_from_fields(data_new['parameters'], fields)
-    get_undoable_set_field(lg.stack, None, element)('pcurve_l', data_new)
-
-
-def service_curve_parameters(rt, lg):
-    index, element, code, value = _protection_change(lg)
-    return rt.call('protection.set_parameters', {'uid': uid_at(rt, 0, index), 'curve': 'pcurve_l',
-                                                 'parameters': {code: value}, 'source': 'properties'})
-
-
-def _curve_file(lg, tmp=[]):
+def _curve_file(engine, tmp=[]):
     """A curve file holding another breaker's line protection (custom breaker)"""
     import json
     import tempfile
-    index = index_of(lg.project, ('element_circuitbreaker',))
-    other = index_of(lg.project, ('element_circuitbreaker',), nth=1)
-    data = copy.deepcopy(lg.dm()[other].fields['pcurve_l']['value'])
+    index = index_of(engine.project, ('element_circuitbreaker',))
+    other = index_of(engine.project, ('element_circuitbreaker',), nth=1)
+    data = copy.deepcopy(engine.dm()[other].fields['pcurve_l']['value'])
     if not tmp:
         handle = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8')
         json.dump(data, handle)
@@ -385,50 +355,46 @@ def _curve_file(lg, tmp=[]):
     return index, data, tmp[0]
 
 
-def legacy_curve_file(lg):
-    index, data, path = _curve_file(lg)
-    element = lg.dm()[index]
-    element.set_text_field_value('custom', True)   # set up outside the measured action
-    lg.stack.clear()
-    get_undoable_set_field(lg.stack, None, element)('pcurve_l', data)
+def engine_curve_file(engine):
+    index, data, path = _curve_file(engine)
+    element = engine.dm()[index]
+    element.set_text_field_value('custom', True)   # the set-up
+    element.set_text_field_value('pcurve_l', data)
 
 
-def service_curve_file(rt, lg):
-    index, data, path = _curve_file(lg)
-    uid = uid_at(rt, 0, index)
-
-    def setup():
-        element = rt.get_session().project.drawing_models[0].elements[index]
-        element.set_text_field_value('custom', True)
-    rt.run_on_owner(setup).result()
-    return rt.call('protection.load_curve_file', {'uid': uid, 'curve': 'pcurve_l', 'path': path})
+def service_curve_file(rt, engine):
+    index, data, path = _curve_file(engine)
+    return rt.call('protection.load_curve_file', {'uid': uid_at(rt, 0, index), 'curve': 'pcurve_l', 'path': path})
 
 
-def _profile_load(lg):
-    index = index_of(lg.project, constants.LOADPROFILE_CODES)
+def setup_curve_file(rt, engine):
+    uid = uid_at(rt, 0, index_of(engine.project, ('element_circuitbreaker',)))
+    rt.call('drawing.set_fields', {'uids': [uid], 'values': {'custom': True}})
+
+
+def _profile_load(engine):
+    index = index_of(engine.project, constants.LOADPROFILE_CODES)
     return index, 'load_prof_2'
 
 
-def legacy_load_profile_choice(lg):
-    lg.project.modify_loadprofiles(copy.deepcopy(NEW_PROFILES))
-    lg.stack.clear()
-    index, key = _profile_load(lg)
-    get_undoable_set_field(lg.stack, None, lg.dm()[index])('load_profile', key)
+def engine_load_profile_choice(engine):
+    engine.project.modify_loadprofiles(copy.deepcopy(NEW_PROFILES))
+    index, key = _profile_load(engine)
+    engine.dm()[index].set_text_field_value('load_profile', key)
 
 
-def service_load_profile_choice(rt, lg):
-    index, key = _profile_load(lg)
-    rt.run_on_owner(lambda: rt.get_session().project.modify_loadprofiles(copy.deepcopy(NEW_PROFILES))).result()
+def service_load_profile_choice(rt, engine):
+    index, key = _profile_load(engine)
     return rt.call('drawing.set_fields', {'uids': [uid_at(rt, 0, index)], 'values': {'load_profile': key}})
 
 
-def legacy_paste(lg):
-    dm = lg.dm()
-    lg.project.de_select_all()
+def engine_paste(engine):
+    dm = engine.dm()
+    engine.project.de_select_all()
     for index in (1, 2):
         dm.elements[index].set_selection(True)
     text = dm.get_clipboard_text()
-    lg.project.de_select_all()
+    engine.project.de_select_all()
     elements, assembly_dict = dm.elements_from_clipboard(text)
     dm.add_floating_model(elements, assembly_dict)
     dm.floating_model.set_coordinates(*dm.get_grid_point(6007, 6013))
@@ -436,83 +402,167 @@ def legacy_paste(lg):
     dm.reset_floating_model()
 
 
-def service_paste(rt, lg):
+def service_paste(rt, engine):
     text = rt.call('drawing.copy', {'uids': [uid_at(rt, 0, 1), uid_at(rt, 0, 2)]})['text']
     return rt.call('drawing.paste', {'sheet': sheet_uid(rt, 0), 'text': text, 'x': 6007, 'y': 6013})
 
 
+# -- variants of the labels --------------------------------------------------------
+
+def engine_set_two_fields(engine):
+    element = engine.dm()[index_of(engine.project, ('element_circuitbreaker',))]
+    element.set_text_field_value('ref', 'UNDO-TEST')
+    element.set_text_field_value('custom', True)
+
+
+def service_set_two_fields(rt, engine):
+    uid = uid_at(rt, 0, index_of(engine.project, ('element_circuitbreaker',)))
+    return rt.call('drawing.set_fields', {'uids': [uid], 'values': {'ref': 'UNDO-TEST', 'custom': True}})
+
+
+def engine_earthing_system(engine):
+    element = engine.dm()[index_of(engine.project, ('element_grid',))]
+    element.set_text_field_value('earthing_system', 'IT')
+    engine.project.apply_earthing_preset(element)
+
+
+def service_earthing_system(rt, engine):
+    uid = uid_at(rt, 0, index_of(engine.project, ('element_grid',)))
+    return rt.call('drawing.set_fields', {'uids': [uid], 'values': {'earthing_system': 'IT'}})
+
+
+def engine_delete_two_sheets(engine):
+    engine.dm(1).delete_rows([1, 4])
+    engine.dm(0).delete_rows([2])
+
+
+def service_delete_two_sheets(rt, engine):
+    return rt.call('drawing.delete', {'uids': [uid_at(rt, 1, 1), uid_at(rt, 0, 2), uid_at(rt, 1, 4)]})
+
+
+def engine_edit_wire(engine):
+    engine_wire(engine)   # the set-up
+    engine.dm().delete_rows([-1])
+    engine.dm().add_wire_point(5005, 5010)
+    engine.dm().make_wire_permenant(5300, 5010)
+
+
+def service_edit_wire(rt, engine):
+    last = len(rt.call('drawing.sheet', {'sheet': sheet_uid(rt, 0)})['elements']) - 1
+    return rt.call('drawing.edit_wire', {'uid': uid_at(rt, 0, last), 'points': [[5005, 5010], [5300, 5010]]})
+
+
+def engine_extend_assembly(engine):
+    engine.project.de_select_all()
+    for index in (1, 3, index_of(engine.project, ('element_assembly',))):
+        engine.dm().elements[index].set_selection(True)
+    engine.dm().add_assembly_from_selection()
+    engine.project.de_select_all()
+
+
+def service_extend_assembly(rt, engine):
+    indexes = (1, 3, index_of(engine.project, ('element_assembly',)))
+    return rt.call('drawing.assemble', {'uids': [uid_at(rt, 0, index) for index in indexes]})
+
+
+def engine_sheet_fields(engine):
+    engine.dm().update_page_field('title', 'NEW TITLE')
+    engine.dm().update_page_field('page_size', 'A1')
+
+
+def service_sheet_fields(rt, engine):
+    return rt.call('drawing.set_sheet_fields', {'sheet': sheet_uid(rt, 0),
+                                                'values': {'title': 'NEW TITLE', 'page_size': 'A1'}})
+
+
+# (name, label, engine calls, command, command that prepares the project)
 CASES = [
-    ('set_field', legacy_set_field, service_set_field),
-    ('set_field_multiple', legacy_set_field_multiple, service_set_field_multiple),
-    ('insert', legacy_insert, service_insert),
-    ('insert_at_port', legacy_insert_at_port, service_insert_at_port),
-    ('paste', legacy_paste, service_paste),
-    ('delete', legacy_delete, service_delete),
-    ('add_wire', legacy_wire, service_wire),
-    ('assemble', legacy_assemble, service_assemble),
-    ('ungroup_by_delete', legacy_ungroup, service_ungroup),
-    ('renumber_all', *_renumber('All')),
-    ('renumber_new', *_renumber('New elements only')),
-    ('renumber_selected', *_renumber('Selected elements only')),
-    ('add_sheet', legacy_add_sheet, service_add_sheet),
-    ('remove_sheet', legacy_remove_sheet, service_remove_sheet),
-    ('reorder_sheet', legacy_reorder, service_reorder),
-    ('sheet_field', legacy_sheet_field, service_sheet_field),
-    ('project_settings', legacy_project_settings, service_project_settings),
-    ('loadprofiles', legacy_loadprofiles, service_loadprofiles),
-    ('library_apply', legacy_library, service_library),
-    ('link_references', legacy_link, service_link),
-    ('protection_parameters', legacy_protection, service_protection),
-    ('library_apply_multiple', legacy_library_multiple, service_library_multiple),
-    ('curve_parameters_properties', legacy_curve_parameters, service_curve_parameters),
+    ('set_field', 'Change Reference of Circuit Breaker', engine_set_field, service_set_field, None),
+    ('set_field_multiple', 'Change Reference of 2 elements',
+     engine_set_field_multiple, service_set_field_multiple, None),
+    ('set_two_fields', 'Change 2 fields of Circuit Breaker', engine_set_two_fields, service_set_two_fields, None),
+    ('earthing_system_with_preset', 'Change Earthing system of External Grid',
+     engine_earthing_system, service_earthing_system, None),
+    ('load_profile_choice', 'Change Load Profile of Load 3ph',
+     engine_load_profile_choice, service_load_profile_choice, service_loadprofiles),
+    ('insert', 'Insert element', engine_insert, service_insert, None),
+    ('insert_at_port', 'Insert element', engine_insert_at_port, service_insert_at_port, None),
+    ('paste', 'Insert 2 elements', engine_paste, service_paste, None),
+    ('delete', 'Delete 2 elements', engine_delete, service_delete, None),
+    ('delete_on_two_sheets', 'Delete 3 elements', engine_delete_two_sheets, service_delete_two_sheets,
+     None),
+    ('add_wire', 'Draw wire', engine_wire, service_wire, None),
+    ('edit_wire', 'Change wire', engine_edit_wire, service_edit_wire, service_wire),
+    ('assemble', 'Group elements', engine_assemble, service_assemble, None),
+    ('extend_assembly', 'Group elements', engine_extend_assembly, service_extend_assembly, None),
+    ('ungroup', 'Ungroup elements', engine_ungroup, service_ungroup, None),
+    ('link_references', 'Link references', engine_link, service_link, None),
+    ('renumber_all', 'Renumber elements', *_renumber('All'), None),
+    ('renumber_new', 'Renumber elements', *_renumber('New elements only'), None),
+    ('renumber_selected', 'Renumber elements', *_renumber('Selected elements only'), None),
+    ('add_sheet', 'Add sheet', engine_add_sheet, service_add_sheet, None),
+    ('remove_sheet', 'Delete sheet', engine_remove_sheet, service_remove_sheet, None),
+    ('reorder_sheet', 'Move sheet', engine_reorder, service_reorder, None),
+    ('sheet_field', 'Change Title of sheet', engine_sheet_field, service_sheet_field, None),
+    ('sheet_fields', 'Change 2 fields of sheet', engine_sheet_fields, service_sheet_fields, None),
+    ('project_settings', 'Change project settings', engine_project_settings, service_project_settings, None),
+    ('loadprofiles', 'Change load profiles', engine_loadprofiles, service_loadprofiles, None),
+    ('library_apply', 'Load from database', engine_library, service_library, None),
+    ('library_apply_multiple', 'Load from database', engine_library_multiple, service_library_multiple, None),
+    ('protection_parameters', 'Change Line Protection of Circuit Breaker', engine_protection, service_protection,
+     None),
+    ('curve_file', 'Change Line Protection of Circuit Breaker',
+     engine_curve_file, service_curve_file, setup_curve_file),
 ]
 
-# Actions that need a set-up change first (not part of the measured entry)
-SETUP_CASES = [
-    ('curve_file', legacy_curve_file, service_curve_file),
-    ('load_profile_choice', legacy_load_profile_choice, service_load_profile_choice),
-]
 
-
-@pytest.mark.parametrize('name, legacy_action, service_action', CASES, ids=[c[0] for c in CASES])
-def test_service_command_matches_legacy_action(runtime, name, legacy_action, service_action):
-    legacy = Legacy(MULTISHEET)
-    initial = legacy.stored()
+@pytest.mark.parametrize('name, label, engine_action, command, prepare', CASES, ids=[c[0] for c in CASES])
+def test_one_entry_with_its_label(runtime, events, name, label, engine_action, command, prepare):
     runtime.call('project.open', {'path': MULTISHEET})
-    assert service_stored(runtime) == initial
-
-    legacy_action(legacy)
-    assert legacy.stack.undocount() == 1, 'legacy action is not one undo entry'
-    legacy_label = legacy.stack.undotext()[len('Undo '):]
-    edited = legacy.stored()
+    if prepare:
+        prepare(runtime, Engine(MULTISHEET))
+    initial, entries = service_stored(runtime), runtime.call('history.state')['undo_count']
+    engine = Engine(MULTISHEET)
+    engine_action(engine)
+    edited = engine.stored()
     assert edited != initial
 
-    reference = Legacy(MULTISHEET)   # fresh legacy copy for the service-side lookups
-    result = service_action(runtime, reference)
-    assert result['label'] == legacy_label
+    del events[:]
+    result = command(runtime, Engine(MULTISHEET))   # a fresh project for the lookups
+    assert result['label'] == label
+    assert [(event['event'], event['label']) for event in events] == [('changed', label)]
     history = runtime.call('history.state')
-    assert history['undo_count'] == 1
-    assert history['undo_text'] == 'Undo ' + legacy_label
+    assert history['undo_count'] == entries + 1
+    assert history['undo_text'] == 'Undo ' + label
     assert service_stored(runtime) == edited
 
-    undone = runtime.call('history.undo')
-    assert undone['label'] == 'Undo ' + legacy_label
+    assert runtime.call('history.undo')['label'] == 'Undo ' + label
     assert service_stored(runtime) == initial
-    runtime.call('history.redo')
+    assert runtime.call('history.redo')['label'] == 'Redo ' + label
     assert service_stored(runtime) == edited
-    # Not compared: the legacy undo itself (deleting element 0 and undoing
-    # re-appends it at the end, insert_element_at_index treats 0 as append)
+
+
+def test_every_command_has_a_label():
+    """Commands without a fixed label give it while they run. Each of them has a test in this file: add one for a new command"""
+    without = {name for name, method in load_services().items() if method.kind == 'command' and not method.label}
+    assert without == {
+        'drawing.set_fields', 'drawing.paste', 'drawing.delete', 'drawing.move', 'drawing.set_sheet_fields',
+        'protection.set_parameters', 'protection.load_curve_file'}
+
+
+def test_label_shows_the_caption_on_one_line():
+    fields = {'closed': {'caption': 'Closed ?'}, 'area': {'caption': 'CPE nominal\ncross-sectional area'}}
+    assert change_label(fields, ['closed'], 'Switch') == 'Change Closed of Switch'
+    assert change_label(fields, ['area'], '3 elements') == 'Change CPE nominal cross-sectional area of 3 elements'
 
 
 def test_move_is_one_entry_and_keeps_order(runtime):
-    """Changed (documented): the legacy drag deletes the element and inserts
-    a copy at the end of the list (two undo entries); ``drawing.move``
-    moves in place as one entry ``Move element(s)``."""
+    """``drawing.move`` moves in place, so the element keeps its position in the list"""
     runtime.call('project.open', {'path': MULTISHEET})
     sheet = runtime.call('drawing.sheet', {'sheet': sheet_uid(runtime, 0)})
     target = sheet['elements'][1]
     result = runtime.call('drawing.move', {'uids': [target['uid']], 'dx': 32, 'dy': 16})
-    assert result['label'] == 'Move element(s)'
+    assert result['label'] == 'Move element'
     after = runtime.call('drawing.sheet', {'sheet': sheet_uid(runtime, 0)})
     assert [e['uid'] for e in after['elements']] == [e['uid'] for e in sheet['elements']]
     moved = after['elements'][1]
@@ -521,22 +571,3 @@ def test_move_is_one_entry_and_keeps_order(runtime):
     runtime.call('history.undo')
     again = runtime.call('drawing.sheet', {'sheet': sheet_uid(runtime, 0)})
     assert (again['elements'][1]['x'], again['elements'][1]['y']) == (target['x'], target['y'])
-
-
-@pytest.mark.parametrize('name, legacy_action, service_action', SETUP_CASES, ids=[c[0] for c in SETUP_CASES])
-def test_service_command_after_setup_matches_legacy_action(runtime, name, legacy_action, service_action):
-    legacy = Legacy(MULTISHEET)
-    runtime.call('project.open', {'path': MULTISHEET})
-    legacy_action(legacy)
-    assert legacy.stack.undocount() == 1, 'legacy action is not one undo entry'
-    legacy_label = legacy.stack.undotext()[len('Undo '):]
-    edited = legacy.stored()
-
-    result = service_action(runtime, Legacy(MULTISHEET))
-    assert result['label'] == legacy_label
-    assert runtime.call('history.state')['undo_count'] == 1
-    assert service_stored(runtime) == edited
-    runtime.call('history.undo')
-    assert service_stored(runtime) != edited
-    runtime.call('history.redo')
-    assert service_stored(runtime) == edited

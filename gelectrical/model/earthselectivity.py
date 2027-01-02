@@ -22,8 +22,9 @@ All currents are in A, at the lower device.
 from dataclasses import dataclass, field
 from typing import Optional
 
+from ..core.protection import releases
 from .protectionduty import (Releases, curve_clearing_time, earth_fault_at, largest, node_faults, only_switches, refer,
-                             releases, result_value)
+                             result_value)
 from .selectivity import (CURVE_TIME_LIMIT, METHOD_CURVES, NOT_PROVEN, NOT_SELECTIVE, RESULT_NONE, RESULT_PARTIAL,
                           RESULT_TOTAL, SELECTIVE, Device, Pair, break_currents, curve_currents, earliest_trip,
                           first_failure, line_status, short_circuit_method, split_range)

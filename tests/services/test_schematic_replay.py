@@ -17,7 +17,7 @@ exactly these commands.
 import json
 import os
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.model.project import ProjectModel
 
@@ -74,7 +74,7 @@ class Legacy:
     with fixture identifiers tracked through list positions"""
 
     def __init__(self):
-        self.project = ProjectModel(stack=undo.Stack())
+        self.project = ProjectModel()
         persistence.load_project(self.project, SAMPLE)
         self.ids = [['s%de%d' % (p, k) for k in range(len(d.elements))]
                     for p, d in enumerate(self.project.drawing_models)]

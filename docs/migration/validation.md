@@ -737,7 +737,7 @@ Status: **implemented; custom SVG accepted by the owner 2026-11-29 (ADR
 at the time of this entry.
 
 - Scope: [plan M7](implementation-plan.md#m7--schematic-editor-proof-of-concept-poc-5);
-  implementation in [schematic editor §7](../architecture/schematic-editor.md#7-m7-proof-of-concept-current);
+  implementation in [schematic editor §7](../architecture/schematic-editor.md#7-m7-proof-of-concept-historical);
   criteria table and recommendation in [ADR 0005](../decisions/0005-schematic-library.md).
 - Engine change (additive, no engineering result affected): new
   `gelectrical/symbols/scene.py`; `TextBackend.layout_lines()` (Cairo
@@ -7448,3 +7448,193 @@ P-04 and P-05 of the device itself, and of the one below where no other device i
 - Python, full suites on the final code: engine 3503 passed, 24 expected failures (one of them, a test of the replaced rule in `test_protection_parts.py`, was corrected after the run and then run again); services, baseline and the other project suites 660 passed, 2 skipped.
 - Each new test was seen failing on the code before its correction, except those that hold behaviour that must not change.
 - Not run: `npm run check`, browser tests and Storybook build (no file of the frontend and no data type of the protocol changed, only one description), the sidecar build and its smoke test, `cargo check`, the desktop window.
+
+## 2027-01-01 — Findings F8, F10, F12, F13 and F17 of the evaluation of the code structure (branch `claude/structure-step-3`)
+
+*Current.* [Evaluation](../audits/2027-01-01-code-structure.md). No calculated value, rule verdict or saved file changes. In `tests/baseline/` only two texts change, both approved by the owner: the caption "% Loading (max) (max)" is now "% Loading (max)" (145 places in 25 files, taken in with `baseline-accept-wording`), and the axis title "PF ()" is now "PF" (see below).
+
+- **F8**, statistics of a time series as numbers: the results and the report HTML of four projects (sample, voltage_test, cov_advanced and cov_earthing) are the same before and after, apart from the new numbers. Saved projects hold no results, so old files need nothing.
+- **F10**, one function builds a network; **F13**, the earthing presets are chosen in the engine; **F17**, small repetitions: the results and rule verdicts of all sample and test projects, load flow balanced and unbalanced, have 0 differences at full precision against `master`.
+- **F12**, one search of the library for the app and the assistant. The app now finds words in any order too. Found: 16a 19, 6a 15, mcb 16a 9, l&t mcb 27 breakers; 630kva 11kv 10 transformers.
+- **F17**, the nine build scripts of test projects write the same project as before, apart from ids and dates.
+
+Three corrections of the display go with it:
+
+- A number or unit of a result no longer breaks inside. Checked with a time series in the app in both themes, at the panel widths 160, 380 and 560. In a narrow panel min, mean and max stand below each other.
+- "% Loading (max)": no other caption, tooltip or message of the baseline projects has a doubled word.
+- The axis title of a graph without a unit has no empty brackets: "PF", not "PF ()", in the app and in the report. This is a one-time update of the baseline approved by the owner (512 places in 39 files, [section 6.1](regression-baseline.md#61-pending-baseline-update-current)).
+
+### Tests
+
+- Python, full suites: engine 3504 passed, 24 expected failures; services 584 passed, 2 skipped; baseline 84 passed. One baseline test failed first, as the new caption of `edge__unusual_values` was not taken in yet; it was run again after that.
+- `npm run check` (373 tests of EngineeringUI, 107 of the app) and the Storybook build pass.
+- Browser tests: 53 passed, 2 failed, both "labels stay inside their element boxes". They fail on `master` in the same container too; the cause was not looked for. The container has an older Chromium than the one Playwright asks for.
+- The new tests of F8, F12, F13 and the three corrections were seen failing on the code before.
+- Not run: the sidecar build and its smoke test, `cargo check`, the desktop window, Windows and macOS.
+
+## 2027-01-02 — Three corrections of the code study (branch `claude/study-corrections`)
+
+*Current. The moved values were approved by the owner on 2027-01-02 and `tests/baseline/` is updated, 15 files ([regression baseline 6.1](regression-baseline.md#61-pending-baseline-update-current)).*
+
+### Earthing system behind an open device
+
+[ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md). Results, rule verdicts and report texts of the 26 sample and test projects were compared at full precision before and after: load flow, load flow with diversity and time series, each balanced and unbalanced.
+
+| Project | Change |
+| --- | --- |
+| `cov_earth_topology` | T5, T6 and 10 elements behind them: TN-S from T3 to TN-S from T5 and T6. L-G fault current share on HV side of T5 and T6: not shown before, 0.5773502691896257 after. Report: one row for each supplied part, and the electrode of B7 is RA instead of E |
+| `cov_generator_supply` | G42 and 12 elements behind it: TN-S from G41 to TN-S from G42. Report: one row for each generator |
+| All others | None |
+
+No current, voltage, time or rule verdict moves. Where the sources have different systems the verdicts do move: the example in the ADR (a TN-S and a TT source with an open coupler) gives X2 TT with 0.2 s instead of TN-S with 0.4 s, and E-02 passes.
+
+The update was made with `baseline-capture` on the same container before and after the corrections. Only the values that differ between these two captures went into the stored files, so that last digits that differ between computers stay as they were. The stored files before and after the update differ only in the values above.
+
+### Display and curve settings
+
+- **Result nodes after a second analysis**: in the app, a sheet that was seen before showed 0 of 8 result nodes after an analysis, an edit and a second analysis. It shows all 8 now, and the state is loaded once instead of twice.
+- **Curve settings**: the same settings of a curve give the same result in any order. A setting that the chosen curve type does not have is now always refused with a message; before, it was accepted in one of the two orders. The curve dialog hides such settings as soon as the type is chosen, and does not send them; a typed value is kept for when the type is chosen again. Sending the stored type again no longer sets its settings back to their defaults (a stored Tr of 10 s became 16 s).
+- **Small corrections**: no result moves. The stored curve of an overload relay without instantaneous protection has one more empty entry (`model.json` of `sample__sample`).
+
+### Tests
+
+- Python, full suites: engine 3512 passed, 24 expected failures. Services 584 passed, 2 skipped, 2 failed; baseline and the other project suites 81 passed, 3 failed. These runs were before the update of the baseline, and the five failures are the differences above: `cov_earth_topology` and `cov_generator_supply` in both suites, `sample__sample` in the baseline.
+- `npm run check` (373 tests of EngineeringUI, 108 of the app) and the Storybook build pass.
+- Browser tests: 54 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
+- New tests were seen failing on the code before: 5 of 8 for the earthing system (the other 3 hold behaviour that must not change), the sheet test of the app and the browser test for the result nodes, and one of the two orders of the curve settings.
+- Not run: the sidecar build and its smoke test, `cargo check`, the desktop window, Windows and macOS.
+- Curve dialog, added after these runs: the service tests of the protocol and the protection, `npm run check`, and the 11 browser tests of the property dialogs pass. The new browser test was seen failing with the old dialog.
+
+### Sources out of service (C197)
+
+[ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md) section 4. The same 26 projects, runs and comparison. The moved values were approved by the owner on 2027-01-02 and `tests/baseline/` is updated in the same way, 13 files. Only `cov_earth_topology` moves, where the generator G5 is out of service on the board of T3:
+
+- T3: L-G fault current share on HV side, not shown before, 0.5773502691896257 after.
+- E-02: G5 is no longer listed, it passed before. No other verdict moves, and no current, voltage or time.
+- Report: T3 alone in the row of the sources, and the electrode of B4 is RA instead of E.
+
+Tests on the code with all corrections of this entry:
+
+- Python: engine 3520 passed, 24 expected failures; services 588 passed, 2 skipped, 1 failed; baseline and the other project suites 83 passed, 1 failed. Both failures are `cov_earth_topology` with the values above, before the update of the baseline; they pass after it.
+- `npm run check` (373 and 108 tests) and the Storybook build pass. Browser tests: 55 passed, 2 failed, the same two label tests as above.
+- Not run: the sidecar build and its smoke test, `cargo check`, the desktop window, Windows and macOS.
+
+## 2027-01-02 — Findings F6 and F7 of the evaluation of the code structure (branch `claude/structure-step-4`)
+
+*Current.* [Evaluation](../audits/2027-01-01-code-structure.md). A refactoring: no calculated value, rule verdict, saved file or message of the app changes, and `tests/baseline/` is unchanged. All comparisons are with `master` at 8d2cf22e.
+
+- **F6**: `persistence.migrations.current_form` is the one place with the versions and the order of the steps. Files (`load_stored`) and blocks use it, and `ProjectModel.set_model` takes the current form only. The mapping of file version 1, its constants, the texts 0.8 and `>8` of an IEC cable and the system voltages of older transformers moved to `persistence`.
+- **F7**: the trip curves and the makers' short-circuit data moved from `model` to `core`. The layer test covers all packages of the engine, with three exceptions. It was seen failing with a wrong import at the top of a module and with one inside a function.
+
+### Loading
+
+The complete loaded model (fields, networks, settings, load profiles, sheets), the file written from it, and the answer or error of the app were compared for 1492 files, with 270 readings of blocks: 3254 results. The files are the sample and test projects, the blocks, the files made in tests, all project files in the history of the repository, and copies of the projects made as each file version, with old values and with damaged parts.
+
+- No loaded model, saved file or message of the app differs.
+- For 9 files with damaged parts the internal Python error is another one (`AttributeError` in place of `TypeError`). The app shows the same message for them as before, and only the log has the internal one.
+
+### Results
+
+Results and rule verdicts of 26 projects (`sample_files`, `tests/projects`, `circuit_phases`, `neutral_faults`) at full precision, balanced and unbalanced: 41748 values, all identical.
+
+### Start time
+
+From the start of the backend to the answer to `session.list`, 20 starts each in turn: median 0.417 s before, 0.412 s after.
+
+### Tests
+
+- Baseline and its wording tests: 84 passed.
+- Sidecar: the build and its smoke test pass (Linux). The spec needs no change, as it collects all modules of the engine.
+- Engine: 3519 passed, 24 expected failures (the same number as before), 3 failed. The three were one test file that still looked for the short-circuit data in `model`; it was corrected and passes. The full suite was not repeated, as only that file changed.
+- Services: 589 passed, 2 skipped, as before.
+- Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
+- The generated protocol documents and schemas are unchanged.
+- Not run: `npm run check` and the Storybook build (no frontend file and no DTO changed), `cargo check`, the desktop window, Windows and macOS.
+
+## 2027-01-02 — Findings F16, F11 and F14 of the evaluation of the code structure (branch `claude/structure-step-5`)
+
+*Current.* [Evaluation](../audits/2027-01-01-code-structure.md). A refactoring: no result, rule verdict or message of a rule changes. All comparisons are with `master` at 09e588f8.
+
+- **F16**: `tests/services/test_undo_of_every_part.py` changes each stored part of a project, undoes and redoes it twice, and compares the complete project. It found no fault. It was seen failing with each of seven parts taken out of the copy, the comparison or the restoring of the snapshot (21 cases). The repeated list of parts stays, as the test guards it.
+- **F11**: `Line` is the base of all lines, and `GenericLine` is the generic line with the code `element_line`.
+- **F14**: the line types and the protective conductors of a cable have names in place of positions in a list. The stored texts are the same.
+- **Load profiles**: loading gives an element that names no profile of its project the first one, which was used for it before. Deleting a profile in use does the same in its own undo step. Before, the elements kept the name of the deleted profile.
+- **`export_results`**: the unused setting is removed, and loading drops it. A command that names it is refused as before, now as an unknown field. The settings in the user folder never had it.
+
+### Element types
+
+All 32 element types and 4806 combinations of choices of the lines (fields, order, captions, values, data for the analysis) are identical.
+
+### Loading
+
+The loaded model, the file written from it and the answer of the app were compared for 632 files and 90 blocks: the sample and test projects, files made in tests, and copies of the projects made as each file version, with old values and with damaged parts. The only differences:
+
+- `export_results` is not in the model and the written file any more (501 files).
+- `load_profile` was 0, the name of a profile that is not there, or a damaged value, and is the first profile of the project now.
+
+The 131 files that cannot be opened are refused by both, with the same error and message. The 90 blocks are identical. The history of the repository was available for its last 50 commits only; it holds no other version of a project file.
+
+### Results
+
+26 projects (`sample_files`, `tests/projects`, `circuit_phases`, `neutral_faults`), balanced and unbalanced, compared at full precision: 41748 results and rule verdicts, and 292043 values of the time series, all identical. The time series of the empty project stops with the same error in both.
+
+### Baseline
+
+Parts F16, F11 and F14 pass the unchanged baseline (84 passed). For the two changes of stored data `model.json` of 24 projects is updated, approved by the owner on 2027-01-02: 24 entries `export_results` removed and 9 load profiles set ([regression baseline](regression-baseline.md) section 6.1). A comparison of the old and new files that allows only these 33 entries passes.
+
+### Tests
+
+- Engine: 3525 passed, 24 expected failures (the same number as before).
+- Services: 612 passed, 2 skipped.
+- Baseline and its wording tests, before the second part of the update: 60 passed, 24 failed, no result or verdict among the differences. Two more kinds of files follow from the same two changes. The owner approved their update on 2027-01-02 as well; a comparison of old and new files finds only these entries, and all comparisons pass with them:
+  - `d8.json` of 24 projects lists what loading changes in a file. `export_results` is now in the list of removed entries, and the 9 load profiles are in the list of changed values.
+  - `undo.json` of `edge__missing_loadprofile`: 18 counts of differences are 1 or 2 lower, as the unknown profile is not there any more.
+- Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
+- The generated protocol document is updated (one description); the schemas are unchanged.
+- Not run: `npm run check` and the Storybook build (no frontend file and no DTO changed), the sidecar build, `cargo check`, the desktop window, Windows and macOS.
+
+## 2027-01-02 — Undo by snapshots only (branch `claude/structure-step-6`)
+
+*Current.* [ADR 0109](../decisions/0109-undo-by-snapshots-only.md). A refactoring: no result and no rule verdict changes. All comparisons are with `master` at 2f8b64f5.
+
+- **Commands**: 227 cases over all 36 commands that change a project (typical calls, variants of the label, preview, errors, AI calls). Stored document, change events, answers, undo and redo are identical in all of them, and the label in 204. The other 23 are AI calls with one operation, whose label names the change now, for example `AI: Rotate element` in place of `AI: Edit drawing (1 operations)`.
+- **Results**: 26 projects, balanced and unbalanced, compared at full precision: the loaded models, 23694 result fields and the rule verdicts are identical. Eight of the 52 runs (`cov_impedance`, `cov_trafo3w`, `cov_xward` and the empty project) stop with the same error in both.
+- **Speed**, median of 9, two runs each, in ms before / after. `sample.gepro`: field edit 5.0 / 5.1, delete of all 20 elements 2.2 / 2.2, paste of them 43 / 44. `cov_generator_supply`: 11.8 / 12.0, 8.6 / 8.5 for its 29 elements, 74 / 75. The differences are within the scatter of the runs.
+- **Tests**: engine 3523 passed, 24 expected failures; services 645 passed, 2 skipped. Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
+- **Generated documents**: one description in the method table changed, the schemas did not.
+- **Baseline**: the capture has no undo actions any more. `undo.json` of 24 projects is deleted, and 144 undo entries are removed from `renumber.json`, approved by the owner on 2027-01-02. The rest of these files is the same, and no stored value changes. 84 passed.
+- Not run before the next part: `npm run check`, as no frontend file had changed.
+
+### Plain wording of the undo labels
+
+Approved by the owner on 2027-01-02; the texts are in [backend protocol §5](../architecture/backend-protocol.md#5-undo-labels-legacy-action--service-command). The same 227 cases were compared with `master` again: only labels differ. Stored documents, change events, undo and redo are identical.
+
+- Services: 644 passed, 2 skipped, and one test that still expected the old count was corrected and passed: a delete on two sheets counts all elements now. Before, its label named the first sheet only.
+- Baseline: 84 passed. No stored file holds a label.
+- Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as above.
+- `npm run check` passed (373 and 108 tests, and the builds). Its component tests and the browser tests ran on the browser of this container, which is older than the pinned one.
+- The engine suite was not repeated, as no engine code changed. Not run: the Storybook build, `cargo check`, the packaged app, Windows and macOS.
+
+## 2027-01-02 — Overview of the code for readers (branch `claude/structure-overview`)
+
+*Current.* Backlog C199. Documentation and one test; no program code changes, so no result can move.
+
+- **Document**: [overview of the code](../architecture/code-overview.md) with ten diagrams. It starts from the code study of 2027-01-01 (branch `claude/architecture-study`); every statement taken over was compared with the code of today.
+- **Test**: `tests/engine/test_code_overview.py` checks that the names in the overview exist. Six names were changed for a trial (a file, a function, two methods in class diagrams, a participant and a call in a sequence diagram), and the test listed all six.
+- **Diagrams**: all ten render with Mermaid 13 in Chromium. The pictures were looked at: no text lies over other text.
+- **Links**: 1530 relative links in the documents before, 1544 after. The same 22 do not resolve before and after: 19 are references inside the user manual that only Sphinx knows, and 3 point to an old heading of the [schematic editor](../architecture/schematic-editor.md).
+- **Corrected in other documents**: the planned directory list of the app that was never built ([frontend §2](../architecture/frontend.md#2-directory-layout-modernsrc)), the table of the migrations and the next file version ([project format](../architecture/project-format.md)), one label and the state of the MCP events ([backend protocol](../architecture/backend-protocol.md), [backend](../architecture/backend.md)).
+- **Tests**: `test_code_overview.py` and `test_layers.py` passed. Not run, as no program code changed: the full engine, service and baseline suites, `npm run check`, browser tests and the sidecar build.
+
+## 2027-01-02 — A circuit behind a transformer, and L-04 behind a three-winding transformer (branch `claude/circuit-behind-transformer`)
+
+*Current.* Backlog C193, [ADR 0106 D5](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md). All comparisons are with `master` at 769aa564. The owner approved the changed values on 2027-01-02, and 14 files of `tests/baseline` are updated ([section 6.1](regression-baseline.md#61-pending-baseline-update-current)): only these values and texts change in them.
+
+- **C193**: the search for the breaker or fuse of a circuit stops at the transformer. Without a device of its own the circuit gets the distribution time.
+- **L-04 and the motor rules**: a current at a device in front of a three-winding transformer was not converted to the voltage of the circuit behind it. In a test network of 33/0.415 kV the factor was 1 and is 79.5 now. L-04 could pass wrongly. No sample or test project has a breaker or fuse in front of a three-winding transformer.
+- **Results**: 26 projects, balanced and unbalanced, 17263 results and rule verdicts compared at full precision. `cov_multisheet` X1: limit 0.4 to 5 s, and its text. `sample.gepro` W5: text only. No rule verdict changes.
+- **Engine**: 3542 passed, 24 expected failures.
+- **Baseline**, before the update: 74 passed, 2 failed: `cov_multisheet` and `sample__sample`, with the changes above only, in six `results.json` and `report.txt` of each.
+- **Services**, before the update: 641 passed, 2 skipped, 4 failed: the analysis and the report text of the same two projects against the baseline.
+- **Browser tests**, on the Chromium of this container, older than the pinned one: 51 passed, 6 failed in the full run. Two are "labels stay inside their element boxes", as before in this container. The other four (three in `earthing-design.spec.ts`, one in `editing.spec.ts`) passed when they were run again alone. Two of them had run into the time limit of 180 s. The cause was not looked into, and the full run was not repeated.
+- Not run: the rest of `npm run check` (only the format check, which passed), as no frontend file changed, the Storybook build, `cargo check`, the packaged app, Windows and macOS.

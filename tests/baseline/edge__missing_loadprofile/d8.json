@@ -45,15 +45,26 @@
    "loaded": 0.886,
    "path": "/pages/proj_drawing_page_0.json/1/elements/2/fields/r_ohm_per_km/value",
    "stored": 0.899
+  },
+  {
+   "loaded": "load_prof_1",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/load_profile/value",
+   "stored": "missing-profile-uid"
+  },
+  {
+   "loaded": "load_prof_1",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/load_profile/value",
+   "stored": "missing-profile-uid"
   }
  ],
  "counts": {
   "added": 29,
-  "changed": 3,
-  "removed": 2
+  "changed": 5,
+  "removed": 3
  },
  "removed": [
   "/pages/proj_drawing_page_0.json/1/elements/1/fields/r_grid",
-  "/proj_fields/Reports"
+  "/proj_fields/Reports",
+  "/proj_fields/Simulation/export_results"
  ]
 }

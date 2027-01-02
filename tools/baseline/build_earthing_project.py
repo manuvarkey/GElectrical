@@ -56,8 +56,9 @@ class Builder:
 
     def set_v1(self, uid, code, values, default_system='TN-S'):
         """Give element ``uid`` the earth networks of version 1 inputs
-        (``earthnetworks.v1_networks``, as the file migration does)"""
+        (``migrations.v1_networks``, as the file migration does)"""
         from gelectrical.model import earthnetworks
+        from gelectrical.persistence import migrations
         listed = self.rt.call('earthnetworks.get')
         networks = earthnetworks.networks_from_storage(listed)
         added = []
@@ -67,7 +68,7 @@ class Builder:
             return added[-1]
 
         ref = values.get('ref', '')
-        new_fields = earthnetworks.v1_networks(code, values, ref, default_system, new_network)
+        new_fields = migrations.v1_networks(code, values, ref, default_system, new_network)
         items = [dict(item, uid=key) if key not in added else {'name': item['name'], 'r_earth': item['r_earth']}
                  for key, item in networks.items()]
         listing = self.rt.call('earthnetworks.set', {'networks': items})['value']

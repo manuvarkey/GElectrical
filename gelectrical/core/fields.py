@@ -29,6 +29,7 @@ from collections.abc import MutableMapping
 
 from . import constants, style
 from .expressions import ExpressionError, Policy, evaluate_numeric
+from .shortcircuitdata import validate_let_through
 
 
 class ReferenceCounter:
@@ -194,6 +195,9 @@ BUSBAR_NETWORK_CODE = 'earth_network'
 # *Automatic*: the rule of ``earthnetworks.pe_network_of``. A new code: the
 # version 2 field ``pe_network`` is not reused, so a stale value cannot come back.
 RETURN_NETWORK_CODE = 'return_network'
+# All fields that hold the uid of an earth network
+NETWORK_FIELD_CODES = (BUSBAR_NETWORK_CODE,) + tuple(code + suffix for code in WINDING_NETWORK_CODES
+                                                     for suffix in ('', '_mv', '_lv')) + (RETURN_NETWORK_CODE,)
 
 def network_field(caption):
     """A connection to an earth network of the project list (none by default).
@@ -474,7 +478,6 @@ def validate_protection_data_struct(data_struct, code):
                 # Short-circuit data (ADR 0059): only in a line protection
                 # curve, and only when it is well formed
                 if 'let_through' in data_struct:
-                    from ..model.shortcircuitdata import validate_let_through
                     if code != 'pcurve_l' or validate_let_through(data_struct['let_through']):
                         return False
                 # Name of the library curve file (ADR 0079)
@@ -552,8 +555,6 @@ default_project_settings = {'Information': {'project_name': get_field_dict('str'
                                              'run_sc_gf' : get_field_dict('bool', 'Run line to ground short circuit calculation', '', False, status_inactivate=False),
                                              'show_impedances' : get_field_dict('bool', 'Display short circuit impedance values', '', False, status_inactivate=False),
                                              # Simulation parameters
-                                             # Not used since ADR 0083 (a run writes no files); kept so that old files load
-                                             'export_results' : get_field_dict('bool', 'Export results of simulation', '', False, status_enable=False),
                                              'sub_head_sim_param' : get_field_dict('heading', 'Simulation Parameters', '', '', status_inactivate=False),
                                              'lv_tol_percent': get_field_dict('float', 'Grid voltage tolerance', '%', 6, selection_list=[6,10], status_inactivate=False),
                                              'grid_frequency': get_field_dict('float', 'Grid Frequency', 'Hz', 50, selection_list=[50,60], status_inactivate=False),

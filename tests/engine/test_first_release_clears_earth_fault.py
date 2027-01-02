@@ -6,10 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.core import constants
 from gelectrical.model import earthnetworks
-from gelectrical.model.protection import ProtectionModel
+from gelectrical.core.protection import ProtectionModel
 from gelectrical.model.protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, Releases, clearing_time,
                                               fault_of, operating_current)
 
@@ -57,6 +56,12 @@ def test_all_devices_must_trip_each_with_its_first_release():
     assert clearing_time({1: device()}, {1: [fault]}).t_s == pytest.approx(0.02)
     duty = clearing_time({1: device(), 2: slow}, {1: [fault], 2: [fault]})
     assert (duty.ref, duty.t_s) == ('Q2', pytest.approx(0.4))
+
+
+def test_the_deciding_device_is_known_if_two_have_the_same_reference():
+    fault = fault_of(LINE_EARTH, 2, None)
+    duty = clearing_time({1: device(), 2: device(line=None)}, {1: [fault], 2: [fault]})
+    assert (duty.key, duty.ref, duty.t_s) == (2, 'Q1', pytest.approx(0.4))
 
 
 @pytest.mark.parametrize('limit, i_a', [(5, 200), (0.45, 200), (0.1, 1000)])

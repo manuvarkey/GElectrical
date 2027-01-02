@@ -51,7 +51,7 @@ def motor(ref, p_mw, cos_phi, efficiency, k, in_service):
 def _build_and_run(folder, motors):
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
-    from gelectrical import persistence, undo
+    from gelectrical import persistence
     from gelectrical.analysis import pipeline
     from gelectrical.model.project import ProjectModel
 
@@ -85,7 +85,7 @@ def _build_and_run(folder, motors):
         runtime.call('project.save_as', {'path': path})
     finally:
         runtime.close()
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     persistence.load_project(model, path)
     pipeline.run_analysis(model)
     network = model.networkmodel

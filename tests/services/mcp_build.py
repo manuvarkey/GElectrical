@@ -8,7 +8,7 @@ the reference port position, field values that differ from the defaults).
 """
 
 
-from gelectrical.model.earthnetworks import NETWORK_FIELD_CODES
+from gelectrical.core.fields import NETWORK_FIELD_CODES
 
 
 def reference_script(runtime, path):

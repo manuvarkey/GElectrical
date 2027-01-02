@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from gelectrical import analysis, persistence, undo
+from gelectrical import analysis, persistence
 from gelectrical.core import constants
 from gelectrical.elementmodel.generator import StaticGenerator
 from gelectrical.elementmodel.registry import ELEMENT_MODELS
@@ -23,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 def _load_powers(df, profile_factor):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, os.path.join(ROOT, 'tests', 'projects', 'cov_radial_lv.gepro'))
     profiles = copy.deepcopy(project.loadprofiles)
     for _title, graphs in profiles.values():
@@ -48,23 +48,37 @@ def test_df_and_profile_multiply():
     assert sum(_load_powers(1, 1)) > 1.5*sum(_load_powers(0.5, 1)) > 0
 
 
-# The profile that an element uses, if the project does not have the one it names
+# A stored element that names no profile of its project
 
 def _flat(factor):
     return ['Flat %s' % factor, [{'mode': constants.GRAPH_DATATYPE_PROFILE, 'title': '', 'xval': [0, 23], 'yval': [factor, factor]}]]
 
 
-@pytest.mark.parametrize('stored, factor', [(0, 0.5), ('deleted', 0.5), ('load_prof_1', 0.8), ('first', 0.5)])
-def test_a_missing_profile_is_the_first_one_of_the_project(stored, factor):
-    # The first of the list, also where load_prof_1 is another one: files must keep their results
-    profiles = {'first': _flat(0.5), 'load_prof_1': _flat(0.8)}
-    element = StaticGenerator()
-    element.fields['load_profile'].update(value=stored, selection_list=profiles)
-    network = SimpleNamespace(network=SimpleNamespace(base_elements={(0, 0): element}))
-    factors = TimeSeriesStudy(network, None, profiles).load_factors()
+# The first of the list, also where load_prof_1 is another one: files must keep their results
+PROFILES = {'first': _flat(0.5), 'load_prof_1': _flat(0.8)}
+
+
+@pytest.mark.parametrize('stored, factor', [(0, 0.5), ('deleted', 0.5), (None, 0.8), ('load_prof_1', 0.8), ('first', 0.5)])
+def test_loading_gives_an_element_a_profile_of_the_project(stored, factor):
+    """``None``: the file has no such field, so the element keeps its default"""
+    source = ProjectModel()
+    element = StaticGenerator(project_settings=source.fields)
+    source.drawing_model.add_element(element)
+    element.fields['load_profile']['value'] = stored
+    source.loadprofiles = PROFILES
+    settings, pages = copy.deepcopy(source.get_model())
+    pages = dict(pages)
+    if stored is None:
+        del pages['proj_drawing_page_0.json'][1]['elements'][0]['fields']['load_profile']
+    project = ProjectModel()
+    persistence.load_stored(project, {'_file_version': constants.PROJECT_FILE_VER, **settings}, pages)
+
+    loaded, = project.all_elements()
+    network = SimpleNamespace(network=SimpleNamespace(base_elements={(0, 0): loaded}))
+    factors = TimeSeriesStudy(network, None, project.loadprofiles).load_factors()
     assert factors[0, 0] == pytest.approx([factor]*24)
     # The report names the same one
-    row = next(row for row in field_table(element.report_fields()).rows if row.caption == 'Generation Profile')
+    row = next(row for row in field_table(loaded.report_fields()).rows if row.caption == 'Generation Profile')
     assert row.cell.value == 'Flat %s' % factor
 
 

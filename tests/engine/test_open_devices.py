@@ -2,11 +2,10 @@
 
 import pytest
 
-from gelectrical.core import constants
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import zonesolver
 from gelectrical.core.equipment import BOND, EARTH, PHASE, Section
 from gelectrical.model.zonesolver import ZoneEarth, ZoneModel
+from gelectrical.persistence import migrations
 
 from .test_earthing import Net, new, radial, set_v1
 
@@ -21,7 +20,7 @@ def _network(q2_closed, board_electrode=10):
     - Q2 - W2 - B2 (6), with an electrode at B2; Q2 open or closed"""
     net, k = radial(trafo_system='TN-S')
     trafo = net.model.base_elements[k['T1']]
-    set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE, re_ohm=2)
+    set_v1(net, trafo, re_earth=migrations.EARTH_ELECTRODE, re_ohm=2)
     k['B3'] = net.add(new('element_busbar', ref='B3'), 4)
     k['Q2'] = net.add(new('element_circuitbreaker', ref='Q2', closed=q2_closed), 4, 5)
     k['W2'] = net.add(new('element_line_cable', ref='W2'), 5, 6)
@@ -101,7 +100,7 @@ def test_de_energised_board_receives_the_hv_fault_voltage():
         k = {'G1': net.add(new('element_grid', ref='G1'), 0)}
         k['W0'] = net.add(new('element_line_cable', ref='W0', cpe='None'), 0, 1)
         k['T1'] = net.add(new('element_transformer', ref='T1', earthing_system='TN-S',
-                              re_earth=constants.EARTH_ELECTRODE, re_ohm=2), 1, 2)
+                              re_earth=migrations.EARTH_ELECTRODE, re_ohm=2), 1, 2)
         k['B1'] = net.add(new('element_busbar', ref='B1'), 2)
         k['Q1'] = net.add(new('element_circuitbreaker', ref='Q1'), 2, 3)
         k['W1'] = net.add(new('element_line_cable', ref='W1'), 3, 4)

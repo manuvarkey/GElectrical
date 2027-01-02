@@ -111,6 +111,9 @@ circuit per IEC 60050-826):
   load current.
 - An RCCB gives no overcurrent protection, so it does not start or end a
   circuit ([ADR 0106](0106-rated-current-of-a-circuit-with-an-rccb.md)).
+- A device in front of a transformer is not one of the circuit behind it. Without
+  a device of its own that circuit has no known rated current and uses the
+  distribution time (ADR 0106 D5).
 - Table 41.1 applies to final circuits with In ≤ 63 A when any downstream
   load has `supply_type = Socket outlets`, and with In ≤ 32 A when all
   downstream loads are fixed equipment. Other final circuits use the

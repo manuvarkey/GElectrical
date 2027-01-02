@@ -55,7 +55,9 @@ their own (`gelectrical-block`, JSON, ADR 0085 D3), not part of a project.
 Only `value` and `type` are stored per field (`misc.get_fields_trunc`). On load,
 `misc.update_fields_dict` copies values onto the current default definitions
 **only when the key exists and the type matches**; unknown keys are ignored and
-missing keys keep defaults. This is the de facto migration mechanism.
+missing keys keep defaults. This is the de facto migration mechanism. A stored
+setting that no longer exists is left out (`export_results`, unused since
+[ADR 0083](../decisions/0083-report-tab-and-separate-exports.md)).
 
 ### Drawing page
 
@@ -87,7 +89,7 @@ missing keys keep defaults. This is the de facto migration mechanism.
   the maker's short-circuit data of the device (let-through I²t, cut-off peak,
   fuse pre-arcing I²t, Icw, Ii min; [ADR 0059](../decisions/0059-let-through-data-and-short-circuit-selectivity.md)).
   It comes with the library curve file and is kept as it is; a value without
-  it is a device without data. Format in `gelectrical/model/shortcircuitdata.py`.
+  it is a device without data. Format in `gelectrical/core/shortcircuitdata.py`.
 - A `pcurve_l` applied from the library also holds `library`, the name of its curve
   file (`mcb_legrand/params_c.json`), by which the makers' selectivity tables know the device
   ([ADR 0079](../decisions/0079-maker-selectivity-tables.md)). Additive: without it no table is used.
@@ -125,7 +127,7 @@ missing keys keep defaults. This is the de facto migration mechanism.
    in `tests/services/test_services.py` checks that a saved file reloads to
    the same model as the original.
 3. **Breaking changes require a new version** (the next is
-   `GELECTRICAL_FILE_REFERENCE_VER_2`), a migration function in
+   `GELECTRICAL_FILE_REFERENCE_VER_3`), a migration function in
    `gelectrical/persistence/migrations.py` (as `migrate_v0_to_v1`, section 4.1),
    tests on all sample files and an ADR. Old versions stay loadable indefinitely.
    The reference for migrations is the last release, v1.1 (2023-10-16,
@@ -137,8 +139,9 @@ missing keys keep defaults. This is the de facto migration mechanism.
 5. Field codes and value semantics are permanent. A changed meaning requires a
    new field code plus migration.
 6. Migration and backward compatibility code lives only in the loader
-   (`gelectrical/persistence/`), which `ProjectModel.set_model` calls (owner,
-   2026-12-26). Elements, solvers, rules, services and UI know only the current
+   (`gelectrical/persistence/`; owner, 2026-12-26). Its function
+   `current_form` takes stored data of any version, of a file or a block, and
+   returns the current form. Elements, the project model, solvers, rules, services and UI know only the current
    form: no version checks and no stand-ins for old fields there.
 7. Unknown element codes or fields are preserved on round trip where possible
    and reported, never silently dropped.
@@ -147,20 +150,21 @@ missing keys keep defaults. This is the de facto migration mechanism.
 
 | From | To | Where | What changes |
 | --- | --- | --- | --- |
-| `VER_0` | `VER_1` | `gelectrical/persistence/migrations.py`, called by `ProjectModel.set_model` | Earthing inputs ([ADR 0043](../decisions/0043-earthing-inputs-and-earth-return-path.md) section 7): busbar `r_grid` becomes `earth_electrode`/`r_electrode`; grid `r_b` becomes `neutral_earthing`/`rb_ohm`; sources get `neutral_earthing`, `neutral_body`, `re_earth`/`re_ohm`, `rb_earth`/`rb_ohm`; a busbar electrode at a source node moves to the source (RE, or grid RB); cables get `return_conductor`; custom line `cpe` values *Neutral (PEN)* / *None (earth return)* and `bonding` dropped |
+| `VER_0` | `VER_1` | `gelectrical/persistence/migrations.py` | Earthing inputs ([ADR 0043](../decisions/0043-earthing-inputs-and-earth-return-path.md) section 7): busbar `r_grid` becomes `earth_electrode`/`r_electrode`; grid `r_b` becomes `neutral_earthing`/`rb_ohm`; sources get `neutral_earthing`, `neutral_body`, `re_earth`/`re_ohm`, `rb_earth`/`rb_ohm`; a busbar electrode at a source node moves to the source (RE, or grid RB); cables get `return_conductor`; custom line `cpe` values *Neutral (PEN)* / *None (earth return)* and `bonding` dropped |
+| `VER_1` | `VER_2` | `gelectrical/persistence/migrations.py` | Earth networks ([ADR 0047](../decisions/0047-earth-networks.md) section 8): `document.json` gets `proj_earth_networks`, a list of `{uid, name, r_earth, basis, notes}` (uids `N1`, `N2`, ... in page and element order). Each transformer and generator winding gets a network `RE <ref>` (from `re_earth`/`re_ohm`) and, if *Separate*, `RB <ref>`; its fields `neutral_network` and `body_network` (suffix `_mv`/`_lv` on three-winding transformers) name them. Where its protective conductors are earthed follows from the earthing system (TN: the neutral's network; otherwise RE); a stored `pe_network` (development builds of version 2) is ignored. A busbar *Local electrode* becomes a network `RA <ref>` named by `earth_network`. A grid gets a network `RB <ref>` named by `neutral_network` (ideal; RB for *Electrode*, which becomes *Solid*; also run on version 2 files whose grids still have `rb_ohm`). `neutral_body`, `re_earth`, `re_ohm`, `rb_earth`, `rb_ohm` and `earth_electrode`, `r_electrode` are removed |
+| any | `VER_2` | `gelectrical/persistence/migrations.py` `migrate_line_data` for every version | Line data ([ADR 0056](../decisions/0056-line-data-temperature-armour-return-and-defaults.md)): a generic line (`element_line`) without a field added or given a new default there gets its earlier value (`r_temp_degree` 20, `return_distance_mm` 0, the earlier defaults); a generic line that still holds an IS 7098-2 A2XFY library cable with the old values gets the corrected armour return (R0n, R0g), armour rating, `r_temp_degree` 90, 90/250 °C, Al, XLPE/EPR and C0 = C. A cable drawn as *Line (Custom Geometry)* that still has the 70/200 degC of a bare conductor gets the temperatures of its insulation ([ADR 0099](../decisions/0099-results-that-could-be-wrong.md)). A *Cable (IEC)* gets the present texts of two choices: soil thermal resistivity 0.8 becomes 0.7 ([ADR 0034](../decisions/0034-calculation-corrections-c1-c4.md)), and `>8` circuits in a group becomes 9, except for the single layers that still have `>8`. Works from the stored values, so current files are unchanged |
+| any | `VER_2` | `gelectrical/persistence/migrations.py` `migrate_element_defaults` for every version | *Phase* of the single phase loads, motors and static generators ([ADR 0086](../decisions/0086-multiphase-zone-solver.md) D5): the default is now *As circuit*, so an element stored without the field gets *A*, the default it was saved with. The new field *Circuit phases* needs no migration: a missing one is *Inherit*, which gives three phases. A transformer stored without its system voltages gets them from its rated voltages. The element `element_transformer_1ph` (stage 5) is new and needs no migration: older versions of the program cannot read a file that has it |
+| any | `VER_2` | `gelectrical/persistence/migrations.py` `migrate_load_profiles` for every version | An element whose `load_profile` is no profile of the project gets the first one of the list: the value 0 of generators and motors in older files, or the name of a deleted profile. The first one was used for them before, so the results stay |
 
-| `VER_1` | `VER_2` | `gelectrical/persistence/migrations.py`, called by `ProjectModel.set_model` | Earth networks ([ADR 0047](../decisions/0047-earth-networks.md) section 8): `document.json` gets `proj_earth_networks`, a list of `{uid, name, r_earth, basis, notes}` (uids `N1`, `N2`, ... in page and element order). Each transformer and generator winding gets a network `RE <ref>` (from `re_earth`/`re_ohm`) and, if *Separate*, `RB <ref>`; its fields `neutral_network` and `body_network` (suffix `_mv`/`_lv` on three-winding transformers) name them. Where its protective conductors are earthed follows from the earthing system (TN: the neutral's network; otherwise RE); a stored `pe_network` (development builds of version 2) is ignored. A busbar *Local electrode* becomes a network `RA <ref>` named by `earth_network`. A grid gets a network `RB <ref>` named by `neutral_network` (ideal; RB for *Electrode*, which becomes *Solid*; also run on version 2 files whose grids still have `rb_ohm`). `neutral_body`, `re_earth`, `re_ohm`, `rb_earth`, `rb_ohm` and `earth_electrode`, `r_electrode` are removed |
-
-| any | `VER_2` | `gelectrical/persistence/migrations.py` `migrate_line_data`, called by `ProjectModel.set_model` for every version | Line data ([ADR 0056](../decisions/0056-line-data-temperature-armour-return-and-defaults.md)): a generic line (`element_line`) without a field added or given a new default there gets its earlier value (`r_temp_degree` 20, `return_distance_mm` 0, the earlier defaults); a generic line that still holds an IS 7098-2 A2XFY library cable with the old values gets the corrected armour return (R0n, R0g), armour rating, `r_temp_degree` 90, 90/250 °C, Al, XLPE/EPR and C0 = C. A cable drawn as *Line (Custom Geometry)* that still has the 70/200 degC of a bare conductor gets the temperatures of its insulation ([ADR 0099](../decisions/0099-results-that-could-be-wrong.md)). Works from the stored values, so current files are unchanged |
-
-| any | `VER_2` | `gelectrical/persistence/migrations.py` `migrate_element_defaults`, called by `ProjectModel.set_model` for every version | *Phase* of the single phase loads, motors and static generators ([ADR 0086](../decisions/0086-multiphase-zone-solver.md) D5): the default is now *As circuit*, so an element stored without the field gets *A*, the default it was saved with. The new field *Circuit phases* needs no migration: a missing one is *Inherit*, which gives three phases. The element `element_transformer_1ph` (stage 5) is new and needs no migration: older versions of the program cannot read a file that has it |
-
-The chain runs on load: `migrate_v0_to_v1` rewrites the stored element
-fields of a `VER_0` file, `migrate_v1_to_v2` turns the earthing inputs of
-`VER_0` and `VER_1` files into networks, and `finish_v0_to_v1` then moves
-source busbar electrodes of a `VER_0` file (the source's RE network takes
-the resistance) once the network nodes are known. `migrate_line_data`
-then runs on every file. Saving writes `VER_2`, the format of the next
+The chain runs on load, in the order of `current_form`: `migrate_v0_to_v1`
+rewrites the stored element fields of a `VER_0` file, and `migrate_v1_to_v2`
+turns the earthing inputs of `VER_0` and `VER_1` files into networks. Then
+`migrate_line_data`, `migrate_element_defaults`, `migrate_earthing_design` and
+`migrate_load_profiles` run on every file. Last, `finish_v0_to_v1` moves source busbar electrodes of a
+`VER_0` file (the source's RE network takes the resistance). It needs the nodes
+of the network, so it loads the data, which has the current form by then, into
+a project of its own; its changes go into the stored data. `load_stored` in
+`persistence/gepro.py` then gives the result to the project. Saving writes `VER_2`, the format of the next
 release; versions step from release to release, so development changes
 before that release join the chain without a new version (owner,
 2026-12-18).

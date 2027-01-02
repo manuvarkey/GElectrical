@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.analysis import pipeline
 from gelectrical.model.project import ProjectModel
 
@@ -20,7 +20,7 @@ U_N, C = 415, {'max': 1.05, 'min': 0.95}
 
 @pytest.fixture(scope='module')
 def project():
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     persistence.load_project(model, PROJECT)
     pipeline.run_analysis(model)
     model.run_rulescheck()

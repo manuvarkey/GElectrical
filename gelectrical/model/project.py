@@ -25,10 +25,8 @@
 import logging, copy, datetime
 
 # local files import
-from .. import undo
 from ..core import constants
 from ..core.fields import ReferenceCounter, new_project_settings, get_fields_dict_trunc, update_fields_dict
-from ..core.undoable import group, undoable
 from ..elementmodel import registry
 from ..elementmodel.tooltips import assign_result_tooltips
 from .drawing import DrawingModel
@@ -39,7 +37,8 @@ from .studyresults import StudyResults
 from .analysiscontext import AnalysisContext
 from . import earthnetworks
 from ..design import registry as registry_of_designs
-from ..persistence import migrations
+# The studies are imported in the functions that use them: pandapower takes seconds
+# to load, so it waits for the first analysis
 
 # Get logger object
 log = logging.getLogger(__name__)
@@ -82,13 +81,12 @@ class ProjectModel:
     analysis state. Headless: no views and no dialogs.
 
     Arguments:
-        stack: undo stack (a new ``undo.Stack`` when not given)
         program_settings: 'Defaults' page of the program settings, copied into
             the Information fields of a new project
         element_models: ``code -> class`` map (the element registry by default)
     """
     
-    def __init__(self, stack=None, program_settings=None, element_models=None):
+    def __init__(self, program_settings=None, element_models=None):
         # Data
         self.drawing_models = []
         self.fields = default_project_fields(program_settings)  # Own copy of the defaults (D4)
@@ -107,7 +105,6 @@ class ProjectModel:
         # State variables
         self.program_settings = program_settings
         self.drawing_model = None
-        self.stack = stack if stack is not None else undo.Stack()
         self.page_no = 0
         # Analysis varables
         self.status = {}
@@ -120,7 +117,7 @@ class ProjectModel:
         sheet = DrawingModel(self)
         sheet.set_sheet_name("Sheet 1")
         sheet.fields['date_of_issue']['value'] = datetime.datetime.today().strftime('%Y-%m-%d')
-        self._insert_page(0, sheet)
+        self.add_page(0, sheet)
 
     ## Functions
     
@@ -145,46 +142,17 @@ class ProjectModel:
             for element in drawing_model.elements:
                 element.project_settings_changed(self.fields)
 
-    @undoable
     def update_project_fields(self, new_fields):
-        old_fields = self.fields
         self.fields = new_fields
         self.refresh_element_settings()
         
         self.update_tabs()
         self.update_title_blocks()
-        
-        yield "Update project settings"
-        # Undo action
-        self.update_project_fields(old_fields)
 
-    @undoable
-    def update_project_settings(self, new_fields, report):
-        """Project fields and the stored report definition together (the
-        project settings dialog, which also shows the report settings), one undo entry"""
-        old_report, old_fields = self.report, self.fields
-        self.report = copy.deepcopy(report)
-        self.fields = new_fields
-        self.refresh_element_settings()
-
-        self.update_tabs()
-        self.update_title_blocks()
-
-        yield "Update project settings"
-        # Undo action
-        self.update_project_settings(old_fields, old_report)
-
-    @undoable
     def update_report_definition(self, report):
-        """Set the stored report definition (``proj_report``, ADR 0031), one
-        undo entry"""
-        old_report = self.report
+        """Set the stored report definition (``proj_report``, ADR 0031)"""
         self.report = copy.deepcopy(report)
 
-        yield "Update report settings"
-        # Undo action
-        self.update_report_definition(old_report)
-        
     def default_earthing_system(self):
         """Project default earthing system (*Earthing* settings page)"""
         return self.fields.get('Earthing', {}).get('default_earthing_system', {}).get('value', 'TN-S')
@@ -194,105 +162,67 @@ class ProjectModel:
         return [element for drawing_model in self.drawing_models for element in drawing_model.elements]
 
     def offer_load_profiles(self, elements):
-        """Let the elements with a load profile choose from those of the project"""
+        """Let the elements with a load profile choose from those of the project. An element with
+        a profile that the project does not have gets the first one: after a profile was deleted,
+        for a copy from another project (ADR 0085) and for a new element without its default profile"""
         for element in elements:
             if element.code in constants.LOADPROFILE_CODES:
-                element.fields['load_profile']['selection_list'] = self.loadprofiles
+                field = element.fields['load_profile']
+                field['selection_list'] = self.loadprofiles
+                if field['value'] not in self.loadprofiles:
+                    field['value'] = next(iter(self.loadprofiles), field['value'])
 
     def refresh_earth_networks(self):
         """Selection lists of the network fields from the network list"""
         earthnetworks.refresh_network_fields(self.all_elements(), self.earth_networks)
 
-    @undoable
     def modify_earth_networks(self, earth_networks, earth_links=None):
         """Replace the earth network list (ADR 0047) and, if given, the
         earth link list (phase 3c). Element connections to a network that is
-        left out are cleared (set to none) and links to it are removed; undo
-        restores them with the list."""
-        old = copy.deepcopy(self.earth_networks)
-        old_links = copy.deepcopy(self.earth_links)
+        left out are cleared (set to none) and links to it are removed."""
         links = copy.deepcopy(self.earth_links if earth_links is None else earth_links)
-        cleared = []
         for element in self.all_elements():
             for code in earthnetworks.network_field_codes(element):
                 uid = element.fields[code]['value']
                 if uid and uid not in earth_networks:
-                    cleared.append((element, code, uid))
                     element.set_text_field_value(code, constants.EARTH_NETWORK_NONE)
         self.earth_networks = copy.deepcopy(earth_networks)
         self.earth_links = {uid: record for uid, record in links.items()
                             if record['a'] in earth_networks and record['b'] in earth_networks}
         self.refresh_earth_networks()
 
-        yield "Update earth networks"
-        # Undo action
-        self.earth_networks = old
-        self.earth_links = old_links
-        for element, code, uid in cleared:
-            element.set_text_field_value(code, uid)
-        self.refresh_earth_networks()
-
     def soil_couplings(self):
         """Earth networks coupled through the soil (:func:`registry.soil_couplings`)"""
         return registry_of_designs.soil_couplings(self)
 
-    @undoable
-    def modify_design(self, module_id, schema, data, text, earth_networks=None):
-        """Replace the data of a design module (ADR 0080). ``text`` is the undo
-        label. ``earth_networks`` are the changed records of the earth network
-        list (``{uid: record}``), for resistances that the module works out."""
-        old_designs, old_networks = self.designs, copy.deepcopy(self.earth_networks)
+    def modify_design(self, module_id, schema, data, earth_networks=None):
+        """Replace the data of a design module (ADR 0080). ``earth_networks``
+        are the changed records of the earth network list (``{uid: record}``),
+        for resistances that the module works out."""
         self.designs = {**self.designs, module_id: {'schema': schema, 'data': copy.deepcopy(data)}}
         if earth_networks:
             self.earth_networks.update(copy.deepcopy(earth_networks))
             self.refresh_earth_networks()
 
-        yield text
-        # Undo action
-        self.designs = old_designs
-        self.earth_networks = old_networks
-        self.refresh_earth_networks()
-
-    @undoable
     def assign_element_networks(self, element):
         """Give an element placed in the project its own earth networks
         (:func:`earthnetworks.assign_networks`): defaults for a new element,
         none for a pasted one"""
-        old_networks = copy.deepcopy(self.earth_networks)
-        codes = earthnetworks.network_field_codes(element)
-        old_values = {code: element.fields[code]['value'] for code in codes}
         earthnetworks.assign_networks(self.earth_networks, element)
         self.refresh_earth_networks()
         # The element is not on a sheet yet, so the call above does not reach it
         earthnetworks.refresh_network_fields([element], self.earth_networks)
 
-        yield "Earth networks of a placed element"
-        # Undo action
-        self.earth_networks = old_networks
-        for code, value in old_values.items():
-            element.fields[code]['value'] = value
-        self.refresh_earth_networks()
-
-    @undoable
     def apply_earthing_preset(self, element, suffix='', keep=()):
         """Apply the preset of the earthing system now set on a source
         winding (field suffix ``suffix``) or busbar (ADR 0047 section 4a,
         :func:`earthnetworks.preset_values`). Field codes in ``keep`` (set
         by the user in the same command) are not changed."""
-        old_networks = copy.deepcopy(self.earth_networks)
         system = element.fields['earthing_system' + suffix]['value']
         values = earthnetworks.preset_values(self.earth_networks, element, suffix, system,
                                              self.default_earthing_system())
         values = {code: value for code, value in values.items() if code not in keep}
-        old_values = {code: element.fields[code]['value'] for code in values}
         for code, value in values.items():
-            element.set_text_field_value(code, value)
-        self.refresh_earth_networks()
-
-        yield "Earthing system preset"
-        # Undo action
-        self.earth_networks = old_networks
-        for code, value in old_values.items():
             element.set_text_field_value(code, value)
         self.refresh_earth_networks()
 
@@ -305,14 +235,10 @@ class ProjectModel:
             if system != systems_before.get(suffix):
                 self.apply_earthing_preset(element, suffix, keep)
 
-    @undoable
     def modify_loadprofiles(self, loadprofiles):
-        loadprofiles_old = copy.deepcopy(self.loadprofiles)
+        """Replace the load profiles. Elements whose profile is left out get the first one"""
         self.loadprofiles = loadprofiles
-
-        yield "Update load profiles"
-        # Undo action
-        self.loadprofiles = loadprofiles_old
+        self.offer_load_profiles(self.all_elements())
     
     def append_page(self, copy_selected_sheet=False):
         model = DrawingModel(self)
@@ -331,37 +257,18 @@ class ProjectModel:
         sheet_name = "Sheet " + str(self.get_page_nos() + 1)
         model.set_sheet_name(sheet_name)
         self.add_page(slno, model)
-    
-    @undoable
+
     def add_page(self, slno, model):
-        self._insert_page(slno, model)
-        
-        yield "Add page at " + str(slno)
-        # Undo action
-        self.remove_page(slno)
-        
-    def _insert_page(self, slno, model):
         """Put a sheet at the index ``slno`` and make it the current one"""
         self.drawing_models.insert(slno, model)
         self.set_page(slno)
 
-    @undoable
     def remove_page(self, slno):
-        delete_slno = None
+        """Remove a sheet, if it is not the only one. The sheet before it is the current one then"""
         if self.get_page_nos() > 1 and slno < self.get_page_nos():
-            del_model = self.drawing_models.pop(slno)
-            delete_slno = slno
-            if slno != 0:
-                self.set_page(slno-1)
-            else:
-                self.set_page(0)
-                
-        yield "Remove page at " + str(delete_slno)
-        # Undo action
-        if delete_slno:
-            self.add_page(delete_slno, del_model)
+            self.drawing_models.pop(slno)
+            self.set_page(max(slno - 1, 0))
 
-    @undoable
     def reorder_tab(self, prev_pagenum, pagenum):
         if prev_pagenum != pagenum:
             model = self.drawing_models.pop(prev_pagenum)
@@ -370,12 +277,6 @@ class ProjectModel:
             self.update_tabs()
             self.reg_refs_sheets()
 
-        yield 'Reorder tab - from {} to {}'.format(prev_pagenum, pagenum)
-        if prev_pagenum != pagenum:
-            self.reorder_tab(pagenum, prev_pagenum)
-            self.update_tabs()
-            self.reg_refs_sheets()
-            
     def clear_all(self):
         # Delete all pages except first
         for slno in range(0,self.get_page_nos()):
@@ -438,12 +339,10 @@ class ProjectModel:
             if add_node_elements:
                 node_elements = self.networkmodel.setup_node_elements()
                 self.clear_results(clear_elements=False)
-                with group(self, "Add node elements"):
-                    for (k1, gnode), node_element in node_elements.items():
-                        drawing_model = self.drawing_models[k1]
-                        drawing_model.insert_element_at_index(node_element)
-                    self.status['node_elements'] = True
-                    log.info('ProjectModel - setup_base_model - node elements added')
+                for (k1, gnode), node_element in node_elements.items():
+                    self.drawing_models[k1].add_element(node_element)
+                self.status['node_elements'] = True
+                log.info('ProjectModel - setup_base_model - node elements added')
         
     def build_power_model(self, which='all'):
         """Build the pandapower networks: ``which`` is 'all', or 'load_flow'
@@ -451,7 +350,7 @@ class ProjectModel:
         if self.status['net_model']:
             sim_settings = self.get_project_fields(page='Simulation')
             f_hz = sim_settings['grid_frequency']['value']
-            from .studies import PowerNetworks  # lazy: pandapower loads on the first analysis
+            from .studies import PowerNetworks
             self.power_networks = PowerNetworks(self.networkmodel, f_hz, which)
             self.networkmodel.two_wire.set_node_voltages(self.power_networks.load_flow.node_voltages)
             self.results = StudyResults()
@@ -615,13 +514,11 @@ class ProjectModel:
 
     def clear_results(self, clear_elements=True):
         """ Clear analysis results"""
-        with group(self, "Clear analysis results"):
-            for drawing_model in self.drawing_models:
-                drawing_model.clear_results(clear_elements)
+        for drawing_model in self.drawing_models:
+            drawing_model.clear_results(clear_elements)
         
     ## Model functions
     
-    @undoable
     def renumber_elements(self, mode):
         """Renumber drawing elements: all of them, the new ones (without a number) or the selected ones.
         An element of an assembly has the reference of the assembly in front, as in A1-Q2"""
@@ -644,7 +541,6 @@ class ProjectModel:
 
         next_numbers = ReferenceCounter(1)   # {start of the reference: next free number}
         prefixes = {}                        # {key: start for an element of an assembly}
-        changed = []                         # [(key, old reference)] for the undo
 
         def number(assemblies):
             """Number the assemblies, or all other elements"""
@@ -660,7 +556,6 @@ class ProjectModel:
                     next_numbers[start] = max(next_numbers[start], used + 1)
             for key in keys:
                 if key in starts:
-                    changed.append((key, base_elements[key].fields['ref']['value']))
                     base_elements[key].set_text_field_value('ref', starts[key] + str(next_numbers[starts[key]]))
                     next_numbers[starts[key]] += 1
 
@@ -670,10 +565,6 @@ class ProjectModel:
             if element.code == 'element_assembly':
                 prefixes.update({tuple(child): element.fields['ref']['value'] + '-' for child in element.get_children()})
         number(assemblies=False)
-        yield "Renumber Elements - " + mode
-        # Undo action
-        for key, ref in changed:
-            base_elements[key].set_text_field_value('ref', ref)
 
     def reg_refs_sheets(self):
         mapping = {}  # Maps 'CRX' -> [(sheetno, element), ... ]
@@ -740,22 +631,21 @@ class ProjectModel:
         if sheet not in selected_sheets:
             selected_sheets.append(sheet)
             
-        with group(self, "Link reference " + reference):
-            for page, el_nos in selected_dict.items():
-                if el_nos:
-                    for el_no in el_nos:
-                        element = copy.deepcopy(self.drawing_models[page][el_no])
-                        selected_sheets_element = [x for x in selected_sheets if x != str(page+1)] 
-                        element.fields['ref']['value'] = reference
-                        element.fields['sheet']['value'] =  ','.join(selected_sheets_element)
-                        if copy_titles:
-                            element.fields['title']['value'] = title
-                            element.fields['sub_title']['value'] = subtitle
-                        self.drawing_models[page].update_element_at_index(element ,el_no)
-            selected_element.fields['ref']['value'] = reference
-            selected_sheets.remove(sheet)
-            selected_element.fields['sheet']['value'] =  ','.join(selected_sheets)
-            self.drawing_models[selected_page].update_element_at_index(selected_element ,selected_slno)
+        for page, el_nos in selected_dict.items():
+            if el_nos:
+                for el_no in el_nos:
+                    element = copy.deepcopy(self.drawing_models[page][el_no])
+                    selected_sheets_element = [x for x in selected_sheets if x != str(page+1)] 
+                    element.fields['ref']['value'] = reference
+                    element.fields['sheet']['value'] =  ','.join(selected_sheets_element)
+                    if copy_titles:
+                        element.fields['title']['value'] = title
+                        element.fields['sub_title']['value'] = subtitle
+                    self.drawing_models[page].update_element_at_index(element ,el_no)
+        selected_element.fields['ref']['value'] = reference
+        selected_sheets.remove(sheet)
+        selected_element.fields['sheet']['value'] =  ','.join(selected_sheets)
+        self.drawing_models[selected_page].update_element_at_index(selected_element ,selected_slno)
     
     ## Storage
 
@@ -780,48 +670,24 @@ class ProjectModel:
         return [proj_settings, proj_pages]
             
     def set_model(self, document, pages):
-        """Set storage model"""
+        """Set storage model. ``document`` and ``pages`` are in the current form; files of any version come
+        through :func:`gelectrical.persistence.load_stored`"""
         self.clear_all()
-        if ('proj_drawing_names' in document and 
-            'proj_fields' in document and 
-            'proj_loadprofiles.json' in pages):
-            self.fields = update_fields_dict(self.fields, document['proj_fields'])
-            # Kept as stored, also when this version cannot read it (ADR 0031)
-            self.report = copy.deepcopy(document.get('proj_report'))
-            self.loadprofiles = pages['proj_loadprofiles.json']
-            # Older files: element fields and networks of the current
-            # version (ADR 0043, 0047). Step 1 works on the stored data.
-            version = document.get('_file_version')
-            version_0 = version == constants.PROJECT_FILE_VER_0
-            if version_0:
-                pages = migrations.migrate_v0_to_v1(document, pages)
-            if version in (constants.PROJECT_FILE_VER_0, constants.PROJECT_FILE_VER_1):
-                networks, pages = migrations.migrate_v1_to_v2(document, pages)
-            else:
-                networks = earthnetworks.networks_from_storage(document.get('proj_earth_networks'))
-                pages = migrations.migrate_v2_grids(document, pages, networks)
-            # Line data of ADR 0056, from the stored values (every version)
-            pages = migrations.migrate_line_data(pages)
-            # Earlier defaults of fields added later (ADR 0063, every version)
-            pages = migrations.migrate_element_defaults(pages)
-            # Standard of the current density of the earthing design (ADR 0105, every version)
-            pages = migrations.migrate_earthing_design(pages)
-            self.earth_networks = networks
-            self.earth_links = earthnetworks.links_from_storage(document.get('proj_earth_links'), networks)
-            self.designs = registry_of_designs.from_storage(pages, self)
-            slno = 0
-            for page_name, page in pages.items():
-                if page_name.startswith('proj_drawing_page_'):
-                    if slno > 0:
-                        self.append_page()
-                    self.drawing_models[slno].set_model(page)
-                    slno += 1
-            # Step 2 needs the network nodes
-            if version_0:
-                migrations.finish_v0_to_v1(self)
-            self.refresh_earth_networks()
-        else:
-            return False
+        self.fields = update_fields_dict(self.fields, document['proj_fields'])
+        # Kept as stored, also when this version cannot read it (ADR 0031)
+        self.report = copy.deepcopy(document.get('proj_report'))
+        self.loadprofiles = pages['proj_loadprofiles.json']
+        self.earth_networks = earthnetworks.networks_from_storage(document.get('proj_earth_networks'))
+        self.earth_links = earthnetworks.links_from_storage(document.get('proj_earth_links'), self.earth_networks)
+        self.designs = registry_of_designs.from_storage(pages, self)
+        slno = 0
+        for page_name, page in pages.items():
+            if page_name.startswith('proj_drawing_page_'):
+                if slno > 0:
+                    self.append_page()
+                self.drawing_models[slno].set_model(page)
+                slno += 1
+        self.refresh_earth_networks()
         # Switch to first page
         self.update_tabs()
         self.set_page(0)

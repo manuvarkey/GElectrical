@@ -11,7 +11,6 @@ from types import SimpleNamespace
 import pytest
 
 from gelectrical.core import fields
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import protectionresults
 from gelectrical.model.disconnection import Disconnection
 from gelectrical.model.earthing import EarthingModel

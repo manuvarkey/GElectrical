@@ -37,8 +37,7 @@ class LoadProfilesSection(SectionKind):
 
     def build(self, context, section):
         from ...graph import GraphImage
-        used = {constants.profile_key(element.fields['load_profile']['value'], context.load_profiles)
-                for element in context.elements_of(constants.LOADPROFILE_CODES)}
+        used = {element.fields['load_profile']['value'] for element in context.elements_of(constants.LOADPROFILE_CODES)}
         profiles = [(key, *context.load_profiles[key]) for key in used]
         blocks = []
         for key, title, models in sorted(profiles, key=lambda item: (item[1], item[0])):

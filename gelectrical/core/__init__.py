@@ -21,5 +21,4 @@
 #  MA 02110-1301, USA.
 #
 
-"""Engine core: constants, drawing style, fields, paths, undoable actions.
-No GUI imports."""
+"""Engine core: constants, drawing style, fields, paths. No GUI imports."""

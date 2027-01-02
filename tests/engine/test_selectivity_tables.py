@@ -8,11 +8,12 @@ from gelectrical.core.database import load_database, parse_data_reference
 from gelectrical.core.fields import validate_protection_data_struct
 from gelectrical.core.paths import abs_path
 from gelectrical.model import earthselectivity, selectivity, selectivitytables
-from gelectrical.model.protection import ProtectionModel
-from gelectrical.model.selectivity import Device, selectivity_limit, status_intervals
+from gelectrical.core.protection import ProtectionModel
+from gelectrical.model.selectivity import Device
 from gelectrical.model.selectivitytables import NOTE_SETTINGS, TableLimit, read_cells, read_tables, table_limit
-from gelectrical.model.shortcircuitdata import device_sc_data
+from gelectrical.core.shortcircuitdata import device_sc_data
 
+from .helpers import selectivity_limit, status_intervals
 from .test_selectivity import MCB_C16, MCCB_250, _library_pick, block, model
 
 FOLDER = abs_path('database', 'selectivity')
@@ -192,7 +193,7 @@ def test_table_value_decides_below_and_above_the_overlap_of_the_curves(fixed_tab
 
 
 def test_table_goes_before_the_let_through_data_and_icw_stays_a_limit(fixed_table):
-    from gelectrical.model.shortcircuitdata import ShortCircuitData
+    from gelectrical.core.shortcircuitdata import ShortCircuitData
     down, up = _pair()
     down.sc = ShortCircuitData(block(), 16, 0.415)
     assert selectivity_limit(down, up, 5000).method == 'Peak'

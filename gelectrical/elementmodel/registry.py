@@ -47,7 +47,7 @@ _ELEMENT_CLASSES = (
     load.Load,
     load.AsymmetricLoad,
     load.SinglePhaseLoad,
-    line.Line,
+    line.GenericLine,
     line.LTCableIEC,
     line.LTCableCustom,
     line.BusTrunking,

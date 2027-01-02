@@ -14,7 +14,7 @@ import sys
 
 import pytest
 
-from gelectrical.model.project import ProjectModel  # first, as elementmodel first is circular
+from gelectrical.model.project import ProjectModel
 from gelectrical.core import paths
 from gelectrical.core.database import (LOAD_PROFILE_BASIS, METADATA_COLUMNS, parse_bool, parse_data_reference, parse_number, validate_database_item)
 from gelectrical.core.fields import loadprofile_blank_fields, new_project_settings

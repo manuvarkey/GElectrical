@@ -56,7 +56,7 @@ test("report settings: cover, notes section and preview", async ({ page }) => {
   await panel.getByTestId("report-title").fill("Electrical design report");
   await expect(preview).toHaveAttribute("srcdoc", /Electrical design report/);
   expect((await historyOf(page.request)).undo_count).toBe(count + 1);
-  expect((await historyOf(page.request)).undo_text).toBe("Undo Update report settings");
+  expect((await historyOf(page.request)).undo_text).toBe("Undo Change report settings");
 
   await panel.getByRole("button", { name: "Edit Rules check" }).click();
   await panel.getByRole("checkbox", { name: "List the passed checks" }).uncheck();

@@ -52,8 +52,10 @@ def open_project(ctx, path):
         raise ServiceError(FILE_ERROR, message, field='path') from None
 
     def loader(project):
-        if project.set_model(document_data, pages) is False:
-            raise ServiceError(FILE_ERROR, 'Project could not be opened: Project data incomplete', field='path')
+        try:
+            persistence.load_stored(project, document_data, pages)
+        except persistence.ProjectFileError as exc:
+            raise ServiceError(FILE_ERROR, 'Project could not be opened: ' + str(exc), field='path') from None
         document.apply_file_uids(project, pages)
 
     try:
@@ -125,7 +127,7 @@ def settings(ctx):
                       for page, page_fields in fields.items()}}
 
 
-@command('project.set_settings', label='Update project settings')
+@command('project.set_settings', label='Change project settings')
 def set_settings(ctx, values=None, report=None):
     """Change project settings (``{page: {code: value}}``) and, with ``report``
     (a report definition as in ``report.set_definition``), the report settings;
@@ -144,9 +146,8 @@ def set_settings(ctx, values=None, report=None):
                                                                    field_name='values.' + page)
             if new_fields[page][code].get('alter_structure'):
                 apply_alter_values(new_fields[page], code)
-    if report is None:
-        project.update_project_fields(new_fields)
-    else:
+    if report is not None:
         from .report import parse_definition
-        project.update_project_settings(new_fields, parse_definition(report, field='report').stored())
+        project.update_report_definition(parse_definition(report, field='report').stored())
+    project.update_project_fields(new_fields)
     return settings(ctx)

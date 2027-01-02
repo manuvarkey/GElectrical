@@ -55,15 +55,10 @@ def get(ctx):
     return json_safe(ctx.project.loadprofiles)
 
 
-@command('loadprofiles.set', label='Update load profiles')
+@command('loadprofiles.set', label='Change load profiles')
 def set_profiles(ctx, profiles):
-    """Replace all load profiles"""
-    profiles = validate_profiles(profiles)
-    ctx.project.modify_loadprofiles(profiles)
-    for drawing_model in ctx.project.drawing_models:
-        for element in drawing_model.elements:
-            if 'load_profile' in element.fields:
-                element.fields['load_profile']['selection_list'] = ctx.project.loadprofiles
+    """Replace all load profiles. Elements whose profile is left out get the first one of the list"""
+    ctx.project.modify_loadprofiles(validate_profiles(profiles))
     return json_safe(ctx.project.loadprofiles)
 
 

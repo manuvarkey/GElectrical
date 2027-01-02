@@ -11,7 +11,6 @@ import pytest
 
 from gelectrical.core.database import parse_data_reference
 from gelectrical.core.interpolation import trip_curve_points
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.elementmodel.switch import GG_PREARC_I2T
 
 from .test_earthing import new

@@ -58,9 +58,9 @@ Values that are missing, or that a better model would change. The text says wher
 | C140 | Unbalanced power flow: pandapower can end its passes too early, for example with loads and generators at one node that add up to exactly 0. The check of the power finds two of the three cases and a message says so. In the third, an unbalanced load only at the node of the grid, the voltage there is off by about (V0 + V2)². | [ADR 0086](decisions/0086-multiphase-zone-solver.md) |
 | C148 | On-load tap changer: an input for the set point of the voltage. | [ADR 0096](decisions/0096-voltage-limits-at-loads-and-final-tap-position.md) |
 | C171 | Trip time with the sustained current of a generator from the time it flows. The checks use the lowest current for the whole fault, which is on the safe side. | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) |
+| C198 | Several fields of an element in one command (`drawing.set_fields`, mostly from the assistant over MCP; the property inspector sends one at a time): a value that fits only before or after the choice of another field is refused in one order and accepted in the other. In a few cases another value is taken without a message: a cable set to 1.5 mm² and then to aluminium gets 2.5 mm². The fields do not say which one depends on which, so the solution of the curve parameters cannot be used. |  |
 | C172 | Exact L-L and L-G faults of a generator beside a grid or another set. The smallest faults are up to 14 % too low and the largest up to 21 % too high, both on the safe side. | [ADR 0094](decisions/0094-networks-supplied-only-by-generators.md) |
 | C174 | Devices fed from both sides: the smallest earth fault from each side, selectivity for earth faults, and the part of each incoming breaker are not worked out. No rule passes wrongly, but P-01 and P-02 can fail without need. | [ADR 0098](decisions/0098-supply-configurations.md) |
-| C193 | The search for the breaker or fuse above goes through a transformer. A low voltage circuit without any device of its own takes its rated current, and a circuit type set by hand, from the device on the high voltage side. Its disconnection time limit can then be too long or too short. | [ADR 0106](decisions/0106-rated-current-of-a-circuit-with-an-rccb.md) |
 
 ## Robustness
 
@@ -70,7 +70,6 @@ Inputs, messages and builds that should behave better. No calculated value is wr
 | --- | --- | --- |
 | C12 | Nominal voltage 0.415 kV of a new busbar: check it against IS 1180 and IEC 60038. |  |
 | C41 | Bus trunking from the library does not set its start and end temperature (155 °C is the default). | [ADR 0063](decisions/0063-bus-trunking-r-temperature-and-element-defaults.md) |
-| C46 | Elements pasted from the clipboard of an earlier version do not go through the migrations of a project file. A generic line or bus trunking without *Temperature of R values* then takes the present default. Joined with C66. | [ADR 0056](decisions/0056-line-data-temperature-armour-return-and-defaults.md), [ADR 0063](decisions/0063-bus-trunking-r-temperature-and-element-defaults.md) |
 | C65 | Custom line: the default rating of 0.1 kA for 50 mm² aluminium has no published source (IS 398 or maker data). | [ADR 0063](decisions/0063-bus-trunking-r-temperature-and-element-defaults.md) |
 | C88 | Linux package: with an older GLib in the operating system the build takes a mixed set of libraries, and makes no PDF. The build stops with a message. Set `LD_LIBRARY_PATH` to the bundle environment in `modern/bundle_backend.py`. |  |
 | C106 | Default tap limits of a transformer are -2 to +4. IS 1180 has +5 to -10 %. Decide the default. | [ADR 0088](decisions/0088-equipment-library-sources-and-user-items.md) |
@@ -188,6 +187,7 @@ Step 4 of the current order, on hold until the owner says so.
 | C39 | Data of an 11 kV cable | [ADR 0056](decisions/0056-line-data-temperature-armour-return-and-defaults.md) |
 | C40 | Custom cables start with sensible values | [ADR 0099](decisions/0099-results-that-could-be-wrong.md) |
 | C45 | X0 of the A2XFY cables. Known limit: 3·X1 is a rule of thumb; the geometry gives about 0.13 in place of 0.3 Ohm/km | Dropped by the owner, 2026-12-31 |
+| C46 | Elements pasted from the clipboard of an earlier version do not go through the migrations of a project file. Known limit: only text copied with an earlier development build and pasted in a later one is concerned. The text has no file version, so a migration would have to assume one | Dropped by the owner, not worth doing, 2027-01-02 |
 | C47 | HV earth fault voltages on every LV board | [ADR 0062](decisions/0062-earth-fault-result-placement-and-categories.md) |
 | C48 | Energy classes of MCBs: replaced by C62 | [ADR 0059](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C51 | Let-through graphs in the coordination view and report | [ADR 0078](decisions/0078-protection-coordination-in-the-report.md) |
@@ -284,7 +284,10 @@ Step 4 of the current order, on hold until the owner says so.
 | C185 | Faster maps of the voltages in soil with two layers, with version 3.3 of the library `earthing` | [ADR 0100](decisions/0100-earthing-library-as-a-dependency.md) |
 | C190 | Prospective peak: √2 was in it twice with the factor n, and the report now uses the peak factor of the fault | [ADR 0059 A1](decisions/0059-let-through-data-and-short-circuit-selectivity.md) |
 | C192 | Higher limit of the elements in two soil layers: 1,500,000 images in place of 500,000. Points closer than 0.5 m for the maps of large sites are not wanted (owner, 2027-01-01) | [ADR 0102 D6](decisions/0102-earthing-soil-in-two-layers.md) |
+| C193 | A breaker or fuse in front of a transformer no longer gives the rated current and the circuit type of the circuit behind it. Found with it: L-04 and the motor rules did not convert the rated current of a device in front of a three-winding transformer | [ADR 0106 D5](decisions/0106-rated-current-of-a-circuit-with-an-rccb.md) |
 | C194, C195 | Trip curves that are missing or have an error: the checks use the next device above, and rule P-06 lists the device | [ADR 0107](decisions/0107-devices-without-a-usable-trip-curve.md) |
+| C197 | A source out of service on a supplied part no longer counts for the insulation monitor (E-12), the leakage capacitance and the neutral earthing above 1 kV | [ADR 0108](decisions/0108-earthing-system-of-the-supply-in-service.md) |
+| C199 | Overview of the code for readers: main modules, reading order, terms, ten diagrams and the units on the way, with a test that the names in it exist | [Overview of the code](architecture/code-overview.md) |
 | C186 | Units with their symbols in the application and the reports | 2026-12-31 |
 | Q01 | Data tables with their sources | 2026-12-09 |
 | Q02 | Tests against worked examples of the standards | 2026-12-09 |

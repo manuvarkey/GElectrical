@@ -6,7 +6,6 @@ import math
 
 import pytest
 
-from gelectrical.analysis import pipeline  # noqa: F401  (loaded first: importing an element alone is circular)
 from gelectrical.elementmodel import busbar, grid, impedance, switch, transformer
 from gelectrical.model import earthnetworks
 from gelectrical.model.topology import switched_nodes

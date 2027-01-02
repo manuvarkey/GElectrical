@@ -8,14 +8,14 @@ import math
 
 import pytest
 
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import coordinationstudy, ruleinfo, selectivity
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.coordination import voltage_bases
 from gelectrical.model.coordinationstudy import protection_path, study, with_curves
-from gelectrical.model.selectivity import Device, selectivity_limit, split_range, status_intervals
-from gelectrical.model.shortcircuitdata import ShortCircuitData, dc_time
+from gelectrical.model.selectivity import Device, split_range
+from gelectrical.core.shortcircuitdata import ShortCircuitData, dc_time
 
+from .helpers import selectivity_limit, status_intervals
 from .test_earthing import new
 from .test_selectivity import MCB_C16, MCCB_250, _Node, _radial_mcbs, block, model
 
@@ -89,7 +89,7 @@ def _generic(code, i_n, **values):
 
 
 def _device(element):
-    from gelectrical.model.shortcircuitdata import device_sc_data
+    from gelectrical.core.shortcircuitdata import device_sc_data
     return Device(element.line_protection_model, device_sc_data(element, 0.415, 50),
                   element.code == 'element_fuse', element.fields['Isc']['value']*1000)
 

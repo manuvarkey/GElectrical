@@ -6343,15 +6343,20 @@ Earthing systems
 | –
 | 4
 | TN-S
-| G41, G42
+| G41
 | –
 | –
 | 5
 | TN-S
-| G51
+| G42
 | –
 | –
 | 6
+| TN-S
+| G51
+| –
+| –
+| 7
 | TN-S
 | G53
 | –
@@ -10043,7 +10048,7 @@ B41 - Bus Bar
 | 0.87 kA
 | 13
 | Earthing system
-| TN-S (from G41)
+| TN-S (from G42)
 B51 - Bus Bar
 | Sl.No.
 | Description
@@ -10243,7 +10248,7 @@ G42 - Generator
 | 0.0 °
 | 6
 | Earthing system
-| TN-S (from G41)
+| TN-S
 G46 - Static Generator 3ph
 | Sl.No.
 | Description
@@ -10259,7 +10264,7 @@ G46 - Static Generator 3ph
 | 1.0
 | 4
 | Earthing system
-| TN-S (from G41)
+| TN-S (from G42)
 G51 - Generator
 | Sl.No.
 | Description
@@ -10326,7 +10331,7 @@ K41 - Changeover switch
 | Value
 | 1
 | Earthing system
-| TN-S (from G41)
+| TN-S (from G42)
 Q1 - Circuit Breaker
 | Sl.No.
 | Description
@@ -10641,7 +10646,7 @@ Q42 - Circuit Breaker
 | 0.415 kV
 | 2
 | Earthing system
-| TN-S (from G41)
+| TN-S (from G42)
 | 3
 | Ik max
 | 1.08 kA
@@ -10657,7 +10662,7 @@ Q44 - Circuit Breaker
 | 0.415 kV
 | 2
 | Earthing system
-| TN-S (from G41)
+| TN-S (from G42)
 | 3
 | Ik max
 | 1.05 kA
@@ -10682,7 +10687,7 @@ Q45 - Circuit Breaker
 | 0.415 kV
 | 2
 | Earthing system
-| TN-S (from G41)
+| TN-S (from G42)
 | 3
 | Ik max
 | 1.05 kA
@@ -10707,7 +10712,7 @@ Q46 - Circuit Breaker
 | 0.415 kV
 | 2
 | Earthing system
-| TN-S (from G41)
+| TN-S (from G42)
 | 3
 | Ik max
 | 1.05 kA
@@ -11267,7 +11272,7 @@ W43 - LV Cable (IEC)
 | 0.415 kV
 | 9
 | Earthing system
-| TN-S (from G41)
+| TN-S (from G42)
 | 10
 | Disconnection time limit
 | 5 s
@@ -11307,7 +11312,7 @@ W44 - LV Cable (IEC)
 | 0.415 kV
 | 9
 | Earthing system
-| TN-S (from G41)
+| TN-S (from G42)
 | 10
 | Disconnection time limit
 | 0.4 s
@@ -11347,7 +11352,7 @@ W45 - LV Cable (IEC)
 | 0.415 kV
 | 9
 | Earthing system
-| TN-S (from G41)
+| TN-S (from G42)
 | 10
 | Disconnection time limit
 | 5 s
@@ -11640,7 +11645,7 @@ X44 - Load 3ph
 | 0.95
 | 4
 | Earthing system
-| TN-S (from G41)
+| TN-S (from G42)
 | 5
 | Disconnection time limit
 | 0.4 s
@@ -11665,7 +11670,7 @@ X45 - Load 3ph
 | 0.8
 | 4
 | Earthing system
-| TN-S (from G41)
+| TN-S (from G42)
 | 5
 | Disconnection time limit
 | 5 s

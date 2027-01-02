@@ -28,7 +28,7 @@ was retired in M15 ([ADR 0030](decisions/0030-gtk-retirement.md), branch
 
 | Task | Read |
 | --- | --- |
-| Understand how the app is structured | [ARCHITECTURE.md](../ARCHITECTURE.md), then the contract for the layer (rows below) |
+| Understand how the app is structured | [ARCHITECTURE.md](../ARCHITECTURE.md), the [overview of the code](architecture/code-overview.md) (main modules, reading order, terms, diagrams), then the contract for the layer (rows below) |
 | Understand how the retired GTK app worked | [Existing application audit](migration/existing-application-audit.md) (historical) |
 | Change calculations, elements, connectivity, pandapower mapping | [Backend](architecture/backend.md), [regression baseline](migration/regression-baseline.md) |
 | Change `.gepro` load/save or add stored data | [Project format](architecture/project-format.md), [ADR 0008](decisions/0008-project-format-compatibility.md) |
@@ -59,8 +59,10 @@ docs/
 ├── roadmap.md                    milestone status and post-parity work
 ├── backlog.md                    pending work items for separate implementation
 ├── architecture/                 layer contracts (current; unbuilt parts marked proposed)
+│   ├── code-overview.md          main modules, reading order, terms, diagrams
 │   ├── backend.md  backend-protocol.md  frontend.md  engineering-ui.md  project-format.md
 │   ├── schematic-editor.md  graphing.md  design-services.md  earthing-design.md  mcp.md  packaging.md
+├── audits/                       evaluations of the calculations and the code, by date
 ├── migration/                    audit, inventory, plan, baseline, risks, validation log
 ├── decisions/                    architecture decision records
 └── (user manual: index.rst and *.md at this level, Sphinx)

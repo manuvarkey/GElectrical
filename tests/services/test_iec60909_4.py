@@ -50,7 +50,7 @@ def line(ref, length_m, r, x, r0_r, x0_x, parallel=1, overhead=False):
 def results(tmp_path_factory):
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
-    from gelectrical import persistence, undo
+    from gelectrical import persistence
     from gelectrical.analysis import pipeline
     from gelectrical.model.project import ProjectModel
 
@@ -84,7 +84,7 @@ def results(tmp_path_factory):
         runtime.call('project.save_as', {'path': path})
     finally:
         runtime.close()
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     persistence.load_project(model, path)
     pipeline.run_analysis(model)
     network = model.networkmodel

@@ -7,7 +7,6 @@ import os
 
 import pytest
 
-import gelectrical.model.project  # noqa: F401  (import order: elementmodel first is circular)
 from gelectrical.core.database import load_database, validate_database_item
 from gelectrical.core.fields import new_project_settings
 from gelectrical.elementmodel.load import Motor3ph, motor_rated_current

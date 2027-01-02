@@ -44,7 +44,8 @@ from types import MappingProxyType
 from typing import NamedTuple
 
 from ..core import constants
-from .protectionduty import is_rcd, only_earth_faults, releases
+from ..core.protection import only_earth_faults, releases
+from .protectionduty import is_rcd
 
 # The nodes of an element, split into those towards the source and those towards
 # the loads. If an element is fed from both ends, both nodes are on the source
@@ -490,20 +491,23 @@ class NetworkTopology:
         overload relay, and is not listed.
 
         * ``above``: the breaker or fuse at the start of the circuit, and the RCCBs on the way to it.
-        * ``below``: the breakers and fuses that end the circuit.
+          The search stops at a transformer, as the circuit behind it is another one, with another
+          voltage and current. So a circuit behind a transformer can have no device here.
+        * ``below``: the breakers and fuses that end the circuit, also those behind a transformer. A line
+          that feeds circuits with devices of their own is in a distribution circuit either way.
 
         This answer is not kept, as the type of a breaker can change while the graph stays the same."""
-        def found_by(nearest):
+        def found_by(nearest, stop_codes=()):
             found, pending = dict(), [ekey]
             while pending:
-                for key, element in sorted(nearest(pending.pop(0), CIRCUIT_DEVICE_CODES).items()):
-                    if key not in found:
+                for key, element in sorted(nearest(pending.pop(0), CIRCUIT_DEVICE_CODES + stop_codes).items()):
+                    if key not in found and element.code not in stop_codes:
                         found[key] = element
                         if only_earth_faults(element):
                             pending.append(key)
             return found
         below = found_by(self.nearest_below)
-        return (found_by(self.nearest_above),
+        return (found_by(self.nearest_above, constants.TRAFO_ELEMENT_CODES),
                 {key: element for key, element in below.items() if not only_earth_faults(element)})
 
     @remembered
@@ -591,6 +595,38 @@ class NetworkTopology:
     def supplies_of(self, gnode):
         """The :class:`SupplyPart` that a node belongs to"""
         return next(part for part in self.supply_parts() if gnode in part.nodes)
+
+    @remembered
+    def supply_graph(self, source_nodes):
+        """The graph that says which source each place belongs to, up to the next transformer. Each
+        connected part of it holds one supplied part of the network, and the places without a supply
+        beside it.
+
+        ``source_nodes``: the nodes at which sources feed the network, as a tuple. If a place without a
+        supply is beside several supplied parts, it goes to the one whose source is first here."""
+        import networkx as nx  # lazy: keeps networkx off the backend start path
+        every_link = self.zone_graph()
+        # Step 1: what is connected in service. ``source_of`` has the first source of each node
+        graph = nx.MultiGraph(self.zone_graph(in_service=True))
+        source_of = dict()
+        for order, source_node in enumerate(source_nodes):
+            for node in nx.node_connected_component(graph, source_node):
+                source_of.setdefault(node, order)
+        # Step 2: places without a source, which are behind open switches or elements out of service
+        without = every_link.subgraph([node for node in every_link if node not in source_of])
+        for place in nx.connected_components(without):
+            graph.add_edges_from(without.subgraph(place).edges)
+            # Join the place to one of the parts beside it
+            beside = [(u, w) for u, w in every_link.edges(place) if w in source_of]
+            first = min((source_of[w] for _u, w in beside), default=None)
+            graph.add_edges_from((u, w) for u, w in beside if source_of[w] == first)
+        return nx.freeze(graph)
+
+    @remembered
+    def joined_nodes(self, gnode):
+        """The nodes that can be connected to ``gnode`` up to the next transformer, also through open
+        switches. The protective conductor is not switched, so it joins these nodes at any time (ADR 0048)."""
+        return next(zone for zone in self.zones() if gnode in zone)
 
     @remembered
     def nodes_beyond(self, ekey, cut_keys=frozenset()):

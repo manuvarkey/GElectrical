@@ -9,7 +9,7 @@ import zipfile
 
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.core.database import DatabaseReferenceError, parse_data_reference
 from gelectrical.core.expressions import ExpressionError, ExpressionNotAllowed, compile_expression
 from gelectrical.model.clipboard import CLIPBOARD_FORMAT, ClipboardError, decode_elements
@@ -21,7 +21,7 @@ INJECTION = "__import__('os').system('echo injected')"
 
 
 def _load(filename):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, filename)
     return project
 
@@ -131,7 +131,7 @@ def test_rule_expressions_compile():
 def test_rule_policy_rejects_other_methods():
     from gelectrical.model.rulescheck import RULES_POLICY
     from gelectrical.core.expressions import evaluate
-    from gelectrical.model.protection import ProtectionModel
+    from gelectrical.core.protection import ProtectionModel
     model = ProtectionModel('t', {}, {'curve_u': [], 'curve_l': []})
     with pytest.raises(ExpressionNotAllowed):
         evaluate('m.evaluate_curves({})', {'m': model}, RULES_POLICY)
@@ -142,7 +142,7 @@ def test_rule_policy_rejects_other_methods():
 # -- protection curves ------------------------------------------------------
 
 def _protection_model(select, curve_value):
-    from gelectrical.model.protection import ProtectionModel
+    from gelectrical.core.protection import ProtectionModel
     curve = [['point', curve_value, 1.0], ['point', '2*f.In', 0.1], ['point', '3*f.In', 0.01]]
     curves = {'select_expr_list': [select], 'curve_u1': curve, 'curve_l1': curve}
     return ProtectionModel('t', {'x': ['X', '', 1, None]}, curves)

@@ -18,6 +18,7 @@ from gelectrical.model.powerengine.sourcenetwork import source_network
 from gelectrical.model.studies.faults import EarthFaultStudy
 from gelectrical.model.studies.generatorfaults import generator_faults
 from gelectrical.model.zonesolver import ReturnPathModel
+from gelectrical.persistence import migrations
 
 from .test_earthing import Net, new, set_v1
 from .test_zone_conductors import F, RHO, cable
@@ -41,7 +42,7 @@ def two_sources(grid_mva=500, second='element_transformer', earthing_system='TN-
         k[ref] = net.add(cable(ref=ref, conductor_cross_section=240, cpe_cross_section=120, length_km=km), *ends)
     k['B1'] = net.add(new('element_busbar', ref='B1'), 4)
     for ref in ('T1', 'T2'):
-        set_v1(net, net.model.base_elements[k[ref]], re_earth=constants.EARTH_ELECTRODE, re_ohm=1)
+        set_v1(net, net.model.base_elements[k[ref]], re_earth=migrations.EARTH_ELECTRODE, re_ohm=1)
     net.build(r_grid={4: 10})
     model = net.model
     model.node_mapping = {'%s:%d' % (ekey, terminal): node for ekey, nodes in model.gnode_element_mapping_inverted.items()

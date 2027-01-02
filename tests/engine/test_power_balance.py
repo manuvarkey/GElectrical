@@ -12,7 +12,7 @@ import pytest
 from dss import DSS
 from pandapower.pf import runpp_3ph as pandapower_3ph
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.model.project import ProjectModel
 from gelectrical.core import constants
 from gelectrical.elementmodel import busbar, generator, load, shunt
@@ -222,7 +222,7 @@ def test_diversity_of_nested_busbars_with_demand_factors(three_phase):
 @pytest.mark.parametrize('three_phase', [False, True])
 def test_diversity_with_demand_factors_in_a_project(three_phase):
     """cov_radial_lv with a demand factor of 0.5 for each load and 0.8 for the board: 0.4 of the full load"""
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     persistence.load_project(model, os.path.join(ROOT, 'tests', 'projects', 'cov_radial_lv.gepro'))
     for element in model.drawing_models[0].elements:
         if element.code in constants.LOAD_ELEMENT_CODES:

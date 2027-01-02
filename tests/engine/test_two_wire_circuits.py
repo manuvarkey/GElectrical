@@ -11,7 +11,6 @@ import numpy as np
 import pytest
 from dss import DSS
 
-from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.core import constants
 from gelectrical.elementmodel import busbar, load, shunt, transformer
 from gelectrical.model import twowire

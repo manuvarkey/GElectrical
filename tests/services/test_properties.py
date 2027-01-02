@@ -15,7 +15,7 @@ import os
 
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.model.project import ProjectModel   # first: elementmodel imports through model
 from gelectrical.core import constants
 from gelectrical.core.fields import apply_alter_values
@@ -44,7 +44,7 @@ def elements_of(runtime, codes=None):
 
 
 def legacy_project(path):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, path)
     return project
 
@@ -57,7 +57,7 @@ def _placeable_codes():
 
 def _legacy_element(code, x=400, y=400):
     """A new element placed as the legacy drawing view places it (new project)"""
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     dm = project.drawing_models[0]
     dm.set_floating_model_from_code(code)
     dm.floating_model.set_coordinates(*dm.get_grid_point(x, y))
@@ -223,7 +223,7 @@ def test_library_apply_to_several_elements(runtime):
     category = catalogue['categories'][-1]
     result = runtime.call('library.apply', {'uid': uids[0], 'uids': uids, 'category': category['category'],
                                             'item': category['items'][-1]})
-    assert result['label'] == 'Update data from database'
+    assert result['label'] == 'Load from database'
     after = [runtime.call('drawing.element', {'uid': uid})['fields'] for uid in uids]
     assert all(after[0][code] == after[1][code] for code in result['value']['fields'])
     breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
@@ -388,6 +388,26 @@ def test_armour_taken_away_by_hand(runtime):
     assert cpe_of(runtime, uid)[0] == 'Cable armour'
 
 
+@pytest.mark.parametrize('several', [False, True])
+def test_undo_of_the_line_type_restores_the_temperatures(runtime, several):
+    """The line type sets the temperatures of the conductors. Undo brings back those that were there before"""
+    sheet = first_sheet(runtime)
+    uids = [runtime.call('drawing.insert', {'sheet': sheet, 'code': 'element_line_custom', 'x': x, 'y': 5000,
+                                            'fields': fields})['value']['uids'][0]
+            for x, fields in ((5000, {'ref': 'L1'}), (5200, {'endtemp_degree': 180}))]
+
+    def temperatures():
+        lines = [runtime.call('drawing.element', {'uid': uid})['fields'] for uid in uids]
+        return [(line['working_temp_degree'], line['endtemp_degree']) for line in lines]
+
+    assert temperatures() == [(70, 200), (70, 180)]
+    runtime.call('drawing.set_fields', {'uids': uids if several else uids[:1],
+                                        'values': {'laying_type': 'UG cable - \n1 core with screen\nTrefoil'}})
+    assert temperatures() == [(90, 250), (70, 180)]
+    runtime.call('history.undo')
+    assert temperatures() == [(70, 200), (70, 180)]
+
+
 def test_user_library_adds_to_the_bundled_one(runtime, tmp_path, monkeypatch):
     """C08: items of the user library add to the bundled ones; the same category and
     name takes the place of the bundled item"""
@@ -446,7 +466,7 @@ def test_load_profile_library_matches_legacy_editor_entries(runtime):
     profiles = runtime.call('loadprofiles.get')
     profiles['imported'] = library[0]['profile']
     result = runtime.call('loadprofiles.set', {'profiles': profiles})
-    assert result['label'] == 'Update load profiles'
+    assert result['label'] == 'Change load profiles'
     assert runtime.call('loadprofiles.get')['imported'] == library[0]['profile']
 
 
@@ -462,6 +482,26 @@ def test_load_profile_is_chosen_from_the_project_profiles(runtime):
     assert runtime.call('drawing.element', {'uid': uid})['fields']['load_profile'] == 'night'
     assert error_of(runtime.call, 'drawing.set_fields',
                     {'uids': [uid], 'values': {'load_profile': 'missing'}}).code == 'VALIDATION_ERROR'
+
+
+def test_deleting_a_load_profile_gives_its_elements_the_first_one(runtime):
+    sheet = first_sheet(runtime)
+    night, flat = [runtime.call('drawing.insert', {'sheet': sheet, 'code': 'element_load', 'x': x, 'y': 400})['value']['uids'][0]
+                   for x in (400, 800)]
+
+    def used():
+        return [runtime.call('drawing.element', {'uid': uid})['fields']['load_profile'] for uid in (night, flat)]
+    graph = [{'mode': 1, 'title': '', 'xval': [0, 23], 'yval': [0.2, 0.2]}]
+    profiles = {'day': ['Day', graph], **runtime.call('loadprofiles.get'), 'night': ['Night', graph]}
+    runtime.call('loadprofiles.set', {'profiles': profiles})
+    runtime.call('drawing.set_fields', {'uids': [night], 'values': {'load_profile': 'night'}})
+    del profiles['night']
+    result = runtime.call('loadprofiles.set', {'profiles': profiles})
+    assert used() == ['day', 'load_prof_1']
+    assert result['changes'] == [{'kind': 'loadprofiles'}, {'kind': 'element', 'uids': [night]}]
+    # One undo entry for both
+    runtime.call('history.undo')
+    assert used() == ['night', 'load_prof_1'] and 'night' in runtime.call('loadprofiles.get')
 
 
 # -- D03-D07: protection -------------------------------------------------------------------
@@ -709,6 +749,58 @@ def test_coordination_parameter_change_redraws_and_applies_defaults(runtime):
     assert after['graphs']['line']['items'][0]['model'] != before['graphs']['line']['items'][0]['model']
 
 
+@pytest.mark.parametrize('order', [('curve_l', 'tr_i2t'), ('tr_i2t', 'curve_l')])
+def test_curve_parameters_do_not_depend_on_their_order(runtime, order):
+    # The choice of the curve type sets Tr i2t to its default (16 s), which must not replace a given value
+    runtime.call('project.open', {'path': SAMPLE})
+    breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
+    runtime.call('drawing.set_fields', {'uids': [breaker], 'values': {'prot_curve_type': 'Microprocessor'}})
+
+    def change(parameters):
+        runtime.call('protection.set_parameters', {'uid': breaker, 'curve': 'pcurve_l', 'parameters': parameters})
+        return runtime.call('protection.curve_field', {'uid': breaker, 'curve': 'pcurve_l'})['parameters']['values']
+
+    assert change({'curve_l': 'I2T'})['tr_i2t'] == 16
+    values = {'curve_l': 'I2T', 'tr_i2t': 10}
+    assert change({code: values[code] for code in order})['tr_i2t'] == 10
+
+
+def test_choosing_the_stored_curve_type_again_keeps_its_parameters(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
+    runtime.call('drawing.set_fields', {'uids': [breaker], 'values': {'prot_curve_type': 'Microprocessor'}})
+    for parameters in ({'curve_l': 'I2T', 'tr_i2t': 10}, {'curve_l': 'I2T'}):
+        runtime.call('protection.set_parameters', {'uid': breaker, 'curve': 'pcurve_l', 'parameters': parameters})
+    values = runtime.call('protection.curve_field', {'uid': breaker, 'curve': 'pcurve_l'})['parameters']['values']
+    assert values['tr_i2t'] == 10
+
+
+def test_unknown_curve_parameter_is_refused(runtime):
+    runtime.call('project.open', {'path': SAMPLE})
+    breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
+    with pytest.raises(ServiceError, match="Unknown field 'no_such'") as error:
+        runtime.call('protection.set_parameters', {'uid': breaker, 'curve': 'pcurve_l', 'parameters': {'no_such': 1}})
+    assert error.value.field == 'parameters.no_such'
+
+
+def test_curve_field_tells_which_parameters_a_choice_hides(runtime):
+    # The curve dialog leaves these out before the choice is applied. A hidden parameter is refused
+    runtime.call('project.open', {'path': SAMPLE})
+    breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
+    runtime.call('drawing.set_fields', {'uids': [breaker], 'values': {'prot_curve_type': 'Microprocessor'}})
+    detail = runtime.call('protection.curve_field', {'uid': breaker, 'curve': 'pcurve_l'})['parameters']
+    hidden = {(item['code'], item['value']): item['fields'] for item in detail['hidden']}
+    assert 'tr_i2t' not in hidden['curve_l', 'I2T']
+    assert 'tr_i2t' in hidden['curve_l', 'IEC_V_INV']
+    assert 'i_i' in hidden['i_i_on', False] and not hidden['i_i_on', True]
+
+    for (code, choice), fields in hidden.items():
+        runtime.call('protection.set_parameters', {'uid': breaker, 'curve': 'pcurve_l', 'parameters': {code: choice}})
+        schema = runtime.call('protection.curve_field', {'uid': breaker, 'curve': 'pcurve_l'})['parameters']['fields']
+        enabled = {field['code'] for field in schema if field['enabled']}
+        assert enabled.isdisjoint(fields)
+
+
 def test_export_settings_spreadsheet(runtime, tmp_path):
     import pandas as pd
     runtime.call('project.open', {'path': SAMPLE})
@@ -804,7 +896,7 @@ def test_project_settings_pages_and_one_entry(runtime):
     assert list(pages) == ['Information', 'Simulation', 'Earthing', 'Rules Check']
     result = runtime.call('project.set_settings', {'values': {'Information': {'project_name': 'PLANT'},
                                                               'Rules Check': {'max_disc_time': '0.4*10'}}})
-    assert result['label'] == 'Update project settings'
+    assert result['label'] == 'Change project settings'
     assert runtime.call('history.state')['undo_count'] == 1
     values = runtime.call('project.settings')['pages']
     assert values['Information']['values']['project_name'] == 'PLANT'

@@ -332,7 +332,7 @@ def test_edit_drawing_is_one_transaction(runtime, client, events):
     assert client.error('edit_drawing', {'ops': ops, 'if_revision': 7})['code'] == 'stale_revision'
 
     done = client.call('edit_drawing', {'ops': ops, 'if_revision': 0})
-    assert done['revision'] == 1 and done['data']['undo_label'] == 'AI: Edit drawing (5 operations)'
+    assert done['revision'] == 1 and done['data']['undo_label'] == 'AI: Change drawing (5 operations)'
     created = {entry['ref']: entry['uid'] for entry in done['data']['result']['ops'] if 'ref' in entry}
     load = runtime.call('drawing.element', {'uid': created['load']})['fields']
     assert load['sn_kva'] == 50 and load['ref'] == 'L1'
@@ -340,22 +340,29 @@ def test_edit_drawing_is_one_transaction(runtime, client, events):
     assert topology['unconnected_ports'] == []
     # The desktop is told, tagged as an AI change with its label
     changed = [e for e in events if e['event'] == 'changed'][-1]
-    assert changed['source'] == 'mcp' and changed['label'] == 'AI: Edit drawing (5 operations)'
+    assert changed['source'] == 'mcp' and changed['label'] == 'AI: Change drawing (5 operations)'
     drawing_change = next(change for change in changed['changes'] if 'uids' in change)
     assert set(created.values()) <= set(drawing_change['uids'])
 
     # One undo entry removes the whole call
     history = client.call('history', {'action': 'undo'})
-    assert history['data']['label'] == 'Undo AI: Edit drawing (5 operations)'
+    assert history['data']['label'] == 'Undo AI: Change drawing (5 operations)'
     assert runtime.call('drawing.sheet', {'sheet': sheet})['elements'] == []
     assert client.call('history', {'action': 'redo'})['revision'] == 3
     assert len(runtime.call('drawing.sheet', {'sheet': sheet})['elements']) == 4
 
 
-def test_single_op_keeps_engine_label(runtime, client):
-    done = client.call('edit_drawing', {'ops': [{'op': 'add_sheet', 'ref': 's2'}]})
-    assert done['data']['undo_label'].startswith('AI: ')
-    assert runtime.call('history.state')['undo_text'] == 'Undo ' + done['data']['undo_label']
+def test_single_op_has_the_label_of_its_command(runtime, client):
+    load, grid = (client.call('edit_drawing', {'ops': [{'op': 'insert', 'code': code, 'x': x, 'y': 96, 'ref': 'a'}]})
+                  ['data'] for code, x in (('element_load', 400), ('element_grid', 800)))
+    assert load['undo_label'] == grid['undo_label'] == 'AI: Insert element'
+    uids = [load['result']['ops'][0]['uid']]
+    for op, label in (({'op': 'add_sheet'}, 'Add sheet'),
+                      ({'op': 'set_fields', 'uids': uids, 'values': {'ref': 'L1', 'sn_kva': 50}}, 'Change 2 fields of Load 3ph'),
+                      ({'op': 'move', 'uids': uids, 'dx': 16, 'dy': 0}, 'Move element')):
+        done = client.call('edit_drawing', {'ops': [op]})
+        assert done['data']['undo_label'] == 'AI: ' + label
+        assert runtime.call('history.state')['undo_text'] == 'Undo AI: ' + label
 
 
 def test_batch_shares_refs_and_undo(runtime, client):
@@ -369,7 +376,7 @@ def test_batch_shares_refs_and_undo(runtime, client):
         {'tool': 'edit_drawing', 'arguments': {'ops': [
             {'op': 'set_fields', 'uids': ['$l'], 'values': {'load_profile': 'night'}}]}},
         {'tool': 'set_project_settings', 'arguments': {'values': {'Rules Check': {'max_voltage_drop': 4}}}}]})
-    assert result['revision'] == 1 and result['data']['undo_label'] == 'AI: Batch (4 tools)'
+    assert result['revision'] == 1 and result['data']['undo_label'] == 'AI: Change project (5 operations)'
     assert 'night' in runtime.call('loadprofiles.get')
     assert runtime.call('project.settings')['pages']['Rules Check']['values']['max_voltage_drop'] == 4
     client.call('history', {'action': 'undo'})
@@ -506,7 +513,7 @@ def test_apply_library_item(runtime, client):
     result = client.call('apply_library_item', {'uid': uid, 'category': catalogue['category'],
                                                 'item': catalogue['items'][0]})
     if result['data']['changes']:
-        assert result['data']['undo_label'] == 'AI: Update data from database'
+        assert result['data']['undo_label'] == 'AI: Load from database'
     fields = runtime.call('drawing.element', {'uid': uid})['fields']
     assert str(fields['designation']) == str(item.get('designation', fields['designation']))
 
@@ -528,7 +535,7 @@ def test_project_tool_file_rules(runtime, client, tmp_path):
     assert client.error('project', {'action': 'open', 'path': 'x.gepro'})['field'] == 'path'
     settings = client.call('project', {'action': 'set_settings',
                                        'values': {'Simulation': {'lv_tol_percent': 10}}})
-    assert settings['data']['undo_label'] == 'AI: Update project settings'
+    assert settings['data']['undo_label'] == 'AI: Change project settings'
 
 
 def test_desktop_and_mcp_share_one_document(runtime, client):

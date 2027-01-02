@@ -17,7 +17,7 @@ CAPTION = 'Neutral current < Neutral conductor rating'
 def _project(tmp_path, pf_method, **cable_fields):
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
-    from gelectrical import persistence, undo
+    from gelectrical import persistence
     from gelectrical.model.project import ProjectModel
 
     runtime = Runtime(emit=lambda event: None, settings=SettingsStore(str(tmp_path), persist=False))
@@ -39,7 +39,7 @@ def _project(tmp_path, pf_method, **cable_fields):
         runtime.call('project.save_as', {'path': path})
     finally:
         runtime.close()
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     persistence.load_project(model, path)
     return model
 

@@ -5,7 +5,6 @@ import math
 import pytest
 
 from gelectrical.core import constants, fields
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthing as em
 from gelectrical.model import earthingrules as er
 from gelectrical.model import earthnetworks
@@ -15,17 +14,18 @@ from gelectrical.model.itfaults import ItFaults
 from gelectrical.model.zonesolver import ReturnPathModel
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.elementmodel import registry
+from gelectrical.persistence import migrations
 
 # Version 1 earthing inputs (ADR 0043). Tests give them to ``new`` and
 # ``set_v1``; they become earth networks (ADR 0047) by the mapping of the
-# file migration (``earthnetworks.v1_networks``).
+# file migration (``migrations.v1_networks``).
 V1_CODES = ('neutral_body', 're_earth', 're_ohm', 'rb_earth', 'rb_ohm', 'earth_electrode', 'r_electrode')
 
 
 def _is_v1(code, key, value):
     # A grid *Electrode* with RB is a version 1 input too
     if code == 'element_grid' and key == 'neutral_earthing':
-        return value == constants.NEUTRAL_ELECTRODE
+        return value == migrations.NEUTRAL_ELECTRODE
     return key.replace('_mv', '').replace('_lv', '') in V1_CODES
 
 
@@ -47,7 +47,7 @@ def apply_v1(networks, element, default_system='TN-S'):
     values = {code: field['value'] for code, field in element.fields.items()}
     values.update(getattr(element, 'v1_inputs', {}))
     ref = element.fields['ref']['value']
-    new_fields = earthnetworks.v1_networks(element.code, values, ref, default_system,
+    new_fields = migrations.v1_networks(element.code, values, ref, default_system,
                                            lambda name, r: earthnetworks.add_network(networks, name, r))
     for code in earthnetworks.network_field_codes(element):
         element.fields[code]['value'] = new_fields.get(code, constants.EARTH_NETWORK_NONE)
@@ -107,7 +107,7 @@ class Net:
         for ekey, element in m.base_elements.items():
             if element.code == 'element_busbar':
                 value = (r_grid or {}).get(m.gnode_element_mapping_inverted[ekey][0], 0)
-                set_v1(self, element, earth_electrode=constants.ELECTRODE_LOCAL if value else constants.ELECTRODE_NONE,
+                set_v1(self, element, earth_electrode=migrations.ELECTRODE_LOCAL if value else migrations.ELECTRODE_NONE,
                        r_electrode=value or 10)
         fields = project_settings(**settings)
         return em.EarthingModel(m, fields, ReturnPathModel.of_project(m, fields))
@@ -371,7 +371,7 @@ def test_tt_substation_board_is_on_the_substation_earth():
     # parts on RE together with the neutral, so RA there includes RE
     net, k = radial(trafo_system='TT', device=rccb('Q1', 0.3))
     t1 = net.model.base_elements[k['T1']]
-    set_v1(net, t1, re_earth=constants.EARTH_ELECTRODE, re_ohm=4)
+    set_v1(net, t1, re_earth=migrations.EARTH_ELECTRODE, re_ohm=4)
     earthing = net.build(r_grid={2: 200})
     assert earthing.node_ra[2] == pytest.approx(1/(1/4 + 1/200))
 
@@ -449,7 +449,7 @@ def test_e23_does_not_depend_on_the_source_earth_resistance(r_b):
     # the neutral, not of how well the neutral is earthed
     net = Net()
     net.add(new('element_grid', ref='G1', earthing_system='TN-S',
-                neutral_earthing=constants.NEUTRAL_ELECTRODE, rb_ohm=r_b), 1)
+                neutral_earthing=migrations.NEUTRAL_ELECTRODE, rb_ohm=r_b), 1)
     net.add(new('element_busbar', ref='B1'), 1)
     net.add(new('element_line_cable', ref='W1', cpe='None'), 1, 2)
     b2 = net.add(new('element_busbar', ref='B2'), 2)
@@ -608,7 +608,7 @@ def it_net(c_nf_per_km=300.0, leak_uf=1.0, z_imd=0.0, xn=0.0, r_e=10):
     net.add(new('element_grid', ref='G1'), 1)
     t1 = net.add(new('element_transformer', ref='T1', earthing_system='IT', it_c_leak_uf=leak_uf,
                      z_imd_ohm=z_imd, neutral_earthing='Impedance' if xn else 'Isolated', xn_ohm=xn,
-                     re_earth=constants.EARTH_ELECTRODE, re_ohm=r_e), 1, 2)
+                     re_earth=migrations.EARTH_ELECTRODE, re_ohm=r_e), 1, 2)
     b1 = net.add(new('element_busbar', ref='B1'), 2)
     net.add(mcb('Q1', 32), 2, 3)
     cable = new('element_line_custom', ref='W1')

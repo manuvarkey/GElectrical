@@ -24,9 +24,9 @@ from shapely import Polygon, LineString
 from shapely.affinity import translate
 
 # local files import
-from ..core import constants
-from ..core.expressions import ExpressionNotAllowed, evaluate
-from ..core.fields import FieldDict, FIELD_POLICY, get_fields_from_params, update_params_from_params
+from . import constants
+from .expressions import ExpressionNotAllowed, evaluate
+from .fields import FieldDict, FIELD_POLICY, get_fields_from_params, update_params_from_params
 from .curvefunctions import CURVE_FUNCTIONS, PROT_LOWER, PROT_UPPER, limit_time
 
 # Get logger object
@@ -47,6 +47,19 @@ def _cut(shape, shape_log, value, axis):
     ends[:, other] = shape.bounds[other] - 0.0001, shape.bounds[other + 2] + 0.0001
     bounds = shape_log.intersection(LineString(np.log10(ends))).bounds
     return 10**bounds[other], 10**bounds[other + 2]
+
+
+def only_earth_faults(device):
+    """True for an RCCB: it trips on earth fault current and has no overcurrent
+    protection"""
+    return device.code == 'element_circuitbreaker' and device.fields['subtype']['value'] == 'RCCB'
+
+
+def releases(device):
+    """The trip curves of a device: the line curve and the earth fault release. A release that
+    is switched off is not there (``Switch.release``)."""
+    models = (getattr(device, code, None) for code in ('line_protection_model', 'ground_protection_model'))
+    return [model for model in models if model is not None]
 
 
 class ProtectionModel():
@@ -107,7 +120,7 @@ class ProtectionModel():
             }
 
             ``let_through`` is the maker's short-circuit data of the device
-            (``model/shortcircuitdata.py``). It is kept as it is, beside the
+            (``core/shortcircuitdata.py``). It is kept as it is, beside the
             curves, and only present when the curve file has it, so files
             and projects without it keep their stored form.
 
@@ -792,7 +805,7 @@ def get_thermal_protection_models(prot_class, magnetic=False):
 
     # Instantaneous trip constants
     ii_default_values_dict = {  True    : {'i_i': 13, 't_i_p': 0.02, 't_i_m': 0.001, 'tol_ii_p': 20, 'tol_ii_m': 20}, 
-                                False   : {'i_i': None, 't_i_p': None, 'tol_ii_p': None, 'tol_ii_m': None, 'tol_ii_m': None}}
+                                False   : {'i_i': None, 't_i_p': None, 't_i_m': None, 'tol_ii_p': None, 'tol_ii_m': None}}
         
     In = 'f.In'
     xIn = 'xIn'

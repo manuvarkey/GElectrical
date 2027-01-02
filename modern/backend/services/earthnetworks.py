@@ -159,7 +159,7 @@ def get_couplings(ctx):
                       for a, b, r_ohm in coupled_pairs(ctx.project)])
 
 
-@command('earthnetworks.set', label='Update earth networks')
+@command('earthnetworks.set', label='Change earth networks')
 def set_networks(ctx, networks, links=None):
     """Replace the earth network list and, if given, the earth link list.
     Element connections to a network that is left out are cleared (set to

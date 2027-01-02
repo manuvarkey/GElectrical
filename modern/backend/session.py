@@ -9,8 +9,8 @@ Command contract (:meth:`Session.execute`):
 
 1. ``if_revision`` is checked before any change (STALE_REVISION).
 2. The command runs inside a transaction; nested commands join it.
-3. Engine methods apply the change (``@undoable`` methods record their
-   legacy label on the session's :class:`RecordingStack`).
+3. Engine methods change the project. They know nothing of undo. The command
+   gives its label (``label`` of :meth:`Session.execute`).
 4. On success the "after" snapshot is captured. If the document changed:
    one history entry, ``revision + 1``, a ``changed`` event.
 5. On failure the "before" snapshot is restored; nothing is recorded.
@@ -98,7 +98,6 @@ class Session:
     def __init__(self, session_id, program_settings=None, history_limit=DEFAULT_HISTORY_LIMIT, emit=None):
         self.id = session_id
         self.program_settings = program_settings if program_settings is not None else new_program_settings()
-        self.stack = document.RecordingStack()
         self.project = self.new_project()
         self.history = History(history_limit)
         self.path = None
@@ -113,14 +112,9 @@ class Session:
     # -- document lifecycle ---------------------------------------------------
 
     def new_project(self):
-        return ProjectModel(stack=self.stack, program_settings=self.program_settings['Defaults'])
-
-    def project_factory(self):
-        """Factory of detached projects (analysis and export copies)"""
-        def factory():
-            return ProjectModel(stack=document.RecordingStack(),
-                                program_settings=self.program_settings['Defaults'])
-        return factory
+        """An empty project with the defaults of the program settings, for the document and for the copies that
+        the analysis and the exports use"""
+        return ProjectModel(program_settings=self.program_settings['Defaults'])
 
     def reset_document(self, loader=None, path=None, source='desktop'):
         """Replace the document (new or open): history cleared, as today.
@@ -139,7 +133,6 @@ class Session:
         self._saved = self._current
         self.revision += 1
         self.document_epoch += 1
-        self.stack.reset()
         self.emit_changed([{'kind': 'document'}], source=source)
         return old
 
@@ -173,17 +166,18 @@ class Session:
                                'The project changed (revision %d, edit based on %d); retry' % (self.revision, if_revision),
                                details={'revision': self.revision})
 
-    def execute(self, func, label=None, preview=False, if_revision=None, source='desktop'):
+    def execute(self, func, label, preview=False, if_revision=None, source='desktop'):
         """Run ``func()`` as one command; returns :class:`CommandResult`.
 
-        ``label``: description used when the engine recorded no single legacy
-        action label (a string, or a callable taking the recorded labels)."""
+        ``label``: what the command does, for the undo menu and the change
+        event. A text, or a function without arguments that gives the text. It
+        is called after ``func``, as a label can name what the command made."""
         if self._depth:
             # Nested command: join the outer transaction
-            return CommandResult(value=func(), revision=self.revision)
+            value = func()
+            return CommandResult(value=value, label=self._label_text(label), revision=self.revision)
         self.check_revision(if_revision)
         before = self._current
-        self.stack.reset()
         self._depth += 1
         try:
             value = func()
@@ -193,16 +187,15 @@ class Session:
             raise
         finally:
             self._depth -= 1
-        texts = self.stack.take_texts()
         changes = document.diff(before, after)
         if preview:
             self._rollback(before)
-            return CommandResult(value=value, changes=changes, label=self._label(texts, label),
+            return CommandResult(value=value, changes=changes, label=self._label_text(label),
                                  revision=self.revision, preview=True)
         if not changes:
             self._current = before
             return CommandResult(value=value, changes=[], label=None, revision=self.revision)
-        resolved = self._label(texts, label)
+        resolved = self._label_text(label)
         self.history.push(HistoryEntry(resolved, before, after, source))
         self._current = after
         self._carry_results(before, after)
@@ -211,17 +204,10 @@ class Session:
         return CommandResult(value=value, changes=changes, label=resolved, revision=self.revision)
 
     @staticmethod
-    def _label(texts, label):
-        if callable(label):
-            return label(texts)
-        if len(texts) == 1:
-            return texts[0]
-        if label:
-            return label
-        return texts[0] if texts else 'Edit project'
+    def _label_text(label):
+        return label() if callable(label) else label
 
     def _rollback(self, before):
-        self.stack.reset()
         try:
             document.restore(self.project, before)
         except Exception:
@@ -281,7 +267,6 @@ class Session:
             self._rollback(self._current)
             raise
         self._current = target
-        self.stack.reset()
 
     # -- state ----------------------------------------------------------------
 

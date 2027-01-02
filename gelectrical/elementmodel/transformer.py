@@ -27,7 +27,7 @@ from ..core.paths import abs_path, open_library
 from ..core.fields import (curve_graph_options, earthing_source_fields, neutral_impedance, phase_field, return_network_field,
                            source_neutral_fields)
 from .element import PHASE_LABEL, ElementModel
-from ..model.protection import ProtectionModel
+from ..core.protection import ProtectionModel
 
 # Through-fault capability of transformers (IEEE C57.109, backlog C10)
 DAMAGE_CATEGORIES = ('Auto', 'I', 'II', 'III', 'IV')
@@ -208,12 +208,6 @@ Creates a two-winding transformer.
         if not self.model_loading:
             self.calculate_parameters()
 
-    def set_model(self, model, gid=None):
-        ElementModel.set_model(self, model, gid)
-        # Files before the system voltage field: the LV network ran at the rated voltage
-        if model.get('code') == self.code and 'vn_lv_sys_kv' not in model.get('fields', {}):
-            self.fields['vn_lv_sys_kv']['value'] = self.fields['vn_lv_kv']['value']
-
     def set_model_cleanup(self):
         self.calculate_parameters()
 
@@ -336,14 +330,6 @@ Creates a three-winding transformer.
     def update_symbol(self):
         """Update symbol data from fields: earthing system label (ADR 0037)"""
         self.update_earthing_label(4)
-
-    def set_model(self, model, gid=None):
-        ElementModel.set_model(self, model, gid)
-        # Files before the system voltage fields: the networks ran at the rated voltages
-        if model.get('code') == self.code:
-            for side in ('mv', 'lv'):
-                if 'vn_%s_sys_kv' % side not in model.get('fields', {}):
-                    self.fields['vn_%s_sys_kv' % side]['value'] = self.fields['vn_%s_kv' % side]['value']
 
     def equipment(self):
         """What the element is to a solver (:mod:`gelectrical.core.equipment`)"""

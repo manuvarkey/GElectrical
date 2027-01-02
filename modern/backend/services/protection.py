@@ -20,20 +20,19 @@ import weakref
 from gelectrical.core import constants
 from gelectrical.core.fields import (apply_alter_values, get_fields_from_params, update_params_from_fields,
                                      validate_protection_data_struct)
-from gelectrical.core.undoable import get_undoable_set_field, group
 from gelectrical.design.registry import soil_couplings
 from gelectrical.model.coordination import (base_curves_voltage, curves_voltage, element_voltage, let_through_view, project_dataset, refresh_voltages,
                                              voltage_bases)
 from gelectrical.model.coordinationstudy import (STUDY_ELEMENT_CODES, protection_path, study as coordination_study,
                                                  with_curves)
-from gelectrical.model.protection import ProtectionModel
+from gelectrical.core.protection import ProtectionModel
 
 from .. import document
 from ..dto import fields_schema, field_values
 from ..protocol import FILE_ERROR, ServiceError, invalid, json_safe, validation
 from ..registry import query, command
-from .common import (find_element, find_elements, key_to_uid, require_choice, require_path, require_values,
-                     validate_field_value)
+from .common import (change_label, find_element, find_elements, key_to_uid, require_choice, require_path,
+                     require_values, validate_field_value)
 
 log = logging.getLogger(__name__)
 
@@ -134,7 +133,7 @@ def _snapshot_voltages(session):
         _VOLTAGE_CACHE[session] = (snapshot, cached[1])
         return cached[1]
     try:
-        project = document.new_project_from(snapshot, session.project_factory())
+        project = document.new_project_from(snapshot, session.new_project)
         refresh_voltages(project)
         voltages = {element.uid: (element_voltage(element), curves_voltage(element)) for drawing_model in project.drawing_models
                     for element in drawing_model.elements if getattr(element, 'uid', None)}
@@ -393,7 +392,7 @@ def path(ctx, uid):
     if context is not None and state.revision == ctx.session.revision:
         network, selectivity, keys = context.network, context.selectivity, state.key_to_uid
     else:
-        project = document.new_project_from(ctx.session.snapshot, ctx.session.project_factory())
+        project = document.new_project_from(ctx.session.snapshot, ctx.session.new_project)
         try:
             project.setup_base_model(add_node_elements=False)
         except Exception:
@@ -410,8 +409,8 @@ def path(ctx, uid):
 @query('protection.curve_field')
 def curve_field(ctx, uid, curve):
     """A curve field of the properties pane (legacy data field view): the
-    stored curve, its parameter fields, whether a data file may replace it
-    and, for the line protection curve, its short-circuit data
+    stored curve, its parameter fields (``hidden``: the fields that a choice
+    hides), whether a data file may replace it and, for the line protection curve, its short-circuit data
     (``let_through``: rows of facts and let-through graphs, or null)"""
     page, index, drawing_model, element = find_element(ctx.project, uid)
     require_choice(curve, CURVES, 'curve')
@@ -427,8 +426,13 @@ def curve_field(ctx, uid, curve):
     if curve == 'pcurve_l':
         frequency_hz = ctx.project.get_project_fields(page='Simulation')['grid_frequency']['value']
         let_through = let_through_view(element, element_voltage(element) or None, frequency_hz)
+    # The dialog leaves these out as soon as the choice is made, before it is applied
+    hidden = [{'code': code, 'value': choice, 'fields': [key for key, default in defaults.items() if default is None]}
+              for code, parameter in parameters.items()
+              for choice, defaults in parameter['alter_values_dict'].items()]
     return json_safe({'uid': uid, 'curve': curve, 'caption': field['caption'], 'value': value,
-                      'parameters': {'fields': fields_schema(parameters), 'values': field_values(parameters)},
+                      'parameters': {'fields': fields_schema(parameters), 'values': field_values(parameters),
+                                     'hidden': hidden},
                       'loadable': bool(field.get('status_enable', True)) and not field.get('status_inactivate', False),
                       'let_through': let_through})
 
@@ -464,30 +468,30 @@ def export_settings(ctx, uids, path):
 
 
 @command('protection.set_parameters')
-def set_parameters(ctx, uid, curve, parameters, source='coordination'):
+def set_parameters(ctx, uid, curve, parameters):
     """Change parameters of an element's protection or damage curve (one undo
-    entry). ``source`` ``coordination`` records the coordination view label,
-    ``properties`` the field label of the properties pane parameter dialog."""
+    entry)"""
     page, index, drawing_model, element = find_element(ctx.project, uid)
     require_choice(curve, CURVES, 'curve')
-    require_choice(source, ('coordination', 'properties'), 'source')
     require_values(parameters, 'parameters')
     value = element.fields.get(curve, {}).get('value')
     if not isinstance(value, dict) or 'parameters' not in value:
         raise validation('Element has no %s parameters' % curve, field='curve')
     data_new = copy.deepcopy(value)
     fields = get_fields_from_params(data_new['parameters'])
-    for code, item in parameters.items():
-        fields[code]['value'] = validate_field_value(fields, code, item, 'parameters')
-        if fields[code].get('alter_structure'):
+    # A parameter that changes the structure of the curve sets its dependent ones to their defaults. So these
+    # come first, and the result does not depend on the order of ``parameters``
+    structure = [code for code in parameters if fields.get(code, {}).get('alter_structure')]
+    for code in structure + [code for code in parameters if code not in structure]:
+        new_value = validate_field_value(fields, code, parameters[code], 'parameters')
+        changed = new_value != fields[code]['value']
+        fields[code]['value'] = new_value
+        # The stored choice made again keeps the parameters that belong to it
+        if changed and fields[code].get('alter_structure'):
             apply_alter_values(fields, code)
     update_params_from_fields(data_new['parameters'], fields)
-    setter = get_undoable_set_field(ctx.session.stack, None, element)
-    if source == 'properties':
-        setter(curve, data_new)
-    else:
-        with group(ctx.session, 'Update protection parameters - ' + element.name):
-            setter(curve, data_new)
+    element.set_text_field_value(curve, data_new)
+    ctx.label = change_label(element.fields, [curve], element.name)
     return {'uid': uid, 'curve': curve}
 
 
@@ -510,6 +514,6 @@ def load_curve_file(ctx, uid, curve, path):
         raise ServiceError(FILE_ERROR, 'Data file could not be read: %s' % exc, field='path') from None
     if not validate_protection_data_struct(data_struct, curve):
         raise validation('Wrong data file selected. Data not loaded.', field='path')
-    setter = get_undoable_set_field(ctx.session.stack, None, element)
-    setter(curve, data_struct)
+    element.set_text_field_value(curve, data_struct)
+    ctx.label = change_label(element.fields, [curve], element.name)
     return {'uid': uid, 'curve': curve}

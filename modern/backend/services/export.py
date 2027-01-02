@@ -71,11 +71,10 @@ def _drawing_job(ctx, kind, path, with_results):
     use_analysis = (with_results and state is not None and state.project is not None
                     and state.revision == session.revision)
     snapshot = session.snapshot
-    factory = session.project_factory()
 
     def work(job):
         job.report(0, 'Exporting drawing...', kind)
-        project = state.project if use_analysis else document.new_project_from(snapshot, factory)
+        project = state.project if use_analysis else document.new_project_from(snapshot, session.new_project)
         reports.export_drawing(project, path)
         return {'path': path, 'with_results': use_analysis}
 

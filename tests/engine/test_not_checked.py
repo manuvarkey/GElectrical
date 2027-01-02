@@ -7,7 +7,6 @@ at all, such as no protective device above a line. A check that passed only
 because a value was missing is Not checked too."""
 
 
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import rulescheck
 from gelectrical.model.analysiscontext import AnalysisContext
 

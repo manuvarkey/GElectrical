@@ -573,6 +573,10 @@ def _put_statistics(fields, code, caption, unit, decimals, stats, wanted):
             fields[code + '_max'] = get_field_dict('float', '%s (%s)' % (caption, name), unit, stats[name], decimal=decimals)
 
 
+def _axis_title(caption, unit):
+    return '%s (%s)' % (caption, unit) if unit else caption
+
+
 def _put_graph(fields, curves, values, hours):
     """One graph with a curve for each of ``curves``"""
     model, statistics, lows, highs = [], [], [], []
@@ -590,7 +594,7 @@ def _put_graph(fields, curves, values, hours):
     fields[code] = get_field_dict('graph', caption, unit, [statistics_text(statistics), model], decimal=curves[-1].decimals)
     fields[code]['statistics'] = statistics
     fields[code]['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, (min(lows), max(highs), 0.1), 'Time (h)',
-                                     caption + ' (' + unit + ')', {})
+                                     _axis_title(caption, unit), {})
 
 
 def _put_combined(fields, entry, values, hours):
@@ -605,7 +609,7 @@ def _put_combined(fields, entry, values, hours):
                                         decimal=entry.decimals)
     fields[entry.code]['statistics'] = statistics
     fields[entry.code]['graph_options'] = (constants.GRAPH_LOAD_TIME_LIMITS, (stats['min'] - margin, stats['max'] + margin),
-                                           'Time (h)', entry.caption + ' (' + entry.unit + ')', {})
+                                           'Time (h)', _axis_title(entry.caption, entry.unit), {})
     _put_statistics(fields, entry.code, entry.caption, entry.unit, entry.decimals, stats, entry.stats)
 
 

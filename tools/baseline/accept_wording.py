@@ -2,7 +2,7 @@
 """Take wording-only changes from a capture into the regression baseline.
 
 Wording is what the user reads, not what the engine calculates: captions,
-units of display, tooltips, rule messages, undo labels and report text whose
+units of display, tooltips, rule messages and report text whose
 numbers are unchanged (``docs/migration/regression-baseline.md`` section
 6.2). Changing it needs no ADR; this tool updates ``tests/baseline/`` and
 records the reason::

@@ -586,22 +586,6 @@
    }
   },
   "Simulation": {
-   "export_results": {
-    "alter_structure": false,
-    "alter_values_dict": {},
-    "caption": "Export results of simulation",
-    "click_to_edit_message": null,
-    "decimal": 6,
-    "max_chars": null,
-    "selection_image_list": null,
-    "selection_list": null,
-    "status_enable": false,
-    "status_floating": false,
-    "status_inactivate": true,
-    "type": "bool",
-    "unit": "",
-    "value": false
-   },
    "grid_frequency": {
     "alter_structure": false,
     "alter_values_dict": {},
@@ -2281,7 +2265,7 @@
     "status": {
      "alter_structure": false,
      "alter_values_dict": {},
-     "caption": "Document Status.",
+     "caption": "Document Status",
      "click_to_edit_message": null,
      "decimal": 6,
      "max_chars": null,

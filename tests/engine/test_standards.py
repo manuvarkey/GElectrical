@@ -17,7 +17,6 @@ import os
 import pytest
 
 from gelectrical.core import fields, standards
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.elementmodel import registry
 
 HERE = os.path.dirname(os.path.abspath(__file__))

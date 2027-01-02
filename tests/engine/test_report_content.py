@@ -10,7 +10,7 @@ from types import MappingProxyType, SimpleNamespace
 import pytest
 
 import gelectrical
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.analysis import AnalysisSettings, run_analysis, run_rules_check
 from gelectrical.model import ruleinfo, rulescheck
 from gelectrical.model.project import ProjectModel
@@ -28,7 +28,7 @@ NAN = float('nan')
 
 
 def _load():
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, SAMPLE)
     return project
 

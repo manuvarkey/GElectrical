@@ -131,7 +131,7 @@
      0.85
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -559,7 +559,7 @@
      0.85
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -954,7 +954,7 @@
      0.85
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -1362,7 +1362,7 @@
      0.85
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -1757,7 +1757,7 @@
      0.84
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -2640,7 +2640,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -3048,7 +3048,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -3328,7 +3328,7 @@
      0.85
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -3934,7 +3934,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -4342,7 +4342,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -4737,7 +4737,7 @@
      0.95
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -5145,7 +5145,7 @@
      0.95
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -5506,7 +5506,7 @@
      0.9
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -5786,7 +5786,7 @@
      0.85
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -6657,7 +6657,7 @@
      0.85
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -7017,7 +7017,7 @@
      0.82
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -8283,7 +8283,7 @@
      0.85
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -8691,7 +8691,7 @@
      0.85
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -9108,7 +9108,7 @@
      1.0
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -9322,7 +9322,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -9501,7 +9501,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "ik_max_ka": {
    "alter_structure": false,
@@ -9664,7 +9664,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "loading_percent": {
    "alter_structure": false,
@@ -9831,7 +9831,7 @@
      0.95
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -10123,7 +10123,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "p_mw,q_mvar": {
    "alter_structure": false,
@@ -10239,7 +10239,7 @@
      0.95
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -10304,7 +10304,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "ik_max_ka": {
    "alter_structure": false,
@@ -10467,7 +10467,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "loading_percent": {
    "alter_structure": false,
@@ -10634,7 +10634,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -10926,7 +10926,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "p_mw,q_mvar": {
    "alter_structure": false,
@@ -11042,7 +11042,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -11107,7 +11107,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S"
   },
   "p_mw,q_mvar": {
    "alter_structure": false,
@@ -11223,7 +11223,7 @@
      0.78
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -11420,7 +11420,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "ik_max_ka": {
    "alter_structure": false,
@@ -11487,7 +11487,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   }
  },
  "3,7": {
@@ -11554,7 +11554,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "loading_percent": {
    "alter_structure": false,
@@ -11721,7 +11721,7 @@
      0.78
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -11965,7 +11965,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "p_mw,q_mvar": {
    "alter_structure": false,
@@ -12081,7 +12081,7 @@
      1.0
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -12146,7 +12146,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "ik_max_ka": {
    "alter_structure": false,
@@ -12377,7 +12377,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -13232,7 +13232,7 @@
      0.9
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -13640,7 +13640,7 @@
      0.9
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -14296,7 +14296,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -14704,7 +14704,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -14885,7 +14885,7 @@
      0.93
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -15265,7 +15265,7 @@
      1.0
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,

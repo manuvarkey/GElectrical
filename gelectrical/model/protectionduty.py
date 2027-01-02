@@ -44,7 +44,8 @@ from dataclasses import dataclass, replace
 from typing import Optional
 
 from ..core import constants
-from .shortcircuitdata import HALF_CYCLE
+from ..core.protection import releases
+from ..core.shortcircuitdata import HALF_CYCLE
 
 # Residual current devices (circuit breaker subtypes)
 RCD_SUBTYPES = ('RCCB', 'RCBO')
@@ -76,12 +77,6 @@ def has_virtual_times(device):
     This is so for a fuse, which melts by the heat of the current. The heat of its DC part is
     then in the time already. The curve of a breaker gives the time for the symmetrical current."""
     return device.code == 'element_fuse'
-
-
-def only_earth_faults(device):
-    """True for an RCCB: it trips on earth fault current and has no overcurrent
-    protection"""
-    return device.code == 'element_circuitbreaker' and device.fields['subtype']['value'] == 'RCCB'
 
 
 class Releases:
@@ -119,13 +114,6 @@ def _first_of(limits):
     """The smaller of the lower and of the upper limits of several releases. Empty if none has any"""
     limits = [values for values in limits if values]
     return (min(map(min, limits)), min(map(max, limits))) if limits else ()
-
-
-def releases(device):
-    """The trip curves of a device: the line curve and the earth fault release. A release that
-    is switched off is not there (``Switch.release``)."""
-    models = (getattr(device, code, None) for code in ('line_protection_model', 'ground_protection_model'))
-    return [model for model in models if model is not None]
 
 
 def only_switches(device):
@@ -173,9 +161,10 @@ class FaultCurrent:
         """The same fault as it is seen on the HV side of a transformer.
 
         There is no vector group data for a three-winding transformer. The
-        division between the phases is then left as it is."""
+        division between the phases is then left as it is, and the earth fault
+        releases that detect the fault are the same on both sides."""
         if not hasattr(transformer, 'hv_phase_currents'):
-            return self
+            return replace(self, transformed=True, returns_by_neutral=not self.trips_earth_release)
         return replace(self, phases=transformer.hv_phase_currents(self.phases), transformed=True,
                        returns_by_neutral=False)
 
@@ -460,7 +449,8 @@ def overload_setting(device):
 class Duty:
     """How the devices above a fault clear it (:func:`clearing_time`)"""
     outcome: str               # CLEARED, NO_CURVE or BELOW_CURVE
-    ref: str                   # reference of the device that decides it
+    key: tuple                 # key of the device that decides it
+    ref: str                   # its reference
     t_s: Optional[float]       # clearing time (s); None without a curve time
     fault: Optional[FaultCurrent] = None   # the fault that decides it, at the device
 
@@ -480,13 +470,13 @@ def clearing_time(devices, faults):
         for fault in faults[key]:
             model = fault.curve_of(device)
             if model is None:
-                return Duty(NO_CURVE, ref, None, fault)
+                return Duty(NO_CURVE, key, ref, None, fault)
             try:
-                times.append((max(model.get_time(fault.seen_by(device))), ref, fault))
+                times.append((max(model.get_time(fault.seen_by(device))), ref, key, fault))
             except (TypeError, ValueError):
-                return Duty(BELOW_CURVE, ref, None, fault)
-    t_s, ref, fault = max(times, key=lambda time: time[:2])
-    return Duty(BELOW_CURVE if t_s >= NO_TRIP_TIME else CLEARED, ref, t_s, fault)
+                return Duty(BELOW_CURVE, key, ref, None, fault)
+    t_s, ref, key, fault = max(times, key=lambda time: time[:2])
+    return Duty(BELOW_CURVE if t_s >= NO_TRIP_TIME else CLEARED, key, ref, t_s, fault)
 
 
 def operating_current(device, fault, limit):

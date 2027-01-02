@@ -7,7 +7,7 @@ This section displays the various features available in GElectrical for the anal
 
 ![Load profile editor](assets/images/load_profiles.png)
 
-Daily load profiles are used in `Time series` power analysis to model variation of load/ power generation over the day. Load profiles are supported by all load elements and static generation elements.
+Daily load profiles are used in `Time series` power analysis to model variation of load/ power generation over the day. Load profiles are supported by all load elements and static generation elements. If a load profile is deleted, the elements that use it get the first profile of the list.
 
 In each hour, the power of a load is *rated power × DF × profile*. So the value 1.0 of the profile decides what to enter. The library dialog shows this *basis* for each profile:
 
@@ -241,7 +241,11 @@ Each file has its own button:
 
 **Earth resistivity**: the project value (*Project Settings* → *Earthing* → *Earth resistivity*) is used for the earth return of all lines. Each line except bus trunking can have its own *Earth resistivity*, the soil along its route; when it is not 0, it is used for that line instead of the project value. Files from version 1.1 keep the value stored on each *Line (Custom Geometry)*.
 
+**Earthing system** (`External Grid`, generators, transformers, `Bus Bar`): a place has the earthing system of the source that supplies it in the present switch position, up to the next transformer. *TN-C-S* or *TT* set on a busbar replaces it for all that is supplied through this busbar. Two supplies with an open coupler between them keep their own systems. A part without a supply, for example behind an open switch, shows the system of a supply beside it. If sources with different systems are connected to each other, rule E-02 fails. A source out of service does not count beside one in service, nor does its insulation monitor.
+
 **Circuit type** (circuit breakers and fuses): sets the disconnection time limit of the circuit the device protects (IEC 60364-4-41 Table 41.1). With *Auto*, a circuit that supplies loads directly (no circuit breaker or fuse downstream) is a final circuit. An RCCB downstream does not count, as it gives no overcurrent protection. Final circuits up to 63 A with socket outlets, or up to 32 A with fixed equipment only, get the Table 41.1 time, and all other circuits the distribution circuit time. The rated current is that of the circuit breaker or fuse, or of an RCCB in the circuit if that is lower. Another value overrides this for all lines and loads of the circuit; set on an RCCB, for those below it.
+
+A device in front of a transformer does not count for the circuit behind it, and neither does a circuit type set on that device. Without a breaker, fuse or RCCB behind the transformer the rated current is not known, and the circuit gets the distribution circuit time. This is too long for a small circuit, for example a 110 V control circuit that is protected only in front of its transformer. The text beside the limit says so. Draw the breaker or fuse behind the transformer to get the right limit.
 
 **Supply type** (loads): *Socket outlets* gives the Table 41.1 time up to 63 A, and a 30 mA RCD is expected up to 32 A (IEC 60364-4-41 411.3.3); *Fixed equipment* gives the Table 41.1 time up to 32 A.
 

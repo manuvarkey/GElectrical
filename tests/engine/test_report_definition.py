@@ -7,7 +7,7 @@ import os
 
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.model.project import ProjectModel
 from gelectrical.core.logo import logo_data
 from gelectrical.reports.document import ReportSpec, ReportSpecError, read_stored, render_report
@@ -18,7 +18,7 @@ PNG = 'data:image/png;base64,' + base64.b64encode(b'\x89PNG\r\n\x1a\n' + b'\x00'
 
 
 def _load(filename=SAMPLE):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, filename)
     return project
 
@@ -112,9 +112,6 @@ def test_definition_round_trips_through_gepro(tmp_path):
     loaded = _load(path)
     assert loaded.report == spec.stored()
     assert ReportSpec.parse(loaded.report) == spec
-    # Undo restores the previous definition
-    project.stack.undo()
-    assert project.report is None
 
 
 def test_files_without_a_definition_do_not_get_one(tmp_path):

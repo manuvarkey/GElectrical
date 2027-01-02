@@ -23,8 +23,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 sys.modules.setdefault('gi', None)  # headless: GTK must not be imported
 
-from gelectrical.model.project import ProjectModel  # noqa: E402  (first: import order)
-from gelectrical import undo  # noqa: E402
+from gelectrical.model.project import ProjectModel  # noqa: E402
 from gelectrical.elementmodel import registry  # noqa: E402
 from gelectrical.symbols import scene, text as symbol_text  # noqa: E402
 
@@ -32,7 +31,7 @@ SYMBOL_DIR = os.path.join(ROOT, 'gelectrical', 'symbols', 'svg')
 
 
 def new_project():
-    return ProjectModel(stack=undo.Stack())
+    return ProjectModel()
 
 
 def default_element(project, code):

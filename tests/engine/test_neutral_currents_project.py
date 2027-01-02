@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 from dss import DSS
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.analysis import pipeline
 from gelectrical.core.equipment import PE, PEN_NEUTRAL, PHASES, N
 from gelectrical.model.powerengine.timeseries import HourlyPowers
@@ -28,7 +28,7 @@ ALL_LV_LINES = {'W%d' % k for k in (2, 3, 4, 6, 10, 12, 13, 21, 22, 24, 25, 26)}
 
 
 def load(name=PROJECT):
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     persistence.load_project(model, name)
     return model
 

@@ -69,7 +69,7 @@ def get_definition(ctx):
                        'signatures': report_document.MAX_SIGNATURES}}
 
 
-@command('report.set_definition', label='Update report settings')
+@command('report.set_definition', label='Change report settings')
 def set_definition(ctx, definition):
     """Change the report definition, one undo entry"""
     ctx.project.update_report_definition(parse_definition(definition).stored())
@@ -113,10 +113,9 @@ def preview(ctx, definition=None):
              and state.result is not None and state.result.completed)
     options = report_options(state.settings, state.three_phase, '') if fresh else {}
     snapshot = session.snapshot
-    factory = session.project_factory()
 
     def work(job):
-        source = state.project if fresh else document.new_project_from(snapshot, factory)
+        source = state.project if fresh else document.new_project_from(snapshot, session.new_project)
         job.report(0.1, 'Rendering the report...', PREVIEW_JOB)
         html, _css = report_document.render_report(source, options, spec, preview=True)
         return {'html': html, 'results': fresh}

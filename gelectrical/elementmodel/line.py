@@ -28,7 +28,7 @@ from ..core.equipment import EARTH, PHASE, LineData, Section, earth_coupling_per
 from ..core.fields import circuit_phases_field, curve_graph_options, return_conductor_field, set_field_selection_list
 from ..core.paths import abs_path, open_library
 from .element import ElementModel
-from ..model.protection import ProtectionModel
+from ..core.protection import ProtectionModel
 
 
 # Values of a new generic line (ADR 0056, owner 2026-12-18): the library
@@ -83,6 +83,18 @@ BUS_TRUNKING_DEFAULTS = {
 
 # Where the protective conductor of a cable (LTCableIEC) is: positions in its list of choices
 NO_CPE, CPE_NEUTRAL, CPE_CORE, CPE_ARMOUR, CPE_EXTERNAL, CPE_ARMOUR_AND_EXTERNAL = range(6)
+# The laying arrangements of method F from this position on are in trefoil, those before it flat
+FIRST_TREFOIL = 3
+
+# Line types of LTCableCustom: positions in its list of choices. Overhead lines (OH) with
+# three phases and earth return, and with a neutral; cables in the ground (UG)
+(OH_EARTH_GENERAL, OH_EARTH_TRIANGULAR, OH_EARTH_FLAT,
+ OH_NEUTRAL_HORIZONTAL, OH_NEUTRAL_VERTICAL, OH_SINGLE_PHASE,
+ UG_ARMOURED, UG_SCREENED_TREFOIL, UG_SCREENED_FLAT) = range(9)
+OH_WITH_EARTH_RETURN = (OH_EARTH_GENERAL, OH_EARTH_TRIANGULAR, OH_EARTH_FLAT)
+OH_WITH_NEUTRAL = (OH_NEUTRAL_HORIZONTAL, OH_NEUTRAL_VERTICAL, OH_SINGLE_PHASE)
+OVERHEAD = OH_WITH_EARTH_RETURN + OH_WITH_NEUTRAL
+UG_SCREENED = (UG_SCREENED_TREFOIL, UG_SCREENED_FLAT)
 
 MU_0 = 4*math.pi*10**-7
 EPS_0 = 8.8541878128e-12
@@ -90,24 +102,13 @@ OPEN_OHM = 10000  # resistance (Ohm/km) of a conductor that is not there
 
 
 class Line(ElementModel):
-    
-    code = 'element_line'
-    name = 'Line'
-    group = 'Components'
-    icon = abs_path('icons', 'line.svg')
-    tooltip = """<b>Line</b>
+    """What all lines share. Each type of line adds its own fields, works out its
+    parameters and says how the earth fault current returns: see the methods that
+    raise NotImplementedError here."""
 
-Creates a generic line element.
-
-Use this element for MV/ HV cables and overhead lines if the parameters of the lines are known.
-
-A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV cable laid in ground.
-"""
-
-    def __init__(self, cordinates=(0,0), calculate=True, **kwargs):
+    def __init__(self, cordinates=(0,0), **kwargs):
         # Global
         ElementModel.__init__(self, cordinates, **kwargs)
-        self.database_path = open_library('line.csv')
         self.ports = [[2, 0], [2, 8]]
         
         self.conductor_materials = ['Copper','Aluminium','Steel']
@@ -194,60 +195,48 @@ A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV ca
                                                               alter_structure=True)
         self.update_soil_resistivity_field()
         self.update_circuit_spacing_field()
-        if self.code == Line.code:
-            self.add_return_conductor_fields()
-            self.add_resistance_temperature_field()
-            self.set_generic_line_defaults()
-        if calculate:
-            self.calculate_damage_curve()
-        self.assign_tootltips()
 
-    def add_return_conductor_fields(self):
-        """Return conductor inputs of the generic line (ADR 0047 section 2e,
-        backlog C28). Only this class has them: the other line types give
-        their return conductor from their own data.
+    def calculate_parameters(self):
+        """Work out the fields that follow from others, after an edit, a change of the
+        project settings and loading"""
+        raise NotImplementedError
 
-        R0g, X0g of the generic line are the zero sequence with the return
-        conductor alone (armour, screens or PE in the cable). The distance D
-        adds the earth path to it."""
-        # Conductor that carries the earth fault current back (backlog C79).
-        # With the neutral as PEN (TN-C) the loop is that of R0n and X0n.
-        self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', constants.LINE_CPE_SEPARATE,
-                                                 selection_list=list(constants.LINE_CPE_VALUES),
-                                                 alter_structure=True)
-        # Distance D from the phases to the return conductor. 0 = not known:
-        # the line then counts as a metallic return without earth coupling.
-        self.fields['return_distance_mm'] = self.get_field_dict('float', 'Return conductor distance D', 'mm', 0,
-                                                                alter_structure=True)
-        # Offered once D is known and R0g gives a return conductor (R0g > R)
-        self.fields['return_conductor'] = return_conductor_field()
-        # Earth return zero sequence worked out from D, shown (read only)
-        # where it is used: return conductor not connected at both ends
-        self.fields['r0e_ohm_per_km'] = self.get_field_dict('float', 'R0 earth return (calculated)', 'Ω/km', 0,
-                                                            status_inactivate=True, status_enable=False)
-        self.fields['x0e_ohm_per_km'] = self.get_field_dict('float', 'X0 earth return (calculated)', 'Ω/km', 0,
-                                                            status_inactivate=True, status_enable=False)
-        # R and R0g decide whether the choice is shown
-        self.fields['r_ohm_per_km']['alter_structure'] = True
-        self.fields['r0g_ohm_per_km']['alter_structure'] = True
-        self.fields['r0n_ohm_per_km']['alter_structure'] = True
+    def sc_resistances(self):
+        """Resistances (Ohm/km) at 20 degC for the short circuit models:
+        {'r': R1, 'r0n': R0 neutral return, 'r0g': R0 ground return}"""
+        raise NotImplementedError
+
+    def has_pen(self):
+        """True for a line whose neutral is a PEN conductor, which belongs to TN-C (rule
+        E-21). The *PEN* line symbol is only a drawing mark."""
+        raise NotImplementedError
+
+    def return_bonding(self):
+        """Where the metallic return conductor is connected (ADR 0046):
+        ``'both'``, ``'source'`` or ``'load'`` (one end only), or None when
+        there is no metallic return"""
+        raise NotImplementedError
+
+    def phase_and_return_section(self, f_hz, rho_ohm_m, case='max', connected=False):
+        """Phase and return conductor of the line (:class:`Section`).
+
+        With ``connected`` a return conductor connected at one end only
+        gives its COUPLED section as if it were connected at both ends: the
+        open-end fault place puts the open end on a node of its own
+        (ADR 0066)."""
+        raise NotImplementedError
 
     def return_field(self, quantity):
         """Name of the zero sequence field of the earth fault loop:
-        ``quantity`` is ``'r0'``, ``'x0'`` or ``'c0'``. The generic line with
-        a PEN returns through its neutral (R0n, X0n, C0n); every other line
-        through its protective conductor, armour or earth (R0g, X0g, C0g).
-
-        Bus trunking and the cables work out R0g and X0g for the conductor
-        chosen, so they always use the second set."""
-        letter = 'n' if self.code == Line.code and self.has_pen() else 'g'
-        return quantity + letter + ('_nf_per_km' if quantity == 'c0' else '_ohm_per_km')
+        ``quantity`` is ``'r0'``, ``'x0'`` or ``'c0'``. It is the one with return
+        through the protective conductor, armour or earth (R0g, X0g, C0g)."""
+        return quantity + ('g_nf_per_km' if quantity == 'c0' else 'g_ohm_per_km')
 
     def add_resistance_temperature_field(self):
-        """Conductor temperature at which R, R0n and R0g of the generic line
-        are given (ADR 0056). Catalogues give R at the maximum operating
-        temperature (90 degC for XLPE); the short circuit needs it at 20 degC
-        (IEC 60909-0 eq. 14), so :meth:`sc_resistances` converts it.
+        """Conductor temperature at which R, R0n and R0g are given, for the
+        generic line and bus trunking (ADR 0056). Catalogues give R at the
+        maximum operating temperature (90 degC for XLPE); the short circuit
+        needs it at 20 degC (IEC 60909-0 eq. 14), so :meth:`sc_resistances` converts it.
 
         The field goes right after the zero sequence values it applies to."""
         field = self.get_field_dict('float', 'Temperature of R values', '°C', 20)
@@ -259,26 +248,12 @@ A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV ca
         self.fields.clear()
         self.fields.update(fields)
 
-    def set_generic_line_defaults(self):
-        """Start a new generic line with the data of a real cable instead of
-        placeholder values (ADR 0056, owner 2026-12-18): the library cable
-        3x185 A2XFY, 11 kV, in ground (aluminium, XLPE, steel strip armour,
-        IS 7098-2), as ``line.csv`` gives it. R is the 90 degC AC value; R0g
-        is the armour return R + 3*1.1*R_armour. Stored lines keep their
-        values: migrations.migrate_line_data gives a line stored without one
-        of these fields its earlier value."""
-        for code, value in GENERIC_LINE_DEFAULTS.items():
-            self.fields[code]['value'] = value
-
     def resistance_temperature_factor(self):
         """R at the temperature of the R values / R at 20 degC, for the
         conductor material: (B + T)/(B + 20) (IEC 60949, B of
-        conductors.json). 1 for lines without the field (computed lines)."""
-        field = self.fields.get('r_temp_degree')
-        if field is None:
-            return 1
+        conductors.json). For the lines with this field."""
         b = self.conductor_B_dict[self.fields['conductor_material']['value']]
-        return (b + field['value'])/(b + 20)
+        return (b + self.fields['r_temp_degree']['value'])/(b + 20)
 
     def has_own_earth_resistivity(self):
         """True if the line may have its own earth resistivity. The earth
@@ -319,10 +294,7 @@ A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV ca
 
     def earth_coupled(self):
         """True if the line's fault loop has an earth path (a return
-        conductor coupled with the earth, or an earth return). A generic line
-        without return conductor data has none."""
-        if self.code == Line.code:
-            return self.has_return_data()
+        conductor coupled with the earth, or an earth return)"""
         return True
 
     def circuit_spacing_missing(self):
@@ -397,18 +369,6 @@ A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV ca
                 'r0n_ohm_per_km', 'x0n_ohm_per_km', 'c0n_nf_per_km', 'working_temp_degree', 'endtemp_degree',
                 'max_i_ka', 'df', 'in_service')),)
 
-    def sc_resistances(self):
-        """Resistances (Ohm/km) at 20 degC for the short circuit models:
-        {'r': R1, 'r0n': R0 neutral return, 'r0g': R0 ground return}.
-
-        The generic line gives the temperature of its R values (ADR 0056):
-        all three are brought to 20 degC with the factor of the phase
-        conductor material. Other lines store 20 degC values here."""
-        k = self.resistance_temperature_factor()
-        return {'r': self.fields['r_ohm_per_km']['value']/k,
-                'r0n': self.fields['r0n_ohm_per_km']['value']/k,
-                'r0g': self.fields['r0g_ohm_per_km']['value']/k}
-
     def resistances_of_case(self, case):
         """``(resistances, factor)``: the resistances (Ohm/km) as in
         :meth:`sc_resistances`, and the factor that brings them to the temperature
@@ -444,19 +404,17 @@ A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV ca
         except (KeyError, TypeError):
             return default
 
+    def zero_sequence_of_return(self, resistances):
+        """Zero sequence (Ohm/km) of one circuit with return through the protective
+        conductor or earth, with these ``resistances``"""
+        return complex(resistances['r0g'], self.fields[self.return_field('x0')]['value'])
+
     def earth_fault_z0(self, resistances=None):
         """Zero sequence (R0, X0) in Ohm/km at 20 degC for the earth fault
-        models: R0g, X0g as entered or worked out by the line type. A generic
-        line whose return conductor is not connected at both ends returns
-        through earth: its earth return Z0 = Z1 + 3*Z_cs at the distance D,
-        as for bus trunking (ADR 0047 2d, 2e). With circuits in parallel, an
+        models (:meth:`zero_sequence_of_return`). With circuits in parallel, an
         earth return includes their coupling through the earth (C30).
         ``resistances``: other values than those at 20 degC."""
-        r = resistances or self.sc_resistances()
-        if self.has_return_data() and self.return_bonding() != 'both':
-            z_0 = self.earth_return_z0_per_km()
-        else:
-            z_0 = complex(r[self.return_field('r0')[:3]], self.fields[self.return_field('x0')]['value'])
+        z_0 = self.zero_sequence_of_return(resistances or self.sc_resistances())
         # Earth return with circuits in parallel: pandapower divides Z0 by
         # the number of circuits n, but they share one earth path. The
         # coupling between them adds 3*(n-1)*Z_m to the Z0 of each circuit,
@@ -467,40 +425,6 @@ A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV ca
             rho = self._project_value('Earthing', 'soil_resistivity', 100)
             z_0 += 3*(n - 1)*self.parallel_mutual_per_km(f_hz, rho)
         return z_0.real, z_0.imag
-
-    def earth_return_z0_per_km(self):
-        """Earth return zero sequence (Ohm/km, 20 degC) of the generic line
-        from the distance D: Z0 = Z1 + 3*Z_cs, Z_cs the coupling of a current
-        in the ground with a conductor at D (Carson, IEC 60909-2), with the
-        project frequency and the line's earth resistivity"""
-        f_hz = self._project_value('Simulation', 'grid_frequency', 50)
-        rho = self.soil_resistivity(self._project_value('Earthing', 'soil_resistivity', 100))
-        z_cs = earth_coupling_per_km(f_hz, rho, self.fields['return_distance_mm']['value'])
-        return complex(self.sc_resistances()['r'], self.fields['x_ohm_per_km']['value']) + 3*z_cs
-
-    def return_split_per_km(self, case='max'):
-        """Phase and return conductor impedances per km of one circuit
-        (ADR 0047 section 2e): phase z = Z1, return z = (Z0g - Z1)/3, so
-        that their sum is the loop with the return conductor alone,
-        (2*Z1 + Z0g)/3. With a PEN, Z0n takes the place of Z0g. Resistances at the temperature of the case, as
-        loop_impedance."""
-        r, k_t = self.resistances_of_case(case)
-        x_1 = self.fields['x_ohm_per_km']['value']
-        r_0 = r[self.return_field('r0')[:3]]
-        x_0 = self.fields[self.return_field('x0')]['value']
-        z_ph = complex(r['r']*k_t, x_1)
-        z_ret = complex((r_0 - r['r'])/3*k_t, (x_0 - x_1)/3)
-        return z_ph, z_ret
-
-    def has_return_data(self):
-        """True when the generic line gives its return conductor: D is known
-        and R0g (R0n for a PEN) has a return conductor resistance above 0
-        (R0g > R). Other line types have their own data."""
-        if 'return_distance_mm' not in self.fields:
-            return False
-        r_1 = self.fields['r_ohm_per_km']['value']
-        r_0 = self.fields[self.return_field('r0')]['value']
-        return self.fields['return_distance_mm']['value'] > 0 and r_0 - r_1 > 0
 
     def return_path_section(self, f_hz, rho_ohm_m, case='max', connected=False):
         """All conductors of the line (:class:`Section`) for the largest fault
@@ -535,49 +459,11 @@ A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV ca
         neutral is as far from the phases as they are from each other"""
         return None
 
-    def phase_and_return_section(self, f_hz, rho_ohm_m, case='max', connected=False):
-        """Phase and return conductor of the generic line (ADR 0038, ADR 0047
-        section 2e).
-
-        * Without return conductor data (D = 0): a metallic return without
-          earth coupling: the fault loop (from Z0g) sits between the phase
-          nodes and the return ends are joined (PHASE).
-        * Return conductor not connected at both ends: EARTH, with the
-          earth return worked out from D (:meth:`earth_fault_z0`).
-        * Otherwise COUPLED: the return conductor (from Z0g) and the earth
-          path in parallel, coupled at D. The return path model solves the
-          two together.
-
-        With ``connected`` a return conductor connected at one end only
-        gives its COUPLED section as if it were connected at both ends: the
-        open-end fault place puts the open end on a node of its own
-        (ADR 0066)."""
-        if not self.has_return_data():
-            return Section(PHASE, self.loop_impedance(case))
-        if self.return_bonding() != 'both' and not (connected and self.return_bonding() in ('source', 'load')):
-            return Section(EARTH, self.loop_impedance(case))
-        # Parallel circuits divide every impedance of the section, and are
-        # coupled to each other through the earth they share (C30)
-        z_ph, z_ret = self.return_split_per_km(case)
-        n = self.parallel_circuits()
-        section = section_from_split(z_ph, z_ret, self.fields['return_distance_mm']['value'],
-                                     self.fields['length_km']['value'], f_hz, self.soil_resistivity(rho_ohm_m))
-        section = Section(section.kind, section.z_cc/n, section.z_ss/n, section.z_cs/n)
-        return self.with_parallel_mutual(section, f_hz, rho_ohm_m)
-
-    def return_bonding(self):
-        """Where the metallic return conductor is connected (ADR 0046):
-        ``'both'``, ``'source'`` or ``'load'`` (one end only), or None when
-        there is no metallic return. Without return conductor data the
-        generic line counts as connected at both ends, and so does a PEN: it
-        carries the neutral current, so it is never left open."""
-        if self.has_pen() or not self.has_return_data():
-            return 'both'
-        return constants.RETURN_BONDING.get(self.fields['return_conductor']['value'])
-
     def earth_return(self):
         """True if the earth fault current returns through earth only: the
-        return conductor is not connected at both ends (ADR 0043, 0046)"""
+        return conductor is not connected at both ends, or there is none
+        (ADR 0043). One that is connected at one end only floats at the other,
+        so it carries no current for faults at the nodes (ADR 0046)."""
         return self.return_bonding() != 'both'
 
     def metallic_loop_impedance(self, case='max'):
@@ -598,58 +484,17 @@ A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV ca
         z_m = complex((2*r_1 + r_0)/3*k_t, (2*x_1 + x_0)/3)
         return z_m*self.fields['length_km']['value']/max(self.fields['parallel']['value'], 1)
 
-    def has_pen(self):
-        """True for a line whose neutral is a PEN conductor (rule E-21): CPE
-        *Neutral (PEN)* on the generic line. The *PEN* line symbol is only a
-        drawing mark."""
-        return self.code == Line.code and self.fields['cpe']['value'] == constants.LINE_CPE_PEN
-
     def set_text_field_value(self, code, value):
         ElementModel.set_text_field_value(self, code, value)
         if code == 'type':
             self.update_soil_resistivity_field()
         if code == 'parallel':
             self.update_circuit_spacing_field()
-        if code == 'cpe' and self.code == Line.code and not self.model_loading:
-            # The line symbol follows the choice; a stored symbol is kept
-            if value == constants.LINE_CPE_PEN:
-                self.fields['symbol']['value'] = 'PEN'
-            elif self.fields['symbol']['value'] == 'PEN':
-                self.fields['symbol']['value'] = 'PE+N'
         if not self.model_loading:
             self.calculate_parameters()
 
     def set_model_cleanup(self):
         self.calculate_parameters()
-
-    def calculate_parameters(self):
-        self.update_circuit_spacing_field()
-        if 'return_distance_mm' in self.fields:
-            self.update_return_fields()
-        self.calculate_damage_curve()
-
-    def update_return_fields(self):
-        """Generic line (ADR 0047 2e): show the return conductor choice and
-        the earth return Z0 where they apply, and keep the metallic loop of
-        a return conductor connected at one end only"""
-        self.fields['return_conductor']['status_enable'] = self.has_return_data() and not self.has_pen()
-        # R0g and X0g describe the separate return conductor: not used with a PEN
-        for code in ('r0g_ohm_per_km', 'x0g_ohm_per_km', 'c0g_nf_per_km'):
-            self.fields[code]['status_enable'] = not self.has_pen()
-        earth = self.has_return_data() and self.return_bonding() != 'both'
-        z_0 = self.earth_return_z0_per_km() if earth else 0j
-        for code, value in (('r0e_ohm_per_km', z_0.real), ('x0e_ohm_per_km', z_0.imag)):
-            self.fields[code]['value'] = round(value, 4)
-            self.fields[code]['status_enable'] = earth
-        # Connected at one end only: the loop with the return conductor
-        # (Z0g) is kept for a fault onto it (ADR 0046)
-        if self.return_bonding() in ('source', 'load'):
-            # Resistances at 20 degC, as metallic_loop_impedance expects
-            r = self.sc_resistances()
-            self.metallic_values = (r['r'], self.fields['x_ohm_per_km']['value'],
-                                    r['r0g'], self.fields['x0g_ohm_per_km']['value'])
-        else:
-            self.metallic_values = None
 
     def project_settings_changed(self, project_settings):
         """Project settings replaced: the impedances of a line follow the
@@ -741,6 +586,207 @@ A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV ca
         self.damage_model = ProtectionModel(self.fields['ref']['value'], {}, {'curve_u': points, 'curve_l': []},
                                             element_type='damage')
         self.fields['dcurve']['value'] = self.damage_model.get_evaluated_model(self.fields)
+
+
+class GenericLine(Line):
+    """A line whose parameters are entered"""
+
+    code = 'element_line'
+    name = 'Line'
+    group = 'Components'
+    icon = abs_path('icons', 'line.svg')
+    tooltip = """<b>Line</b>
+
+Creates a generic line element.
+
+Use this element for MV/ HV cables and overhead lines if the parameters of the lines are known.
+
+A new line starts with the data of a 3x185 mm² aluminium XLPE armoured 11 kV cable laid in ground.
+"""
+
+    def __init__(self, cordinates=(0,0), **kwargs):
+        # Global
+        Line.__init__(self, cordinates, **kwargs)
+        self.database_path = open_library('line.csv')
+        self.add_return_conductor_fields()
+        self.add_resistance_temperature_field()
+        self.set_generic_line_defaults()
+        self.calculate_damage_curve()
+        self.assign_tootltips()
+
+    def add_return_conductor_fields(self):
+        """Return conductor inputs (ADR 0047 section 2e, backlog C28). The other
+        line types give their return conductor from their own data.
+
+        R0g, X0g of the generic line are the zero sequence with the return
+        conductor alone (armour, screens or PE in the cable). The distance D
+        adds the earth path to it."""
+        # Conductor that carries the earth fault current back (backlog C79).
+        # With the neutral as PEN (TN-C) the loop is that of R0n and X0n.
+        self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', constants.LINE_CPE_SEPARATE,
+                                                 selection_list=list(constants.LINE_CPE_VALUES),
+                                                 alter_structure=True)
+        # Distance D from the phases to the return conductor. 0 = not known:
+        # the line then counts as a metallic return without earth coupling.
+        self.fields['return_distance_mm'] = self.get_field_dict('float', 'Return conductor distance D', 'mm', 0,
+                                                                alter_structure=True)
+        # Offered once D is known and R0g gives a return conductor (R0g > R)
+        self.fields['return_conductor'] = return_conductor_field()
+        # Earth return zero sequence worked out from D, shown (read only)
+        # where it is used: return conductor not connected at both ends
+        self.fields['r0e_ohm_per_km'] = self.get_field_dict('float', 'R0 earth return (calculated)', 'Ω/km', 0,
+                                                            status_inactivate=True, status_enable=False)
+        self.fields['x0e_ohm_per_km'] = self.get_field_dict('float', 'X0 earth return (calculated)', 'Ω/km', 0,
+                                                            status_inactivate=True, status_enable=False)
+        # R and R0g decide whether the choice is shown
+        self.fields['r_ohm_per_km']['alter_structure'] = True
+        self.fields['r0g_ohm_per_km']['alter_structure'] = True
+        self.fields['r0n_ohm_per_km']['alter_structure'] = True
+
+    def set_generic_line_defaults(self):
+        """Start a new generic line with the data of a real cable instead of
+        placeholder values (ADR 0056, owner 2026-12-18): the library cable
+        3x185 A2XFY, 11 kV, in ground (aluminium, XLPE, steel strip armour,
+        IS 7098-2), as ``line.csv`` gives it. R is the 90 degC AC value; R0g
+        is the armour return R + 3*1.1*R_armour. Stored lines keep their
+        values: migrations.migrate_line_data gives a line stored without one
+        of these fields its earlier value."""
+        for code, value in GENERIC_LINE_DEFAULTS.items():
+            self.fields[code]['value'] = value
+
+    def set_text_field_value(self, code, value):
+        if code == 'cpe' and not self.model_loading:
+            # The line symbol follows the choice; a stored symbol is kept
+            if value == constants.LINE_CPE_PEN:
+                self.fields['symbol']['value'] = 'PEN'
+            elif self.fields['symbol']['value'] == 'PEN':
+                self.fields['symbol']['value'] = 'PE+N'
+        Line.set_text_field_value(self, code, value)
+
+    def calculate_parameters(self):
+        self.update_circuit_spacing_field()
+        self.update_return_fields()
+        self.calculate_damage_curve()
+
+    def update_return_fields(self):
+        """Show the return conductor choice and the earth return Z0 where they
+        apply (ADR 0047 2e), and keep the metallic loop of a return conductor
+        connected at one end only"""
+        self.fields['return_conductor']['status_enable'] = self.has_return_data() and not self.has_pen()
+        # R0g and X0g describe the separate return conductor: not used with a PEN
+        for code in ('r0g_ohm_per_km', 'x0g_ohm_per_km', 'c0g_nf_per_km'):
+            self.fields[code]['status_enable'] = not self.has_pen()
+        earth = self.has_return_data() and self.return_bonding() != 'both'
+        z_0 = self.earth_return_z0_per_km() if earth else 0j
+        for code, value in (('r0e_ohm_per_km', z_0.real), ('x0e_ohm_per_km', z_0.imag)):
+            self.fields[code]['value'] = round(value, 4)
+            self.fields[code]['status_enable'] = earth
+        # Connected at one end only: the loop with the return conductor
+        # (Z0g) is kept for a fault onto it (ADR 0046)
+        if self.return_bonding() in ('source', 'load'):
+            # Resistances at 20 degC, as metallic_loop_impedance expects
+            r = self.sc_resistances()
+            self.metallic_values = (r['r'], self.fields['x_ohm_per_km']['value'],
+                                    r['r0g'], self.fields['x0g_ohm_per_km']['value'])
+        else:
+            self.metallic_values = None
+
+    def sc_resistances(self):
+        """The R values are given at a temperature of their own (ADR 0056): all
+        three are brought to 20 degC with the factor of the phase conductor
+        material"""
+        k = self.resistance_temperature_factor()
+        return {'r': self.fields['r_ohm_per_km']['value']/k,
+                'r0n': self.fields['r0n_ohm_per_km']['value']/k,
+                'r0g': self.fields['r0g_ohm_per_km']['value']/k}
+
+    def has_pen(self):
+        """True if the CPE is *Neutral (PEN)*"""
+        return self.fields['cpe']['value'] == constants.LINE_CPE_PEN
+
+    def has_return_data(self):
+        """True when the return conductor is given: D is known and R0g (R0n
+        for a PEN) has a return conductor resistance above 0 (R0g > R)"""
+        r_1 = self.fields['r_ohm_per_km']['value']
+        r_0 = self.fields[self.return_field('r0')]['value']
+        return self.fields['return_distance_mm']['value'] > 0 and r_0 - r_1 > 0
+
+    def return_bonding(self):
+        """See :meth:`Line.return_bonding`. Without return conductor data the
+        line counts as connected at both ends, and so does a PEN: it
+        carries the neutral current, so it is never left open."""
+        if self.has_pen() or not self.has_return_data():
+            return 'both'
+        return constants.RETURN_BONDING.get(self.fields['return_conductor']['value'])
+
+    def earth_coupled(self):
+        """A line without return conductor data has no earth path"""
+        return self.has_return_data()
+
+    def return_field(self, quantity):
+        """With a PEN the line returns through its neutral (R0n, X0n, C0n). Bus trunking
+        and the cables work out R0g and X0g for the conductor chosen, so they have no
+        such case."""
+        if self.has_pen():
+            return quantity + ('n_nf_per_km' if quantity == 'c0' else 'n_ohm_per_km')
+        return Line.return_field(self, quantity)
+
+    def zero_sequence_of_return(self, resistances):
+        """A line whose return conductor is not connected at both ends returns
+        through earth: Z0 = Z1 + 3*Z_cs at the distance D, as for bus trunking
+        (ADR 0047 2d, 2e)"""
+        if self.return_bonding() != 'both':
+            return self.earth_return_z0_per_km()
+        return complex(resistances[self.return_field('r0')[:3]], self.fields[self.return_field('x0')]['value'])
+
+    def earth_return_z0_per_km(self):
+        """Earth return zero sequence (Ohm/km, 20 degC) of the generic line
+        from the distance D: Z0 = Z1 + 3*Z_cs, Z_cs the coupling of a current
+        in the ground with a conductor at D (Carson, IEC 60909-2), with the
+        project frequency and the line's earth resistivity"""
+        f_hz = self._project_value('Simulation', 'grid_frequency', 50)
+        rho = self.soil_resistivity(self._project_value('Earthing', 'soil_resistivity', 100))
+        z_cs = earth_coupling_per_km(f_hz, rho, self.fields['return_distance_mm']['value'])
+        return complex(self.sc_resistances()['r'], self.fields['x_ohm_per_km']['value']) + 3*z_cs
+
+    def return_split_per_km(self, case='max'):
+        """Phase and return conductor impedances per km of one circuit
+        (ADR 0047 section 2e): phase z = Z1, return z = (Z0g - Z1)/3, so
+        that their sum is the loop with the return conductor alone,
+        (2*Z1 + Z0g)/3. With a PEN, Z0n takes the place of Z0g. Resistances at the temperature of the case, as
+        loop_impedance."""
+        r, k_t = self.resistances_of_case(case)
+        x_1 = self.fields['x_ohm_per_km']['value']
+        r_0 = r[self.return_field('r0')[:3]]
+        x_0 = self.fields[self.return_field('x0')]['value']
+        z_ph = complex(r['r']*k_t, x_1)
+        z_ret = complex((r_0 - r['r'])/3*k_t, (x_0 - x_1)/3)
+        return z_ph, z_ret
+
+    def phase_and_return_section(self, f_hz, rho_ohm_m, case='max', connected=False):
+        """Phase and return conductor of the generic line (ADR 0038, ADR 0047
+        section 2e).
+
+        * Without return conductor data (D = 0): a metallic return without
+          earth coupling: the fault loop (from Z0g) sits between the phase
+          nodes and the return ends are joined (PHASE).
+        * Return conductor not connected at both ends: EARTH, with the
+          earth return worked out from D (:meth:`earth_fault_z0`).
+        * Otherwise COUPLED: the return conductor (from Z0g) and the earth
+          path in parallel, coupled at D. The return path model solves the
+          two together."""
+        if not self.has_return_data():
+            return Section(PHASE, self.loop_impedance(case))
+        if self.return_bonding() != 'both' and not (connected and self.return_bonding() in ('source', 'load')):
+            return Section(EARTH, self.loop_impedance(case))
+        # Parallel circuits divide every impedance of the section, and are
+        # coupled to each other through the earth they share (C30)
+        z_ph, z_ret = self.return_split_per_km(case)
+        n = self.parallel_circuits()
+        section = section_from_split(z_ph, z_ret, self.fields['return_distance_mm']['value'],
+                                     self.fields['length_km']['value'], f_hz, self.soil_resistivity(rho_ohm_m))
+        section = Section(section.kind, section.z_cc/n, section.z_ss/n, section.z_cs/n)
+        return self.with_parallel_mutual(section, f_hz, rho_ohm_m)
 
 
 class LTCableIEC(Line):
@@ -901,7 +947,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                (8,5) : ['1', '2', '3'],
                                (9,0) : ['1'],
                                (9,1) : ['1']}
-        # IEC 60364-5-52 Table B.52.16 (ADR 0034); 0.8 in files before ADR 0034 means 0.7
+        # IEC 60364-5-52 Table B.52.16 (ADR 0034)
         self.soil_thermal_resistivities = [0.5, 0.7, 1, 1.5, 2, 2.5, 3]
         
         # Current-carrying capacity: the published cells of IS 732:2019
@@ -976,7 +1022,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
                                                            alter_structure=True)
         self.fields['head_cpe'] = self.get_field_dict('heading', 'CPE sizing', '', '')
         # The default of a new cable is armour, set at the end of __init__
-        self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', self.cpe_list[1],
+        self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', self.cpe_list[CPE_NEUTRAL],
                                                  selection_list=self.cpe_list,
                                                  alter_structure=True,)
         # Return conductor (ADR 0043): a CPE connected at both ends carries
@@ -1038,8 +1084,8 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         # (model_loading holds back the recalculation until all are set)
         self.model_loading = True
         self.set_text_field_value('insulation_material', self.insulation_materials[1])
-        self.set_text_field_value('laying_type', self.laying_types[6])
-        self.set_text_field_value('cpe', self.cpe_list[3])
+        self.set_text_field_value('laying_type', self.laying_types[standards.METHODS.index('D2')])
+        self.set_text_field_value('cpe', self.cpe_list[CPE_ARMOUR])
         self.model_loading = False
         self.calculate_parameters()
         self.assign_tootltips()
@@ -1064,14 +1110,6 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
 
     def set_text_field_value(self, code, value):
         if self.fields and code in self.fields:
-            if code == 'soil_thermal_resistivity' and value == 0.8:
-                # Pre ADR 0034 label of the 0.7 K.m/W row (same factors)
-                value = 0.7
-            elif (code == 'no_in_group' and value == '>8'
-                  and value not in self.fields[code]['selection_list']):
-                # Method C bunched used the '>8' list before the H1 fix (row 1 of
-                # Table B.52.17 has 9, 12, 16, 20)
-                value = '9'
             self.fields[code]['value'] = value
             # Modify variables based on selection
             modified = {}
@@ -1087,7 +1125,7 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
             elif code == 'laying_type':
                 set_field_selection_list(self.fields, 'laying_type_sub', 
                                               self.laying_arrangements_dict[value], modified)
-                in_ground = value in self.laying_types[5:7]
+                in_ground = self.laying_method() in ('D1', 'D2')
                 self.enable(('ground_temp', 'soil_thermal_resistivity'), in_ground)
                 self.enable(('ambient_temp',), not in_ground)
             if code in ('laying_type', 'laying_type_sub'):
@@ -1119,13 +1157,12 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         named = [method.strip() for method in (item.get('laying_methods') or '').split(',')]
         # A user library may name none, or one that is not in the tables
         methods = [method for method in named if method in standards.METHODS]
-        laid = standards.METHODS[self.laying_types.index(self.fields['laying_type']['value'])]
-        if not methods or laid in methods:
+        if not methods or self.laying_method() in methods:
             return {}
         values = {'laying_type': self.laying_types[standards.METHODS.index(methods[0])]}
         if methods[0] == 'F':
             # Trefoil has a lower rating than flat, so it is the safe side
-            values['laying_type_sub'] = self.f_arrangements[3]
+            values['laying_type_sub'] = self.f_arrangements[FIRST_TREFOIL]
         return values
 
     def _cpe_without_armour(self, codes):
@@ -1135,15 +1172,19 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         Table 54.2. Other choices of the protective conductor are kept."""
         fields = self.fields
         if ('armour_cross_section' not in codes or 'cpe' in codes
-                or fields['armour_cross_section']['value'] or fields['cpe']['value'] != self.cpe_list[3]):
+                or fields['armour_cross_section']['value'] or self.choice('cpe') != CPE_ARMOUR):
             return {}
         material = fields['conductor_material']['value']
         size = standards.protective_conductor_size(fields['conductor_cross_section']['value'],
                                                    self.cross_section_dict[material])
-        return {'cpe': self.cpe_list[2],
+        return {'cpe': self.cpe_list[CPE_CORE],
                 'cpe_material': material,
                 'cpe_insulation': fields['insulation_material']['value'],
                 'cpe_cross_section': size}
+
+    def laying_method(self):
+        """Reference method of the laying type, A1 to G"""
+        return standards.METHODS[self.choice('laying_type')]
 
     def sc_resistances(self):
         """Resistances at 20 degC computed by calculate_parameters"""
@@ -1184,14 +1225,14 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         s_ph = self.fields['conductor_cross_section']['value']
         r_c = math.sqrt(max(s_ph, 0)/math.pi)
         r_bundle = 2.42*(r_c + 1)  # Core bundle radius of a 4 core cable, mm
-        if code_cpe == 1:  # Neutral core used as PEN
+        if code_cpe == CPE_NEUTRAL:  # Neutral core used as PEN
             r_r = math.sqrt(s_ph*self.fields['neutral_xsec']['value']/math.pi)
             d_cs = r_c + r_r + 2
-        elif code_cpe == 2:  # Additional core in the cable
+        elif code_cpe == CPE_CORE:  # Additional core in the cable
             d_cs = r_c + math.sqrt(self.fields['cpe_cross_section']['value']/math.pi) + 2
-        elif code_cpe == 4:  # Separate conductor laid alongside
+        elif code_cpe == CPE_EXTERNAL:  # Separate conductor laid alongside
             d_cs = r_bundle + 3 + math.sqrt(self.fields['cpe_cross_section']['value']/math.pi)
-        else:  # Armour (3), armour with external CPE (5)
+        else:  # Armour, also with an external CPE
             d_cs = r_bundle + 2
         section = section_from_loop(z_m, r['r']*k_t, s_ph, d_cs, self.fields['length_km']['value'],
                                     self.fields['parallel']['value'], f_hz, self.soil_resistivity(rho_ohm_m))
@@ -1206,17 +1247,10 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         *Neutral*): a PEN, which belongs to TN-C (rule E-21)"""
         return self.fields['cpe']['value'] == 'Neutral'
 
-    def earth_return(self):
-        """True if the earth fault current returns through earth only: no
-        CPE, or a CPE that is not connected at both ends (ADR 0043). A CPE
-        connected at one end only floats at the other, so for faults at
-        the nodes it carries no current either (ADR 0046)."""
-        return self.return_bonding() != 'both'
-
     def return_bonding(self):
         """``'both'``, ``'source'``, ``'load'`` or None (no CPE, or a CPE
         that is not connected), see :meth:`Line.return_bonding`"""
-        if self.fields['cpe']['value'] == self.cpe_list[0]:
+        if self.choice('cpe') == NO_CPE:
             return None
         return constants.RETURN_BONDING.get(self.fields['return_conductor']['value'])
 
@@ -1338,10 +1372,10 @@ Creates a low voltage cable element. The parameters of the line are evaluated as
         # Step 1: the published cell of IS 732:2019 (ADR 0041): its column (method, loaded
         # conductors, and for single-core cables the formation). A combination the tables do
         # not give (for example a size above 300 sq.mm in a multi-core method) has no rating
-        method = standards.METHODS[self.choice('laying_type')]
+        method = self.laying_method()
         formation = None
         if method == 'F':
-            formation = 'flat' if self.choice('laying_type_sub') < 3 else 'trefoil'
+            formation = 'flat' if self.choice('laying_type_sub') < FIRST_TREFOIL else 'trefoil'
         elif method == 'G':
             formation = 'horizontal' if self.choice('laying_type_sub') == 0 else 'vertical'
         i_table = standards.tabulated_capacity(
@@ -1469,8 +1503,8 @@ Use this element for overhead lines where parameters of the line are not known b
                                     'line_custom_ug3.svg']
         self.screen_materials = ['Copper', 'Aluminium']
         self.screen_permittivity = 2.5  # XLPE insulation between core and screen
-        # Relative permittivity of the insulation of the multicore cable
-        # (type 6), from conductors.json (IEC 60287-1-1 Table 3)
+        # Relative permittivity of the insulation of the multicore cable,
+        # from conductors.json (IEC 60287-1-1 Table 3)
         self.insulation_permittivity = {i: v['relative_permittivity']
                                         for i, v in standards.conductors()['insulations'].items()}
         self.conductor_materials = ['Copper','Aluminium','Steel']
@@ -1484,7 +1518,7 @@ Use this element for overhead lines where parameters of the line are not known b
                                                                 self.conductor_materials[1],
                                                                 selection_list=self.conductor_materials,
                                                                 alter_structure=True)
-        # Insulation of the multicore cable (type 6): its capacitance and the
+        # Insulation of the multicore cable: its capacitance and the
         # temperatures of its armour in a short circuit. New lines are XLPE;
         # files store their own value (ADR 0056).
         self.fields['insulation_material']['status_enable'] = False
@@ -1502,7 +1536,7 @@ Use this element for overhead lines where parameters of the line are not known b
         
         # Add new fields
         self.fields['head_geom'] = self.get_field_dict('heading', 'Geometry', '', '')
-        self.fields['laying_type'] = self.get_field_dict('str', 'Line type', '', self.laying_types[1],
+        self.fields['laying_type'] = self.get_field_dict('str', 'Line type', '', self.laying_types[OH_EARTH_TRIANGULAR],
                                                          selection_list=self.laying_types,
                                                          selection_image_list=self.laying_types_images,
                                                          alter_structure=True)
@@ -1516,9 +1550,9 @@ Use this element for overhead lines where parameters of the line are not known b
         self.fields['cpe'] = self.get_field_dict('str', 'CPE Conductor', '', self.cpe_list[0],
                                                  selection_list=self.cpe_list,
                                                  alter_structure=True)
-        # Return conductor of the cables: armour (type 6) or screens (types
-        # 7, 8). Only a conductor connected at both ends carries fault
-        # current back; cross-bonded screens count as connected (ADR 0043).
+        # Return conductor of the cables: armour or screens. Only a conductor
+        # connected at both ends carries fault current back; cross-bonded
+        # screens count as connected (ADR 0043).
         self.fields['return_conductor'] = return_conductor_field()
         self.fields['armour_material'] = self.get_field_dict('str', 'Armour material', '', self.cpe_materials[2], 
                                                                 selection_list=self.cpe_materials,
@@ -1543,10 +1577,10 @@ Use this element for overhead lines where parameters of the line are not known b
     def default_temperatures(self):
         """Ti and Tf (degC) of the line type: those of the insulation of a cable (C40), or
         of bare conductors. The single core cables are XLPE, as in calculate_parameters."""
-        laying_type = self.fields['laying_type']['value']
-        if laying_type not in self.laying_types[6:9]:
+        laying_type = self.choice('laying_type')
+        if laying_type in OVERHEAD:
             return self.BARE_TEMPERATURES
-        insulation = self.fields['insulation_material']['value'] if laying_type == self.laying_types[6] else 'XLPE/EPR'
+        insulation = self.fields['insulation_material']['value'] if laying_type == UG_ARMOURED else 'XLPE/EPR'
         return self.insulation_max_working_temp_dict[insulation], self.insulation_ultimate_working_temp_dict[insulation]
 
     def set_text_field_value(self, code, value):
@@ -1565,30 +1599,33 @@ Use this element for overhead lines where parameters of the line are not known b
             if code == 'laying_type':
                 self._use_laying_type(self.choice('laying_type'), modified)
             if code == 'cpe':
-                if self.fields['laying_type']['value'] in self.laying_types[3:6]:
-                    self.fields['symbol']['value'] = 'PEN' if value == self.cpe_list[0] else 'N'
+                if self.choice('laying_type') in OH_WITH_NEUTRAL:
+                    self.fields['symbol']['value'] = 'PEN' if value == constants.OH_CPE_PEN else 'N'
             if not self.model_loading:
                 self.calculate_parameters()
             return modified
 
     def _use_laying_type(self, laying_type, modified):
-        """Show the fields that a line type (its number) uses, and set what follows from it"""
-        overhead, screened = laying_type <= 5, laying_type in (7, 8)
+        """Show the fields that a line type uses, and set what follows from it"""
+        overhead, screened = laying_type in OVERHEAD, laying_type in UG_SCREENED
         # Step 1: the inputs
-        self.enable(('dims_d',), laying_type in (2, 4, 5, 7, 8))
-        self.enable(('dims_d1', 'dims_d2'), laying_type in (0, 1, 3, 6))
-        self.enable(('dims_d3',), laying_type == 0)
-        self.enable(('cpe',), laying_type in (3, 4, 5))
-        self.enable(('armour_material', 'armour_cross_section', 'insulation_material'), laying_type == 6)
+        self.enable(('dims_d',), laying_type in (OH_EARTH_FLAT, OH_NEUTRAL_VERTICAL, OH_SINGLE_PHASE, *UG_SCREENED))
+        self.enable(('dims_d1', 'dims_d2'), laying_type in (
+            OH_EARTH_GENERAL, OH_EARTH_TRIANGULAR, OH_NEUTRAL_HORIZONTAL, UG_ARMOURED))
+        self.enable(('dims_d3',), laying_type == OH_EARTH_GENERAL)
+        self.enable(('cpe',), laying_type in OH_WITH_NEUTRAL)
+        self.enable(('armour_material', 'armour_cross_section', 'insulation_material'),
+                    laying_type == UG_ARMOURED)
         self.enable(('screen_material', 'screen_cross_section'), screened)
         # The multicore cable needs the screen diameter of its cores for the capacitance (ADR 0056)
-        self.enable(('screen_dia',), screened or laying_type == 6)
+        self.enable(('screen_dia',), screened or laying_type == UG_ARMOURED)
         self.enable(('return_conductor',), not overhead)
         # Step 2: the values
-        if laying_type in (3, 4, 5):
+        if laying_type in OH_WITH_NEUTRAL:
             set_field_selection_list(self.fields, 'cpe', self.cpe_list, modified)
         self.fields['type']['value'] = 'Over Head' if overhead else 'Under Ground'
-        self.fields['symbol']['value'] = {3: 'PEN', 4: 'N', 5: 'N'}.get(laying_type, 'None')
+        self.fields['symbol']['value'] = {OH_NEUTRAL_HORIZONTAL: 'PEN', OH_NEUTRAL_VERTICAL: 'N', OH_SINGLE_PHASE: 'N'
+                                          }.get(laying_type, 'None')
 
     def sc_resistances(self):
         """Resistances at 20 degC computed by calculate_parameters"""
@@ -1608,7 +1645,7 @@ Use this element for overhead lines where parameters of the line are not known b
         With ``connected`` armour or screens connected at one end only give
         their COUPLED section as if they were connected at both ends, from
         the metallic loop, for the open-end fault place (ADR 0066)."""
-        code = self.choice('laying_type')
+        laying_type = self.choice('laying_type')
         one_end = connected and self.return_bonding() in ('source', 'load')
         z_m = self.metallic_loop_impedance(case) if one_end else self.loop_impedance(case)
 
@@ -1617,9 +1654,9 @@ Use this element for overhead lines where parameters of the line are not known b
             return Section(EARTH, z_m)
 
         # Step 2: phase to return distance (mm)
-        if code in (3, 4, 5):
+        if laying_type in OH_WITH_NEUTRAL:
             d_cs = self.neutral_distance()*1000
-        elif code == 6:
+        elif laying_type == UG_ARMOURED:
             d_cs = self.fields['dims_d2']['value']/2*1000
         else:
             d_cs = self.screen_distance()*1000
@@ -1633,22 +1670,13 @@ Use this element for overhead lines where parameters of the line are not known b
         # Step 4: coupling between parallel circuits through the earth (C30)
         return self.with_parallel_mutual(section, f_hz, rho_ohm_m)
 
-    def earth_return(self):
-        """True if the earth fault current returns through earth only
-        (ADR 0043): earth return geometries, CPE *None (earth return)* on
-        overhead lines with a neutral, and armour or screens not connected
-        at both ends. Armour or screens connected at one end only float at
-        the other, so they carry no current for faults at the nodes
-        (ADR 0046)."""
-        return self.return_bonding() != 'both'
-
     def return_bonding(self):
         """``'both'``, ``'source'``, ``'load'`` or None (no metallic
         return), see :meth:`Line.return_bonding`"""
-        code = self.choice('laying_type')
-        if code in (0, 1, 2):
+        laying_type = self.choice('laying_type')
+        if laying_type in OH_WITH_EARTH_RETURN:
             return None
-        if code in (3, 4, 5):
+        if laying_type in OH_WITH_NEUTRAL:
             return 'both' if self.fields['cpe']['value'] == constants.OH_CPE_PEN else None
         return constants.RETURN_BONDING.get(self.fields['return_conductor']['value'])
 
@@ -1658,14 +1686,12 @@ Use this element for overhead lines where parameters of the line are not known b
     def has_pen(self):
         """True for an overhead line with a neutral whose CPE is *Neutral
         (PEN)* (rule E-21)"""
-        code = self.choice('laying_type')
-        return code in (3, 4, 5) and self.fields['cpe']['value'] == constants.OH_CPE_PEN
+        return self.choice('laying_type') in OH_WITH_NEUTRAL and self.fields['cpe']['value'] == constants.OH_CPE_PEN
 
     def neutral_coupling(self, f_hz, rho_ohm_m):
         """Coupling (Ohm, whole line) of the neutral of an overhead line with a
         phase, from their distance"""
-        code = self.choice('laying_type')
-        if code not in (3, 4, 5):
+        if self.choice('laying_type') not in OH_WITH_NEUTRAL:
             return None
         n = self.parallel_circuits()
         z_cn = earth_coupling_per_km(f_hz, self.soil_resistivity(rho_ohm_m), self.neutral_distance()*1000)
@@ -1674,22 +1700,21 @@ Use this element for overhead lines where parameters of the line are not known b
 
     def neutral_distance(self):
         """Geometric mean distance (m) from the phases to the neutral of the
-        overhead lines with a neutral (types 3 to 5)"""
-        code = self.choice('laying_type')
+        overhead lines with a neutral"""
+        laying_type = self.choice('laying_type')
         d1 = self.fields['dims_d1']['value']
         d2 = self.fields['dims_d2']['value']
         d = self.fields['dims_d']['value']
-        if code == 3:
+        if laying_type == OH_NEUTRAL_HORIZONTAL:
             return (d1*(d1 + d2)*(2*d1 + d2))**(1/3)
-        if code == 4:
+        if laying_type == OH_NEUTRAL_VERTICAL:
             return (6*d**3)**(1/3)
         return d
 
     def axial_gmd(self):
         """Geometric mean distance (m) of the single core cables"""
-        code = self.choice('laying_type')
         d = self.fields['dims_d']['value']
-        return d if code == 7 else d*2**(1/3)
+        return d if self.choice('laying_type') == UG_SCREENED_TREFOIL else d*2**(1/3)
 
     def screen_distance(self):
         """Geometric mean distance (m) from a core to the three screens"""
@@ -1727,17 +1752,17 @@ Use this element for overhead lines where parameters of the line are not known b
             return (2*math.pi*EPS_0)/math.log(d_e/r)*1e12
 
         # Step 1: geometric mean distance d_e of the phases
-        if laying_type == 0:
+        if laying_type == OH_EARTH_GENERAL:
             d_e = (d1*d2*d3)**(1/3)
-        elif laying_type == 1:
+        elif laying_type == OH_EARTH_TRIANGULAR:
             d_e = (d1*(d2**2+d1**2/4))**(1/3)
-        elif laying_type in (2, 4):
+        elif laying_type in (OH_EARTH_FLAT, OH_NEUTRAL_VERTICAL):
             d_e = (2*d**3)**(1/3)
-        elif laying_type == 3:
+        elif laying_type == OH_NEUTRAL_HORIZONTAL:
             d_e = (d1*d2*(d1+d2))**(1/3)
-        elif laying_type == 5:
+        elif laying_type == OH_SINGLE_PHASE:
             d_e = d
-        elif laying_type == 6:
+        elif laying_type == UG_ARMOURED:
             d_e = d1
         else:
             d_e = self.axial_gmd()
@@ -1746,23 +1771,26 @@ Use this element for overhead lines where parameters of the line are not known b
         s_ph = fields['conductor_cross_section']['value']
         r_1 = OPEN_OHM if s_ph == 0 else self.resistivity(fields['conductor_material']['value'], t_w)*10**6/s_ph
         x_1 = reactance_ll(d_e)
-        if laying_type <= 4:
+        if laying_type == OH_SINGLE_PHASE:
+            c_1 = 0
+        elif laying_type in OVERHEAD:
             c_1 = capacitance(d_e)
-        elif laying_type == 5 or r_s <= r:
+        elif r_s <= r:
             c_1 = 0
         else:
             # Each core has its own screen, so the capacitance is that of a coaxial core between
             # conductor and screen, with the permittivity of the insulation (ADR 0056)
-            permittivity = (self.insulation_permittivity[fields['insulation_material']['value']] if laying_type == 6
+            insulation = fields['insulation_material']['value']
+            permittivity = (self.insulation_permittivity[insulation] if laying_type == UG_ARMOURED
                             else self.screen_permittivity)
             c_1 = permittivity*capacitance(r_s)
 
         # Step 3: zero sequence with return through the neutral
-        if laying_type in (3, 4):
+        if laying_type in (OH_NEUTRAL_HORIZONTAL, OH_NEUTRAL_VERTICAL):
             # In same lines as 3 phase line in "Power System Stability and Control - Leonard L. Grigsby"
             r_0n = 4*r_1
             x_0n = 4*omega*MU_0/(2*math.pi)*( 1/4 + math.log((1/r) * math.sqrt(self.neutral_distance()**3/d_e)))*1000
-        elif laying_type == 5:
+        elif laying_type == OH_SINGLE_PHASE:
             r_0n, x_0n = 4*r_1, 4*reactance_ll(d)
         else:
             r_0n = x_0n = OPEN_OHM
@@ -1773,9 +1801,9 @@ Use this element for overhead lines where parameters of the line are not known b
             delta = 1.85/math.sqrt(omega*MU_0/rho)  # As per IEC 60909-3 eq.(35)
             r_0 = r_1 + 3*omega*MU_0/8*1000  # As per IEC 60909-2 eq.(3)
             x_0 = omega*MU_0/(2*math.pi)*(1/4+3*math.log(delta/(r*d_e**2)**(1/3)))*1000  # As per IEC 60909-2 eq.(3)
-        elif laying_type <= 5:
+        elif laying_type in OVERHEAD:
             r_0, x_0 = r_0n, x_0n
-        elif laying_type == 6:
+        elif laying_type == UG_ARMOURED:
             # Armour: IEE Guidance notes 6, 6.3.1, 6.3.3
             material, s_ar = fields['armour_material']['value'], fields['armour_cross_section']['value']
             magnetic_effect = 1.1 if material == 'Steel' else 1
@@ -1816,12 +1844,12 @@ Use this element for overhead lines where parameters of the line are not known b
         phase = self.conductor_k_value(fields['conductor_material']['value'], fields['working_temp_degree']['value'],
                                        fields['endtemp_degree']['value'])*fields['conductor_cross_section']['value']
         cpe = 0
-        if laying_type == 6:
+        if laying_type == UG_ARMOURED:
             # Armour temperatures of the cable's insulation (IEC 60364-5-54
             # Table A.54.4), not always those of PVC (ADR 0056)
             temperatures = self.armour_temp_dict[fields['insulation_material']['value']]
             cpe = self.conductor_k_value(fields['armour_material']['value'], *temperatures)*fields['armour_cross_section']['value']
-        elif laying_type in (7, 8) and self.return_bonding() is not None:
+        elif laying_type in UG_SCREENED and self.return_bonding() is not None:
             k_s = self.conductor_k_value(fields['screen_material']['value'], *self.armour_temp_dict['XLPE/EPR'])
             cpe = 3*k_s*fields['screen_cross_section']['value']
         fields['phase_sc_current_rating']['value'] = round(phase/1000, 3)
@@ -1842,7 +1870,7 @@ Creates a bus trunking element with known parameters.
 
     def __init__(self, cordinates=(0,0), **kwargs):
         # Global
-        Line.__init__(self, cordinates, calculate=False, **kwargs)
+        Line.__init__(self, cordinates, **kwargs)
         self.database_path = open_library('line_busbar.csv')
         # Modify existing fields
         # Conductor material: it sets the temperature factor of R
@@ -1943,11 +1971,6 @@ Creates a bus trunking element with known parameters.
             return self.fields['r_n_ohm_per_km']['value'], self.fields['x_n_ohm_per_km']['value']
         return (self.fields['r_pe_ohm_per_km']['value'],
                 self.fields['x_p_pe_ohm_per_km']['value'] - self.fields['x_ohm_per_km']['value'])
-
-    def earth_return(self):
-        """True if the earth fault current returns through earth only: the PE
-        is not connected at both ends (ADR 0043, 0046)"""
-        return self.return_bonding() != 'both'
 
     def phase_and_return_section(self, f_hz, rho_ohm_m, case='max', connected=False):
         """Phase and return conductor of the bus trunking (ADR 0047 section 2d).

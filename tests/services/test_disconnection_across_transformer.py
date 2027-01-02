@@ -28,11 +28,10 @@ def _status(messages, caption, ref):
 
 @pytest.fixture(scope='module')
 def multisheet():
-    from gelectrical import undo
     from gelectrical.analysis import pipeline
     from gelectrical.model.project import ProjectModel
     from gelectrical.persistence import load_project
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     load_project(model, os.path.join(ROOT, 'tests', 'projects', 'cov_multisheet.gepro'))
     pipeline.run_analysis(model)
     messages = pipeline.run_rules_check(model)
@@ -44,7 +43,8 @@ def multisheet():
 def test_hv_device_referred_to_the_lv_circuit(multisheet):
     from gelectrical.core import constants
     from gelectrical.model import rulescheck
-    from gelectrical.model.protectionduty import Releases, node_faults, releases
+    from gelectrical.core.protection import releases
+    from gelectrical.model.protectionduty import Releases, node_faults
     network, refs, messages = multisheet
     load = network.base_elements[refs['X1']]
     devices = network.topology.nearest_above(refs['X1'], constants.PROTECTION_ELEMENT_CODES)

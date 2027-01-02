@@ -77,11 +77,6 @@ metallically. Without links and couplings every network is independent.
 Protective conductors (PE, PEN, armour, screens) are not part of an earth
 network: they stay conductors with impedance in the return layer. A
 network is only where the return layer meets the soil.
-
-:func:`v1_networks` gives the networks and connections of the version 1
-inputs (RE, RB, *Linked* / *Separate*, busbar electrodes, the declared
-system). The file migration uses it, and so do new elements, so that both
-keep the results of phase 1.
 """
 
 import logging
@@ -91,7 +86,7 @@ import networkx as nx
 from networkx.utils import UnionFind
 
 from ..core import constants
-from ..core.fields import BUSBAR_NETWORK_CODE, RETURN_NETWORK_CODE, WINDING_NETWORK_CODES
+from ..core.fields import BUSBAR_NETWORK_CODE, NETWORK_FIELD_CODES, RETURN_NETWORK_CODE, WINDING_NETWORK_CODES
 
 log = logging.getLogger(__name__)
 
@@ -362,10 +357,6 @@ def network_choices(networks):
     return choices
 
 
-NETWORK_FIELD_CODES = (BUSBAR_NETWORK_CODE,) + tuple(code + suffix for code in WINDING_NETWORK_CODES
-                                                     for suffix in ('', '_mv', '_lv')) + (RETURN_NETWORK_CODE,)
-
-
 def network_field_codes(element):
     """Codes of the network fields of an element"""
     return [code for code in NETWORK_FIELD_CODES if code in element.fields]
@@ -386,20 +377,6 @@ def refresh_network_fields(elements, networks):
             element.update_symbol()
 
 
-# Version 1 inputs -----------------------------------------------------------
-
-def _value(values, code, default):
-    value = values.get(code)
-    return default if value is None else value
-
-
-def _resistance(values, earth_code, ohm_code):
-    """R (Ohm) of a version 1 RE or RB input: 0 for *Ideal*"""
-    if _value(values, earth_code, constants.EARTH_IDEAL) == constants.EARTH_ELECTRODE:
-        return max(_value(values, ohm_code, 1) or 0, 0)
-    return 0
-
-
 def winding_suffixes(code):
     """Field suffixes of the source windings of an element type (grids
     excluded: see :func:`source_suffixes`)"""
@@ -413,63 +390,6 @@ def winding_suffixes(code):
 def source_suffixes(code):
     """Field suffixes of the neutral fields of a source, grids included"""
     return ('',) if code == 'element_grid' else winding_suffixes(code)
-
-
-def v1_networks(code, values, ref, default_system, new_network):
-    """Network field values of an element from its version 1 inputs.
-
-    ``values`` maps the version 1 field codes to values (missing codes take
-    the version 1 defaults: *Solid*, *Linked*, RE and RB *Ideal*).
-    ``new_network(name, r)`` adds a network and returns its uid. Returns
-    ``{field code: uid}``. The mapping is that of phase 1 (ADR 0047
-    section 8, owner correction of 2026-12-11):
-
-    ====================  =========  ==========  =========
-    Inputs                Neutral    PE          Body (RE)
-    ====================  =========  ==========  =========
-    *Isolated*            (RE)       RE          RE
-    *Linked*              RE         RE          RE
-    *Separate*, TT or IT  RB         RE          RE
-    *Separate*, TN        RB         RB          RE
-    Busbar electrode R>0  (busbar network ``RA <ref>``)
-    Grid                  ``RB <ref>``: ideal, or RB for *Electrode*
-                          (which becomes *Solid*); also for *Isolated*
-    ====================  =========  ==========  =========
-
-    A grid also gets ``neutral_earthing`` where it changes. The PE column
-    is not stored: :func:`pe_network_of` gives it from the system.
-    """
-    result = dict()
-    if code == 'element_grid':
-        neutral = _value(values, 'neutral_earthing', constants.NEUTRAL_SOLID)
-        r_b = max(_value(values, 'rb_ohm', 1) or 0, 0) if neutral == constants.NEUTRAL_ELECTRODE else 0
-        result['neutral_network'] = new_network('RB %s' % ref, r_b)
-        if neutral == constants.NEUTRAL_ELECTRODE:
-            result['neutral_earthing'] = constants.NEUTRAL_SOLID
-        return result
-    if code == 'element_busbar':
-        r = _value(values, 'r_electrode', 0) or 0
-        if _value(values, 'earth_electrode', constants.ELECTRODE_NONE) == constants.ELECTRODE_LOCAL and r > 0:
-            result[BUSBAR_NETWORK_CODE] = new_network('RA %s' % ref, r)
-        return result
-    for suffix in winding_suffixes(code):
-        label = suffix.lstrip('_').upper()
-        tail = ' ' + label if label else ''
-        re_uid = new_network('RE %s%s' % (ref, tail), _resistance(values, 're_earth' + suffix, 're_ohm' + suffix))
-        # An isolated neutral keeps RE in its (hidden) field, for when it is
-        # earthed later; the analysis ignores it while isolated. Where the
-        # protective conductors are earthed follows from the system
-        # (pe_network_of), as version 1 stored it.
-        neutral = re_uid
-        if _value(values, 'neutral_earthing' + suffix, constants.NEUTRAL_SOLID) != constants.NEUTRAL_ISOLATED:
-            linked = (_value(values, 'neutral_body' + suffix, constants.NEUTRAL_BODY_LINKED)
-                      == constants.NEUTRAL_BODY_LINKED)
-            if not linked:
-                neutral = new_network('RB %s%s' % (ref, tail),
-                                      _resistance(values, 'rb_earth' + suffix, 'rb_ohm' + suffix))
-        result['neutral_network' + suffix] = neutral
-        result['body_network' + suffix] = re_uid
-    return result
 
 
 def assign_networks(networks, element):

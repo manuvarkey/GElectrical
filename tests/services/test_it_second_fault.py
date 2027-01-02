@@ -23,7 +23,7 @@ BOARD_RA = {'earth_electrode': 'Local electrode', 'r_electrode': 20}
 def _project(tmp_path, trafo=None, board_bus=None, device=None, **cable_fields):
     from modern.backend.runtime import Runtime
     from modern.backend.services.settings import SettingsStore
-    from gelectrical import persistence, undo
+    from gelectrical import persistence
     from gelectrical.model.project import ProjectModel
 
     tmp_path.mkdir(parents=True, exist_ok=True)
@@ -50,7 +50,7 @@ def _project(tmp_path, trafo=None, board_bus=None, device=None, **cable_fields):
         runtime.call('project.save_as', {'path': path})
     finally:
         runtime.close()
-    model = ProjectModel(stack=undo.Stack())
+    model = ProjectModel()
     persistence.load_project(model, path)
     return model
 

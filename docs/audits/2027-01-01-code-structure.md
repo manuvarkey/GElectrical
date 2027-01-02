@@ -1,6 +1,6 @@
 # Code structure: evaluation (2027-01-01)
 
-*Current* for the state of `master` at 56d1db5. All solutions are *proposed*; nothing of them is built, and no code, test or stored result was changed.
+*Current* for the state of `master` at 56d1db5. The evaluation itself changed no code, test or stored result. What has been done since is marked in section 1 and in the findings.
 
 **Result in short.** The layers are sound and most questions have one answer in one place. One finding gives a wrong result with ordinary input (F1), one with a faulty curve file (F2). Two leave an old input value on the screen (F3, F4), and one gives two elements the same reference (F5). The other findings are about maintenance; none of them needs a rewrite.
 
@@ -48,7 +48,7 @@ Double arrows go in both directions. The diagram leaves out arrows that only ski
 
 There is no import cycle when modules are loaded. The cycles are between packages.
 
-*F1 to F5, F8, F10, F12, F13 and F17 were corrected on 2027-01-01 ([validation log](../migration/validation.md)). The text below describes the state before.*
+*F1 to F8, F10 to F14, F16 and F17 are done, and the engine has no undo code any more (question 4), all on 2027-01-01 and 2027-01-02 ([validation log](../migration/validation.md)). F9 and F15 stay open by decision (section 5). The diagram, the table above and the text below describe the state before. The code of today is in the [overview of the code](../architecture/code-overview.md).*
 
 ## 2. The mandatory rules
 
@@ -77,17 +77,17 @@ There is no import cycle when modules are loaded. The cycles are between package
 | F3 | **Done.** Undo of a settings change does not reach the elements | `modern/backend/document.py:296-301` | The next edit calculates with the undone frequency | Call `refresh_element_settings` in `restore` | small | low | no |
 | F4 | **Done.** A library cable keeps its old impedances after a change of the grid frequency | `gelectrical/elementmodel/line.py:654` | Inspector, MCP and saved file show an old value; the analysis is right | Every line recalculates in `Line.project_settings_changed` | small | low | no |
 | F5 | **Done,** also in `get_reference_code`. Renumbering can give a reference twice | `gelectrical/model/project.py:654` | Two devices with one name in messages and reports | `removeprefix` in place of `lstrip` | small | low | no, names only |
-| F6 | Parts of the loader are outside `persistence` | `project.py:779-824`, `line.py:1068-1075`, `earthnetworks.py:418-473` (all in `gelectrical/`) | The order of the migrations is in the project model, and part of it again in `persistence/blocks.py:186` | One function in `persistence` that returns current data | medium | medium | no |
-| F7 | Packages depend on each other in both directions | `elementmodel/switch.py:30-31`, `line.py:31`, `load.py:29`, `transformer.py:30`; `core/fields.py:477`, `core/database.py:260`; `model/project.py:41-42` | Imports inside functions hide it; no test stops new ones | Move the curve modules below the elements, then test the directions | medium | low | no |
+| F6 | **Done.** Parts of the loader are outside `persistence` | `project.py:779-824`, `line.py:1068-1075`, `earthnetworks.py:418-473` (all in `gelectrical/`) | The order of the migrations is in the project model, and part of it again in `persistence/blocks.py:186` | One function in `persistence` that returns current data | medium | medium | no |
+| F7 | **Done.** Packages depend on each other in both directions | `elementmodel/switch.py:30-31`, `line.py:31`, `load.py:29`, `transformer.py:30`; `core/fields.py:477`, `core/database.py:260`; `model/project.py:41-42` | Imports inside functions hide it; no test stops new ones | Move the curve modules below the elements, then test the directions | medium | low | no |
 | F8 | **Done.** Statistics of a time series are written as text and read back from it in two places | written `model/studyresults.py:561`; read `reports/document/formatting.py:37`, `modern/src/format.ts:36` | A change of the wording breaks the report and the app | Send minimum, mean and maximum as numbers beside the text | small | low | no |
 | F9 | The combined protection view is worked out twice | `gelectrical/reports/coordinationgraph.py:131-290`, `modern/src/combined.ts:147-302` | Accepted in ADR 0078, held together by a comment ("keep the two alike") | One Python function for axis range, factors and shifts; each side only draws | medium | low | no |
 | F10 | **Done.** The steps to build a network are written out in six places | `model/project.py:426-431`, `persistence/migrations.py:539-541`, `reports/document/context.py:116-125`, `services/earthnetworks.py`, `services/drawing.py` (twice) | The caller must know the order | One constructor function of `NetworkModel` | small | low | no |
-| F11 | `Line` is the base class and also the generic line | `elementmodel/line.py:197`, `243`, `324`, `605`, `613`, `627`, `658` | Seven tests for "am I the generic line?" | A class `GenericLine(Line)` with the same element code | medium | medium | no |
+| F11 | **Done.** `Line` is the base class and also the generic line | `elementmodel/line.py:197`, `243`, `324`, `605`, `613`, `627`, `658` | Seven tests for "am I the generic line?" | A class `GenericLine(Line)` with the same element code | medium | medium | no |
 | F12 | **Done.** MCP searches the equipment library itself | `modern/backend/mcp/tools.py:440-465` against `services/library.py:38-56` | Two searches that can differ | Let the service accept an element code or a uid | small | low | no |
 | F13 | **Done.** The service decides when an earthing preset applies | `modern/backend/services/drawing.py:370-374`, `486-490` | The CLI or another caller gets another behaviour | One engine function for "earthing system was set" | small | low | no |
-| F14 | Positions in a list are used as names of a laying type | `elementmodel/line.py:1188-1193`, `1577-1589`, `1621-1663`, `1683` | The reader must count entries; a new entry in the list shifts the meaning | Named constants | small | low | no |
+| F14 | **Done.** Positions in a list are used as names of a laying type | `elementmodel/line.py:1188-1193`, `1577-1589`, `1621-1663`, `1683` | The reader must count entries; a new entry in the list shifts the meaning | Named constants | small | low | no |
 | F15 | All curve types are built in one function of about 400 lines with copied tables | `model/protection.py:452-860` | A tolerance changed in one branch is easily missed in another (585/746, 592/850) | Shared parameter groups; one function per type | medium | medium | no |
-| F16 | The list of the parts of a project is repeated | `model/project.py` (load, save, clear), `backend/document.py` (snapshot, compare, restore) | A new part must be added in about eight places; a forgotten one is lost by undo | First a test that changes each part and undoes it; then decide | small | low | no |
+| F16 | **Done:** the test; the list stays as it is (see below). The list of the parts of a project is repeated | `model/project.py` (load, save, clear), `backend/document.py` (snapshot, compare, restore) | A new part must be added in about eight places; a forgotten one is lost by undo | First a test that changes each part and undoes it; then decide | small | low | no |
 | F17 | **Done.** Small repetitions in the services and tools | see below | Little each | Do together with other work | small | low | no |
 
 ### F1: the RCCB gives the rated current
@@ -131,11 +131,15 @@ The analysis works on a rebuilt copy and uses the right value in both cases. Rep
 - `LTCableIEC.set_text_field_value` turns the old values 0.8 and `>8` into new ones, for every edit and not only on loading.
 - `earthnetworks.v1_networks` is the mapping of file version 1. Only `persistence/migrations.py:231` and `:256` call it. With it go the constants marked for old files, such as `NEUTRAL_ELECTRODE` (`core/constants.py:152`).
 
-Backlog C46 (clipboard elements skip the migrations) becomes simple with one such function.
+Backlog C46 (clipboard elements skip the migrations) becomes simple with one such function. *Later: it does not. The clipboard text has no file version, and the model reads it, which knows no old data. Dropped by the owner, 2027-01-02.*
 
 ### F7: directions
 
 `model/protection.py` and `curvefunctions.py` use only `core`, and `shortcircuitdata.py` uses nothing of the engine. They can move below the elements without a change inside. `tests/engine/test_layers.py` can then also check `core`, `elementmodel` and `persistence`. `model/project.py` is the top of the engine and uses `design` and `persistence` for that reason; after F6 the second one goes.
+
+### F16: the list of the parts stays
+
+*Current, 2027-01-02.* `tests/services/test_undo_of_every_part.py` changes each part that the project stores, undoes and redoes it, and compares the complete project. It takes the parts from `get_model`, so a new part without a case makes it fail. It found no fault. The repeated list stays: each part is copied, compared and put back in its own way, so one common list would need a function for each of these steps and would be harder to read. Only `Snapshot.storage`, which nothing used, is removed.
 
 ### F17: small repetitions
 
@@ -162,9 +166,9 @@ Each step can be reviewed and merged alone. Steps 1 to 5 move no result.
 
 1. **Small corrections**: F3, F4, F5, each with a test. *Done 2027-01-01.*
 2. **One place for shared steps**: F8, F10, F12, F13 and F17. *Done 2027-01-01.*
-3. **Loader**: F6, checked by loading every sample and test project before and after.
-4. **Directions**: F7, with the extended layer test.
-5. **Test for F16**, then F14 and F11.
+3. **Loader**: F6, checked by loading every sample and test project before and after. *Done 2027-01-02.*
+4. **Directions**: F7, with the extended layer test. *Done 2027-01-02.*
+5. **Test for F16**, then F14 and F11. *Done 2027-01-02.*
 6. **Faulty curves**: F2. *Done 2027-01-01.*
 7. **Rated current of a circuit**: F1, with ADR. *Done 2027-01-01, before the others.*
 
@@ -175,7 +179,7 @@ F9 and F15: only when the combined view or a curve type is changed anyway.
 1. F1: does an RCCB below a cable end the final circuit? Proposed: no, as it gives no overcurrent protection. *Owner, 2027-01-01: no.*
 2. F1: a circuit type set by hand on an RCCB counts today. Shall it still count? Proposed: yes. *Owner, 2027-01-01: yes.*
 3. F2: shall a project that already holds a faulty curve open with the curve marked as missing? Proposed: yes, with a message. *Owner, 2027-01-01: the curve is missing, without a message. A rule lists the device.*
-4. Rule 4 asks for `@undoable` in the engine, but the app undoes by snapshots, so that undo code runs in tests only. Keep both, or make the snapshot the one way?
+4. Rule 4 asks for `@undoable` in the engine, but the app undoes by snapshots, so that undo code runs in tests only. Keep both, or make the snapshot the one way? *Owner, 2027-01-02: the snapshot only. Done ([ADR 0109](../decisions/0109-undo-by-snapshots-only.md)).*
 
 ## 7. How it was checked
 

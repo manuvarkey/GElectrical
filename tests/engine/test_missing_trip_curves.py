@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.analysis import pipeline
 from gelectrical.core import constants
 from gelectrical.core.database import load_library, validate_database_item
@@ -14,7 +14,7 @@ from gelectrical.core.fields import new_project_settings
 from gelectrical.elementmodel import registry
 from gelectrical.model import ruleinfo
 from gelectrical.model.project import ProjectModel
-from gelectrical.model.protection import ProtectionModel
+from gelectrical.core.protection import ProtectionModel
 from gelectrical.model.topology import CLEARING, OVERCURRENT
 
 from .test_network_lookup import network
@@ -28,7 +28,7 @@ DATABASES = {code: registry.ELEMENT_MODELS[code](project_settings=new_project_se
 
 
 def load(path=SAMPLE):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, str(path))
     return project
 

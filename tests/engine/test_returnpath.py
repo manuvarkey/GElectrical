@@ -6,7 +6,6 @@ import numpy as np
 import pytest
 
 from gelectrical.core import constants, equipment, fields
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthnetworks, earthvoltages, zonesolver
 from gelectrical.model.networkmodel import NetworkModel
 from gelectrical.core.equipment import COUPLED, EARTH, PHASE, ZERO, Section

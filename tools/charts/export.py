@@ -31,8 +31,8 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 sys.modules.setdefault('gi', None)  # headless: GTK must not be imported
 
-from gelectrical.model.project import ProjectModel  # noqa: E402  (first: import order)
-from gelectrical import analysis, persistence, undo  # noqa: E402
+from gelectrical.model.project import ProjectModel  # noqa: E402
+from gelectrical import analysis, persistence  # noqa: E402
 from gelectrical.core import constants  # noqa: E402
 from gelectrical.model import coordination  # noqa: E402
 
@@ -63,7 +63,7 @@ def points(model):
 
 
 def analysed_project(path):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, os.path.join(ROOT, path))
     analysis.run_analysis(project, analysis.AnalysisSettings.from_project(project))
     return project

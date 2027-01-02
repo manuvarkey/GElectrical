@@ -74,6 +74,9 @@ import no transport. EngineeringUI imports nothing from `modern/` or
 - Every mutation is a service command inside a transaction: validate first,
   apply through engine methods, one undo entry, one revision increment, one
   `changed` event.
+- The command gives the label of its undo entry: `label='...'` in `@command`,
+  or `ctx.label` when the text depends on the change. Engine methods are plain
+  methods without undo code.
 - Previews roll back completely (state, history, revision, dirty flag).
 - Long work (analysis, exports) runs as a job, never on the owner thread.
 - Desktop and MCP use the same command; do not add MCP-only write paths.

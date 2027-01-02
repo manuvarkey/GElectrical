@@ -46,10 +46,7 @@ STROKE_WIDTH_EXTRATHICK = 1.4/0.3527
 # inputs (ADR 0043), version 2 made the earth networks a project list that
 # elements connect to (ADR 0047). Older files are migrated on load
 # (persistence/migrations.py). Version 0 is the last release (v1.1).
-PROJECT_FILE_VER_0 = 'GELECTRICAL_FILE_REFERENCE_VER_0'
-PROJECT_FILE_VER_1 = 'GELECTRICAL_FILE_REFERENCE_VER_1'
 PROJECT_FILE_VER = 'GELECTRICAL_FILE_REFERENCE_VER_2'
-PROJECT_FILE_VERSIONS = (PROJECT_FILE_VER_0, PROJECT_FILE_VER_1, PROJECT_FILE_VER)
 # Default settings
 PAGE_WIDTH = 420  # for A3
 PAGE_HEIGHT = 297  # for A3
@@ -149,19 +146,11 @@ EARTHING_IT_FIELDS = ('imd_provided', 'z_imd_ohm', 'it_c_leak_uf', 'neutral_dist
 NEUTRAL_ISOLATED = 'Isolated'
 NEUTRAL_SOLID = 'Solid'
 NEUTRAL_IMPEDANCE = 'Impedance'
-NEUTRAL_ELECTRODE = 'Electrode'  # Grid, file versions 0 to 2 only (migration): neutral earthed through RB
 NEUTRAL_GRID_VALUES = (NEUTRAL_ISOLATED, NEUTRAL_SOLID)
 NEUTRAL_SOURCE_VALUES = (NEUTRAL_ISOLATED, NEUTRAL_SOLID, NEUTRAL_IMPEDANCE)
 # Generators and three-winding transformers: pandapower has no neutral
 # impedance for them, so they offer no *Impedance* choice
 NEUTRAL_SIMPLE_VALUES = (NEUTRAL_ISOLATED, NEUTRAL_SOLID)
-# Version 1 inputs, read by the migration to version 2 only (ADR 0047)
-NEUTRAL_BODY_LINKED = 'Linked'      # neutral earthed through RE
-NEUTRAL_BODY_SEPARATE = 'Separate'  # neutral has its own electrode RB
-EARTH_IDEAL = 'Ideal'
-EARTH_ELECTRODE = 'Electrode'
-ELECTRODE_NONE = 'No local electrode'
-ELECTRODE_LOCAL = 'Local electrode'
 # Earth network connection of an element (ADR 0047): the uid of a network
 # of the project list, or this value for no connection
 EARTH_NETWORK_NONE = ''
@@ -216,10 +205,3 @@ def default_load_profile():
     """Return a new copy of the default load profiles (no shared state, D4)."""
     import copy
     return copy.deepcopy(DEFAULT_LOAD_PROFILE)
-
-
-def profile_key(key, loadprofiles):
-    """Key of the profile that an element uses, if it names ``key``: that profile, or the first
-    one of the project where the project does not have it. This is the case after a profile was
-    deleted, and for the value 0 of generators and motors in older files."""
-    return key if key in loadprofiles else next(iter(loadprofiles))

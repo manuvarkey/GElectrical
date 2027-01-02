@@ -28,6 +28,16 @@
  ],
  "changed": [
   {
+   "loaded": "load_prof_1",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/3/fields/load_profile/value",
+   "stored": 0
+  },
+  {
+   "loaded": "load_prof_1",
+   "path": "/pages/proj_drawing_page_0.json/1/elements/4/fields/load_profile/value",
+   "stored": 0
+  },
+  {
    "loaded": "<list 2 items>",
    "path": "/pages/proj_drawing_page_0.json/1/elements/5/fields/pcurve_l/value/data/curve_u/1",
    "stored": "<list 10 items>"
@@ -90,8 +100,8 @@
  ],
  "counts": {
   "added": 25,
-  "changed": 12,
-  "removed": 19
+  "changed": 14,
+  "removed": 20
  },
  "removed": [
   "/pages/proj_drawing_page_0.json/1/elements/0/uid",
@@ -112,6 +122,7 @@
   "/pages/proj_drawing_page_0.json/1/elements/15/uid",
   "/pages/proj_drawing_page_0.json/1/elements/16/uid",
   "/pages/proj_drawing_page_0.json/1/uid",
-  "/proj_fields/Reports"
+  "/proj_fields/Reports",
+  "/proj_fields/Simulation/export_results"
  ]
 }

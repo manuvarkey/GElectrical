@@ -40,7 +40,7 @@ import copy
 import logging
 import re
 
-from ..model.earthnetworks import NETWORK_FIELD_CODES
+from ..core.fields import NETWORK_FIELD_CODES
 from .earthing import layout as earthing_layout
 
 log = logging.getLogger(__name__)

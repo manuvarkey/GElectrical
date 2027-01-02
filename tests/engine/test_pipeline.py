@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from gelectrical import analysis, persistence, undo
+from gelectrical import analysis, persistence
 from gelectrical.model.project import ProjectModel
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -13,7 +13,7 @@ SAMPLE = os.path.join(ROOT, 'sample_files', 'sample.gepro')
 
 @pytest.fixture(scope='module')
 def analysed():
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, SAMPLE)
     result = analysis.run_analysis(project)
     return project, result

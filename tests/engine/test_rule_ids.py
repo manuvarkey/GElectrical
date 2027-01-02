@@ -3,7 +3,6 @@
 import re
 
 from gelectrical.core import fields
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthingrules, rulescheck
 from gelectrical.model.ruleinfo import GROUPS, Rule, group_enabled, rule_message, split_message
 from gelectrical.elementmodel import resultcategories

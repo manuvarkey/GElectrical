@@ -26,7 +26,7 @@ from ..core.equipment import LoadData, MotorData, PhaseLoadData, SinglePhaseLoad
 from ..core.paths import abs_path, open_library
 from ..core.fields import curve_graph_options, load_profile_field, phase_field, supply_type_field
 from .element import PHASE_LABEL, ElementModel
-from ..model.protection import ProtectionModel
+from ..core.protection import ProtectionModel
 
 
 def motor_input_kw(fields):

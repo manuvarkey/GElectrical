@@ -131,7 +131,7 @@
      0.07
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -819,7 +819,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -1243,7 +1243,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -1424,7 +1424,7 @@
      0.09
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -1490,6 +1490,22 @@
    "type": "str",
    "unit": "",
    "value": "TN-S"
+  },
+  "lg_hv_factor": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G fault current share on HV side",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.5773502691896257
   },
   "loading_percent": {
    "alter_structure": false,
@@ -2210,7 +2226,7 @@
      1.0
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -2985,7 +3001,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -3964,7 +3980,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -4388,7 +4404,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -4569,7 +4585,7 @@
      0.05
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -4634,7 +4650,23 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from T3)"
+   "value": "TN-S"
+  },
+  "lg_hv_factor": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G fault current share on HV side",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.5773502691896257
   },
   "loading_percent": {
    "alter_structure": false,
@@ -4996,7 +5028,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from T3)"
+   "value": "TN-S (from T5)"
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -5239,7 +5271,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from T3)"
+   "value": "TN-S (from T5)"
   }
  },
  "0,29": {
@@ -5489,7 +5521,7 @@
      1.0
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -6013,7 +6045,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from T3)"
+   "value": "TN-S (from T5)"
   },
   "ik_max_ka": {
    "alter_structure": false,
@@ -6144,7 +6176,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from T3)"
+   "value": "TN-S (from T5)"
   },
   "loading_percent": {
    "alter_structure": false,
@@ -6311,7 +6343,7 @@
      1.0
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -6555,7 +6587,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from T3)"
+   "value": "TN-S (from T6)"
   }
  },
  "0,34": {
@@ -6574,7 +6606,23 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from T3)"
+   "value": "TN-S"
+  },
+  "lg_hv_factor": {
+   "alter_structure": false,
+   "alter_values_dict": {},
+   "caption": "L-G fault current share on HV side",
+   "click_to_edit_message": null,
+   "decimal": 3,
+   "max_chars": null,
+   "selection_image_list": null,
+   "selection_list": null,
+   "status_enable": true,
+   "status_floating": false,
+   "status_inactivate": true,
+   "type": "float",
+   "unit": "",
+   "value": 0.5773502691896257
   },
   "loading_percent": {
    "alter_structure": false,
@@ -6970,7 +7018,7 @@
      0.09
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -7083,7 +7131,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from T3)"
+   "value": "TN-S (from T6)"
   },
   "loading_percent": {
    "alter_structure": false,
@@ -7250,7 +7298,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -7576,7 +7624,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from T3)"
+   "value": "TN-S (from T6)"
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -7883,7 +7931,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from T3)"
+   "value": "TN-S (from T6)"
   },
   "ik_max_ka": {
    "alter_structure": false,
@@ -8339,7 +8387,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from T3)"
+   "value": "TN-S (from T6)"
   },
   "loading_percent": {
    "alter_structure": false,
@@ -8506,7 +8554,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -8814,7 +8862,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from T3)"
+   "value": "TN-S (from T6)"
   },
   "p_mw,q_mvar": {
    "alter_structure": false,
@@ -8930,7 +8978,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -9210,7 +9258,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -9669,7 +9717,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,

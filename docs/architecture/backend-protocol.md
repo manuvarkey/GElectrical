@@ -12,7 +12,7 @@ The headless backend lives in `modern/backend/` and imports the engine
 (`gelectrical`), never GTK. The Tauri shell and the Vue app use it since M9
 (through the sidecar, or the Vite dev bridge in a browser,
 [ADR 0021](../decisions/0021-desktop-vertical-slice.md)); the MCP server
-(M13) will use the same methods.
+(M13) uses the same methods.
 
 ```bash
 pixi run backend                         # python -m modern.backend (JSON Lines on stdin/stdout)
@@ -106,7 +106,7 @@ thread; `progress` events report `stage` (`prepare`, `base_model`,
 between stages. Results are stored per session with their revision and are
 reported `stale` after any change. Optional `settings` are first saved into
 the project's Simulation settings, as the legacy analysis dialog does (owner
-decision 2026-11-27); when they change this is one undo entry `Update
+decision 2026-11-27); when they change this is one undo entry `Change
 analysis settings` and the run uses the new revision. The live document never receives node display
 elements (E09 *Changed*): `analysis.results` returns result fields per
 element `uid`, a node overlay (node key `N[uid:port|...]`, members, port
@@ -147,46 +147,61 @@ and `export.all` writes all of them into a folder
 
 ## 5. Undo labels (legacy action → service command)
 
-Labels are recorded from the engine's own `@undoable` calls, so they are
-the legacy texts. `tests/services/test_undo_labels.py` performs each legacy
-action and its command on the same file and checks label, granularity (one
-entry), resulting document, undo and redo.
+Each command gives its label itself: a fixed one in
+`@command(name, label='...')`, one that names a field or a number by
+setting `ctx.label` ([ADR 0109](../decisions/0109-undo-by-snapshots-only.md)).
+A label is a verb and what it changes, in the words of the screens: the caption
+of a field, *sheet*, the names of buttons. It has no indexes and no
+coordinates. `common.change_label` and `common.elements_text` make the texts
+that depend on the change. `tests/services/test_undo_labels.py` checks the
+label, one entry, the resulting document (equal to that of the engine
+methods), undo and redo. An MCP call with one command shows its label with
+`AI: ` in front.
 
-| Legacy action | Service command | Undo label |
+| Action | Service command | Undo label |
 | --- | --- | --- |
-| Edit a property (one element) | `drawing.set_fields` (one field) | `Modify '<code>' field  of '<name>' element` |
-| Edit a property (multi-selection) | `drawing.set_fields` (several uids) | `Modify '<code>' field  of '<name>' (multiple) elements` |
-| Insert from palette / paste | `drawing.insert`, `drawing.paste` | `Insert element(s) at <port or None>` |
-| Delete | `drawing.delete` | `Delete draw elements at '[<indices>]'` |
-| Draw wire | `drawing.add_wire` | `Add draw element at '<index>'` |
-| Group into assembly | `drawing.assemble` | `Add draw element at '<index>'` (`Update draw element at '<index>'` when extending) |
-| Delete an assembly | `drawing.ungroup` | `Delete draw elements at '[<index>]'` |
-| Renumber | `drawing.renumber` | `Renumber Elements - <mode>` |
-| Link references | `drawing.link_references` | `Link reference <ref>` |
-| New / delete / reorder sheet | `drawing.add_sheet`, `drawing.remove_sheet`, `drawing.reorder_sheet` | `Add page at <n>`, `Remove page at <n>`, `Reorder tab - from <a> to <b>` |
-| Sheet property | `drawing.set_sheet_fields` (one field) | `Update page field` |
-| Project settings | `project.set_settings` | `Update project settings` |
-| Load profiles | `loadprofiles.set` | `Update load profiles` |
-| Load values from database | `library.apply` | `Update data from database` |
-| Protection parameters | `protection.set_parameters` | `Update protection parameters - <name>` |
+| Edit a property | `drawing.set_fields` (one field) | `Change <caption> of <element name>`, `Change <caption> of <n> elements` |
+| Edit several properties at once | `drawing.set_fields` (several fields) | `Change <n> fields of <element name>`, `Change <n> fields of <n> elements` |
+| Insert from palette | `drawing.insert` | `Insert element` |
+| Paste, place a block | `drawing.paste` | `Insert element`, `Insert <n> elements` |
+| Delete | `drawing.delete` | `Delete element`, `Delete <n> elements` |
+| Move | `drawing.move` | `Move element`, `Move <n> elements` |
+| Rotate | `drawing.rotate` | `Rotate element` |
+| Draw or change a wire | `drawing.add_wire`, `drawing.edit_wire` | `Draw wire`, `Change wire` |
+| Group, also into an existing group | `drawing.assemble` | `Group elements` |
+| Ungroup | `drawing.ungroup` | `Ungroup elements` |
+| Renumber | `drawing.renumber` | `Renumber elements` |
+| Link references | `drawing.link_references` | `Link references` |
+| New / delete / reorder sheet | `drawing.add_sheet`, `drawing.remove_sheet`, `drawing.reorder_sheet` | `Add sheet`, `Delete sheet`, `Move sheet` |
+| Sheet properties | `drawing.set_sheet_fields` | `Change <caption> of sheet`, `Change <n> fields of sheet` |
+| Project, report, analysis settings | `project.set_settings`, `report.set_definition`, `analysis.start` | `Change project settings`, `Change report settings`, `Change analysis settings` |
+| Load profiles, earth networks | `loadprofiles.set`, `earthnetworks.set` | `Change load profiles`, `Change earth networks` |
+| Load values from database | `library.apply` | `Load from database` |
+| Protection or damage curve | `protection.set_parameters`, `protection.load_curve_file` | `Change <caption of the curve> of <element name>` |
+| Earthing layouts | `earthing_design.add_layout`, `remove_layout`, `set_layout` | `Add earthing layout`, `Delete earthing layout`, `Change earthing layout` |
+| Electrodes, outlines and lines | `earthing_design.add`, `set`, `delete`, `move`, `copy` | `Add to earthing layout`, `Change earthing layout`, `Delete from earthing layout`, `Move in earthing layout`, `Copy in earthing layout` |
+| Earth networks of a layout | `earthing_design.add_network`, `remove_network` | `Add earth network to layout`, `Remove earth network from layout` |
+| Soil measurements, currents of a fault | `earthing_design.set_measurements`, `use_measurements`, `use_fault` | `Change soil measurements`, `Use soil measurements`, `Use earth currents of a fault` |
+| Calculate a layout | `earthing_design.solve` | `Calculate earth resistances of <layout name>` |
+| AI call with several operations | MCP | `AI: Change drawing (<n> operations)`, also `earthing layout` or `project` |
 
-Differences (not legacy actions, or deliberately changed; move and clear
-results approved by the owner 2026-11-27,
-[ADR 0019](../decisions/0019-service-layer-implementation.md)):
+Fields that follow from a change (an earthing preset, the line data of a new
+type) do not count in the label: it names what the user changed.
+
+Differences from the legacy application (move and clear results approved by
+the owner 2026-11-27, [ADR 0019](../decisions/0019-service-layer-implementation.md)):
 
 - **Move:** the legacy drag deletes one element and re-inserts a copy at the
-  end of the list (two entries: delete, then `Insert element(s) at None`).
-  `drawing.move` moves elements in place, keeps their order and identity and
-  is one entry `Move element(s)`; moving an assembly moves its children.
-- **New commands:** `drawing.rotate` (`Rotate element`), `drawing.edit_wire`
-  (`Update draw element at '<index>'`), several fields in one
-  `drawing.set_fields` (`Modify <n> fields`) or `drawing.set_sheet_fields`
-  (`Update page fields`).
+  end of the list (two entries). `drawing.move` moves elements in place, keeps
+  their order and identity and is one entry; moving an assembly moves its
+  children.
+- **New commands:** `drawing.rotate`, `drawing.edit_wire`, and several fields
+  in one `drawing.set_fields` or `drawing.set_sheet_fields`.
 - **No-op commands** record no entry (the legacy stack records one).
 - **Clear results** is not a document change in the services (results are
   not in the document), so it has no undo entry.
 - **Analysis settings** passed to `analysis.start` are saved with the undo
-  entry `Update analysis settings` (the legacy dialog wrote them without an
+  entry `Change analysis settings` (the legacy dialog wrote them without an
   undo entry).
 - **Undo of a delete** restores elements at their positions; the legacy undo
   of deleting element 0 re-appends it at the end of the list.
@@ -290,7 +305,7 @@ Generated from the service registry
 | `library.item` | query | `category`, `item`, `uid?`, `code?` | Text values of one item in the database of an element (``uid``) or element type (``code``) |
 | `loadprofiles.get` | query | - | Load profiles of the project |
 | `loadprofiles.library` | query | - | Load profiles of the equipment library (``load_profiles.csv``, with those of the user library) as ``[{category, item, profile: [title, graphs], basis, basis_help, source}]``. ``profile`` has the form the legacy editor adds; ``basis`` says what the value 1.0 stands for (empty when not known) |
-| `loadprofiles.set` | command | `profiles`, `preview?`, `if_revision?` | Replace all load profiles |
+| `loadprofiles.set` | command | `profiles`, `preview?`, `if_revision?` | Replace all load profiles. Elements whose profile is left out get the first one of the list |
 | `mcp.configure` | runtime | `values` | Change MCP settings (``enabled``, ``port``, ``access`` read/read-write, ``token``, ``regenerate_token``, ``skill_library``); port, access and token only while stopped |
 | `mcp.open_skills_folder` | runtime | - | Create the user skill library folder and return its path (the shell opens it) |
 | `mcp.refresh_skills` | runtime | - | Reload the bundled and user skill libraries |
@@ -305,12 +320,12 @@ Generated from the service registry
 | `project.settings` | query | - | Project settings pages (Information, Simulation, Earthing, Rules Check) |
 | `project.state` | query | - | Session state: path, revision, dirty flag, history, sheets, analysis |
 | `protection.coordination` | query | `uids`, `base?` | Coordination view of a selection (legacy order): line and ground graphs (items with role, element uid and curve) and one tab per curve model with the element's curve fields and the model parameters; ``labels`` names each element and node by uid (reference and type). Result node keys (``N[...]``) in ``uids`` add the node's short circuit currents (symmetrical and line to ground, minimum and maximum) from the current analysis; their items carry the node key as ``uid``, and ``hidden`` is true for the node markers other than its largest and smallest current (shown at first). ``base`` is the voltage (kV) the curves are referred to: one of the ``voltages`` of the answer, ``common`` for the one most elements have, or None for the highest. ``base_kv`` is the one used. ``base_curves_kv`` refers the currents of ``protection.study`` to it: current x ``vn_curves_kv`` / ``base_curves_kv``. |
-| `protection.curve_field` | query | `uid`, `curve` | A curve field of the properties pane (legacy data field view): the stored curve, its parameter fields, whether a data file may replace it and, for the line protection curve, its short-circuit data (``let_through``: rows of facts and let-through graphs, or null) |
+| `protection.curve_field` | query | `uid`, `curve` | A curve field of the properties pane (legacy data field view): the stored curve, its parameter fields (``hidden``: the fields that a choice hides), whether a data file may replace it and, for the line protection curve, its short-circuit data (``let_through``: rows of facts and let-through graphs, or null) |
 | `protection.curves` | query | `uids` | Evaluated protection and damage curves (unscaled) of elements |
 | `protection.export_settings` | query | `uids`, `path` | Write the coordination fields and parameters of a selection to a spreadsheet (legacy *Export settings*); ``written`` is false when there is nothing to save |
 | `protection.load_curve_file` | command | `uid`, `curve`, `path`, `preview?`, `if_revision?` | Load a protection or damage curve from a JSON data file into an editable curve field (legacy *Load data from file*; the data is checked, never run) |
 | `protection.path` | query | `uid` | The elements to study together with an element (ADR 0075): the devices above that clear a fault on it, the next device below, and the lines, transformers and motors between them, from the supply down, as ``uids`` |
-| `protection.set_parameters` | command | `uid`, `curve`, `parameters`, `source?`, `preview?`, `if_revision?` | Change parameters of an element's protection or damage curve (one undo entry). ``source`` ``coordination`` records the coordination view label, ``properties`` the field label of the properties pane parameter dialog. |
+| `protection.set_parameters` | command | `uid`, `curve`, `parameters`, `preview?`, `if_revision?` | Change parameters of an element's protection or damage curve (one undo entry) |
 | `protection.study` | query | `uids` | Checks between the selected elements (ADR 0075): selectivity of devices, also for earth faults (ADR 0076), protection of lines, transformers and motors, and inrush and starting. |
 | `recent.list` | runtime | - | Recently opened or saved projects, newest first (``exists`` is false for moved or deleted files) |
 | `recent.remove` | runtime | `path` | Remove a project from the recent projects list |

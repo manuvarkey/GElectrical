@@ -6,10 +6,10 @@ import math
 
 import pytest
 
-from gelectrical.core import constants, fields
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
+from gelectrical.core import constants, fields, standards
 from gelectrical.core.database import load_database, validate_database_item
 from gelectrical.elementmodel import registry
+from gelectrical.elementmodel import line as lines
 from gelectrical.elementmodel.line import BUS_TRUNKING_DEFAULTS, GENERIC_LINE_DEFAULTS
 from gelectrical.persistence import migrations
 
@@ -483,21 +483,6 @@ def test_entered_temperatures_stay():
     assert temperatures(line) == (80, 200)
 
 
-@pytest.mark.parametrize('several', [False, True])
-def test_undo_of_the_line_type_restores_the_temperatures(several):
-    from gelectrical import undo
-    from gelectrical.core.undoable import get_undoable_set_field, get_undoable_set_field_multiple
-    lines = [new('element_line_custom'), new('element_line_custom', endtemp_degree=180)]
-    stack = undo.Stack()
-    if several:
-        get_undoable_set_field_multiple(stack, None, lines, lines[0].fields)('laying_type', UG_TREFOIL)
-    else:
-        get_undoable_set_field(stack, None, lines[0])('laying_type', UG_TREFOIL)
-    assert temperatures(lines[0]) == (90, 250) and temperatures(lines[1]) == (70, 180)
-    stack.undo()
-    assert [temperatures(line) for line in lines] == [(70, 200), (70, 180)]
-
-
 @pytest.mark.parametrize('laying_type, insulation, stored, loaded', [
     (UG_MULTICORE, 'XLPE/EPR', (70, 200), (90, 250)),
     (UG_MULTICORE, 'PVC', (70, 200), (70, 160)),
@@ -518,3 +503,26 @@ def test_stored_cables_with_the_temperatures_of_a_bare_conductor(laying_type, in
     assert temperatures(line) == loaded
     # A second load changes nothing
     assert _migrated(line.get_model()) == line.get_model()
+
+
+def test_names_of_the_choices_stand_for_their_texts():
+    """The names are positions in the lists of choices, so a new entry in a list needs a new name"""
+    def texts(choices, positions):
+        return [choices[position] for position in positions]
+    custom, cable = new('element_line_custom'), new('element_line_cable')
+    named = (*lines.OH_WITH_EARTH_RETURN, *lines.OH_WITH_NEUTRAL, lines.UG_ARMOURED, *lines.UG_SCREENED)
+    assert sorted(named) == list(range(len(custom.laying_types)))
+    assert all(text.startswith('OH Line') for text in texts(custom.laying_types, lines.OVERHEAD))
+    assert all('with earth return' in text for text in texts(custom.laying_types, lines.OH_WITH_EARTH_RETURN))
+    assert all('with neutral' in text for text in texts(custom.laying_types, lines.OH_WITH_NEUTRAL))
+    assert all('with screen' in text for text in texts(custom.laying_types, lines.UG_SCREENED))
+    for position, word in ((lines.OH_EARTH_GENERAL, 'General'), (lines.OH_EARTH_TRIANGULAR, 'Triangular'),
+                           (lines.OH_EARTH_FLAT, 'Flat'), (lines.OH_NEUTRAL_HORIZONTAL, 'Horizontal'),
+                           (lines.OH_NEUTRAL_VERTICAL, 'Vertical'), (lines.OH_SINGLE_PHASE, '1 phase'),
+                           (lines.UG_ARMOURED, 'armour'), (lines.UG_SCREENED_TREFOIL, 'Trefoil'),
+                           (lines.UG_SCREENED_FLAT, 'Flat')):
+        assert word in custom.laying_types[position]
+    assert all('Reference method %s ' % method in text
+               for method, text in zip(standards.METHODS, cable.laying_types, strict=True))
+    assert ['Trefoil' in text for text in cable.f_arrangements] == [
+        position >= lines.FIRST_TREFOIL for position in range(len(cable.f_arrangements))]

@@ -50,7 +50,7 @@ from .earthnetworks import BODY, NEUTRAL
 from .earthvoltages import (BASIS_NO_RETURN, coupled_voltages, earth_potentials, highest_epr, network_currents,
                             transferred_voltages)
 from .protectionduty import CLEARED, NO_CURVE, FaultCurrent, carried_to, clearing_time
-from .topology import CLEARING, RCD
+from .topology import CIRCUIT_DEVICE_CODES, CLEARING, RCD
 
 log = logging.getLogger(__name__)
 
@@ -95,7 +95,9 @@ class EarthingModel:
         self.return_path = return_path
 
         # Filled by resolve()
-        self.zones = []  # [{'nodes', 'anchors': [Anchor], 'system', 'conflict'}]
+        # [{'nodes', 'anchors', 'system', 'conflict'}]; see resolve(). ``anchors`` are the sources (Anchor) in service,
+        # or all sources of the zone if none is in service
+        self.zones = []
         self.node_zone = dict()  # gnode -> zone index
         self.node_system = dict()  # gnode -> system (None: no source)
         self.node_origin = dict()  # gnode -> ekey of the element that sets the system
@@ -144,26 +146,31 @@ class EarthingModel:
     def resolve(self):
         """Fill the zones and the system of every node.
 
-        A zone is a group of nodes connected without passing a transformer.
-        Its system comes from its sources; busbar overrides change it below
-        them."""
+        A zone is a group of nodes connected in service without passing a
+        transformer, and the places without a supply beside it
+        (:meth:`NetworkTopology.supply_graph`, ADR 0108). Its system comes from
+        its sources; busbar overrides change it below them."""
+        import networkx as nx  # lazy: keeps networkx off the backend start path
         net = self.network
-        graph = net.topology.zone_graph()
-        if graph is None:
+        if net.topology.zone_graph() is None:
             return
         anchors = self.anchors()
         busbar_overrides = self.busbar_overrides()
-        for index, nodes in enumerate(net.topology.zones()):
-            # Step 1: the zone takes the system of its first source
+        graph = net.topology.supply_graph(tuple(anchor.node for anchor in anchors))
+        for index, nodes in enumerate(sorted(nx.connected_components(graph), key=min)):
+            # Step 1: the zone takes the system of its first source in service. If
+            # none is in service, it keeps the system of its first source. A source
+            # out of service counts nowhere else (insulation monitor, neutral)
             zone_anchors = [anchor for anchor in anchors if anchor.node in nodes]
-            systems = set(anchor.system for anchor in zone_anchors)
-            system = zone_anchors[0].system if zone_anchors else None
-            origin = zone_anchors[0].ekey if zone_anchors else None
-            self.zones.append({'nodes': nodes, 'anchors': zone_anchors, 'system': system,
+            supplies = [anchor for anchor in zone_anchors if net.element_in_service(anchor.ekey)] or zone_anchors
+            systems = set(anchor.system for anchor in supplies)
+            system = supplies[0].system if supplies else None
+            origin = supplies[0].ekey if supplies else None
+            self.zones.append({'nodes': nodes, 'anchors': supplies, 'system': system,
                                'conflict': len(systems) > 1})
 
             # Step 2: find the nodes each busbar override applies to
-            anchor_nodes = set(anchor.node for anchor in zone_anchors)
+            anchor_nodes = set(anchor.node for anchor in supplies)
             zone_overrides = [Override(ekey, gnode, value, self._downstream(graph, nodes, gnode, anchor_nodes))
                               for ekey, gnode, value in busbar_overrides if gnode in nodes]
 
@@ -252,7 +259,7 @@ class EarthingModel:
           (:meth:`NetworkTopology.circuit_devices`).
         * ``In`` is the rated current of the circuit: the lowest one of the breaker or fuse at its
           start and the RCCBs from there to the element. So an RCCB never raises it. It is None
-          without any of these devices.
+          without any of these devices on this side of the transformer.
         * A circuit type other than *Auto*, set on one of these devices, holds for all that is
           below the device in the circuit. If several have one, the nearest to the element counts."""
         net = self.network
@@ -315,10 +322,19 @@ class EarthingModel:
         elif circuit_type == constants.CIRCUIT_TYPE_FINAL_FIXED:
             final = i_n is not None and i_n <= FINAL_LIMIT_FIXED_A
         if not final:
+            note = ''
             if circuit_type != constants.CIRCUIT_TYPE_DISTRIBUTION:
                 class_text += ', above the Table 41.1 rating' if i_n else ', no protective device'
+                # A device on the other side of a transformer is not one of this circuit, so the rated
+                # current is not known. Tell the user when the distribution time is too long
+                topology = self.network.topology
+                if not i_n and topology.nearest_above(ekey, CIRCUIT_DEVICE_CODES).keys() - topology.circuit_devices(ekey)[0]:
+                    sockets = circuit_type == constants.CIRCUIT_TYPE_FINAL_SOCKETS
+                    class_text += ' on this side of the transformer'
+                    note = '. A circuit up to %d A needs the shorter time of Table 41.1' % (
+                        FINAL_LIMIT_SOCKETS_A if sockets else FINAL_LIMIT_FIXED_A)
             return (s['disc_time_%s_dist' % column],
-                    '%s, %s%s: distribution time' % (column_text, class_text, in_text))
+                    '%s, %s%s: distribution time%s' % (column_text, class_text, in_text, note))
 
         # Step 4: the table row follows from U0
         # Behind a single-phase transformer U0 is the voltage between its two poles

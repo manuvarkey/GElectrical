@@ -119,10 +119,10 @@ def _codes_in_baseline():
         model = canonical.read_json(os.path.join(BASELINE, project, 'model.json'))
         for sheet in model['sheets']:
             codes.update(e['code'] for e in sheet['elements'])
-        undo = canonical.read_json(os.path.join(BASELINE, project, 'undo.json'))
-        for entry in undo['actions']:
-            for sheet in entry['model']['sheets']:
-                codes.update(code for code, _ in sheet)
+        # The node elements are made by the analysis and never stored. The file holds their results
+        nodes = os.path.join(BASELINE, project, 'pf_bal', 'node_results.json')
+        if os.path.exists(nodes) and canonical.read_json(nodes):
+            codes.add('element_display_node')
     return codes
 
 

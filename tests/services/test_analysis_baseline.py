@@ -187,7 +187,7 @@ def test_analysis_settings_are_saved_to_the_project(runtime):
     settings = dict(PF_BAL, pf_method='Time series', sc_gf=False)
     job = runtime.call('analysis.start', {'settings': settings})
     history = runtime.call('history.state')
-    assert history['undo_text'] == 'Undo Update analysis settings' and history['undo_count'] == 1
+    assert history['undo_text'] == 'Undo Change analysis settings' and history['undo_count'] == 1
     sim = runtime.call('project.settings')['pages']['Simulation']['values']
     assert (sim['pf_method'], sim['power_flow_3ph'], sim['run_sc_gf']) == ('Time series', False, False)
     assert runtime.call('project.state')['dirty']

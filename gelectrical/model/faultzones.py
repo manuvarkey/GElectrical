@@ -49,8 +49,9 @@ above it continues past it.
 import functools
 
 from ..core import constants
+from ..core.protection import releases
 from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NodeFaults, largest, largest_fault,
-                             node_faults, releases)
+                             node_faults)
 from .supplysides import SupplySides
 from .topology import CLEARING
 

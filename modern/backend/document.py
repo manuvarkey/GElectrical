@@ -2,8 +2,8 @@
 # Copyright 2026 Manu Varkey
 
 """Project document helpers for services: stable identifiers, snapshots for
-transactions (ADR 0009), storage model with additive ``uid`` keys (ADR 0008)
-and the recording undo stack that captures legacy action labels.
+transactions (ADR 0009) and the storage model with additive ``uid`` keys
+(ADR 0008).
 
 A snapshot is the canonical state of the document as it would be saved: the
 project fields (full dictionaries, so derived states survive undo), load
@@ -21,47 +21,8 @@ from gelectrical import __version__
 from gelectrical.core import constants
 from gelectrical.core.fields import get_fields_trunc, get_fields_dict_trunc
 from gelectrical.core.ids import new_uid, is_uid
-from gelectrical.design.registry import soil_couplings, to_storage as designs_to_storage
+from gelectrical.design.registry import soil_couplings
 from gelectrical.model.drawing import DrawingModel
-from gelectrical.model.earthnetworks import stored_links, stored_networks
-
-
-class RecordingStack:
-    """Stand-in for ``undo.Stack`` used by service sessions.
-
-    Engine methods decorated with ``@undoable`` or wrapped in ``group()``
-    append their action here. Undo itself is snapshot based, so the actions
-    are dropped; only the description of each top-level action is kept: the
-    service uses it as the label of the command, which therefore matches the
-    legacy label for the same engine call."""
-
-    def __init__(self):
-        self.texts = []
-        self._receivers = []
-
-    def append(self, action):
-        if self._receivers:
-            self._receivers[-1].append(action)
-        else:
-            self.texts.append(action.text())
-
-    def setreceiver(self, receiver):
-        self._receivers.append(receiver)
-
-    def resetreceiver(self):
-        if self._receivers:
-            self._receivers.pop()
-
-    def haschanged(self):
-        return True
-
-    def reset(self):
-        self.texts = []
-        self._receivers = []
-
-    def take_texts(self):
-        texts, self.texts = self.texts, []
-        return texts
 
 
 def _plain(value):
@@ -192,28 +153,6 @@ class Snapshot:
             for k2, (uid, model) in enumerate(sheet.elements):
                 index[uid] = (k1, k2, model)
         return index
-
-    def storage(self):
-        """Storage model ``(proj_settings, proj_pages)`` of this snapshot"""
-        pages = []
-        names = []
-        for slno, sheet in enumerate(self.sheets):
-            name = 'proj_drawing_page_' + str(slno) + '.json'
-            models = [dict(model, uid=uid) for uid, model in sheet.elements]
-            pages.append((name, ['DrawingModel', {'fields': copy.deepcopy(sheet.fields),
-                                                  'elements': copy.deepcopy(models),
-                                                  'uid': sheet.uid}]))
-            names.append(name)
-        pages.append(('proj_loadprofiles.json', copy.deepcopy(self.loadprofiles)))
-        pages += designs_to_storage(self.designs)
-        settings = {'proj_drawing_names': names,
-                    'proj_fields': _plain(get_fields_dict_trunc(self.fields)),
-                    'proj_earth_networks': stored_networks(self.earth_networks)}
-        if self.earth_links:
-            settings['proj_earth_links'] = stored_links(self.earth_links)
-        if self.report is not None:
-            settings['proj_report'] = copy.deepcopy(self.report)
-        return settings, pages
 
 
 def capture(project, previous=None):

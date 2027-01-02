@@ -189,12 +189,11 @@ class Disconnection:
         # Step 2: how long the devices take to clear it
         devices = {dkey: self.network.base_elements[dkey] for dkey in faults}
         duty = clearing_time(devices, {dkey: [fault] for dkey, fault in faults.items()})
-        dkey = next(dkey for dkey, device in devices.items() if device.fields['ref']['value'] == duty.ref)
         if duty.fault.transformed:
             # The device is on the other side of a transformer: also the current that
             # flows at the device
-            fault = 'L-G fault %.3f kA (%.3f kA at %s)' % (duty.fault.i_ka, duty.fault.seen_by(devices[dkey])/1000, duty.ref)
-        elif duty.fault.i_ka <= (self.fault_zones.ik_min(dkey) or 0)*(1 + 1e-9):
+            fault = 'L-G fault %.3f kA (%.3f kA at %s)' % (duty.fault.i_ka, duty.fault.seen_by(devices[duty.key])/1000, duty.ref)
+        elif duty.fault.i_ka <= (self.fault_zones.ik_min(duty.key) or 0)*(1 + 1e-9):
             # Next to a source L-G and L-N are equal but for the rounding of the
             # computer, which must not decide the text
             fault = 'Ik min %.3f kA' % duty.fault.i_ka

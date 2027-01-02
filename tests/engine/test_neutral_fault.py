@@ -8,11 +8,11 @@ import math
 import pytest
 
 from gelectrical.core import constants
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model.powerengine.network import PowerNetwork
 from gelectrical.model.powerengine.shortcircuit import FaultSettings
 from gelectrical.model.studies.faults import EarthFaultStudy, SymmetricalFaultStudy
 from gelectrical.model.zonesolver import ReturnPathModel
+from gelectrical.persistence import migrations
 
 from .test_earthing import Net, new, set_v1
 from .test_zone_conductors import F, RHO, cable
@@ -29,7 +29,7 @@ def feeder(system='TN-S', grid_mva=(500, 400), re_ohm=0, electrode=0, transforme
     w1 = net.add(cable(ref='W1', **line), 2, 4)
     net.add(new('element_busbar', ref='B1'), 4)
     if re_ohm:
-        set_v1(net, net.model.base_elements[t1], re_earth=constants.EARTH_ELECTRODE, re_ohm=re_ohm)
+        set_v1(net, net.model.base_elements[t1], re_earth=migrations.EARTH_ELECTRODE, re_ohm=re_ohm)
     net.build(r_grid={4: electrode} if electrode else None)
     return *studies(net, system), net.model.base_elements[w1]
 

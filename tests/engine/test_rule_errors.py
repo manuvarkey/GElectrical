@@ -10,10 +10,9 @@ import re
 
 import pytest
 
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import conductorheating, disconnection, earthingrules, letthrough, lineprotection, rulescheck
 from gelectrical.model.analysiscontext import AnalysisContext
-from gelectrical.model.protection import ProtectionModel
+from gelectrical.core.protection import ProtectionModel
 from gelectrical.model.ruleinfo import SELF, Each, Rule
 
 from .test_network_lookup import network

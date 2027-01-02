@@ -804,14 +804,6 @@ def capture_project(filename, out_dir, legacy):
         finally:
             s.close()
     write_json(os.path.join(out_dir, 'renumber.json'), renumber)
-
-    # 5. Undo/redo script
-    s = legacy.LegacySession()
-    try:
-        s.open(filename)
-        write_json(os.path.join(out_dir, 'undo.json'), undo_capture(s))
-    finally:
-        s.close()
     return summary
 
 
@@ -831,102 +823,9 @@ def renumber_capture(session, mode):
     try:
         session.project.renumber_elements(mode)
         result['after'] = refs(session)
-        result['undo_text'] = session.stack.undotext()
-        session.stack.undo()
-        result['undo_restores'] = refs(session) == before
     except Exception as exc:
         result['error'] = normalize_message('%s: %s' % (type(exc).__name__, exc))
     return result
-
-
-def model_summary(session, initial):
-    """Element codes/refs per sheet and the tolerance-aware difference count
-    of the storage model against ``initial`` (floats via TOL_FIELD, so the
-    summary does not depend on last-bit float differences between machines)."""
-    sheets = []
-    for drawing_model in session.project.drawing_models:
-        sheets.append([[e.code, e.fields.get('ref', {}).get('value')] for e in drawing_model.elements])
-    return {'sheets': sheets,
-            'differences_vs_initial': len(value_differences(stored_model(session), initial))}
-
-
-def undo_capture(session):
-    """Scripted edit sequence, then undo all / redo all / undo all."""
-    project = session.project
-    misc = session.misc
-    stack = session.stack
-    initial = stored_model(session)
-    log = {'actions': [], 'undo': [], 'redo': [], 'undo_again': []}
-
-    def snapshot(label):
-        return {'label': label, 'undocount': stack.undocount(), 'redocount': stack.redocount(),
-                'undotext': stack.undotext(), 'redotext': stack.redotext(),
-                'model': model_summary(session, initial)}
-
-    drawing_model = project.drawing_models[0]
-    target = None
-    for ekey, element in session.elements():
-        if 'ref' in element.fields and element.code not in misc.DISPLAY_ELEMENT_CODES:
-            target = element
-            break
-
-    def act_field():
-        if target is None:
-            raise RuntimeError('no element with a ref field')
-        setter = misc.get_undoable_set_field(stack, None, target)
-        setter('ref', 'UNDO-TEST')
-
-    def act_insert():
-        Load = project.element_models['element_load']
-        element = Load((800, 800), project_settings=project.fields)
-        element.fields['load_profile']['selection_list'] = project.loadprofiles
-        drawing_model.insert_element_at_index(element)
-
-    def act_delete_first():
-        if drawing_model.elements:
-            drawing_model.delete_rows([0])
-        else:
-            raise RuntimeError('no element to delete')
-
-    actions = [('modify_ref_field', act_field),
-               ('insert_load', act_insert),
-               ('delete_element_0', act_delete_first),
-               ('renumber_all', lambda: project.renumber_elements('All')),
-               ('setup_base_model', project.setup_base_model)]
-    for label, func in actions:
-        try:
-            func()
-            entry = snapshot(label)
-        except Exception as exc:
-            entry = snapshot(label)
-            entry['error'] = normalize_message('%s: %s' % (type(exc).__name__, exc))
-        log['actions'].append(entry)
-
-    def drain(direction, key):
-        guard = 0
-        while (stack.canundo() if direction == 'undo' else stack.canredo()) and guard < 50:
-            text = stack.undotext() if direction == 'undo' else stack.redotext()
-            try:
-                getattr(stack, direction)()
-                entry = snapshot(text)
-            except Exception as exc:
-                entry = snapshot(text)
-                entry['error'] = normalize_message('%s: %s' % (type(exc).__name__, exc))
-                log[key].append(entry)
-                break
-            log[key].append(entry)
-            guard += 1
-
-    drain('undo', 'undo')
-    after_undo = stored_model(session)
-    drain('redo', 'redo')
-    drain('undo', 'undo_again')
-    differences = value_differences(after_undo, initial)
-    log['undo_all_restores_initial'] = not differences
-    # Paths only: the values are in model.json and would tie this artefact
-    # to last-bit float results.
-    log['undo_all_differences'] = sorted({d['path'] for d in differences})[:50]
-    return log
 
 
 # ---------------------------------------------------------------------------

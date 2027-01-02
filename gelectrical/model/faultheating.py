@@ -45,7 +45,7 @@ clearing time t (ADR 0059 B2)::
 
 from .protectionduty import within_half_cycle
 from .ruleinfo import MissingData
-from .shortcircuitdata import CURVE_TIME_LIMIT, KAPPA_MAX, dc_time
+from ..core.shortcircuitdata import CURVE_TIME_LIMIT, KAPPA_MAX, dc_time
 
 
 class FaultHeating:

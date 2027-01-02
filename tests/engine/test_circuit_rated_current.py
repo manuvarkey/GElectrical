@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The rated current and type of a circuit with an RCCB in it (ADR 0106)"""
+"""The rated current and type of a circuit: with an RCCB in it, and behind a transformer (ADR 0106)"""
 
 import pytest
 
@@ -149,3 +149,111 @@ def test_rccb_alone_behind_a_high_voltage_breaker():
     earthing = net.build()
     assert earthing.circuit_class(x1)[:2] == (FINAL_SOCKETS, 40)
     assert earthing.disconnection_limit(x1, 0.4)[0] == 0.4
+
+
+# Behind a transformer: the device on its other side is not one of the circuit (ADR 0106 D5)
+
+def breaker(ref, i_n, **values):
+    return new('element_circuitbreaker', ref=ref, custom=True, In=i_n, **values)
+
+
+def behind(*devices, supply=FIXED, transformer='element_transformer', own=()):
+    """Grid - devices in front - T1 - own devices - cable W1 - X1. With a three-winding
+    transformer the circuit is at its LV winding"""
+    net, keys, node = Net(), {}, 1
+    net.add(new('element_grid', ref='G1'), 1)
+    for device in devices:
+        keys[device.fields['ref']['value']] = net.add(device, node, node + 1)
+        node += 1
+    # Node 90 is the MV winding, with nothing connected
+    windings = (node, 90, node + 1) if transformer == 'element_transformer3w' else (node, node + 1)
+    net.add(new(transformer, ref='T1'), *windings)
+    node += 1
+    for device in own:
+        net.add(device, node, node + 1)
+        node += 1
+    keys['W1'] = net.add(new('element_line_cable', ref='W1'), node, node + 1)
+    keys['X1'] = net.add(new('element_load', ref='X1', supply_type=supply), node + 1)
+    return net, keys
+
+
+TRANSFORMERS = ('element_transformer', 'element_transformer3w', constants.TRAFO_1PH_CODE)
+NO_DEVICE_HERE = 'no protective device on this side of the transformer: distribution time. A circuit up to %d A needs'
+
+
+@pytest.mark.parametrize('transformer', TRANSFORMERS)
+@pytest.mark.parametrize('supply, circuit_type, rating', [(FIXED, FINAL_FIXED, 32), (SOCKETS, FINAL_SOCKETS, 63)])
+def test_device_in_front_of_the_transformer_gives_no_rated_current(transformer, supply, circuit_type, rating):
+    net, keys = behind(breaker('Q1', 20), supply=supply, transformer=transformer)
+    earthing = net.build()
+    for ref in ('W1', 'X1'):
+        assert earthing.circuit_class(keys[ref])[:2] == (circuit_type, None)
+        limit, basis = earthing.disconnection_limit(keys[ref], 0.4)
+        assert limit == 5
+        assert NO_DEVICE_HERE % rating in basis
+
+
+@pytest.mark.parametrize('own, i_n, limit', [
+    (mcb('Q2', 16), 16, 0.4),
+    # An RCCB alone gives its own rated current, not that of the device in front
+    (rccb('Q2', 25), 25, 0.4),
+    (rccb('Q2', 40), 40, 5),
+])
+def test_device_behind_the_transformer(own, i_n, limit):
+    net, keys = behind(breaker('Q1', 20), own=[own])
+    earthing = net.build()
+    assert earthing.circuit_class(keys['X1'])[:2] == (FINAL_FIXED, i_n)
+    found, basis = earthing.disconnection_limit(keys['X1'], 0.4)
+    assert found == limit
+    assert 'transformer' not in basis
+
+
+@pytest.mark.parametrize('circuit_type', [DISTRIBUTION, FINAL_SOCKETS])
+def test_circuit_type_set_by_hand_stops_at_the_transformer(circuit_type):
+    net, keys = behind(mcb('Q1', 6, circuit_type=circuit_type))
+    assert net.build().circuit_class(keys['X1']) == (FINAL_FIXED, None, 'final circuit, fixed equipment')
+
+
+def test_no_device_up_to_the_source():
+    """Nothing is said of a transformer where no device is behind it either"""
+    net, keys = behind()
+    limit, basis = net.build().disconnection_limit(keys['X1'], 0.4)
+    assert limit == 5
+    assert basis.endswith('no protective device: distribution time')
+
+
+@pytest.mark.parametrize('own, circuit_type, limit', [
+    ([], FINAL_FIXED, 0.4),                 # the cable is the last circuit with a device
+    ([mcb('Q2', 10)], DISTRIBUTION, 5),     # circuits with their own device are behind
+])
+def test_cable_in_front_of_the_transformer(own, circuit_type, limit):
+    net, node = Net(), 4
+    net.add(new('element_grid', ref='G1'), 1)
+    net.add(mcb('Q1', 16), 1, 2)
+    w1 = net.add(new('element_line_cable', ref='W1'), 2, 3)
+    net.add(new('element_transformer', ref='T1'), 3, 4)
+    for device in own:
+        net.add(device, node, node + 1)
+        node += 1
+    net.add(new('element_load', ref='X1', supply_type=FIXED), node)
+    earthing = net.build()
+    assert earthing.circuit_class(w1)[:2] == (circuit_type, 16)
+    assert earthing.disconnection_limit(w1, 0.4)[0] == limit
+
+
+def test_second_supply_with_a_device_of_its_own():
+    """A transformer and a generator feed the same load. Only the breaker of the generator is one of the circuit"""
+    net = Net()
+    net.add(new('element_grid', ref='G1'), 1)
+    net.add(new('element_generator', ref='G2'), 10)
+    net.add(breaker('Q1', 20), 1, 2)
+    net.add(new('element_transformer', ref='T1'), 2, 3)
+    net.add(mcb('Q2', 25), 10, 3)
+    x1 = net.add(new('element_load', ref='X1', supply_type=FIXED), 3)
+    assert net.build().circuit_class(x1)[:2] == (FINAL_FIXED, 25)
+
+
+def test_rule_e_13_without_a_rated_current():
+    """The rule asks for circuits up to 32 A. Without a rated current it does not apply"""
+    net, keys = behind(breaker('Q1', 20), supply=SOCKETS)
+    assert keys['X1'] not in rules(net, net.build()).get(er.E13, {}).get('fail', [])

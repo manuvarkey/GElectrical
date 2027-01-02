@@ -133,9 +133,7 @@
    "0,7": "T2",
    "0,8": "B2",
    "0,9": "Q2"
-  },
-  "undo_restores": true,
-  "undo_text": "Undo Renumber Elements - All"
+  }
  },
  "New elements only": {
   "after": {
@@ -271,9 +269,7 @@
    "0,7": "T2",
    "0,8": "B2",
    "0,9": "Q2"
-  },
-  "undo_restores": true,
-  "undo_text": "Undo Renumber Elements - New elements only"
+  }
  },
  "Selected elements only": {
   "after": {
@@ -409,8 +405,6 @@
    "0,7": "T2",
    "0,8": "B2",
    "0,9": "Q2"
-  },
-  "undo_restores": true,
-  "undo_text": "Undo Renumber Elements - Selected elements only"
+  }
  }
 }

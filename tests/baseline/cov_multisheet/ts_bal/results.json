@@ -131,7 +131,7 @@
      0.971
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -279,7 +279,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "Table 41.1, TN, U0 240 V, final circuit, socket outlets, In 63 A"
+   "value": "TN, final circuit, socket outlets, no protective device on this side of the transformer: distribution time. A circuit up to 63 A needs the shorter time of Table 41.1"
   },
   "disc_time_from": {
    "alter_structure": false,
@@ -311,7 +311,7 @@
    "status_inactivate": true,
    "type": "float",
    "unit": "s",
-   "value": 0.4
+   "value": 5
   },
   "earthing_system": {
    "alter_structure": false,
@@ -443,7 +443,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -1475,7 +1475,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -2065,7 +2065,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -3341,7 +3341,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -3765,7 +3765,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -4377,7 +4377,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,
@@ -5503,7 +5503,7 @@
      0.8
     ],
     "Time (h)",
-    "PF ()",
+    "PF",
     {}
    ],
    "max_chars": null,

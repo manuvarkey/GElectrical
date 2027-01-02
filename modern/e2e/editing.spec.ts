@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // M10 acceptance workflows: schematic editing through the shell and the real
 // backend (feature rows B01–B25, A14, A16). Each edit is checked against the
-// committed document (drawing.sheet) and its undo entry (legacy labels,
+// committed document (drawing.sheet) and its undo entry (labels:
 // tests/services/test_undo_labels.py). The scripted sequence on sample.gepro
 // is recorded and replayed against the legacy engine by
 // tests/services/test_schematic_replay.py (tests/schematic/m10_scenario.json).
@@ -81,7 +81,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   await hoverAt(page, 720, 160);
   await expect(page.getByTestId("floating")).toBeVisible();
   await clickAt(page, 720, 160);
-  await step("Insert element(s) at None");
+  await step("Insert element");
   await expect(canvas(page)).toHaveAttribute("data-tool", "select");
   let sheet = await sheetOf(page.request);
   expect(newest(sheet)).toMatchObject({
@@ -99,7 +99,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   await expect(page.getByTestId("floating")).toBeVisible();
   await canvas(page).press("c");
   await clickAt(page, 720, 320);
-  await step("Insert element(s) at None");
+  await step("Insert element");
   sheet = await sheetOf(page.request);
   expect(newest(sheet).ports).toEqual([
     [720, 256],
@@ -112,7 +112,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   await expect(page.getByTestId("floating")).toBeVisible();
   await canvas(page).press("r");
   await clickAt(page, 880, 288);
-  await step("Insert element(s) at None");
+  await step("Insert element");
   sheet = await sheetOf(page.request);
   expect(newest(sheet)).toMatchObject({ orientation: "horizontal", ports: [[880, 288]] });
 
@@ -120,7 +120,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   await clickAt(page, 720, 208);
   await expect(canvas(page)).toHaveAttribute("data-tool", "wire");
   await clickAt(page, 720, 256);
-  await step(/^Add draw element at '\d+'$/);
+  await step("Draw wire");
   sheet = await sheetOf(page.request);
   expect(newest(sheet)).toMatchObject({
     code: "element_wire",
@@ -136,7 +136,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   await clickAt(page, 800, 320);
   await clickAt(page, 800, 288);
   await clickAt(page, 880, 288);
-  await step(/^Add draw element at '\d+'$/);
+  await step("Draw wire");
   sheet = await sheetOf(page.request);
   expect(newest(sheet).points).toEqual([
     [720, 320],
@@ -150,7 +150,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   await clickAt(page, 640, 384);
   await clickAt(page, 640, 320);
   await clickAt(page, 720, 320);
-  await step(/^Add draw element at '\d+'$/);
+  await step("Draw wire");
   sheet = await sheetOf(page.request);
   expect(newest(sheet).points).toEqual([
     [640, 384],
@@ -163,7 +163,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   await ribbon(page, "Home", "wire");
   await clickAt(page, 960, 320);
   await dblclickAt(page, 960, 400);
-  await step(/^Add draw element at '\d+'$/);
+  await step("Draw wire");
   sheet = await sheetOf(page.request);
   expect(newest(sheet).points).toEqual([
     [960, 320],
@@ -183,7 +183,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   expect((await sheetOf(page.request)).elements.find((e) => e.uid === breaker.uid)!.ports).toEqual(breaker.ports);
   // A click drops it: moved by grid steps (in place, one entry)
   await moveBetween(page, [720, 184], [752, 184]);
-  await step("Move element(s)");
+  await step("Move element");
   sheet = await sheetOf(page.request);
   expect(sheet.elements.find((e) => e.uid === breaker.uid)!.ports).toEqual([
     [752, 160],
@@ -192,9 +192,9 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
 
   // Keyboard move (Shift+arrows), one grid step per key
   await canvas(page).press("Shift+ArrowLeft");
-  await step("Move element(s)");
+  await step("Move element");
   await canvas(page).press("Shift+ArrowLeft");
-  await step("Move element(s)");
+  await step("Move element");
   sheet = await sheetOf(page.request);
   expect(sheet.elements.find((e) => e.uid === breaker.uid)!.ports).toEqual([
     [720, 160],
@@ -210,7 +210,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   await expect(page.getByTestId("floating")).toBeVisible();
   await canvas(page).press("r");
   await clickAt(page, 960, 160);
-  await step("Insert element(s) at None");
+  await step("Insert element");
   sheet = await sheetOf(page.request);
   const pasted = newest(sheet);
   expect(pasted).toMatchObject({ code: "element_circuitbreaker", orientation: "horizontal" });
@@ -227,7 +227,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   for (let i = 0; i <= 12; i++) await canvas(page).press("]");
   await expect(page.locator(`[data-id="${initial[0]![12]}"][aria-selected="true"]`)).toHaveCount(1);
   await canvas(page).press("Delete");
-  await step("Delete draw elements at '[12]'");
+  await step("Delete element");
   await expect(selected(page)).toHaveCount(0);
 
   // B08 click and Shift+click select, B13 group into an assembly (Ctrl+G)
@@ -235,7 +235,7 @@ test("scripted edit sequence on sample.gepro (insert, R, C, wires, junction, mov
   await clickAt(page, 712, 288, { shift: true });
   await expect(selected(page)).toHaveCount(2); // breaker and cable
   await page.keyboard.press("Control+g");
-  await step(/^Add draw element at '\d+'$/);
+  await step("Group elements");
   sheet = await sheetOf(page.request);
   expect(newest(sheet).code).toBe("element_assembly");
   expect(newest(sheet).children).toHaveLength(2);
@@ -323,7 +323,7 @@ test("palette search, advanced mode, insert-time properties and busbar ports", a
   await hoverAt(page, 400, 192);
   await expect(page.getByTestId("floating").locator(".sch-attach")).toHaveCount(1);
   await clickAt(page, 400, 192);
-  await expectUndo(page.request, "Insert element(s) at None", 1);
+  await expectUndo(page.request, "Insert element", 1);
   let busbar = newest(await sheetOf(page.request));
   expect(busbar.fields.n_top).toBe(4);
   expect(busbar.ports).toHaveLength(4 + 3);
@@ -333,7 +333,7 @@ test("palette search, advanced mode, insert-time properties and busbar ports", a
   const props = page.getByTestId("element-properties");
   await props.locator('[data-field="width"] input').fill("16");
   await props.locator('[data-field="width"] input').press("Enter");
-  await expectUndo(page.request, /^Modify 'width' field {2}of '.+' element$/, 2);
+  await expectUndo(page.request, "Change Bay Width of Bus Bar", 2);
   const wider = newest(await sheetOf(page.request));
   expect(wider.ports[1]![0] - wider.ports[0]![0]).toBe(16 * 8);
   busbar = wider;
@@ -386,7 +386,7 @@ test("text element, dynamic labels and out-of-service colour", async ({ page }) 
   await insert.locator('[data-field="text"] textarea').press("Control+Enter");
   await hoverAt(page, 480, 480);
   await clickAt(page, 480, 480);
-  await expectUndo(page.request, "Insert element(s) at None", 1);
+  await expectUndo(page.request, "Insert element", 1);
   const text = newest(await sheetOf(page.request));
   await expect(page.locator(`[data-id="${text.uid}"]`)).toContainText("Feeder A");
 
@@ -397,13 +397,13 @@ test("text element, dynamic labels and out-of-service colour", async ({ page }) 
   const props = page.getByTestId("element-properties");
   await props.locator('[data-field="ref"] input').fill("LD-42");
   await props.locator('[data-field="ref"] input').press("Enter");
-  await expectUndo(page.request, /^Modify 'ref' field {2}of '.+' element$/);
+  await expectUndo(page.request, "Change Reference of Load 3ph");
   await expect(page.locator(`[data-id="${load.uid}"]`)).toContainText("LD-42");
 
   // B24: out of service draws in the inactive colour
   await expect(page.locator(`[data-id="${load.uid}"] .sch-tone-inactive`)).toHaveCount(0);
   await props.locator('[data-field="in_service"] input').uncheck();
-  await expectUndo(page.request, /^Modify 'in_service' field {2}of '.+' element$/);
+  await expectUndo(page.request, "Change In Service of Load 3ph");
   await expect(page.locator(`[data-id="${load.uid}"] .sch-tone-inactive`).first()).toBeAttached();
 });
 
@@ -413,28 +413,28 @@ test("sheets: add, properties and title block, reorder, delete", async ({ page }
   const sheetProps = page.getByTestId("sheet-properties");
   await sheetProps.locator('[data-field="drawing_no"] input').fill("DWG-0042");
   await sheetProps.locator('[data-field="drawing_no"] input').press("Enter");
-  await expectUndo(page.request, "Update page field", 1);
+  await expectUndo(page.request, "Change Drawing Number of sheet", 1);
   await expect(page.locator(".sch-frame")).toContainText("DWG-0042");
 
   // B18: new sheet copies the active sheet's fields
   await ribbon(page, "Home", "add-sheet");
-  await expectUndo(page.request, /^Add page at /, 2);
+  await expectUndo(page.request, "Add sheet", 2);
   await expect(page.getByRole("tablist", { name: "Sheets" }).getByRole("tab")).toHaveCount(2);
   const second = await sheetOf(page.request, 1);
   expect(second.fields.drawing_no).toBe("DWG-0042");
   await sheetProps.locator('[data-field="name"] input').fill("Feeders");
   await sheetProps.locator('[data-field="name"] input').press("Enter");
-  await expectUndo(page.request, "Update page field", 3);
+  await expectUndo(page.request, "Change Sheet Name of sheet", 3);
   await expect(page.getByRole("tablist", { name: "Sheets" }).getByRole("tab", { name: "Feeders" })).toBeVisible();
 
   // Reorder (move up in the sheet list) and delete; the first sheet cannot be deleted
   await page.getByRole("tab", { name: "Sheets", exact: true }).click();
   await page.getByRole("button", { name: "Move Feeders up" }).click();
-  await expectUndo(page.request, /^Reorder tab - from 1 to 0$/, 4);
+  await expectUndo(page.request, "Move sheet", 4);
   expect((await sheetOf(page.request, 0)).name).toBe("Feeders");
   await expect(page.getByRole("button", { name: "Delete Feeders" })).toBeDisabled();
   await page.getByRole("button", { name: "Delete Sheet 1" }).click();
-  await expectUndo(page.request, /^Remove page at 1$/, 5);
+  await expectUndo(page.request, "Delete sheet", 5);
   await expect(page.getByRole("tablist", { name: "Sheets" })).toHaveCount(0);
   await page.keyboard.press("Control+z");
   await expect(page.getByRole("tablist", { name: "Sheets" }).getByRole("tab")).toHaveCount(2);
@@ -446,7 +446,7 @@ test("cross references: link across sheets and renumber", async ({ page }) => {
   await clickAt(page, 320, 320);
   const first = newest(await sheetOf(page.request));
   await ribbon(page, "Home", "add-sheet");
-  await expectUndo(page.request, /^Add page at /);
+  await expectUndo(page.request, "Add sheet");
   await insertFromPalette(page, "element_reference");
   await clickAt(page, 320, 320);
   const second = newest(await sheetOf(page.request, 1));
@@ -465,7 +465,7 @@ test("cross references: link across sheets and renumber", async ({ page }) => {
   await expect(drawing.getByRole("checkbox")).toHaveAttribute("aria-checked", "true");
   await expect(dialog.locator('input[type="checkbox"]')).toBeChecked();
   await page.getByTestId("link-apply").click();
-  await expectUndo(page.request, /^Link reference CR\d+$/);
+  await expectUndo(page.request, "Link references");
   const linked = (await sheetOf(page.request, 0)).elements.find((e) => e.uid === first.uid)!;
   const target = (await sheetOf(page.request, 1)).elements.find((e) => e.uid === second.uid)!;
   expect(linked.fields.ref).toBe(target.fields.ref);
@@ -475,11 +475,11 @@ test("cross references: link across sheets and renumber", async ({ page }) => {
   // B16: renumber all elements (a new breaker gets a number)
   await insertFromPalette(page, "element_circuitbreaker");
   await clickAt(page, 480, 320);
-  await expectUndo(page.request, "Insert element(s) at None");
+  await expectUndo(page.request, "Insert element");
   await ribbon(page, "Home", "renumber");
   await page.getByRole("dialog", { name: "Renumber elements" }).getByLabel("All").check();
   await page.getByTestId("renumber-apply").click();
-  await expectUndo(page.request, "Renumber Elements - All");
+  await expectUndo(page.request, "Renumber elements");
   expect(newest(await sheetOf(page.request)).fields.ref).not.toContain("?");
 });
 
@@ -492,7 +492,7 @@ test("selection, zoom steps, view memory, cancel and the shortcuts window", asyn
     await insertFromPalette(page, code);
     await clickAt(page, x, 240);
   }
-  await expectUndo(page.request, "Insert element(s) at None", 2);
+  await expectUndo(page.request, "Insert element", 2);
   const [a, b] = (await sheetOf(page.request)).elements;
   // The backend answers before the drawing shows the new elements
   await expect(page.locator(`[data-id="${b!.uid}"]`)).toHaveAttribute("aria-selected", "true");
@@ -533,7 +533,7 @@ test("selection, zoom steps, view memory, cancel and the shortcuts window", asyn
   expect(Math.round(scale * 10) % 2).toBe(0);
   await expect(statusBar(page)).toContainText(`${Math.round(scale * 100)} %`);
   await ribbon(page, "Home", "add-sheet");
-  await expectUndo(page.request, /^Add page at /);
+  await expectUndo(page.request, "Add sheet");
   const sheetTabs = page.getByRole("tablist", { name: "Sheets" }).getByRole("tab");
   await expect(sheetTabs.nth(1)).toHaveAttribute("aria-selected", "true");
   await sheetTabs.first().click();
@@ -567,7 +567,7 @@ test("open a project, edit, save and reopen keeps the edits", async ({ page }) =
   const before = await sheetOf(page.request);
   await insertFromPalette(page, "element_load");
   await clickAt(page, 800, 240);
-  await expectUndo(page.request, /^Insert element\(s\) at /);
+  await expectUndo(page.request, "Insert element");
   await expect(page).toHaveTitle(/^\*/);
   // Paste of text that is not a GElectrical payload is refused by Python
   await page.evaluate(() => navigator.clipboard.writeText('{"not": "elements"}'));

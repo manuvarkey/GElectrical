@@ -221,9 +221,9 @@ class FakeTransport implements Transport {
         };
       case "history.undo":
       case "history.redo":
-        return { label: "Move element(s)" };
+        return { label: "Move element" };
       case "drawing.set_fields":
-        return { value: { uids: params?.uids }, changes: [], label: "Modify", revision: 1, preview: false };
+        return { value: { uids: params?.uids }, changes: [], label: "Change", revision: 1, preview: false };
       case "report.definition":
         return this.report;
       case "report.set_definition": {
@@ -236,7 +236,7 @@ class FakeTransport implements Transport {
           analysis: state!.analysis && { ...state!.analysis, revision },
         });
         this.changed(session!);
-        return { value: this.report, changes: [], label: "Update report settings", revision, preview: false };
+        return { value: this.report, changes: [], label: "Change report settings", revision, preview: false };
       }
       case "report.preview": {
         const job = `preview-${this.next++}`;
@@ -251,6 +251,20 @@ class FakeTransport implements Transport {
           status: "finished",
         } as never);
         return { job, status: "queued" };
+      }
+      case "analysis.settings": {
+        const values = { diagnostics: true, powerflow: true, pf_method: "Power flow", three_phase: false };
+        return { values: { ...values, sc_sym: true, sc_gf: true }, pf_methods: ["Power flow"] };
+      }
+      case "analysis.start": {
+        this.states.set(session!, { ...state!, analysis: analysed().analysis });
+        // Ends with the two events that the backend sends, one directly after the other
+        setTimeout(() => {
+          const changes = [{ kind: "analysis" }];
+          this.emit({ event: "changed", session, revision: 0, changes, source: "desktop", dirty: false } as never);
+          this.emit({ event: "job_finished", session, job: "a1", kind: "analysis", status: "finished" } as never);
+        });
+        return { job: "a1", status: "queued" };
       }
       case "analysis.job":
         return { job: params?.job, status: "finished", result: this.previews.get(String(params?.job)) };
@@ -455,13 +469,13 @@ describe("App shell", () => {
   it("reports the undone step in the notifications (A18)", async () => {
     const transport = new FakeTransport();
     const state = projectState("main", null, true);
-    state.history = { ...state.history, undo_text: "Undo Move element(s)" };
+    state.history = { ...state.history, undo_text: "Undo Move element" };
     transport.states.set("main", state);
     const { wrapper } = await mountApp(transport);
     await wrapper.get('[data-command="undo"]').trigger("click");
     await flushPromises();
     expect(transport.calls.some((c) => c.method === "history.undo" && c.session === "main")).toBe(true);
-    expect(notices(wrapper)).toContain("Undo Move element(s)");
+    expect(notices(wrapper)).toContain("Undo Move element");
   });
 
   it("holds a command back until a running undo has given its revision", async () => {
@@ -571,7 +585,7 @@ describe("App shell", () => {
       changes: [{ kind: "element_added", uids: ["load-1"] }],
       source: "mcp",
       dirty: true,
-      label: "AI: Edit drawing (2 operations)",
+      label: "AI: Change drawing (2 operations)",
     });
     await flushPromises();
     await showTab(wrapper, "Assistant");
@@ -579,7 +593,7 @@ describe("App shell", () => {
     await wrapper.get('[data-command="ai-changes"]').trigger("click");
     await flushPromises();
     const panel = wrapper.get('section[aria-label="AI changes"]');
-    expect(panel.text()).toContain("AI: Edit drawing (2 operations)");
+    expect(panel.text()).toContain("AI: Change drawing (2 operations)");
     await panel.get(".ai-changes__item").trigger("click");
     await flushPromises();
     expect(wrapper.find('footer[aria-label="Status bar"]').text()).toContain("1 selected");
@@ -705,6 +719,46 @@ describe("Report tab", () => {
     const methods = transport.calls.map((call) => call.method);
     expect(methods.lastIndexOf("report.set_definition")).toBeLessThan(methods.indexOf("project.save"));
     expect(transport.report.definition.title).toBe("Good");
+  });
+});
+
+describe("Reload after an analysis", () => {
+  async function analyse(wrapper: ReturnType<typeof mount>) {
+    await wrapper.get('.eui-header-bar [data-command="analyse"]').trigger("click");
+    await flushPromises();
+    document.querySelector<HTMLElement>('[data-testid="analysis-run"]')!.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await flushPromises();
+  }
+
+  async function showSheet(wrapper: ReturnType<typeof mount>, name: string) {
+    const tabs = wrapper.findAll('nav[aria-label="Sheets"] button');
+    await tabs.find((tab) => tab.text().includes(name))!.trigger("click");
+    await flushPromises();
+  }
+
+  it("loads a sheet seen before again, and the state only once", async () => {
+    const transport = new FakeTransport();
+    const sheets = [
+      { uid: "supply", name: "Supply", sheet_no: "1" },
+      { uid: "board", name: "Board", sheet_no: "2" },
+    ];
+    transport.states.set("main", { ...projectState("main"), sheets });
+    const { wrapper } = await mountApp(transport);
+    await showSheet(wrapper, "Board");
+    await showSheet(wrapper, "Supply");
+    const editor = wrapper.get('[data-testid="schematic"]').element;
+
+    transport.calls.length = 0;
+    await analyse(wrapper);
+    expect(notices(wrapper)).toContain("Analysis finished");
+    expect(transport.calls.filter((call) => call.method === "project.state")).toHaveLength(1);
+    // The editor stays, with its view and focus
+    expect(wrapper.get('[data-testid="schematic"]').element).toBe(editor);
+
+    await showSheet(wrapper, "Board");
+    const scenes = transport.calls.filter((call) => call.method === "drawing.scene");
+    expect(scenes.map((call) => call.params?.sheet)).toEqual(["supply", "board"]);
   });
 });
 

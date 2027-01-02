@@ -27,7 +27,6 @@ import logging
 # local files import
 from ..core import constants, style
 from ..core.fields import get_field_dict, get_fields_trunc, update_fields
-from ..core.undoable import group, undoable
 from ..elementmodel.element import ElementGroup
 from ..elementmodel.template import Template, TitleBlock
 from ..elementmodel.elementassembly import ElementAssembly
@@ -49,8 +48,8 @@ class DrawingModel:
     """Class for modelling a drawing"""
     
     def __init__(self, parent):
-        """``parent``: the ProjectModel (element registry, undo stack,
-        project fields, load profiles, sheet order)"""
+        """``parent``: the ProjectModel (element registry, project fields,
+        load profiles, sheet order)"""
         
         # State variables
         self.parent = parent
@@ -58,7 +57,6 @@ class DrawingModel:
         self.element_models = parent.element_models
         self.floating_model = None
         self.wire_points = []
-        self.stack = parent.stack
         self.assembly_dict = dict()
         self.element_gid_mapping = dict()  # Element slno -> gid mapping
         self.element_gid_mapping_inv = dict()  # Element gid -> slno mapping
@@ -73,7 +71,7 @@ class DrawingModel:
                        'drawing_no':    get_field_dict('str', 'Drawing Number', '', 'PROJECT/ELEC/SLD/1', status_inactivate=False),
                        'sheet_no':      get_field_dict('str', 'Sheet No.', '', '1', status_inactivate=True),
                        'type':          get_field_dict('str', 'Document Type', '', 'Electrical Schematic', status_inactivate=False),
-                       'status':        get_field_dict('str', 'Document Status.', '', 'DRAFT', status_inactivate=False),
+                       'status':        get_field_dict('str', 'Document Status', '', 'DRAFT', status_inactivate=False),
                        'rev':           get_field_dict('str', 'Revision', '', 'A', status_inactivate=False),
                        'date_of_issue': get_field_dict('str', 'Date of Issue', '', '2000-00-00', status_inactivate=False),}
         width, height = self._apply_page_size()
@@ -293,9 +291,7 @@ class DrawingModel:
         
     ## Modify Functions
     
-    @undoable
     def update_page_field(self, field_code, value):
-        value_old = self.fields[field_code]['value']
         self.fields[field_code]['value'] = value
         
         width, height = self._apply_page_size()
@@ -303,53 +299,24 @@ class DrawingModel:
         self.template.set_dimensions(width, height)
         self.update_title_block()
         self.parent.update_tabs()  # Update tabs
-        
-        yield "Update page field"
-        # Undo action
-        self.update_page_field(field_code, value_old)
-    
-    @undoable            
+
     def update_element_at_index(self, element, index):
-        old_element = self.elements[index]
+        """Put ``element`` in the place of the one at ``index``"""
         self.elements[index] = element
         self.update_elements()
-            
-        yield "Update draw element at '{}'".format(index)
-        # Undo action
-        self.update_element_at_index(old_element, index)
+
+    def add_element(self, element):
+        """Add an element at the end of the list"""
+        self.elements.append(element)
         self.update_elements()
 
-    @undoable            
-    def insert_element_at_index(self, element, index=None):
-        if index:
-            self.elements.insert(index, element)
-            insert_index = index
-        else:
-            self.elements.append(element)
-            insert_index = len(self.elements) - 1
-        self.update_elements()
-            
-        yield "Add draw element at '{}'".format(insert_index)
-        # Undo action
-        self.delete_rows([insert_index])
-        self.update_elements()
-                
-    @undoable
     def delete_rows(self, rows):
-        old_rows = []
-        rows.sort(reverse=True)
-        for index in rows:
-            old_element = self.elements.pop(index)
-            old_rows.append((index, old_element))
+        """Delete the elements at the indexes ``rows``"""
+        # From the end, so that the indexes that are left stay valid
+        for index in sorted(rows, reverse=True):
+            self.elements.pop(index)
         self.update_elements()
-        
-        yield "Delete draw elements at '{}'".format(rows)
-        # Undo action
-        for index, old_element in old_rows:
-            self.insert_element_at_index(old_element, index)
-        self.update_elements()
-            
-                
+
     def update_title_block(self):
         title_fields = dict()
         title_fields['page_width'] = self.fields['page_width']
@@ -404,7 +371,7 @@ class DrawingModel:
             for element in selected:
                 if element.code not in constants.DISPLAY_ELEMENT_CODES:
                     element.set_gid_assembly(gid_assembly)
-            self.insert_element_at_index(assembly)
+            self.add_element(assembly)
         
     def clear_results(self, clear_elements=True):
         rows = []
@@ -445,35 +412,29 @@ class DrawingModel:
                 x = port[0]
                 y = port[1]
                 self.floating_model.set_coordinates(x,y)
-            with group(self, 'Insert element(s) at ' + str(port)):
-                elements_copy = []
-                # Insert elements inside elementgroup
-                for el_no, element in enumerate(self.floating_model.elements):
-                    element_copy = self.get_element_copy(element)
-                    element_copy.pasted = getattr(element, 'pasted', False)
-                    self.parent.offer_load_profiles([element_copy])
-                    if element_copy.code in constants.LOADPROFILE_CODES:
-                        load_profile = element_copy.fields['load_profile']
-                        # A copy from another project may name a profile that is not in this
-                        # one (ADR 0085), a new element one that was deleted
-                        load_profile['value'] = constants.profile_key(load_profile['value'], self.parent.loadprofiles)
-                    # Earth networks: defaults for a new element, none for a
-                    # pasted one (ADR 0085)
-                    if hasattr(self.parent, 'assign_element_networks'):
-                        self.parent.assign_element_networks(element_copy)
-                    self.insert_element_at_index(element_copy)
-                    elements_copy.append(element_copy)
-                # Update gid_assembly for elements
-                for el_no, element in enumerate(elements_copy):
-                    if element.code == 'element_assembly':
-                        children_codes = self.floating_model.assembly_dict[el_no]
-                        gid_assembly = element.get_gid()
-                        for child_el_no in children_codes:
-                            child_element = elements_copy[child_el_no]
-                            child_element.set_gid_assembly(gid_assembly)
-                # The assemblies take over their new children now, not at the
-                # next change: the project may be saved before that
-                self.update_elements()
+            elements_copy = []
+            # Insert elements inside elementgroup
+            for el_no, element in enumerate(self.floating_model.elements):
+                element_copy = self.get_element_copy(element)
+                element_copy.pasted = getattr(element, 'pasted', False)
+                self.parent.offer_load_profiles([element_copy])
+                # Earth networks: defaults for a new element, none for a
+                # pasted one (ADR 0085)
+                if hasattr(self.parent, 'assign_element_networks'):
+                    self.parent.assign_element_networks(element_copy)
+                self.add_element(element_copy)
+                elements_copy.append(element_copy)
+            # Update gid_assembly for elements
+            for el_no, element in enumerate(elements_copy):
+                if element.code == 'element_assembly':
+                    children_codes = self.floating_model.assembly_dict[el_no]
+                    gid_assembly = element.get_gid()
+                    for child_el_no in children_codes:
+                        child_element = elements_copy[child_el_no]
+                        child_element.set_gid_assembly(gid_assembly)
+            # The assemblies take over their new children now, not at the
+            # next change: the project may be saved before that
+            self.update_elements()
             
     ## Wire functions
     
@@ -488,7 +449,7 @@ class DrawingModel:
     def make_wire_permenant(self, x, y, grid_constraint=True):
         self.add_wire_point(x, y, grid_constraint)
         if len(self.wire_points) > 1:
-            self.insert_element_at_index(Wire(self.wire_points))
+            self.add_element(Wire(self.wire_points))
         self.reset_wire_points()
     
     ## Draw functions

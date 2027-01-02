@@ -14,7 +14,7 @@ The check uses the trip curves and, where the curves are not exact enough, one
 
 * the maker's selectivity table, if the maker has tested the pair
   (``model/selectivitytables.py``, ADR 0079);
-* else the maker's let-through data (``model/shortcircuitdata.py``).
+* else the maker's let-through data (``core/shortcircuitdata.py``).
 
 The pairs of a network are found in ``model/networkselectivity.py``. Earth
 faults with a ground release are checked in ``model/earthselectivity.py``.
@@ -32,7 +32,7 @@ from typing import Optional
 
 from .protectionduty import NO_TRIP_TIME, curve_clearing_time, limits_current, within_half_cycle
 from .selectivitytables import table_limit
-from .shortcircuitdata import CURVE_TIME_LIMIT, NOTE_DERIVED_PREARC
+from ..core.shortcircuitdata import CURVE_TIME_LIMIT, NOTE_DERIVED_PREARC
 
 # The search looks at each point of the curves, and this fraction of the current below and above it
 BESIDE_POINT = 1e-6
@@ -51,7 +51,7 @@ METHOD_NO_DATA = 'No maker data'  # only in intervals: why a status is not prove
 RESULT_TOTAL = 'Total'
 RESULT_PARTIAL = 'Partial'
 RESULT_NONE = 'Not selective'
-# Status of a pair at one current (:func:`status_intervals`, ADR 0075 D4)
+# Status of a pair at one current (:meth:`PairCheck.intervals`, ADR 0075 D4)
 SELECTIVE = 'selective'
 NOT_SELECTIVE = 'not_selective'
 NOT_PROVEN = 'not_proven'     # the curves overlap below 0.1 s and there is no maker data
@@ -462,18 +462,6 @@ def break_currents(i_curve, method, icw_limit):
     of the curves, for :func:`split_range`"""
     found = (i_curve, method.start if method is not None else None, icw_limit)
     return [current for current in found if current is not None and current < math.inf]
-
-
-def selectivity_limit(down, up, ik_max_a, ratio=1.0, kappa=None):
-    """:meth:`PairCheck.result` of two devices, or None if a trip curve is missing"""
-    check = PairCheck.of(Pair(down, up, ratio, kappa), ik_max_a)
-    return check.result() if check is not None else None
-
-
-def status_intervals(down, up, ik_max_a, ratio=1.0, kappa=None):
-    """:meth:`PairCheck.intervals` of two devices, empty if a trip curve is missing"""
-    check = PairCheck.of(Pair(down, up, ratio, kappa), ik_max_a)
-    return check.intervals() if check is not None else []
 
 
 def combine(results):

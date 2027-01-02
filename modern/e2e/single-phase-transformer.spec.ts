@@ -33,7 +33,7 @@ test("insert a single-phase transformer and take its data from the library", asy
   await expect(dialog.getByTestId("database-values")).toBeVisible();
   await dialog.getByRole("button", { name: "Apply" }).click();
   await expect(dialog).toBeHidden();
-  await expectUndo(page.request, "Update data from database");
+  await expectUndo(page.request, "Load from database");
   const { fields } = await backend<{ fields: Record<string, unknown> }>(
     page.request,
     "drawing.element",

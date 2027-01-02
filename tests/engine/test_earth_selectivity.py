@@ -8,13 +8,12 @@ import math
 
 import pytest
 
-from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.coordinationstudy import study
 from gelectrical.model.earthselectivity import (NO_TRIP, REASON_NOT_COUNTED, REASON_UNKNOWN, EarthPair,
                                                 earth_intervals, earth_result)
 from gelectrical.model.selectivity import Device
-from gelectrical.model.shortcircuitdata import ShortCircuitData
+from gelectrical.core.shortcircuitdata import ShortCircuitData
 
 from .test_earthing import Net, new
 from .test_selectivity import MCB_C16, MCCB_250, block, model

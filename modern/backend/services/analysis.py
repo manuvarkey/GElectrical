@@ -48,7 +48,7 @@ class AnalysisState:
         self.revision = revision
         self.settings = settings
         self.three_phase = three_phase
-        self.project = None         # analysed copy (job thread only)
+        self.project = None         # analysed copy; the job thread fills it, the owner thread reads it too
         self.snapshot = None        # the document as it was analysed
         self.key_to_uid = {}        # element key of the copy -> uid
         self.result = None          # AnalysisResult
@@ -172,7 +172,7 @@ def _settings(project, options):
     return base, three_phase
 
 
-SAVE_SETTINGS_LABEL = 'Update analysis settings'
+SAVE_SETTINGS_LABEL = 'Change analysis settings'
 # AnalysisSettings attribute -> Simulation field (legacy MainWindow.on_run_analysis)
 _SIMULATION_FIELDS = (('diagnostics', 'run_diagnostics'), ('powerflow', 'run_powerflow'),
                       ('pf_method', 'pf_method'), ('sc_sym', 'run_sc_sym'), ('sc_gf', 'run_sc_gf'))
@@ -218,14 +218,13 @@ def start(ctx, settings=None, rules_check=False):
         session.execute(lambda: _save_settings(ctx.project, analysis_settings, three_phase),
                         label=SAVE_SETTINGS_LABEL, source=ctx.source)
     snapshot = session.snapshot
-    factory = session.project_factory()
     key_to_uid = _key_to_uid(snapshot)
 
     def work(job):
         started = time.monotonic()
         state = AnalysisState(job.id, job.revision, analysis_settings, three_phase)
         job.report(0, 'Preparing project copy...', 'prepare')
-        project = document.new_project_from(snapshot, factory)
+        project = document.new_project_from(snapshot, session.new_project)
         project.fields['Simulation']['power_flow_3ph']['value'] = three_phase
         state.project = project
         state.snapshot = snapshot

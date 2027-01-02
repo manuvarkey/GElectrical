@@ -11,7 +11,6 @@ import os
 from gelectrical.core.expressions import ExpressionError, evaluate_numeric
 from gelectrical.core.ids import is_uid
 from gelectrical.core.logo import logo_data
-from gelectrical.core.undoable import get_undoable_set_field
 
 from ..document import stored_elements
 from ..protocol import FILE_ERROR, ServiceError, invalid, not_found, validation
@@ -136,14 +135,30 @@ def analysis_state(ctx, require_fresh=False, require_completed=False):
 
 # -- field values -------------------------------------------------------------
 
-def set_values_after_change(ctx, elements, codes, library_item=None):
+def set_values_after_change(elements, codes, library_item=None):
     """Set what a new choice of the fields ``codes`` calls for in other fields
     of each element (``values_after_change``), as part of the same command.
     ``library_item`` is the row of the library when the values come from there"""
     for element in elements:
-        setter = get_undoable_set_field(ctx.session.stack, None, element)
         for code, value in element.values_after_change(set(codes), library_item).items():
-            setter(code, value)
+            element.set_text_field_value(code, value)
+
+
+def elements_text(count):
+    """Number of elements in the label of a command"""
+    return 'element' if count == 1 else '%d elements' % count
+
+
+def change_label(fields, codes, owner):
+    """Label of a command that changes the fields ``codes`` of ``owner`` (text), for example
+    'Change Length of Line' or 'Change 2 fields of 3 elements'"""
+    if len(codes) > 1:
+        what = '%d fields' % len(codes)
+    else:
+        # The caption on the screen, on one line and without the question mark of a yes or no field
+        caption = fields[next(iter(codes))]['caption']
+        what = caption.replace('\n', ' ').rstrip(' ?')
+    return 'Change %s of %s' % (what, owner)
 
 
 def validate_field_value(fields, code, value, field_name='values'):

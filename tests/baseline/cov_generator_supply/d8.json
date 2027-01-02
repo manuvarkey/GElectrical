@@ -21,11 +21,27 @@
   "/proj_fields/Rules Check/max_load_voltage",
   "/proj_fields/Rules Check/min_load_voltage"
  ],
- "changed": [],
+ "changed": [
+  {
+   "loaded": "load_prof_1",
+   "path": "/pages/proj_drawing_page_2.json/1/elements/0/fields/load_profile/value",
+   "stored": 0
+  },
+  {
+   "loaded": "load_prof_1",
+   "path": "/pages/proj_drawing_page_3.json/1/elements/8/fields/load_profile/value",
+   "stored": 0
+  },
+  {
+   "loaded": "load_prof_1",
+   "path": "/pages/proj_drawing_page_4.json/1/elements/8/fields/load_profile/value",
+   "stored": 0
+  }
+ ],
  "counts": {
   "added": 20,
-  "changed": 0,
-  "removed": 81
+  "changed": 3,
+  "removed": 82
  },
  "removed": [
   "/pages/proj_drawing_page_0.json/1/elements/0/uid",
@@ -108,6 +124,7 @@
   "/pages/proj_drawing_page_4.json/1/elements/13/uid",
   "/pages/proj_drawing_page_4.json/1/elements/14/uid",
   "/pages/proj_drawing_page_4.json/1/elements/15/uid",
-  "/pages/proj_drawing_page_4.json/1/uid"
+  "/pages/proj_drawing_page_4.json/1/uid",
+  "/proj_fields/Simulation/export_results"
  ]
 }

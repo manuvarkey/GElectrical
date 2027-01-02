@@ -46,7 +46,6 @@ Stored as canonical, sorted JSON under `tests/baseline/<project>/`.
 | `rules.json` | Rules-check pass/fail sets per rule caption and element | Exact |
 | `curves.json` | Evaluated protection (line/ground) and damage curves per element, polygon vertices | Tolerance |
 | `renumber.json` | Element references after each renumber mode | Exact |
-| `undo.json` | Scripted action sequences with undo labels, model after each undo/redo | Exact |
 | `report.txt` | Text extracted from the report PDF (dates removed) | Exact after normalization |
 | `drawing_*.png` | Each sheet of the drawing PDF rasterized at fixed DPI | Pixel diff threshold |
 | `environment.json` | Python, pandapower, NumPy, SciPy, pandas, Shapely, NetworkX versions, pixi lock hash, platform | Informational; mismatch reported |
@@ -112,7 +111,7 @@ The baseline holds two kinds of data, and each kind has its own route
   rule pass/fail sets, element references, field values, selection lists
   and the set of keys and elements. This section's route below.
 - **Wording**: what the user reads but no calculation uses: captions, units
-  of display, tooltips, rule messages and undo labels, plus report text
+  of display, tooltips and rule messages, plus report text
   whose numbers stay the same and in the same order. Section 6.2.
 
 An intentional change of engineering behaviour (for example fixing D8 or
@@ -127,9 +126,47 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
 
-No update is pending.
+Applied on 2027-01-02, approved by the owner on the same day, 14 files ([validation log](validation.md)): a circuit behind a transformer does not take the rated current of the device in front of it ([ADR 0106](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md) D5, C193). No rule verdict changes:
 
-Applied on 2027-01-01, approved by the owner on the same day: F5 of the [evaluation of the code structure](../audits/2027-01-01-code-structure.md), on the branch `claude/structure-steps-1-2`. Two references in `renumber.json`, mode
+| File | Change |
+| --- | --- |
+| The six `results.json` and `report.txt` of `cov_multisheet` | X1: limit of the disconnection time 0.4 to 5 s, and its text |
+| The six `results.json` and `report.txt` of `sample__sample` | W5: text only, "In 80 A" is left out. The limit stays 5 s |
+
+Before that: applied on 2027-01-02, approved by the owner on the same day: the engine has no undo any more ([ADR 0109](../decisions/0109-undo-by-snapshots-only.md)). No result and no verdict changes:
+
+| Change | Projects |
+| --- | --- |
+| `undo.json` is removed. Labels, undo and redo of the service commands are tested in `tests/services/test_undo_labels.py` and `test_undo_of_every_part.py` | All 24 |
+| `renumber.json`: the entries `undo_text` and `undo_restores` are removed (144); the references stay | All 24 |
+
+Before that: applied on 2027-01-02, approved by the owner on the same day as a one-time update, `model.json` and `d8.json` of 24 projects and `undo.json` of one ([validation log](validation.md)). No result and no verdict changes:
+
+| Change | Projects |
+| --- | --- |
+| The entry of the unused setting `export_results` is removed (24 entries) | All 24 |
+| `load_profile` of 9 elements is the first profile of the project, `load_prof_1`, as loading sets it now. Before: 0, or a profile that the project does not have | `cov_generation` (2), `cov_generator_supply` (3), `cov_static_generation` (2), `edge__missing_loadprofile` (2) |
+| `d8.json`, the record of what loading changes in a file, lists these 33 entries | All 24 |
+| `undo.json`: 18 counts of differences are 1 or 2 lower, as the unknown profile is not there any more | `edge__missing_loadprofile` |
+
+Before that: applied on 2027-01-02, approved by the owner on the same day, 13 files ([validation log](validation.md)): a source out of service no longer counts beside one in service ([ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md) section 4, C197). No current, voltage or time moves, and no other verdict:
+
+| File | Change |
+| --- | --- |
+| `results.json` of the six runs of `cov_earth_topology` | T3 gets the *L-G fault current share on HV side* 0.577 |
+| `rules.json` of the six runs of `cov_earth_topology` | Generator G5, out of service, is no longer listed at E-02 (passed before) |
+| `report.txt` of `cov_earth_topology` | The same, T3 alone in the row of the sources, and the electrode of B4 is RA instead of E |
+
+Before that: applied on 2027-01-02, approved by the owner on the same day, 15 files ([validation log](validation.md)). No current, voltage, time or verdict moves:
+
+| File | Change |
+| --- | --- |
+| `results.json` of the six runs and `report.txt` of `cov_earth_topology` and `cov_generator_supply` | The earthing system of a place is that of the source that supplies it ([ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md)). It stays TN-S, but another source is named for 25 elements. T5 and T6 get the *L-G fault current share on HV side* 0.577. The values are in the ADR |
+| `model.json` of `sample__sample` | The empty entry `t_i_m` in the stored curve of an overload relay without instantaneous protection, as the lower time was missing in the list of hidden settings |
+
+Before that: applied on 2027-01-01, approved by the owner on the same day as a one-time update: the axis title of a graph without a unit, *PF ()* to *PF*, in `graph_options` of 39 `results.json`, 512 places ([validation log](validation.md)). This section, as the wording tool does not take axis titles. With *PF ()* replaced by *PF*, the files before are the same as the files after, byte for byte. No value and no verdict moves.
+
+Before that, also applied on 2027-01-01 and approved by the owner on the same day: F5 of the [evaluation of the code structure](../audits/2027-01-01-code-structure.md), on the branch `claude/structure-steps-1-2`. Two references in `renumber.json`, mode
 *Selected elements only*. No calculated value and no verdict moves.
 
 | Project | Element | Reference before | After | Why |
@@ -440,7 +477,6 @@ What counts as wording (`WORDING_KEYS`, `DISPLAY_KEYS`,
 | Any JSON artefact | `caption`, `tooltip`, `unit` (including one added or removed) |
 | Any JSON artefact | `status_floating` (the field is shown while an element is inserted; no calculation reads it) |
 | `rules.json` | `message` (the elements that fail are stored apart from the message and stay strict) |
-| `undo.json` | `label` |
 | `report.txt` | the whole text, when its numbers are the same and in the same order |
 
 Not wording, even if it looks like text: field values (a selection such as
@@ -509,9 +545,7 @@ directories, `GTK_THEME=Adwaita:light` and `LC_ALL=C.UTF-8`:
    `topology.json`, `pp_input.json` and `diagnostics.json` come from `pf_bal`.
 3. In the mode that matches the project's saved settings: export the report
    (`report.txt`) and rasterize every sheet (`drawing_<n>.png`).
-4. `renumber.json`: each renumber mode, then undo.
-5. `undo.json`: modify a field, insert a load, delete element 0, renumber all,
-   run `setup_base_model`; then undo all, redo all, undo all.
+4. `renumber.json`: each renumber mode, each from a fresh project.
 
 ### 7.2 Deviations from sections 2 and 4
 
@@ -529,11 +563,8 @@ directories, `GTK_THEME=Adwaita:light` and `LC_ALL=C.UTF-8`:
 - Drawings are rendered with the same `DrawingModel.export_drawing` code onto
   a Cairo image surface at 150 DPI. PNG comparison is skipped (with a warning)
   when the resolved fonts in `environment.json` differ from the baseline.
-- Undo snapshots store element codes/references and the number of storage
-  model differences against the initial model (floats compared with the
-  field tolerance) instead of full models; `undo.json` contains no floats.
-  `status.json` tracebacks list `file:function` frames without line numbers.
-  Both keep these artefacts independent of last-bit float results and of
+- `status.json` tracebacks list `file:function` frames without line numbers.
+  This keeps them independent of last-bit float results and of
   unrelated code moves (the first CI run showed ~1e-14 differences in curve
   points between machines, inside tolerance everywhere else).
   A function that moves to another file is entered in `MOVED_FRAMES` of
@@ -578,7 +609,7 @@ errors):
 | `cov_generation` | 3-phase PF with a synchronous generator on the grid bus: pandapower 3.2.1 raised `KeyError: 'res_gen_3ph'`; since M1b (3.5.6) it completes with a singular matrix and `NaN` 3-phase results (recorded as is; handling not yet decided) |
 | `cov_advanced` | 3-phase PF does not converge (`cov_radial_lv` did not either before ADR 0086 stage 4) |
 | `edge/empty` | Diagnostics return critical errors; analysis stops. `edge/islanded` stopped too until C153 |
-| `cov_generation`, `cov_static_generation`, `cov_generator_supply`, `edge/missing_loadprofile` | Until 2026-12-30 the report export failed (`KeyError`) because a load profile value is not a key of the project load profiles (static generators had `0`). Corrected with C157: the report names the first profile of the project, which the time series uses |
+| `cov_generation`, `cov_static_generation`, `cov_generator_supply`, `edge/missing_loadprofile` | Until 2026-12-30 the report export failed (`KeyError`) because a load profile value is not a key of the project load profiles (static generators had `0`). Corrected with C157: the report names the first profile of the project, which the time series uses. Since 2027-01-02 loading sets this profile |
 
 Every analysis mode completes in at least one project.
 

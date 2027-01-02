@@ -139,7 +139,7 @@ def test_injected_failure_rolls_back_completely(runtime, monkeypatch):
     assert runtime.call('history.state')['undo_count'] == 0
     # The session keeps working
     result = runtime.call('drawing.delete', {'uids': uids})
-    assert result['label'] == "Delete draw elements at '[0]'"
+    assert result['label'] == 'Delete 2 elements'
 
 
 def test_preview_returns_changes_without_committing(runtime, events):
@@ -150,7 +150,7 @@ def test_preview_returns_changes_without_committing(runtime, events):
     result = runtime.call('drawing.insert', {'sheet': first_sheet(runtime), 'code': 'element_load',
                                              'x': 4000, 'y': 4000, 'preview': True})
     assert result['preview'] is True
-    assert result['label'] == 'Insert element(s) at None'
+    assert result['label'] == 'Insert element'
     assert result['changes'][0]['kind'] == 'element_added'
     assert stored(runtime) == initial
     assert runtime.call('project.state')['revision'] == revision
@@ -493,7 +493,7 @@ def test_floating_scene_of_clipboard_text_and_paste_orientation(runtime):
     assert preview['rotatable'] and [0, 0] in preview['elements'][0]['ports']
     result = runtime.call('drawing.paste', {'sheet': sheet, 'text': text, 'x': 4000, 'y': 4000,
                                             'orientation': 'horizontal'})
-    assert result['label'] == 'Insert element(s) at None'
+    assert result['label'] == 'Insert element'
     uid = result['value']['uids'][0]
     placed = next(e for e in runtime.call('drawing.scene', {'sheet': sheet})['elements'] if e['id'] == uid)
     assert placed['orientation'] == 'horizontal'

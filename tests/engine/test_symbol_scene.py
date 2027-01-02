@@ -19,7 +19,7 @@ import numpy as np
 import pytest
 
 from gelectrical.model.project import ProjectModel
-from gelectrical import persistence, undo
+from gelectrical import persistence
 from gelectrical.core import constants
 from gelectrical.elementmodel import registry
 from gelectrical.symbols import render, scene
@@ -35,7 +35,7 @@ PARITY_TOLERANCE = 0.001
 
 
 def _load(path):
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     persistence.load_project(project, path)
     return project
 
@@ -68,7 +68,7 @@ def test_dash_and_width_codes():
 
 
 def test_horizontal_transform_matches_port_rotation():
-    project = ProjectModel(stack=undo.Stack())
+    project = ProjectModel()
     element = registry.get_element_class('element_load')(project_settings=project.fields)
     element.x, element.y, element.orientation = 160, 320, 'horizontal'
     a, b, c, d, e, f = (float(v) for v in re.findall(r'-?[\d.]+', scene.transform(element)))
@@ -86,7 +86,7 @@ def test_symbol_file_ports_match_element_class(code):
     root = ET.parse(path).getroot()
     ports = [(float(c.get('cx')), float(c.get('cy')))
              for c in root.iter('{http://www.w3.org/2000/svg}circle') if c.get('class') == 'eui-port']
-    element = registry.get_element_class(code)(project_settings=ProjectModel(stack=undo.Stack()).fields)
+    element = registry.get_element_class(code)(project_settings=ProjectModel().fields)
     layout_element(element)  # update_symbol() may set the ports (fuse)
     assert ports == [tuple(float(v) for v in p) for p in element.get_ports()]
     assert root.get('data-code') == code

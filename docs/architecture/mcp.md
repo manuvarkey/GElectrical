@@ -104,8 +104,9 @@ Conventions:
   `if_revision`. Every result is `{data, revision, warnings}` (structured
   content and the same compact JSON as text); errors are `{code, message,
   field?, allowed?, hint?}` with field paths such as `ops[3].values.In`.
-- Undo labels: one engine action keeps its legacy label prefixed `AI: `;
-  several are labelled by the tool (`AI: Edit drawing (5 operations)`).
+- Undo labels: a call that runs one command has the label of this command
+  prefixed `AI: `; several are labelled by the tool
+  (`AI: Change drawing (5 operations)`).
 
 ## 4. Permissions and review
 

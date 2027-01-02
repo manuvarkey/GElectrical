@@ -68,7 +68,7 @@ from .protectionduty import (LINE_EARTH, LINE_LINE, LINE_NEUTRAL, NO_TRIP_TIME, 
                              has_virtual_times, largest, node_faults, overload_setting, sure_trip_current,
                              within_half_cycle)
 from .ruleinfo import LineNotProtected, MissingData
-from .shortcircuitdata import CURVE_TIME_LIMIT, HALF_CYCLE
+from ..core.shortcircuitdata import CURVE_TIME_LIMIT, HALF_CYCLE
 from .studyresults import missing_fault_current
 from .topology import CLEARING
 
