@@ -3305,7 +3305,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN, distribution circuit, In 80 A: distribution time"
+   "value": "TN, distribution circuit: distribution time"
   },
   "disc_time_from": {
    "alter_structure": false,

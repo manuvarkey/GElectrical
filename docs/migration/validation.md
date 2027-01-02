@@ -7628,13 +7628,13 @@ Approved by the owner on 2027-01-02; the texts are in [backend protocol §5](../
 
 ## 2027-01-02 — A circuit behind a transformer, and L-04 behind a three-winding transformer (branch `claude/circuit-behind-transformer`)
 
-*Current.* Backlog C193, [ADR 0106 D5](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md). All comparisons are with `master` at 769aa564. The changed values wait for the approval of the owner; `tests/baseline` is not changed.
+*Current.* Backlog C193, [ADR 0106 D5](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md). All comparisons are with `master` at 769aa564. The owner approved the changed values on 2027-01-02, and 14 files of `tests/baseline` are updated ([section 6.1](regression-baseline.md#61-pending-baseline-update-current)): only these values and texts change in them.
 
 - **C193**: the search for the breaker or fuse of a circuit stops at the transformer. Without a device of its own the circuit gets the distribution time.
 - **L-04 and the motor rules**: a current at a device in front of a three-winding transformer was not converted to the voltage of the circuit behind it. In a test network of 33/0.415 kV the factor was 1 and is 79.5 now. L-04 could pass wrongly. No sample or test project has a breaker or fuse in front of a three-winding transformer.
 - **Results**: 26 projects, balanced and unbalanced, 17263 results and rule verdicts compared at full precision. `cov_multisheet` X1: limit 0.4 to 5 s, and its text. `sample.gepro` W5: text only. No rule verdict changes.
 - **Engine**: 3542 passed, 24 expected failures.
-- **Baseline**: 74 passed, 2 failed: `cov_multisheet` and `sample__sample`, with the changes above only, in six `results.json` and `report.txt` of each.
-- **Services**: 641 passed, 2 skipped, 4 failed: the analysis and the report text of the same two projects against the baseline.
+- **Baseline**, before the update: 74 passed, 2 failed: `cov_multisheet` and `sample__sample`, with the changes above only, in six `results.json` and `report.txt` of each.
+- **Services**, before the update: 641 passed, 2 skipped, 4 failed: the analysis and the report text of the same two projects against the baseline.
 - **Browser tests**, on the Chromium of this container, older than the pinned one: 51 passed, 6 failed in the full run. Two are "labels stay inside their element boxes", as before in this container. The other four (three in `earthing-design.spec.ts`, one in `editing.spec.ts`) passed when they were run again alone. Two of them had run into the time limit of 180 s. The cause was not looked into, and the full run was not repeated.
 - Not run: the rest of `npm run check` (only the format check, which passed), as no frontend file changed, the Storybook build, `cargo check`, the packaged app, Windows and macOS.

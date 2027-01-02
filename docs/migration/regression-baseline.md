@@ -126,7 +126,14 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
 
-Applied on 2027-01-02, approved by the owner on the same day: the engine has no undo any more ([ADR 0109](../decisions/0109-undo-by-snapshots-only.md)). No result and no verdict changes:
+Applied on 2027-01-02, approved by the owner on the same day, 14 files ([validation log](validation.md)): a circuit behind a transformer does not take the rated current of the device in front of it ([ADR 0106](../decisions/0106-rated-current-of-a-circuit-with-an-rccb.md) D5, C193). No rule verdict changes:
+
+| File | Change |
+| --- | --- |
+| The six `results.json` and `report.txt` of `cov_multisheet` | X1: limit of the disconnection time 0.4 to 5 s, and its text |
+| The six `results.json` and `report.txt` of `sample__sample` | W5: text only, "In 80 A" is left out. The limit stays 5 s |
+
+Before that: applied on 2027-01-02, approved by the owner on the same day: the engine has no undo any more ([ADR 0109](../decisions/0109-undo-by-snapshots-only.md)). No result and no verdict changes:
 
 | Change | Projects |
 | --- | --- |
