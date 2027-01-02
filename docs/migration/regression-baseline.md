@@ -127,11 +127,14 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
 
-**Pending, needs the approval of the owner:** the earthing system of a place is that of the source that supplies it ([ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md), proposed). `results.json` of the six runs and `report.txt` of `cov_earth_topology` and `cov_generator_supply` change, 14 files. The system stays TN-S everywhere, but another source is named for 25 elements, and T5 and T6 get the *L-G fault current share on HV side* 0.577. No current, voltage, time or verdict moves. The values are in the ADR. Until then `tests/test_baseline.py` and the service tests that read these files fail for the two projects.
+Applied on 2027-01-02, approved by the owner on the same day, 15 files ([validation log](validation.md)). No current, voltage, time or verdict moves:
 
-**Pending, needs the approval of the owner:** `model.json` of `sample__sample` gets the entry `t_i_m` (empty) in the stored curve of an overload relay without instantaneous protection, as the lower time was missing in the list of hidden settings. No result moves.
+| File | Change |
+| --- | --- |
+| `results.json` of the six runs and `report.txt` of `cov_earth_topology` and `cov_generator_supply` | The earthing system of a place is that of the source that supplies it ([ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md)). It stays TN-S, but another source is named for 25 elements. T5 and T6 get the *L-G fault current share on HV side* 0.577. The values are in the ADR |
+| `model.json` of `sample__sample` | The empty entry `t_i_m` in the stored curve of an overload relay without instantaneous protection, as the lower time was missing in the list of hidden settings |
 
-Applied on 2027-01-01, approved by the owner on the same day as a one-time update: the axis title of a graph without a unit, *PF ()* to *PF*, in `graph_options` of 39 `results.json`, 512 places ([validation log](validation.md)). This section, as the wording tool does not take axis titles. With *PF ()* replaced by *PF*, the files before are the same as the files after, byte for byte. No value and no verdict moves.
+Before that: applied on 2027-01-01, approved by the owner on the same day as a one-time update: the axis title of a graph without a unit, *PF ()* to *PF*, in `graph_options` of 39 `results.json`, 512 places ([validation log](validation.md)). This section, as the wording tool does not take axis titles. With *PF ()* replaced by *PF*, the files before are the same as the files after, byte for byte. No value and no verdict moves.
 
 Before that, also applied on 2027-01-01 and approved by the owner on the same day: F5 of the [evaluation of the code structure](../audits/2027-01-01-code-structure.md), on the branch `claude/structure-steps-1-2`. Two references in `renumber.json`, mode
 *Selected elements only*. No calculated value and no verdict moves.

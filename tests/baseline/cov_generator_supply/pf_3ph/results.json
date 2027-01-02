@@ -5290,7 +5290,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "ikss_ka_1ph_max": {
    "alter_structure": false,
@@ -5485,7 +5485,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "ik_max_ka": {
    "alter_structure": false,
@@ -5664,7 +5664,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "loading_percent_max": {
    "alter_structure": false,
@@ -5843,7 +5843,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "p_mw": {
    "alter_structure": false,
@@ -5910,7 +5910,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "ik_max_ka": {
    "alter_structure": false,
@@ -6089,7 +6089,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "loading_percent_max": {
    "alter_structure": false,
@@ -6268,7 +6268,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "p_mw": {
    "alter_structure": false,
@@ -6335,7 +6335,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S"
   },
   "p_mw": {
    "alter_structure": false,
@@ -6434,7 +6434,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "ik_max_ka": {
    "alter_structure": false,
@@ -6501,7 +6501,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   }
  },
  "3,7": {
@@ -6584,7 +6584,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "loading_percent_max": {
    "alter_structure": false,
@@ -6715,7 +6715,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "p_mw": {
    "alter_structure": false,
@@ -6782,7 +6782,7 @@
    "status_inactivate": true,
    "type": "str",
    "unit": "",
-   "value": "TN-S (from G41)"
+   "value": "TN-S (from G42)"
   },
   "ik_max_ka": {
    "alter_structure": false,

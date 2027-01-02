@@ -3558,7 +3558,7 @@ Earthing systems
 | –
 | 3
 | TN-S
-| T3, G5, T5, T6
+| T3, G5
 | –
 | –
 | 4
@@ -3568,10 +3568,20 @@ Earthing systems
 | –
 | 5
 | TN-S
-| G4
+| T5
 | –
 | –
 | 6
+| TN-S
+| G4
+| –
+| –
+| 7
+| TN-S
+| T6
+| –
+| –
+| 8
 | TN-S
 | G1
 | –
@@ -3598,7 +3608,7 @@ Earth networks
 | 3
 | RA B7
 | 10.0
-| E B7
+| RA B7
 | 107
 |
 | 4
@@ -3922,7 +3932,7 @@ Transformers
 | 5
 | 2.0
 | 1.00
-| TN-S (from T3)
+| TN-S
 | T-02, T-03
 | T6
 | 1
@@ -3931,7 +3941,7 @@ Transformers
 | 5
 | 2.1
 | 1.00
-| TN-S (from T3)
+| TN-S
 | T-02, T-03
 Nodes and busbars
 | Node
@@ -5868,7 +5878,7 @@ B5 - Bus Bar
 | 21.45 kA
 | 13
 | Earthing system
-| TN-S (from T3)
+| TN-S (from T5)
 | 14
 | U1
 | 240.0 V
@@ -5923,7 +5933,7 @@ B7 - Bus Bar
 | 1.3 kA
 | 13
 | Earthing system
-| TN-S (from T3)
+| TN-S (from T6)
 | 14
 | Uf
 | 0.0 V
@@ -6095,7 +6105,7 @@ K1 - Changeover switch
 | Value
 | 1
 | Earthing system
-| TN-S (from T3)
+| TN-S (from T6)
 Q3 - Circuit Breaker
 | Sl.No.
 | Description
@@ -6162,7 +6172,7 @@ Q7 - Circuit Breaker
 | 0.415 kV
 | 2
 | Earthing system
-| TN-S (from T3)
+| TN-S (from T5)
 | 3
 | Ik max
 | 26.89 kA
@@ -6178,7 +6188,7 @@ Q8 - Circuit Breaker
 | 0.415 kV
 | 2
 | Earthing system
-| TN-S (from T3)
+| TN-S (from T6)
 | 3
 | Ik max
 | 4.31 kA
@@ -6191,7 +6201,7 @@ S1 - Switch
 | Value
 | 1
 | Earthing system
-| TN-S (from T3)
+| TN-S (from T5)
 T1 - Transformer
 | Sl.No.
 | Description
@@ -6267,7 +6277,10 @@ T5 - Transformer
 | 0.001 MW
 | 5
 | Earthing system
-| TN-S (from T3)
+| TN-S
+| 6
+| L-G fault current share on HV side
+| 0.577
 T6 - Transformer
 | Sl.No.
 | Description
@@ -6286,7 +6299,10 @@ T6 - Transformer
 | 0.001 MW
 | 5
 | Earthing system
-| TN-S (from T3)
+| TN-S
+| 6
+| L-G fault current share on HV side
+| 0.577
 W1 - LV Cable (IEC)
 | Sl.No.
 | Description
@@ -6569,7 +6585,7 @@ W8 - LV Cable (IEC)
 | 0.415 kV
 | 9
 | Earthing system
-| TN-S (from T3)
+| TN-S (from T5)
 | 10
 | Disconnection time limit
 | 5 s
@@ -6612,7 +6628,7 @@ W9 - LV Cable (IEC)
 | 0.415 kV
 | 9
 | Earthing system
-| TN-S (from T3)
+| TN-S (from T6)
 | 10
 | Disconnection time limit
 | 5 s
@@ -6652,7 +6668,7 @@ W10 - LV Cable (IEC)
 | 0.415 kV
 | 9
 | Earthing system
-| TN-S (from T3)
+| TN-S (from T6)
 | 10
 | Disconnection time limit
 | 0.4 s
@@ -6736,7 +6752,7 @@ X4 - Load 3ph
 | 0.8
 | 4
 | Earthing system
-| TN-S (from T3)
+| TN-S (from T6)
 | 5
 | Disconnection time limit
 | 0.4 s

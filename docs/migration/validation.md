@@ -7474,11 +7474,11 @@ Three corrections of the display go with it:
 
 ## 2027-01-02 — Three corrections of the code study (branch `claude/study-corrections`)
 
-*Current. The moved values need the approval of the owner; `tests/baseline/` is not touched.*
+*Current. The moved values were approved by the owner on 2027-01-02 and `tests/baseline/` is updated, 15 files ([regression baseline 6.1](regression-baseline.md#61-pending-baseline-update-current)).*
 
 ### Earthing system behind an open device
 
-[ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md) (proposed). Results, rule verdicts and report texts of the 26 sample and test projects were compared at full precision before and after: load flow, load flow with diversity and time series, each balanced and unbalanced.
+[ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md). Results, rule verdicts and report texts of the 26 sample and test projects were compared at full precision before and after: load flow, load flow with diversity and time series, each balanced and unbalanced.
 
 | Project | Change |
 | --- | --- |
@@ -7488,6 +7488,8 @@ Three corrections of the display go with it:
 
 No current, voltage, time or rule verdict moves. Where the sources have different systems the verdicts do move: the example in the ADR (a TN-S and a TT source with an open coupler) gives X2 TT with 0.2 s instead of TN-S with 0.4 s, and E-02 passes.
 
+The update was made with `baseline-capture` on the same container before and after the corrections. Only the values that differ between these two captures went into the stored files, so that last digits that differ between computers stay as they were. The stored files before and after the update differ only in the values above.
+
 ### Display and curve settings
 
 - **Result nodes after a second analysis**: in the app, a sheet that was seen before showed 0 of 8 result nodes after an analysis, an edit and a second analysis. It shows all 8 now, and the state is loaded once instead of twice.
@@ -7496,7 +7498,7 @@ No current, voltage, time or rule verdict moves. Where the sources have differen
 
 ### Tests
 
-- Python, full suites: engine 3512 passed, 24 expected failures. Services 584 passed, 2 skipped, 2 failed; baseline and the other project suites 81 passed, 3 failed. The five failures are the differences above, which wait for the approval: `cov_earth_topology` and `cov_generator_supply` in both suites, `sample__sample` in the baseline.
+- Python, full suites: engine 3512 passed, 24 expected failures. Services 584 passed, 2 skipped, 2 failed; baseline and the other project suites 81 passed, 3 failed. These runs were before the update of the baseline, and the five failures are the differences above: `cov_earth_topology` and `cov_generator_supply` in both suites, `sample__sample` in the baseline.
 - `npm run check` (373 tests of EngineeringUI, 108 of the app) and the Storybook build pass.
 - Browser tests: 54 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
 - New tests were seen failing on the code before: 5 of 8 for the earthing system (the other 3 hold behaviour that must not change), the sheet test of the app and the browser test for the result nodes, and one of the two orders of the curve settings.
