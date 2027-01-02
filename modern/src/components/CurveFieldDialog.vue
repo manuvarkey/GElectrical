@@ -42,8 +42,8 @@
           </dl>
         </section>
         <EuiPropertyInspector
-          v-if="detail && detail.parameters.fields.length"
-          :fields="detail.parameters.fields"
+          v-if="fields.length"
+          :fields="fields"
           :values="values"
           :errors="errors"
           label="Curve parameters"
@@ -69,9 +69,9 @@
         no-caps
         color="primary"
         label="Apply"
-        :disable="!Object.keys(pending).length"
+        :disable="!Object.keys(edited).length"
         data-testid="curve-apply"
-        @click="emit('apply', { ...pending })"
+        @click="emit('apply', edited)"
       />
     </template>
   </EuiDialog>
@@ -119,6 +119,16 @@ const values = computed<Record<string, EuiFieldValue>>(() => ({
   ...(props.detail?.parameters.values ?? {}),
   ...pending.value,
 }));
+/** Parameters that the choices made in the dialog hide, from the backend. */
+const hidden = computed(() => {
+  const choices = props.detail?.parameters.hidden ?? [];
+  return new Set(choices.filter(({ code, value }) => values.value[code] === value).flatMap(({ fields }) => fields));
+});
+const fields = computed(() => (props.detail?.parameters.fields ?? []).filter(({ code }) => !hidden.value.has(code)));
+/** The edits to apply. An edit of a hidden parameter stays in `pending`, for when its choice is made again. */
+const edited = computed(() =>
+  Object.fromEntries(Object.entries(pending.value).filter(([code]) => !hidden.value.has(code))),
+);
 const errors = computed(() => props.errors ?? {});
 const letThrough = computed(() => props.detail?.let_through ?? null);
 
@@ -144,7 +154,8 @@ const plot = computed(() => {
 });
 
 function change(event: EuiFieldChange) {
-  pending.value = { ...pending.value, [event.code]: event.value };
+  // The inspector shows a number again only from a number, not from its text
+  pending.value = { ...pending.value, [event.code]: event.number ?? event.value };
 }
 </script>
 

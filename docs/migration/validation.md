@@ -7491,7 +7491,7 @@ No current, voltage, time or rule verdict moves. Where the sources have differen
 ### Display and curve settings
 
 - **Result nodes after a second analysis**: in the app, a sheet that was seen before showed 0 of 8 result nodes after an analysis, an edit and a second analysis. It shows all 8 now, and the state is loaded once instead of twice.
-- **Curve settings**: the same settings of a curve give the same result in any order. A setting that the chosen curve type does not have is now always refused with a message; before, it was accepted in one of the two orders.
+- **Curve settings**: the same settings of a curve give the same result in any order. A setting that the chosen curve type does not have is now always refused with a message; before, it was accepted in one of the two orders. The curve dialog hides such settings as soon as the type is chosen, and does not send them; a typed value is kept for when the type is chosen again.
 - **Small corrections**: no result moves. The stored curve of an overload relay without instantaneous protection has one more empty entry (`model.json` of `sample__sample`).
 
 ### Tests
@@ -7501,3 +7501,4 @@ No current, voltage, time or rule verdict moves. Where the sources have differen
 - Browser tests: 54 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
 - New tests were seen failing on the code before: 5 of 8 for the earthing system (the other 3 hold behaviour that must not change), the sheet test of the app and the browser test for the result nodes, and one of the two orders of the curve settings.
 - Not run: the sidecar build and its smoke test, `cargo check`, the desktop window, Windows and macOS.
+- Curve dialog, added after these runs: the 174 service tests of the protocol and the protection, `npm run check`, and the 11 browser tests of the property dialogs pass. The new browser test was seen failing with the old dialog.

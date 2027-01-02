@@ -410,8 +410,8 @@ def path(ctx, uid):
 @query('protection.curve_field')
 def curve_field(ctx, uid, curve):
     """A curve field of the properties pane (legacy data field view): the
-    stored curve, its parameter fields, whether a data file may replace it
-    and, for the line protection curve, its short-circuit data
+    stored curve, its parameter fields (``hidden``: the fields that a choice
+    hides), whether a data file may replace it and, for the line protection curve, its short-circuit data
     (``let_through``: rows of facts and let-through graphs, or null)"""
     page, index, drawing_model, element = find_element(ctx.project, uid)
     require_choice(curve, CURVES, 'curve')
@@ -427,8 +427,13 @@ def curve_field(ctx, uid, curve):
     if curve == 'pcurve_l':
         frequency_hz = ctx.project.get_project_fields(page='Simulation')['grid_frequency']['value']
         let_through = let_through_view(element, element_voltage(element) or None, frequency_hz)
+    # The dialog leaves these out as soon as the choice is made, before it is applied
+    hidden = [{'code': code, 'value': choice, 'fields': [key for key, default in defaults.items() if default is None]}
+              for code, parameter in parameters.items()
+              for choice, defaults in parameter['alter_values_dict'].items()]
     return json_safe({'uid': uid, 'curve': curve, 'caption': field['caption'], 'value': value,
-                      'parameters': {'fields': fields_schema(parameters), 'values': field_values(parameters)},
+                      'parameters': {'fields': fields_schema(parameters), 'values': field_values(parameters),
+                                     'hidden': hidden},
                       'loadable': bool(field.get('status_enable', True)) and not field.get('status_inactivate', False),
                       'let_through': let_through})
 

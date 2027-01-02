@@ -451,6 +451,53 @@ test("curve field dialog: plot, parameters and data file (D07, C09)", async ({ p
   await expect(page.getByTestId("curve-parameters")).toBeVisible();
 });
 
+test("curve dialog: a parameter that the chosen trip curve hides is not applied", async ({ page }) => {
+  await startApp(page);
+  await openProject(page, "sample_files/sample.gepro");
+  const breaker = (await elementsOf(page, "element_circuitbreaker"))[0]!;
+  const session = await activeSession(page.request);
+  const values = { prot_curve_type: "Microprocessor" };
+  await backend(page.request, "drawing.set_fields", { uids: [breaker.uid], values }, session);
+  await backend(
+    page.request,
+    "protection.set_parameters",
+    { uid: breaker.uid, curve: "pcurve_l", parameters: { curve_l: "I2T" } },
+    session,
+  );
+  await select(page, breaker);
+  await page
+    .getByTestId("element-properties")
+    .getByRole("button", { name: "Edit parameters – Line Protection" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: /Line Protection/ });
+  const curve = dialog.locator('[data-field="curve_l"]');
+  const time = dialog.locator('[data-field="tr_i2t"]');
+  const stored = async (code: string) => {
+    const field = (await fieldsOf(page, breaker.uid)).pcurve_l as { parameters: Record<string, unknown[]> };
+    return field.parameters[code]![2];
+  };
+
+  // Another trip curve and back to I2T: the typed time is still there and is applied
+  await time.locator("input").fill("10");
+  await time.locator("input").press("Enter");
+  await chooseOption(page, curve, "IEC_V_INV");
+  await expect(time).toBeHidden();
+  await chooseOption(page, curve, "I2T");
+  await expect(time.locator("input")).toHaveValue("10");
+  await dialog.getByTestId("curve-apply").click();
+  await expect.poll(() => stored("tr_i2t")).toBe(10);
+
+  // A typed time and then a trip curve without it: only the trip curve is applied
+  await time.locator("input").fill("12");
+  await time.locator("input").press("Enter");
+  await chooseOption(page, curve, "IEC_V_INV");
+  await dialog.getByTestId("curve-apply").click();
+  await expect.poll(() => stored("curve_l")).toBe("IEC_V_INV");
+  await expect(dialog.getByTestId("curve-apply")).toBeDisabled();
+  await expect(time).toBeHidden();
+  await expect(dialog).not.toContainText("not editable");
+});
+
 test("let-through data: curve field dialog and let-through graphs of the coordination view (ADR 0059)", async ({
   page,
 }) => {

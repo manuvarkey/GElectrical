@@ -725,6 +725,24 @@ def test_curve_parameters_do_not_depend_on_their_order(runtime, order):
     assert change({code: values[code] for code in order})['tr_i2t'] == 10
 
 
+def test_curve_field_tells_which_parameters_a_choice_hides(runtime):
+    # The curve dialog leaves these out before the choice is applied. A hidden parameter is refused
+    runtime.call('project.open', {'path': SAMPLE})
+    breaker = elements_of(runtime, ('element_circuitbreaker',))[0]['uid']
+    runtime.call('drawing.set_fields', {'uids': [breaker], 'values': {'prot_curve_type': 'Microprocessor'}})
+    detail = runtime.call('protection.curve_field', {'uid': breaker, 'curve': 'pcurve_l'})['parameters']
+    hidden = {(item['code'], item['value']): item['fields'] for item in detail['hidden']}
+    assert 'tr_i2t' not in hidden['curve_l', 'I2T']
+    assert 'tr_i2t' in hidden['curve_l', 'IEC_V_INV']
+    assert 'i_i' in hidden['i_i_on', False] and not hidden['i_i_on', True]
+
+    for (code, choice), fields in hidden.items():
+        runtime.call('protection.set_parameters', {'uid': breaker, 'curve': 'pcurve_l', 'parameters': {code: choice}})
+        schema = runtime.call('protection.curve_field', {'uid': breaker, 'curve': 'pcurve_l'})['parameters']['fields']
+        enabled = {field['code'] for field in schema if field['enabled']}
+        assert enabled.isdisjoint(fields)
+
+
 def test_export_settings_spreadsheet(runtime, tmp_path):
     import pandas as pd
     runtime.call('project.open', {'path': SAMPLE})
