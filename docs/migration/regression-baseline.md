@@ -126,7 +126,7 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
 
-Applied on @DATE@, approved by the owner: the engine has no undo any more ([ADR 0109](../decisions/0109-undo-by-snapshots-only.md)). No result and no verdict changes:
+Applied on 2027-01-02, approved by the owner on the same day: the engine has no undo any more ([ADR 0109](../decisions/0109-undo-by-snapshots-only.md)). No result and no verdict changes:
 
 | Change | Projects |
 | --- | --- |
