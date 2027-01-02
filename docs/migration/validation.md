@@ -7592,3 +7592,15 @@ Parts F16, F11 and F14 pass the unchanged baseline (84 passed). For the two chan
 - Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
 - The generated protocol document is updated (one description); the schemas are unchanged.
 - Not run: `npm run check` and the Storybook build (no frontend file and no DTO changed), the sidecar build, `cargo check`, the desktop window, Windows and macOS.
+
+## 2027-01-02 — Undo by snapshots only (branch `claude/structure-step-6`)
+
+*Current.* [ADR 0109](../decisions/0109-undo-by-snapshots-only.md). A refactoring: no result and no rule verdict changes. All comparisons are with `master` at 2f8b64f5.
+
+- **Commands**: 227 cases over all 36 commands that change a project (typical calls, variants of the label, preview, errors, AI calls). Stored document, change events, answers, undo and redo are identical in all of them, and the label in 204. The other 23 are AI calls with one operation, whose label names the change now, for example `AI: Rotate element` in place of `AI: Edit drawing (1 operations)`.
+- **Results**: 26 projects, balanced and unbalanced, compared at full precision: the loaded models, 23694 result fields and the rule verdicts are identical. Eight of the 52 runs (`cov_impedance`, `cov_trafo3w`, `cov_xward` and the empty project) stop with the same error in both.
+- **Speed**, median of 9, two runs each, in ms before / after. `sample.gepro`: field edit 5.0 / 5.1, delete of all 20 elements 2.2 / 2.2, paste of them 43 / 44. `cov_generator_supply`: 11.8 / 12.0, 8.6 / 8.5 for its 29 elements, 74 / 75. The differences are within the scatter of the runs.
+- **Tests**: engine 3523 passed, 24 expected failures; services 645 passed, 2 skipped. Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
+- **Generated documents**: one description in the method table changed, the schemas did not.
+- **Baseline**: the capture has no undo actions any more, so `undo.json` of 24 projects and the undo entries of `renumber.json` are to be removed from the stored files. This waits for the approval of the owner; until then `tests/test_baseline.py` fails on this branch (the 24 projects). With the change prepared it passes (84 passed). No stored value changes.
+- Not run: `npm run check` and the Storybook build (no frontend file and no DTO changed), `cargo check`, the packaged app, Windows and macOS.
