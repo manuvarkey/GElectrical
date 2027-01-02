@@ -11,7 +11,7 @@ import pytest
 from gelectrical.model.project import ProjectModel  # noqa: F401 (import order of the engine)
 from gelectrical.elementmodel import switch
 from gelectrical.model.analysiscontext import AnalysisContext
-from gelectrical.model.protection import SHORTEST_TRIP_TIME
+from gelectrical.core.protection import SHORTEST_TRIP_TIME
 from gelectrical.model.rulescheck import check_rules
 
 from .test_conventional_times import breaker, fuse

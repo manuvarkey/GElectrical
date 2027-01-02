@@ -39,7 +39,7 @@ import os
 from dataclasses import dataclass
 
 from ..core.paths import abs_path
-from .shortcircuitdata import MATCH_TOLERANCE, select_voltage
+from ..core.shortcircuitdata import MATCH_TOLERANCE, select_voltage
 
 TABLES_VERSION = 1
 TOTAL = 'T'

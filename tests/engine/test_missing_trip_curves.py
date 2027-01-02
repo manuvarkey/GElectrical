@@ -14,7 +14,7 @@ from gelectrical.core.fields import new_project_settings
 from gelectrical.elementmodel import registry
 from gelectrical.model import ruleinfo
 from gelectrical.model.project import ProjectModel
-from gelectrical.model.protection import ProtectionModel
+from gelectrical.core.protection import ProtectionModel
 from gelectrical.model.topology import CLEARING, OVERCURRENT
 
 from .test_network_lookup import network

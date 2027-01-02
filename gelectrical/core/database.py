@@ -257,7 +257,7 @@ def validate_database_item(fields, item, data_path):
                     # A malformed let-through block (ADR 0059) is left out
                     # and logged: the checks then use the curves alone
                     if isinstance(data_struct, dict) and 'let_through' in data_struct:
-                        from ..model.shortcircuitdata import validate_let_through
+                        from .shortcircuitdata import validate_let_through
                         errors = validate_let_through(data_struct['let_through'])
                         if errors:
                             log.error('validate_database_item - let-through data of %s left out: %s',

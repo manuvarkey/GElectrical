@@ -28,7 +28,7 @@ from ..core.equipment import EARTH, PHASE, LineData, Section, earth_coupling_per
 from ..core.fields import circuit_phases_field, curve_graph_options, return_conductor_field, set_field_selection_list
 from ..core.paths import abs_path, open_library
 from .element import ElementModel
-from ..model.protection import ProtectionModel
+from ..core.protection import ProtectionModel
 
 
 # Values of a new generic line (ADR 0056, owner 2026-12-18): the library

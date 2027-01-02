@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from .protectionduty import earth_fault_at, largest, node_faults, refer, result_value
 from .selectivity import Device, Pair, PairCheck, combine
-from .shortcircuitdata import device_sc_data
+from ..core.shortcircuitdata import device_sc_data
 from .supplysides import SupplySides
 from .topology import OVERCURRENT
 

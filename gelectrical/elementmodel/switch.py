@@ -27,9 +27,8 @@ from ..core.interpolation import trip_curve_points
 from ..core.paths import abs_path, open_library
 from .conventionaltime import BREAKER_CONVENTIONAL_TIME, fuse_conventional_time
 from .element import ElementModel
-from ..model.protection import ProtectionModel
-from ..model.protection import get_protection_model, get_thermal_protection_models
-from ..model.protectionduty import only_earth_faults, releases
+from ..core.protection import (ProtectionModel, get_protection_model, get_thermal_protection_models, only_earth_faults,
+                               releases)
 
 
 # # Common trip curves to be used accross classes

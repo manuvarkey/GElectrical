@@ -14,7 +14,7 @@ The check uses the trip curves and, where the curves are not exact enough, one
 
 * the maker's selectivity table, if the maker has tested the pair
   (``model/selectivitytables.py``, ADR 0079);
-* else the maker's let-through data (``model/shortcircuitdata.py``).
+* else the maker's let-through data (``core/shortcircuitdata.py``).
 
 The pairs of a network are found in ``model/networkselectivity.py``. Earth
 faults with a ground release are checked in ``model/earthselectivity.py``.
@@ -32,7 +32,7 @@ from typing import Optional
 
 from .protectionduty import NO_TRIP_TIME, curve_clearing_time, limits_current, within_half_cycle
 from .selectivitytables import table_limit
-from .shortcircuitdata import CURVE_TIME_LIMIT, NOTE_DERIVED_PREARC
+from ..core.shortcircuitdata import CURVE_TIME_LIMIT, NOTE_DERIVED_PREARC
 
 # The search looks at each point of the curves, and this fraction of the current below and above it
 BESIDE_POINT = 1e-6

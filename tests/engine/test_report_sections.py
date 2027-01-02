@@ -349,7 +349,7 @@ def test_limits_in_the_captions_are_those_of_the_project(sample):
 
 
 def test_prospective_peak_uses_the_peak_factor_of_the_fault(sample):
-    from gelectrical.model.shortcircuitdata import n_factor
+    from gelectrical.core.shortcircuitdata import n_factor
     rows = ROWS['schedule_selectivity'](sample)
     found = [sample.analysis.selectivity.result(key) for key, element in sample.elements.items()
              if element.code in constants.PROTECTION_ELEMENT_CODES]

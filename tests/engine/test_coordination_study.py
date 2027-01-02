@@ -14,7 +14,7 @@ from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.coordination import voltage_bases
 from gelectrical.model.coordinationstudy import protection_path, study, with_curves
 from gelectrical.model.selectivity import Device, split_range
-from gelectrical.model.shortcircuitdata import ShortCircuitData, dc_time
+from gelectrical.core.shortcircuitdata import ShortCircuitData, dc_time
 
 from .helpers import selectivity_limit, status_intervals
 from .test_earthing import new
@@ -90,7 +90,7 @@ def _generic(code, i_n, **values):
 
 
 def _device(element):
-    from gelectrical.model.shortcircuitdata import device_sc_data
+    from gelectrical.core.shortcircuitdata import device_sc_data
     return Device(element.line_protection_model, device_sc_data(element, 0.415, 50),
                   element.code == 'element_fuse', element.fields['Isc']['value']*1000)
 

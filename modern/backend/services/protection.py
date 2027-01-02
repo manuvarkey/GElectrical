@@ -26,7 +26,7 @@ from gelectrical.model.coordination import (base_curves_voltage, curves_voltage,
                                              voltage_bases)
 from gelectrical.model.coordinationstudy import (STUDY_ELEMENT_CODES, protection_path, study as coordination_study,
                                                  with_curves)
-from gelectrical.model.protection import ProtectionModel
+from gelectrical.core.protection import ProtectionModel
 
 from .. import document
 from ..dto import fields_schema, field_values

@@ -474,7 +474,7 @@ def validate_protection_data_struct(data_struct, code):
                 # Short-circuit data (ADR 0059): only in a line protection
                 # curve, and only when it is well formed
                 if 'let_through' in data_struct:
-                    from ..model.shortcircuitdata import validate_let_through
+                    from .shortcircuitdata import validate_let_through
                     if code != 'pcurve_l' or validate_let_through(data_struct['let_through']):
                         return False
                 # Name of the library curve file (ADR 0079)

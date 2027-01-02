@@ -44,7 +44,8 @@ from dataclasses import dataclass, replace
 from typing import Optional
 
 from ..core import constants
-from .shortcircuitdata import HALF_CYCLE
+from ..core.protection import releases
+from ..core.shortcircuitdata import HALF_CYCLE
 
 # Residual current devices (circuit breaker subtypes)
 RCD_SUBTYPES = ('RCCB', 'RCBO')
@@ -76,12 +77,6 @@ def has_virtual_times(device):
     This is so for a fuse, which melts by the heat of the current. The heat of its DC part is
     then in the time already. The curve of a breaker gives the time for the symmetrical current."""
     return device.code == 'element_fuse'
-
-
-def only_earth_faults(device):
-    """True for an RCCB: it trips on earth fault current and has no overcurrent
-    protection"""
-    return device.code == 'element_circuitbreaker' and device.fields['subtype']['value'] == 'RCCB'
 
 
 class Releases:
@@ -119,13 +114,6 @@ def _first_of(limits):
     """The smaller of the lower and of the upper limits of several releases. Empty if none has any"""
     limits = [values for values in limits if values]
     return (min(map(min, limits)), min(map(max, limits))) if limits else ()
-
-
-def releases(device):
-    """The trip curves of a device: the line curve and the earth fault release. A release that
-    is switched off is not there (``Switch.release``)."""
-    models = (getattr(device, code, None) for code in ('line_protection_model', 'ground_protection_model'))
-    return [model for model in models if model is not None]
 
 
 def only_switches(device):

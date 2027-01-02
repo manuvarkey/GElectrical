@@ -65,7 +65,7 @@ from .protectionduty import (LINE_LINE, LINE_NEUTRAL, carried_to, curve_clearing
                              limits_current, node_faults)
 from .ruleinfo import MissingData, NoCurve, TooHotWithDC, TooSmallToTrip
 from .selectivity import curve_currents
-from .shortcircuitdata import prospective_i2t
+from ..core.shortcircuitdata import prospective_i2t
 
 # Up to this time (s) the withstand time follows from the cross-section alone
 ADIABATIC_TIME = 5

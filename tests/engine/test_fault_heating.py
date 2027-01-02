@@ -15,7 +15,7 @@ from gelectrical.model.lineprotection import Curve, FaultRange, LineProtection, 
 from gelectrical.model.protectionduty import LINE_LINE, has_virtual_times, limits_current, limits_current_from
 from gelectrical.model.ruleinfo import MissingData
 from gelectrical.model.selectivity import Device, Pair, instantaneous_pickup
-from gelectrical.model.shortcircuitdata import ShortCircuitData, device_sc_data
+from gelectrical.core.shortcircuitdata import ShortCircuitData, device_sc_data
 
 from .test_conventional_times import fuse
 from .test_line_protection import cable, circuit, faults, rule_result, verdict

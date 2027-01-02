@@ -44,7 +44,8 @@ from types import MappingProxyType
 from typing import NamedTuple
 
 from ..core import constants
-from .protectionduty import is_rcd, only_earth_faults, releases
+from ..core.protection import only_earth_faults, releases
+from .protectionduty import is_rcd
 
 # The nodes of an element, split into those towards the source and those towards
 # the loads. If an element is fed from both ends, both nodes are on the source

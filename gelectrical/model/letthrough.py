@@ -31,7 +31,7 @@ fault energy reaches the line. Two values describe this:
 - the cut-off peak, the highest current that flows, compared with the peak
   current the bus trunking withstands.
 
-Both are read from the maker's data (``model/shortcircuitdata.py``) for the
+Both are read from the maker's data (``core/shortcircuitdata.py``) for the
 largest fault at the start of the line. The data holds only if the device clears
 this fault within half a cycle (:func:`protectionduty.limits_current`). A slower
 device does not limit the current, and its trip curve describes it. A device cannot
@@ -53,7 +53,7 @@ from ..core.expressions import ExpressionError
 from .faultheating import FaultHeating, amperes, seconds, too_hot
 from .protectionduty import (across_transformer, earth_fault_at, largest, largest_fault, limits_current,
                              limits_current_from, node_faults, result_value)
-from .shortcircuitdata import device_sc_data, prospective_i2t
+from ..core.shortcircuitdata import device_sc_data, prospective_i2t
 from .ruleinfo import MissingData, TooHotWithDC
 from .topology import CLEARING, OVERCURRENT
 

@@ -14,7 +14,7 @@ import pytest
 from gelectrical.core import fields
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import rulescheck, selectivity
-from gelectrical.model.protection import ProtectionModel
+from gelectrical.core.protection import ProtectionModel
 from gelectrical.model.analysiscontext import AnalysisContext
 from gelectrical.model.disconnection import Disconnection
 from gelectrical.model.faultzones import FaultZones
@@ -22,7 +22,7 @@ from gelectrical.model.letthrough import LetThrough
 from gelectrical.model.networkselectivity import Selectivity
 from gelectrical.model.protectionduty import curve_clearing_time, largest, node_faults
 from gelectrical.model.selectivity import Device
-from gelectrical.model.shortcircuitdata import (ShortCircuitData, device_sc_data, log_interpolate, select_chart,
+from gelectrical.core.shortcircuitdata import (ShortCircuitData, device_sc_data, log_interpolate, select_chart,
                                                validate_let_through)
 
 from .helpers import selectivity_limit
@@ -887,7 +887,7 @@ def test_library_tools_are_up_to_date():
 @pytest.mark.parametrize('i_ka, n', [(1, 1.41), (1.5, 1.41), (3, 1.42), (4.5, 1.47), (5, 1.5), (10, 1.7),
                                      (15, 2.0), (25, 2.1), (60, 2.2)])
 def test_n_factor_by_fault_current(i_ka, n):
-    from gelectrical.model.shortcircuitdata import n_factor, prospective_peak_ka
+    from gelectrical.core.shortcircuitdata import n_factor, prospective_peak_ka
     assert n_factor(i_ka) == n
     # n is the peak divided by the rms value: 10 kA at cos phi 0.5 has a peak of 17 kA
     assert prospective_peak_ka(i_ka) == pytest.approx(n*i_ka)
@@ -896,7 +896,7 @@ def test_n_factor_by_fault_current(i_ka, n):
 
 
 def test_let_through_is_limited_to_the_prospective_values():
-    from gelectrical.model.shortcircuitdata import prospective_i2t
+    from gelectrical.core.shortcircuitdata import prospective_i2t
     sc = ShortCircuitData(block(charts=[{'in_a': [16], 'un_kv': None, 'i2t': [[1, 1e5], [10, 1e6]],
                                          'ipk': [[1, 5], [10, 50]]}]), 16, 0.415)
     # I2t at 1 kA: Ik2 x 0.01 s = 10,000 A2s, below the chart's 100,000
@@ -962,7 +962,7 @@ def test_prospective_peak_line_uses_the_current_at_the_device():
 # A5: pre-arcing I2t derived from the cut-off chart
 
 def test_derived_pre_arcing_i2t_of_a_point_at_2_ms():
-    from gelectrical.model.shortcircuitdata import derived_prearc_i2t
+    from gelectrical.core.shortcircuitdata import derived_prearc_i2t
     # A cut-off of 8.31 kA at 10 kA prospective (50 Hz) is reached 2 ms after
     # the fault starts: I2t = 2 Ips2 (ts/2 - sin(2 w ts)/(4 w)) = 48,600 A2s
     w = 2*math.pi*50
@@ -978,7 +978,7 @@ def test_derived_pre_arcing_i2t_of_a_point_at_2_ms():
 
 
 def test_derived_pre_arcing_i2t_is_the_lowest_value_from_1_to_5_ms():
-    from gelectrical.model.shortcircuitdata import _annex_c, derived_prearc_i2t, log_interpolate
+    from gelectrical.core.shortcircuitdata import _annex_c, derived_prearc_i2t, log_interpolate
     points = [[0.6, 1.47], [80.6, 7.31]]  # L&T HF 63 A cut-off line
     value = derived_prearc_i2t(points, 50)
     w = 2*math.pi*50

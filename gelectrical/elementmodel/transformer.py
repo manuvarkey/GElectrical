@@ -27,7 +27,7 @@ from ..core.paths import abs_path, open_library
 from ..core.fields import (curve_graph_options, earthing_source_fields, neutral_impedance, phase_field, return_network_field,
                            source_neutral_fields)
 from .element import PHASE_LABEL, ElementModel
-from ..model.protection import ProtectionModel
+from ..core.protection import ProtectionModel
 
 # Through-fault capability of transformers (IEEE C57.109, backlog C10)
 DAMAGE_CATEGORIES = ('Auto', 'I', 'II', 'III', 'IV')
