@@ -17,7 +17,7 @@ MODEL = os.path.join(ROOT, 'gelectrical', 'model')
 # The modules between the network graph and the rules check. The power model
 # and the project are left out: they put the parts together.
 MODULES = ('topology', 'protectionduty', 'earthnetworks', 'earthvoltages', 'zonesolver', 'earthing', 'itfaults', 'hvfaultchecks',
-           'earthingresults', 'shortcircuitdata', 'faultzones', 'letthrough', 'disconnection', 'selectivity',
+           'earthingresults', 'faultzones', 'letthrough', 'disconnection', 'selectivity',
            'protectionresults', 'analysiscontext', 'earthingrules', 'rulescheck',
            'zonesolver.solver', 'zonesolver.zones', 'zonesolver.model')
 
