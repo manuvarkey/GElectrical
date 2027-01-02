@@ -792,7 +792,7 @@ def get_thermal_protection_models(prot_class, magnetic=False):
 
     # Instantaneous trip constants
     ii_default_values_dict = {  True    : {'i_i': 13, 't_i_p': 0.02, 't_i_m': 0.001, 'tol_ii_p': 20, 'tol_ii_m': 20}, 
-                                False   : {'i_i': None, 't_i_p': None, 'tol_ii_p': None, 'tol_ii_m': None, 'tol_ii_m': None}}
+                                False   : {'i_i': None, 't_i_p': None, 't_i_m': None, 'tol_ii_p': None, 'tol_ii_m': None}}
         
     In = 'f.In'
     xIn = 'xIn'
