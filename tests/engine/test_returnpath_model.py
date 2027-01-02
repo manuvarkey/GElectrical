@@ -10,11 +10,11 @@ import random
 
 import pytest
 
-from gelectrical.core import constants
 from gelectrical.model import project  # noqa: F401  (import order: model before elementmodel)
 from gelectrical.model import earthvoltages, zonesolver
 from gelectrical.core.equipment import BOND, COUPLED, EARTH, PHASE, ZERO, Section
 from gelectrical.model.zonesolver import ZoneEarth, ZoneModel
+from gelectrical.persistence import migrations
 
 from .test_earthing import Net, new, radial, set_v1
 from .zone_cases import zone_earth
@@ -51,7 +51,7 @@ def feeder(trafo_system='TN-S', q2_closed=True, r_board=10, r_re=2, **w2):
     (5-6) - B2 (6). T1 has the substation earth ``r_re`` and B2 an electrode
     ``r_board`` (Ohm, 0: none)"""
     net, k = radial(trafo_system=trafo_system)
-    set_v1(net, net.model.base_elements[k['T1']], re_earth=constants.EARTH_ELECTRODE, re_ohm=r_re)
+    set_v1(net, net.model.base_elements[k['T1']], re_earth=migrations.EARTH_ELECTRODE, re_ohm=r_re)
     k['B3'] = net.add(new('element_busbar', ref='B3'), 4)
     k['Q2'] = net.add(new('element_circuitbreaker', ref='Q2', closed=q2_closed), 4, 5)
     k['W2'] = net.add(new('element_line_cable', ref='W2', **w2), 5, 6)

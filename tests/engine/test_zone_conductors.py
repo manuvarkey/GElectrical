@@ -15,6 +15,7 @@ from gelectrical.core.equipment import (COUPLED, EARTH, L1, N, NO_NEUTRAL, OWN_N
 from gelectrical.model.earthvoltages import BASIS_NO_NEUTRAL_DATA
 from gelectrical.model.zonesolver import ReturnPathModel, ZoneSet
 from gelectrical.model.zonesolver.zones import open_section
+from gelectrical.persistence import migrations
 
 from .test_earthing import Net, mcb, new, set_v1
 
@@ -165,8 +166,8 @@ def two_bonds(poles, w1=None):
     changeover.set_text_field_value('poles', poles)
     k['K1'] = net.add(changeover, 6, 4, 5)
     k['B1'] = net.add(new('element_busbar', ref='B1'), 7)
-    set_v1(net, net.model.base_elements[k['T1']], re_earth=constants.EARTH_ELECTRODE, re_ohm=2)
-    set_v1(net, net.model.base_elements[k['G2']], re_earth=constants.EARTH_ELECTRODE, re_ohm=5)
+    set_v1(net, net.model.base_elements[k['T1']], re_earth=migrations.EARTH_ELECTRODE, re_ohm=2)
+    set_v1(net, net.model.base_elements[k['G2']], re_earth=migrations.EARTH_ELECTRODE, re_ohm=5)
     net.build(r_grid={7: 30})
     model = ReturnPathModel(net.model, F, RHO)
     return net, k, model
@@ -279,7 +280,7 @@ def board_with_bond(joined, system='TN-S', cpe=PE_CORE):
     t1 = net.add(new('element_transformer', ref='T1', earthing_system=system), 1, 2)
     w1 = net.add(cable(ref='W1', cpe=cpe), 2, 4)
     net.add(new('element_busbar', ref='B1', n_pe_joined=joined), 4)
-    set_v1(net, net.model.base_elements[t1], re_earth=constants.EARTH_ELECTRODE, re_ohm=2)
+    set_v1(net, net.model.base_elements[t1], re_earth=migrations.EARTH_ELECTRODE, re_ohm=2)
     net.build(r_grid={4: 30})
     model = ReturnPathModel(net.model, F, RHO, system)
     index = next(i for i, zone in enumerate(model.zone_set().zones) if 4 in zone.nodes)

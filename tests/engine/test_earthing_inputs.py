@@ -86,7 +86,7 @@ def test_new_grid_gets_an_ideal_neutral_earth():
 def _v1(values, code='element_transformer', system='TN-S'):
     """Networks of version 1 inputs: ``({field: uid}, {uid: (name, R)})``"""
     networks = {}
-    result = earthnetworks.v1_networks(code, values, 'T1', system,
+    result = migrations.v1_networks(code, values, 'T1', system,
                                        lambda name, r: earthnetworks.add_network(networks, name, r))
     return result, {uid: (n['name'], n['r_earth']) for uid, n in networks.items()}
 
@@ -97,11 +97,11 @@ def test_version_1_inputs_to_networks():
     assert f['neutral_network'] == f['body_network'] and n == {f['body_network']: ('RE T1', 0)}
     assert 'pe_network' not in f
     # Linked, RE 2
-    f, n = _v1({'re_earth': constants.EARTH_ELECTRODE, 're_ohm': 2})
+    f, n = _v1({'re_earth': migrations.EARTH_ELECTRODE, 're_ohm': 2})
     assert n[f['neutral_network']] == ('RE T1', 2) and f['body_network'] == f['neutral_network']
     # Separate: the neutral on RB; RE holds the body
-    values = {'re_earth': constants.EARTH_ELECTRODE, 're_ohm': 2, 'neutral_body': constants.NEUTRAL_BODY_SEPARATE,
-              'rb_earth': constants.EARTH_ELECTRODE, 'rb_ohm': 5}
+    values = {'re_earth': migrations.EARTH_ELECTRODE, 're_ohm': 2, 'neutral_body': migrations.NEUTRAL_BODY_SEPARATE,
+              'rb_earth': migrations.EARTH_ELECTRODE, 'rb_ohm': 5}
     f, n = _v1(values)
     assert n[f['neutral_network']] == ('RB T1', 5)
     assert n[f['body_network']] == ('RE T1', 2)
@@ -109,11 +109,11 @@ def test_version_1_inputs_to_networks():
     f, n = _v1(dict(values, neutral_earthing=constants.NEUTRAL_ISOLATED))
     assert len(n) == 1 and f['neutral_network'] == f['body_network']
     # Three-winding transformer: one RE per winding; busbar electrode
-    f, n = _v1({'re_earth_lv': constants.EARTH_ELECTRODE, 're_ohm_lv': 3}, 'element_transformer3w')
+    f, n = _v1({'re_earth_lv': migrations.EARTH_ELECTRODE, 're_ohm_lv': 3}, 'element_transformer3w')
     assert n[f['body_network_mv']] == ('RE T1 MV', 0) and n[f['body_network_lv']] == ('RE T1 LV', 3)
-    f, n = _v1({'earth_electrode': constants.ELECTRODE_LOCAL, 'r_electrode': 10}, 'element_busbar')
+    f, n = _v1({'earth_electrode': migrations.ELECTRODE_LOCAL, 'r_electrode': 10}, 'element_busbar')
     assert n[f['earth_network']] == ('RA T1', 10)
-    assert _v1({'earth_electrode': constants.ELECTRODE_NONE, 'r_electrode': 10}, 'element_busbar') == ({}, {})
+    assert _v1({'earth_electrode': migrations.ELECTRODE_NONE, 'r_electrode': 10}, 'element_busbar') == ({}, {})
 
 
 def test_new_elements_get_their_own_networks_and_pasted_ones_none():
@@ -274,10 +274,10 @@ def _migrated(element, system='TN-S'):
 
 def test_migration_to_version_2():
     document = {'proj_fields': {'Earthing': {'default_earthing_system': {'value': 'TN-S'}}}}
-    trafo = _element('element_transformer', ref='T1', neutral_body=constants.NEUTRAL_BODY_SEPARATE,
-                     re_earth=constants.EARTH_ELECTRODE, re_ohm=2, rb_earth=constants.EARTH_ELECTRODE, rb_ohm=5)
-    busbar = _element('element_busbar', ref='B1', earth_electrode=constants.ELECTRODE_LOCAL, r_electrode=10)
-    grid = _element('element_grid', ref='G1', neutral_earthing=constants.NEUTRAL_ELECTRODE, rb_ohm=3)
+    trafo = _element('element_transformer', ref='T1', neutral_body=migrations.NEUTRAL_BODY_SEPARATE,
+                     re_earth=migrations.EARTH_ELECTRODE, re_ohm=2, rb_earth=migrations.EARTH_ELECTRODE, rb_ohm=5)
+    busbar = _element('element_busbar', ref='B1', earth_electrode=migrations.ELECTRODE_LOCAL, r_electrode=10)
+    grid = _element('element_grid', ref='G1', neutral_earthing=migrations.NEUTRAL_ELECTRODE, rb_ohm=3)
     solid = _element('element_grid', ref='G2', neutral_earthing=constants.NEUTRAL_SOLID, rb_ohm=1)
     networks, pages = migrations.migrate_v1_to_v2(document, _page(trafo, busbar, grid, solid))
     t, b, g, s = (e['fields'] for e in pages['proj_drawing_page_0.json'][1]['elements'])
@@ -294,7 +294,7 @@ def test_migration_to_version_2():
 
 
 def test_version_2_grids_saved_before_the_grid_network():
-    grid = _element('element_grid', ref='G1', neutral_earthing=constants.NEUTRAL_ELECTRODE, rb_ohm=3)
+    grid = _element('element_grid', ref='G1', neutral_earthing=migrations.NEUTRAL_ELECTRODE, rb_ohm=3)
     networks = {'N1': earthnetworks.network_record('RE T1', 1)}
     pages = migrations.migrate_v2_grids({}, _page(grid), networks)
     g = pages['proj_drawing_page_0.json'][1]['elements'][0]['fields']
@@ -309,14 +309,14 @@ def _v(fields_, code):
 
 def test_migration_busbar_and_grid():
     f = _migrated(_element('element_busbar', r_grid=0))
-    assert _v(f, 'earth_electrode') == constants.ELECTRODE_NONE and 'r_grid' not in f
+    assert _v(f, 'earth_electrode') == migrations.ELECTRODE_NONE and 'r_grid' not in f
     f = _migrated(_element('element_busbar', r_grid=4))
-    assert _v(f, 'earth_electrode') == constants.ELECTRODE_LOCAL and _v(f, 'r_electrode') == 4
+    assert _v(f, 'earth_electrode') == migrations.ELECTRODE_LOCAL and _v(f, 'r_electrode') == 4
     assert _v(_migrated(_element('element_grid', r_b=0)), 'neutral_earthing') == constants.NEUTRAL_SOLID
     assert (_v(_migrated(_element('element_grid', r_b=0, earthing_system='IT')), 'neutral_earthing')
             == constants.NEUTRAL_ISOLATED)
     f = _migrated(_element('element_grid', r_b=3))
-    assert _v(f, 'neutral_earthing') == constants.NEUTRAL_ELECTRODE and _v(f, 'rb_ohm') == 3
+    assert _v(f, 'neutral_earthing') == migrations.NEUTRAL_ELECTRODE and _v(f, 'rb_ohm') == 3
 
 
 def test_migration_sources():
@@ -379,7 +379,7 @@ def test_migration_moves_source_busbar_electrodes():
 def test_e19_one_electrode_entry_per_node():
     net, k = radial(trafo_system='TN-S')
     trafo = net.model.base_elements[k['T1']]
-    set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE)
+    set_v1(net, trafo, re_earth=migrations.EARTH_ELECTRODE)
     assert k['T1'] in rules(net, net.build())[er.E19]['pass']
     result = rules(net, net.build(r_grid={2: 10}))[er.E19]  # busbar B1 electrode at the same node
     assert k['T1'] in result['fail'] and k['B1'] in result['fail']
@@ -394,7 +394,7 @@ def test_e19_counts_one_network_once():
     earth: no warning (ADR 0066 decision 7)"""
     net, k = radial(trafo_system='TN-S')
     trafo = net.model.base_elements[k['T1']]
-    set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE)
+    set_v1(net, trafo, re_earth=migrations.EARTH_ELECTRODE)
     earthing = net.build(r_grid={2: 10})
     net.model.base_elements[k['B1']].fields['earth_network']['value'] = trafo.fields['body_network']['value']
     result = rules(net, earthing)[er.E19]
@@ -406,7 +406,7 @@ def test_e19_flags_nodes_joined_by_a_switching_device():
     breaker Q1 (no impedance), on another network: a warning for both"""
     net, k = radial(trafo_system='TN-S')
     trafo = net.model.base_elements[k['T1']]
-    set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE)
+    set_v1(net, trafo, re_earth=migrations.EARTH_ELECTRODE)
     b2 = net.add(new('element_busbar', ref='B2'), 3)
     result = rules(net, net.build(r_grid={3: 10}))[er.E19]
     assert k['T1'] in result['fail'] and b2 in result['fail']
@@ -421,8 +421,8 @@ def test_e19_reads_default_as_the_project_default_system(system):
     def result(own, **settings):
         net, k = radial(trafo_system=own)
         trafo = net.model.base_elements[k['T1']]
-        set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE, neutral_body=constants.NEUTRAL_BODY_SEPARATE,
-               rb_earth=constants.EARTH_ELECTRODE, rb_ohm=5)
+        set_v1(net, trafo, re_earth=migrations.EARTH_ELECTRODE, neutral_body=migrations.NEUTRAL_BODY_SEPARATE,
+               rb_earth=migrations.EARTH_ELECTRODE, rb_ohm=5)
         e19 = rules(net, net.build(**settings))[er.E19]
         return {name: ekeys for name, ekeys in e19.items() if name != 'level'}, k['T1']
 
@@ -481,7 +481,7 @@ def test_transformer_earth_networks_from_the_inputs():
     net, k = radial(trafo_system='TN-S')
     t1 = k['T1']
     trafo = net.model.base_elements[t1]
-    set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE, re_ohm=2)
+    set_v1(net, trafo, re_earth=migrations.EARTH_ELECTRODE, re_ohm=2)
     net.build()
 
     def points(node):
@@ -494,7 +494,7 @@ def test_transformer_earth_networks_from_the_inputs():
     # Linked: neutral and exposed parts share RE
     assert points(2) == {(NEUTRAL, re, 2), (BODY, re, 2)}
     # Separate in TN: the PE starts at the neutral on RB; RE stays on the HV side
-    set_v1(net, trafo, neutral_body=constants.NEUTRAL_BODY_SEPARATE, rb_earth=constants.EARTH_ELECTRODE, rb_ohm=5)
+    set_v1(net, trafo, neutral_body=migrations.NEUTRAL_BODY_SEPARATE, rb_earth=migrations.EARTH_ELECTRODE, rb_ohm=5)
     re, rb = trafo.fields['body_network']['value'], trafo.fields['neutral_network']['value']
     assert points(1) == {(BODY, re, 2)}
     assert points(2) == {(NEUTRAL, rb, 5), (BODY, rb, 5)}
@@ -512,7 +512,7 @@ def test_transformer_earth_networks_from_the_inputs():
 def test_e19_counts_the_substation_earth_at_the_hv_node():
     net, k = radial(trafo_system='TN-S')
     trafo = net.model.base_elements[k['T1']]
-    set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE)
+    set_v1(net, trafo, re_earth=migrations.EARTH_ELECTRODE)
     b0 = net.add(new('element_busbar', ref='B0'), 1)
     result = rules(net, net.build(r_grid={1: 1}))[er.E19]
     assert b0 in result['fail'] and k['T1'] in result['fail']

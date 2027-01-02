@@ -792,10 +792,10 @@ class ProjectModel:
             # Older files: element fields and networks of the current
             # version (ADR 0043, 0047). Step 1 works on the stored data.
             version = document.get('_file_version')
-            version_0 = version == constants.PROJECT_FILE_VER_0
+            version_0 = version == migrations.PROJECT_FILE_VER_0
             if version_0:
                 pages = migrations.migrate_v0_to_v1(document, pages)
-            if version in (constants.PROJECT_FILE_VER_0, constants.PROJECT_FILE_VER_1):
+            if version in (migrations.PROJECT_FILE_VER_0, migrations.PROJECT_FILE_VER_1):
                 networks, pages = migrations.migrate_v1_to_v2(document, pages)
             else:
                 networks = earthnetworks.networks_from_storage(document.get('proj_earth_networks'))

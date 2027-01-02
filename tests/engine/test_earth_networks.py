@@ -8,6 +8,7 @@ from gelectrical.model import zonesolver
 from gelectrical.model.earthnetworks import BODY, NEUTRAL, build_earth_model, electrode_entries
 from gelectrical.core.equipment import EARTH, PHASE, Section
 from gelectrical.model.zonesolver import ZoneEarth, ZoneModel, node_earths
+from gelectrical.persistence import migrations
 
 
 from .test_earthing import V1_CODES, Net, new, radial, set_v1
@@ -22,7 +23,7 @@ def _with_re(r_e=2, **values):
     for key, value in values.items():
         if key not in V1_CODES:
             trafo.set_text_field_value(key, value)
-    set_v1(net, trafo, re_earth=constants.EARTH_ELECTRODE, re_ohm=r_e,
+    set_v1(net, trafo, re_earth=migrations.EARTH_ELECTRODE, re_ohm=r_e,
            **{key: value for key, value in values.items() if key in V1_CODES})
     return net, k
 
@@ -80,7 +81,7 @@ def test_shared_re_joins_the_hv_and_lv_zones():
 
 
 @pytest.mark.parametrize('r_e, values', [(0, {}),  # ideal RE: the 0 V reference joins nothing
-                                         (2, {'neutral_body': constants.NEUTRAL_BODY_SEPARATE})])  # TN Separate
+                                         (2, {'neutral_body': migrations.NEUTRAL_BODY_SEPARATE})])  # TN Separate
 def test_zones_not_joined(r_e, values):
     net, k = _with_re(r_e, **values)
     net.build()
@@ -96,7 +97,7 @@ def _parallel_transformers(r_e=2):
     net = Net()
     k = {'G1': net.add(new('element_grid', ref='G1'), 1)}
     for ref in ('T1', 'T2'):
-        k[ref] = net.add(new('element_transformer', ref=ref, earthing_system='TN-S', re_earth=constants.EARTH_ELECTRODE,
+        k[ref] = net.add(new('element_transformer', ref=ref, earthing_system='TN-S', re_earth=migrations.EARTH_ELECTRODE,
                              re_ohm=r_e), 1, 2)
     k['B1'] = net.add(new('element_busbar', ref='B1'), 2)
     net.build()
@@ -130,7 +131,7 @@ def test_parallel_cables_both_carry_return_current():
 
 def test_element_out_of_service_drops_all_its_earthing():
     net, k = radial(trafo_system='TT')
-    gen = new('element_generator', ref='GEN1', re_earth=constants.EARTH_ELECTRODE, re_ohm=4)
+    gen = new('element_generator', ref='GEN1', re_earth=migrations.EARTH_ELECTRODE, re_ohm=4)
     g1 = net.add(gen, 2)
     net.build()
     assert any(c.ekey == g1 for c in zonesolver.analysis_earth_model(net.model, 'TN-S').connections)
@@ -144,8 +145,8 @@ def test_element_out_of_service_drops_all_its_earthing():
 
 
 def test_electrode_entries_count_each_network_once():
-    net, k = _with_re(earthing_system='TT', neutral_body=constants.NEUTRAL_BODY_SEPARATE,
-                      rb_earth=constants.EARTH_ELECTRODE, rb_ohm=5)
+    net, k = _with_re(earthing_system='TT', neutral_body=migrations.NEUTRAL_BODY_SEPARATE,
+                      rb_earth=migrations.EARTH_ELECTRODE, rb_ohm=5)
     net.build()
     entries = build_earth_model(net.model, 'TN-S').entries()
     assert entries[2] == [(k['T1'], 5), (k['T1'], 2)]  # RB (neutral), RE (exposed parts)
@@ -207,8 +208,8 @@ def test_lv_return_earth_automatic_follows_the_system():
     """*Automatic* (the default, also for files without the field): TT with
     a separate neutral earth RB puts the LV protective conductors on RE, as
     before the field existed"""
-    net, k = _with_re(earthing_system='TT', neutral_body=constants.NEUTRAL_BODY_SEPARATE,
-                      rb_earth=constants.EARTH_ELECTRODE, rb_ohm=5)
+    net, k = _with_re(earthing_system='TT', neutral_body=migrations.NEUTRAL_BODY_SEPARATE,
+                      rb_earth=migrations.EARTH_ELECTRODE, rb_ohm=5)
     trafo = net.model.base_elements[k['T1']]
     assert trafo.fields['return_network']['value'] == constants.EARTH_NETWORK_NONE
     net.build()
@@ -221,8 +222,8 @@ def test_lv_return_earth_chosen_network():
     """A network chosen as *LV return earth* takes the LV protective
     conductors at the transformer node; the HV earth stays on RE"""
     from gelectrical.model import earthnetworks
-    net, k = _with_re(earthing_system='TT', neutral_body=constants.NEUTRAL_BODY_SEPARATE,
-                      rb_earth=constants.EARTH_ELECTRODE, rb_ohm=5)
+    net, k = _with_re(earthing_system='TT', neutral_body=migrations.NEUTRAL_BODY_SEPARATE,
+                      rb_earth=migrations.EARTH_ELECTRODE, rb_ohm=5)
     trafo = net.model.base_elements[k['T1']]
     pe = earthnetworks.add_network(net.networks, 'PE T1', 3)
     trafo.fields['return_network']['value'] = pe

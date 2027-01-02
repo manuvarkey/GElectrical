@@ -41,7 +41,8 @@ docs/architecture/project-format.md section 5 to ``document.json``.
 import json, logging, os, shutil, tempfile
 from zipfile import ZipFile
 
-from ..core.constants import PROJECT_FILE_VER, PROJECT_FILE_VERSIONS
+from ..core.constants import PROJECT_FILE_VER
+from .migrations import PROJECT_FILE_VERSIONS
 
 # Get logger object
 log = logging.getLogger(__name__)

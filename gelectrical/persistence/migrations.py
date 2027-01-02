@@ -63,10 +63,23 @@ from ..model import earthnetworks
 
 log = logging.getLogger(__name__)
 
+# File versions that are read
+PROJECT_FILE_VER_0 = 'GELECTRICAL_FILE_REFERENCE_VER_0'
+PROJECT_FILE_VER_1 = 'GELECTRICAL_FILE_REFERENCE_VER_1'
+PROJECT_FILE_VERSIONS = (PROJECT_FILE_VER_0, PROJECT_FILE_VER_1, constants.PROJECT_FILE_VER)
+
 # Version 0 values that changed meaning
 V0_CUSTOM_NEUTRAL = 'Neutral'
 V0_CUSTOM_ARMOUR = 'Armour'
 V0_BONDING_SINGLE_POINT = 'Single point'
+# Version 1 earthing inputs (ADR 0043), networks since version 2 (ADR 0047)
+NEUTRAL_ELECTRODE = 'Electrode'  # grid: neutral earthed through RB
+NEUTRAL_BODY_LINKED = 'Linked'      # neutral earthed through RE
+NEUTRAL_BODY_SEPARATE = 'Separate'  # neutral has its own electrode RB
+EARTH_IDEAL = 'Ideal'
+EARTH_ELECTRODE = 'Electrode'
+ELECTRODE_NONE = 'No local electrode'
+ELECTRODE_LOCAL = 'Local electrode'
 
 
 def migrate_v0_to_v1(document, pages):
@@ -107,17 +120,17 @@ def _migrate_element(code, fields, default_system):
         r_grid = _value(fields, 'r_grid', 0) or 0
         fields.pop('r_grid', None)
         if r_grid > 0:
-            _set(fields, 'earth_electrode', constants.ELECTRODE_LOCAL)
+            _set(fields, 'earth_electrode', ELECTRODE_LOCAL)
             _set(fields, 'r_electrode', float(r_grid), 'float')
         else:
-            _set(fields, 'earth_electrode', constants.ELECTRODE_NONE)
+            _set(fields, 'earth_electrode', ELECTRODE_NONE)
 
     elif code == 'element_grid':
         # r_b 0 meant solidly earthed
         r_b = _value(fields, 'r_b', 0) or 0
         fields.pop('r_b', None)
         if r_b > 0:
-            _set(fields, 'neutral_earthing', constants.NEUTRAL_ELECTRODE)
+            _set(fields, 'neutral_earthing', NEUTRAL_ELECTRODE)
             _set(fields, 'rb_ohm', float(r_b), 'float')
         elif _system(fields, 'earthing_system', default_system) == 'IT':
             _set(fields, 'neutral_earthing', constants.NEUTRAL_ISOLATED)
@@ -182,6 +195,75 @@ V1_BUSBAR_CODES = ('earth_electrode', 'r_electrode')
 V1_GRID_CODES = ('rb_ohm',)
 
 
+def _v1_value(values, code, default):
+    value = values.get(code)
+    return default if value is None else value
+
+
+def _resistance(values, earth_code, ohm_code):
+    """R (Ohm) of a version 1 RE or RB input: 0 for *Ideal*"""
+    if _v1_value(values, earth_code, EARTH_IDEAL) == EARTH_ELECTRODE:
+        return max(_v1_value(values, ohm_code, 1) or 0, 0)
+    return 0
+
+
+def v1_networks(code, values, ref, default_system, new_network):
+    """Network field values of an element from its version 1 inputs.
+
+    ``values`` maps the version 1 field codes to values (missing codes take
+    the version 1 defaults: *Solid*, *Linked*, RE and RB *Ideal*).
+    ``new_network(name, r)`` adds a network and returns its uid. Returns
+    ``{field code: uid}``. The mapping is that of phase 1 (ADR 0047
+    section 8, owner correction of 2026-12-11):
+
+    ====================  =========  ==========  =========
+    Inputs                Neutral    PE          Body (RE)
+    ====================  =========  ==========  =========
+    *Isolated*            (RE)       RE          RE
+    *Linked*              RE         RE          RE
+    *Separate*, TT or IT  RB         RE          RE
+    *Separate*, TN        RB         RB          RE
+    Busbar electrode R>0  (busbar network ``RA <ref>``)
+    Grid                  ``RB <ref>``: ideal, or RB for *Electrode*
+                          (which becomes *Solid*); also for *Isolated*
+    ====================  =========  ==========  =========
+
+    A grid also gets ``neutral_earthing`` where it changes. The PE column
+    is not stored: :func:`earthnetworks.pe_network_of` gives it from the system.
+    """
+    result = dict()
+    if code == 'element_grid':
+        neutral = _v1_value(values, 'neutral_earthing', constants.NEUTRAL_SOLID)
+        r_b = max(_v1_value(values, 'rb_ohm', 1) or 0, 0) if neutral == NEUTRAL_ELECTRODE else 0
+        result['neutral_network'] = new_network('RB %s' % ref, r_b)
+        if neutral == NEUTRAL_ELECTRODE:
+            result['neutral_earthing'] = constants.NEUTRAL_SOLID
+        return result
+    if code == 'element_busbar':
+        r = _v1_value(values, 'r_electrode', 0) or 0
+        if _v1_value(values, 'earth_electrode', ELECTRODE_NONE) == ELECTRODE_LOCAL and r > 0:
+            result[BUSBAR_NETWORK_CODE] = new_network('RA %s' % ref, r)
+        return result
+    for suffix in earthnetworks.winding_suffixes(code):
+        label = suffix.lstrip('_').upper()
+        tail = ' ' + label if label else ''
+        re_uid = new_network('RE %s%s' % (ref, tail), _resistance(values, 're_earth' + suffix, 're_ohm' + suffix))
+        # An isolated neutral keeps RE in its (hidden) field, for when it is
+        # earthed later; the analysis ignores it while isolated. Where the
+        # protective conductors are earthed follows from the system
+        # (earthnetworks.pe_network_of), as version 1 stored it.
+        neutral = re_uid
+        if _v1_value(values, 'neutral_earthing' + suffix, constants.NEUTRAL_SOLID) != constants.NEUTRAL_ISOLATED:
+            linked = (_v1_value(values, 'neutral_body' + suffix, NEUTRAL_BODY_LINKED)
+                      == NEUTRAL_BODY_LINKED)
+            if not linked:
+                neutral = new_network('RB %s%s' % (ref, tail),
+                                      _resistance(values, 'rb_earth' + suffix, 'rb_ohm' + suffix))
+        result['neutral_network' + suffix] = neutral
+        result['body_network' + suffix] = re_uid
+    return result
+
+
 def _grid_needs_network(fields):
     """True for grid fields still in the version 1 form (``rb_ohm`` or
     *Electrode*, no ``neutral_network``). Files saved as version 2 before
@@ -196,7 +278,7 @@ def migrate_v1_to_v2(document, pages):
     record}``) and new pages; the arguments are not changed.
 
     Each element's version 1 inputs give its networks by
-    :func:`earthnetworks.v1_networks` (one RE per source winding, an RB for
+    :func:`v1_networks` (one RE per source winding, an RB for
     a *Separate* neutral, one network per busbar electrode), so the earth
     model is that of phase 1. Network uids are numbered in page and
     element order, so a file migrates to the same list every time."""
@@ -228,7 +310,7 @@ def migrate_v1_to_v2(document, pages):
                 continue
             values = {key: field.get('value') for key, field in fields.items() if isinstance(field, dict)}
             ref = str(values.get('ref') or '').strip()
-            new = earthnetworks.v1_networks(code, values, ref, default_system, new_network)
+            new = v1_networks(code, values, ref, default_system, new_network)
             for key in old:
                 fields.pop(key, None)
             if code == 'element_busbar':
@@ -253,8 +335,8 @@ def migrate_v2_grids(document, pages, networks):
                     or not _grid_needs_network(fields):
                 continue
             values = {key: field.get('value') for key, field in fields.items() if isinstance(field, dict)}
-            new = earthnetworks.v1_networks('element_grid', values, str(values.get('ref') or '').strip(), 'TN-S',
-                                            lambda name, r: earthnetworks.add_network(networks, name, r))
+            new = v1_networks('element_grid', values, str(values.get('ref') or '').strip(), 'TN-S',
+                              lambda name, r: earthnetworks.add_network(networks, name, r))
             for key in V1_GRID_CODES:
                 fields.pop(key, None)
             for key, value in new.items():
