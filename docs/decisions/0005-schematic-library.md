@@ -34,7 +34,7 @@ choice for the long term.
 The maxGraph prototype was removed after the approval; the measurements below
 were taken while both existed (branch `feat/m7-schematic-editor-poc` before
 the removal). The SVG prototype, the stub command recorder and the scripted
-scenario are described in [schematic editor §7](../architecture/schematic-editor.md#7-m7-proof-of-concept-current).
+scenario are described in [schematic editor §7](../architecture/schematic-editor.md#7-m7-proof-of-concept-historical).
 
 ### Selection criteria with measurements
 

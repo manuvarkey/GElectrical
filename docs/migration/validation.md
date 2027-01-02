@@ -737,7 +737,7 @@ Status: **implemented; custom SVG accepted by the owner 2026-11-29 (ADR
 at the time of this entry.
 
 - Scope: [plan M7](implementation-plan.md#m7--schematic-editor-proof-of-concept-poc-5);
-  implementation in [schematic editor §7](../architecture/schematic-editor.md#7-m7-proof-of-concept-current);
+  implementation in [schematic editor §7](../architecture/schematic-editor.md#7-m7-proof-of-concept-historical);
   criteria table and recommendation in [ADR 0005](../decisions/0005-schematic-library.md).
 - Engine change (additive, no engineering result affected): new
   `gelectrical/symbols/scene.py`; `TextBackend.layout_lines()` (Cairo

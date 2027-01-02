@@ -315,7 +315,7 @@ filled criteria table in [ADR 0005](../decisions/0005-schematic-library.md),
 which recommends **custom SVG**; the owner approved it on 2026-11-29 and the
 maxGraph prototype was removed.
 Evidence in the [validation log](validation.md) M7 entry; implementation in
-[schematic editor §7](../architecture/schematic-editor.md#7-m7-proof-of-concept-current).*
+[schematic editor §7](../architecture/schematic-editor.md#7-m7-proof-of-concept-historical).*
 
 - **Objective:** decide between maxGraph and custom SVG with evidence.
 - **Dependencies:** M2 (symbol export, fixtures), M6 (EngineeringUI drawing
