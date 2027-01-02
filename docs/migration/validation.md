@@ -7504,3 +7504,17 @@ The update was made with `baseline-capture` on the same container before and aft
 - New tests were seen failing on the code before: 5 of 8 for the earthing system (the other 3 hold behaviour that must not change), the sheet test of the app and the browser test for the result nodes, and one of the two orders of the curve settings.
 - Not run: the sidecar build and its smoke test, `cargo check`, the desktop window, Windows and macOS.
 - Curve dialog, added after these runs: the service tests of the protocol and the protection, `npm run check`, and the 11 browser tests of the property dialogs pass. The new browser test was seen failing with the old dialog.
+
+### Sources out of service (C197)
+
+[ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md) section 4. The same 26 projects, runs and comparison. *The moved values need the approval of the owner; `tests/baseline/` does not have them yet.* Only `cov_earth_topology` moves, where the generator G5 is out of service on the board of T3:
+
+- T3: L-G fault current share on HV side, not shown before, 0.5773502691896257 after.
+- E-02: G5 is no longer listed, it passed before. No other verdict moves, and no current, voltage or time.
+- Report: T3 alone in the row of the sources, and the electrode of B4 is RA instead of E.
+
+Tests on the code with all corrections of this entry:
+
+- Python: engine 3520 passed, 24 expected failures; services 588 passed, 2 skipped, 1 failed; baseline and the other project suites 83 passed, 1 failed. Both failures are `cov_earth_topology` with the values above.
+- `npm run check` (373 and 108 tests) and the Storybook build pass. Browser tests: 55 passed, 2 failed, the same two label tests as above.
+- Not run: the sidecar build and its smoke test, `cargo check`, the desktop window, Windows and macOS.
