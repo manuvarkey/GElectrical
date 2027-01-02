@@ -1,6 +1,6 @@
 # 0108. The earthing system of a place is that of the source that supplies it
 
-- Status: Accepted by the owner on 2027-01-02, with the moved values
+- Status: Accepted by the owner on 2027-01-02, with the moved values. The values that section 4 moves need their own approval
 - Date: 2027-01-02
 - Related: [ADR 0037](0037-earthing-systems-and-disconnection-times.md) section 2,
   [ADR 0048](0048-open-switching-devices-keep-the-pe.md),
@@ -44,7 +44,16 @@ An override holds for the nodes that lose their supply when its busbar is taken 
 in service too, and the links to places without a supply. In a ring with an open point the override holds up to this
 point; before, the open point counted as a way around the busbar.
 
-### 4. The protective conductor is not changed
+### 4. A source out of service does not count
+
+`EarthingModel.zones` lists the sources in service of each zone (`anchors`), and all rules and calculations take them
+from there. So the insulation monitor, the leakage capacitance and the neutral earthing of a source out of service no
+longer count (C197). Before, E-12 could pass through a monitor that was not connected.
+
+If no source of a zone is in service, the list holds all its sources, for the same reason as in section 2: the board of a
+standby generator keeps its system, its monitor and its leakage capacitance.
+
+### 5. The protective conductor is not changed
 
 It stays connected through open devices (ADR 0048). The zone solver and the earth networks do not use these zones. The
 HV earth fault checks (Uf, U1, U2) ask what the protective conductor can join, so they now ask the topology for it
@@ -55,11 +64,11 @@ directly (`joined_nodes`) and cover the same boards as before.
 | Use | Effect |
 | --- | --- |
 | Time limits, E-01, E-10, E-13, E-20, E-21, E-23, E-26 | The system of the supply |
-| E-02, E-12, E-03 | Per supplied part. For E-02 and E-03 only sources in service count |
+| E-02, E-12, E-03 | Per supplied part, with its sources in service. A source out of service beside them is not listed |
 | E-27 (neutral of an open coupler) | Compares the systems on both sides of the device. TN-S with TN-C no longer depends on which comes first: it is not listed, as TN-C is left out there (ADR 0053) |
-| IT first and second fault | Capacitance and insulation monitor of the part in service only |
+| IT first and second fault | Capacitance, insulation monitor and distributed neutral of the part and its sources in service only |
 | Clearing time of the grid, smallest L-G fault above 1 kV | The sources of the supplied part only |
-| Share of an LV earth fault on the HV side | Now also given for a transformer behind an open coupler, as it feeds its part alone |
+| Share of an LV earth fault on the HV side | Now also given for a transformer behind an open coupler or beside a source out of service, as it feeds its part alone |
 | Overlay of the earthing systems, table of the report | One region and one row for each supplied part. Both work without an analysis, as before |
 | Designation RA or RE of a busbar electrode | The voltage of the sources of its part. It was missing where these have different rated voltages |
 
@@ -76,6 +85,15 @@ precision. No rule verdict, no current, voltage or time and no earthing system m
 | `cov_earth_topology`, report: electrode of busbar B7 | E | RA |
 | `cov_generator_supply`, 13 elements of G42 | TN-S (from G41) | TN-S (from G42), and TN-S at G42 |
 | `cov_generator_supply`, report: sources of the earthing systems | G41, G42 in one row | G41; G42 |
+
+Section 4 was added after these values and moves one more project, compared in the same way:
+
+| `cov_earth_topology`, generator G5 (out of service) on the board of T3 | Before | After |
+| --- | --- | --- |
+| T3: L-G fault current share on HV side | not shown | 0.5773502691896257 |
+| E-02 at G5 | passed | not listed |
+| Report: sources of the earthing system | T3, G5 | T3 |
+| Report: electrode of busbar B4 | E | RA |
 
 The example of the context:
 
@@ -98,8 +116,6 @@ The example of the context:
 
 ## Limits
 
-- A source out of service that is connected to a supplied part no longer sets the system. Its insulation monitor, its
-  leakage capacitance and its neutral earthing still count there (backlog C197).
 - A transformer has no input *In service*. One with an open switch only on its HV side counts as a source of the LV part,
   as its neutral is connected there.
 
@@ -114,5 +130,6 @@ The example of the context:
 
 ## Verification
 
-`tests/engine/test_earthing_system_of_the_supply.py`. Five of its eight tests fail on the code before; the other three
-hold what must not change.
+`tests/engine/test_earthing_system_of_the_supply.py`. Five of its first eight tests fail on the code before; the other
+three hold what must not change. Of the seven tests for section 4, the three with a source out of service beside a supply
+fail on the code before.

@@ -3,8 +3,10 @@
 import pytest
 
 from gelectrical.model import earthingrules as er
+from gelectrical.model.faultzones import FaultZones
+from gelectrical.model.itfaults import ItFaults
 
-from .test_earthing import Net, mcb, new, rules
+from .test_earthing import Net, it_net, mcb, new, rules
 
 
 def _two_supplies(coupler_closed=False, generator_off=False):
@@ -91,3 +93,44 @@ def test_override_holds_up_to_the_open_point_of_a_ring():
     net.add(mcb('Q6', 63, closed=False), 4, 6)
     earthing = net.build()
     assert [earthing.element_system(key) for key in (b3, b4, b5, b6)] == ['TT', 'TT', 'TN-S', 'TT']
+
+
+def _standby_set(net, gnode, in_service=False, **values):
+    """A generator at ``gnode``, out of service unless ``in_service``"""
+    return net.add(new('element_generator', ref='G2', in_service=in_service, **values), gnode)
+
+
+@pytest.mark.parametrize('in_service, verdict', [(False, 'fail'), (True, 'pass')])
+def test_insulation_monitor_of_a_source_counts_only_in_service(in_service, verdict):
+    net, t1, b1 = it_net()
+    gnode = net.model.element_nodes(b1)[0]
+    _standby_set(net, gnode, in_service, earthing_system='IT', imd_provided=True)
+    assert t1 in rules(net, net.build())[er.E12][verdict]
+
+
+@pytest.mark.parametrize('in_service, c_source_uf', [(False, 0), (True, 2)])
+def test_leakage_capacitance_of_a_source_counts_only_in_service(in_service, c_source_uf):
+    net, _t1, b1 = it_net(leak_uf=1)
+    gnode = net.model.element_nodes(b1)[0]
+    _standby_set(net, gnode, in_service, earthing_system='IT', it_c_leak_uf=2)
+    earthing = net.build()
+    earthing.node_voltage = lambda node: 0.4
+    assert ItFaults(earthing).first[b1]['c_total_uf'] == pytest.approx(300*0.5*2*1e-3 + 1 + c_source_uf)
+
+
+@pytest.mark.parametrize('in_service', [False, True])
+def test_neutral_of_a_source_above_1_kv_counts_only_in_service(in_service):
+    # The neutral of the grid is isolated, so its L-G fault is too small to count. The solidly earthed generator
+    # gives a large one, but only in service
+    net = Net()
+    net.add(new('element_grid', ref='G1', neutral_earthing='Isolated'), 1)
+    _standby_set(net, 1, in_service, neutral_earthing='Solid')
+    zones = FaultZones(net.model, {1: {'vn_kv': {'value': 11}}}, net.build())
+    assert zones.earth_fault_not_counted(1) is not in_service
+
+
+def test_part_with_only_a_source_out_of_service_keeps_its_monitor():
+    net = Net()
+    g2 = _standby_set(net, 2, earthing_system='IT', imd_provided=True)
+    net.add(new('element_busbar', ref='B1'), 2)
+    assert g2 in rules(net, net.build())[er.E12]['pass']

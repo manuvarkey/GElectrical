@@ -95,7 +95,9 @@ class EarthingModel:
         self.return_path = return_path
 
         # Filled by resolve()
-        self.zones = []  # [{'nodes', 'anchors': [Anchor], 'system', 'conflict'}]; see resolve()
+        # [{'nodes', 'anchors', 'system', 'conflict'}]; see resolve(). ``anchors`` are the sources (Anchor) in service,
+        # or all sources of the zone if none is in service
+        self.zones = []
         self.node_zone = dict()  # gnode -> zone index
         self.node_system = dict()  # gnode -> system (None: no source)
         self.node_origin = dict()  # gnode -> ekey of the element that sets the system
@@ -157,13 +159,14 @@ class EarthingModel:
         graph = net.topology.supply_graph(tuple(anchor.node for anchor in anchors))
         for index, nodes in enumerate(sorted(nx.connected_components(graph), key=min)):
             # Step 1: the zone takes the system of its first source in service. If
-            # none is in service, it keeps the system of its first source
+            # none is in service, it keeps the system of its first source. A source
+            # out of service counts nowhere else (insulation monitor, neutral)
             zone_anchors = [anchor for anchor in anchors if anchor.node in nodes]
             supplies = [anchor for anchor in zone_anchors if net.element_in_service(anchor.ekey)] or zone_anchors
             systems = set(anchor.system for anchor in supplies)
             system = supplies[0].system if supplies else None
             origin = supplies[0].ekey if supplies else None
-            self.zones.append({'nodes': nodes, 'anchors': zone_anchors, 'system': system,
+            self.zones.append({'nodes': nodes, 'anchors': supplies, 'system': system,
                                'conflict': len(systems) > 1})
 
             # Step 2: find the nodes each busbar override applies to

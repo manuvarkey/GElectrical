@@ -127,6 +127,8 @@ changing display-node handling) requires:
 
 The project `cov_generator_supply` moves again with C155 ([backlog](../backlog.md)).
 
+**Pending, needs the approval of the owner:** a source out of service no longer counts beside one in service ([ADR 0108](../decisions/0108-earthing-system-of-the-supply-in-service.md) section 4, C197). `results.json` and `rules.json` of the six runs and `report.txt` of `cov_earth_topology` change, 13 files: generator G5 is no longer listed at E-02 (passed before), and T3 gets the *L-G fault current share on HV side* 0.577. No current, voltage or time moves, and no other verdict. Until then the baseline tests that read these files fail for this project.
+
 Applied on 2027-01-02, approved by the owner on the same day, 15 files ([validation log](validation.md)). No current, voltage, time or verdict moves:
 
 | File | Change |
