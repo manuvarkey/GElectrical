@@ -116,7 +116,7 @@ evidence, recorded in the same ADR), **Accepted**, **Superseded by NNNN**, **Rej
 | [0103](0103-earthing-soil-measurements.md) | Earthing design: soil measurements with four pins, table field of the property inspector | Accepted |
 | [0104](0104-earthing-backfill.md) | Earthing design: backfill around electrodes, check of concrete, plates in both soil layers | Accepted |
 | [0105](0105-current-density-at-the-metal-and-in-the-soil.md) | Earthing design: one check of the current density, at the metal and at the edge of the soil; 40 A/m² for faults that are not cleared; the standard is an input (IS 3043, ENA EREC S34, IEEE 142) | Accepted |
-| [0106](0106-rated-current-of-a-circuit-with-an-rccb.md) | An RCCB does not start or end a circuit: the rated current and the disconnection time limit follow from the breaker or fuse above it | Accepted |
+| [0106](0106-rated-current-of-a-circuit-with-an-rccb.md) | An RCCB does not start or end a circuit: the rated current and the disconnection time limit follow from the breaker or fuse above it, up to the next transformer | Accepted |
 | [0107](0107-devices-without-a-usable-trip-curve.md) | A breaker or fuse without a usable trip curve is passed over, and the checks use the next device above. Without any curve above they fail. Rule P-06 lists such devices | Accepted |
 | [0108](0108-earthing-system-of-the-supply-in-service.md) | The earthing system of a place is that of the source that supplies it in the present switch position; places without a supply belong to a supply beside them | Accepted |
 | [0109](0109-undo-by-snapshots-only.md) | Undo by snapshots only: the engine has no undo code, and each command gives its label itself; replaces point 2 of ADR 0019 | Accepted |

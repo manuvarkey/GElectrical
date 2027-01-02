@@ -50,7 +50,7 @@ from .earthnetworks import BODY, NEUTRAL
 from .earthvoltages import (BASIS_NO_RETURN, coupled_voltages, earth_potentials, highest_epr, network_currents,
                             transferred_voltages)
 from .protectionduty import CLEARED, NO_CURVE, FaultCurrent, carried_to, clearing_time
-from .topology import CLEARING, RCD
+from .topology import CIRCUIT_DEVICE_CODES, CLEARING, RCD
 
 log = logging.getLogger(__name__)
 
@@ -259,7 +259,7 @@ class EarthingModel:
           (:meth:`NetworkTopology.circuit_devices`).
         * ``In`` is the rated current of the circuit: the lowest one of the breaker or fuse at its
           start and the RCCBs from there to the element. So an RCCB never raises it. It is None
-          without any of these devices.
+          without any of these devices on this side of the transformer.
         * A circuit type other than *Auto*, set on one of these devices, holds for all that is
           below the device in the circuit. If several have one, the nearest to the element counts."""
         net = self.network
@@ -322,10 +322,19 @@ class EarthingModel:
         elif circuit_type == constants.CIRCUIT_TYPE_FINAL_FIXED:
             final = i_n is not None and i_n <= FINAL_LIMIT_FIXED_A
         if not final:
+            note = ''
             if circuit_type != constants.CIRCUIT_TYPE_DISTRIBUTION:
                 class_text += ', above the Table 41.1 rating' if i_n else ', no protective device'
+                # A device on the other side of a transformer is not one of this circuit, so the rated
+                # current is not known. Tell the user when the distribution time is too long
+                topology = self.network.topology
+                if not i_n and topology.nearest_above(ekey, CIRCUIT_DEVICE_CODES).keys() - topology.circuit_devices(ekey)[0]:
+                    sockets = circuit_type == constants.CIRCUIT_TYPE_FINAL_SOCKETS
+                    class_text += ' on this side of the transformer'
+                    note = '. A circuit up to %d A needs the shorter time of Table 41.1' % (
+                        FINAL_LIMIT_SOCKETS_A if sockets else FINAL_LIMIT_FIXED_A)
             return (s['disc_time_%s_dist' % column],
-                    '%s, %s%s: distribution time' % (column_text, class_text, in_text))
+                    '%s, %s%s: distribution time%s' % (column_text, class_text, in_text, note))
 
         # Step 4: the table row follows from U0
         # Behind a single-phase transformer U0 is the voltage between its two poles

@@ -491,20 +491,23 @@ class NetworkTopology:
         overload relay, and is not listed.
 
         * ``above``: the breaker or fuse at the start of the circuit, and the RCCBs on the way to it.
-        * ``below``: the breakers and fuses that end the circuit.
+          The search stops at a transformer, as the circuit behind it is another one, with another
+          voltage and current. So a circuit behind a transformer can have no device here.
+        * ``below``: the breakers and fuses that end the circuit, also those behind a transformer. A line
+          that feeds circuits with devices of their own is in a distribution circuit either way.
 
         This answer is not kept, as the type of a breaker can change while the graph stays the same."""
-        def found_by(nearest):
+        def found_by(nearest, stop_codes=()):
             found, pending = dict(), [ekey]
             while pending:
-                for key, element in sorted(nearest(pending.pop(0), CIRCUIT_DEVICE_CODES).items()):
-                    if key not in found:
+                for key, element in sorted(nearest(pending.pop(0), CIRCUIT_DEVICE_CODES + stop_codes).items()):
+                    if key not in found and element.code not in stop_codes:
                         found[key] = element
                         if only_earth_faults(element):
                             pending.append(key)
             return found
         below = found_by(self.nearest_below)
-        return (found_by(self.nearest_above),
+        return (found_by(self.nearest_above, constants.TRAFO_ELEMENT_CODES),
                 {key: element for key, element in below.items() if not only_earth_faults(element)})
 
     @remembered
