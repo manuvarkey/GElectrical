@@ -7550,3 +7550,39 @@ From the start of the backend to the answer to `session.list`, 20 starts each in
 - Browser tests: 55 passed, 2 failed, both "labels stay inside their element boxes", as before in this container with its older Chromium.
 - The generated protocol documents and schemas are unchanged.
 - Not run: `npm run check` and the Storybook build (no frontend file and no DTO changed), `cargo check`, the desktop window, Windows and macOS.
+
+## 2027-01-02 — Findings F16, F11 and F14 of the evaluation of the code structure (branch `claude/structure-step-5`)
+
+*Current.* [Evaluation](../audits/2027-01-01-code-structure.md). A refactoring: no result, rule verdict or message of a rule changes. All comparisons are with `master` at 09e588f8.
+
+- **F16**: `tests/services/test_undo_of_every_part.py` changes each stored part of a project, undoes and redoes it twice, and compares the complete project. It found no fault. It was seen failing with each of seven parts taken out of the copy, the comparison or the restoring of the snapshot (21 cases). The repeated list of parts stays, as the test guards it.
+- **F11**: `Line` is the base of all lines, and `GenericLine` is the generic line with the code `element_line`.
+- **F14**: the line types and the protective conductors of a cable have names in place of positions in a list. The stored texts are the same.
+- **Load profiles**: loading gives an element that names no profile of its project the first one, which was used for it before. Deleting a profile in use does the same in its own undo step. Before, the elements kept the name of the deleted profile.
+- **`export_results`**: the unused setting is removed, and loading drops it. A command that names it is refused as before, now as an unknown field. The settings in the user folder never had it.
+
+### Element types
+
+All 32 element types and 4806 combinations of choices of the lines (fields, order, captions, values, data for the analysis) are identical.
+
+### Loading
+
+The loaded model, the file written from it and the answer of the app were compared for 632 files and 90 blocks: the sample and test projects, files made in tests, and copies of the projects made as each file version, with old values and with damaged parts. The only differences:
+
+- `export_results` is not in the model and the written file any more (501 files).
+- `load_profile` was 0, the name of a profile that is not there, or a damaged value, and is the first profile of the project now.
+
+The 131 files that cannot be opened are refused by both, with the same error and message. The 90 blocks are identical. The history of the repository was available for its last 50 commits only; it holds no other version of a project file.
+
+### Results
+
+26 projects (`sample_files`, `tests/projects`, `circuit_phases`, `neutral_faults`), balanced and unbalanced, compared at full precision: 41748 results and rule verdicts, and 292043 values of the time series, all identical. The time series of the empty project stops with the same error in both.
+
+### Baseline
+
+Parts F16, F11 and F14 pass the unchanged baseline (84 passed). For the two changes of stored data `model.json` of 24 projects is updated, approved by the owner on 2027-01-02: 24 entries `export_results` removed and 9 load profiles set ([regression baseline](regression-baseline.md) section 6.1). A comparison of the old and new files that allows only these 33 entries passes.
+
+### Tests
+
+- Services: 612 passed, 2 skipped.
+- The final runs of the engine suite, the baseline and the browser tests are not finished yet.
