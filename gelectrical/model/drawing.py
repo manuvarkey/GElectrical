@@ -71,7 +71,7 @@ class DrawingModel:
                        'drawing_no':    get_field_dict('str', 'Drawing Number', '', 'PROJECT/ELEC/SLD/1', status_inactivate=False),
                        'sheet_no':      get_field_dict('str', 'Sheet No.', '', '1', status_inactivate=True),
                        'type':          get_field_dict('str', 'Document Type', '', 'Electrical Schematic', status_inactivate=False),
-                       'status':        get_field_dict('str', 'Document Status.', '', 'DRAFT', status_inactivate=False),
+                       'status':        get_field_dict('str', 'Document Status', '', 'DRAFT', status_inactivate=False),
                        'rev':           get_field_dict('str', 'Revision', '', 'A', status_inactivate=False),
                        'date_of_issue': get_field_dict('str', 'Date of Issue', '', '2000-00-00', status_inactivate=False),}
         width, height = self._apply_page_size()

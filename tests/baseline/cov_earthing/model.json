@@ -22790,7 +22790,7 @@
     "status": {
      "alter_structure": false,
      "alter_values_dict": {},
-     "caption": "Document Status.",
+     "caption": "Document Status",
      "click_to_edit_message": null,
      "decimal": 6,
      "max_chars": null,

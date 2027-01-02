@@ -41,3 +41,7 @@ Taken in with the update of the baseline for ADR 0091 and C123: `report.txt` of 
 ## 2027-01-01: Time series caption "% Loading (max) (max)" becomes "% Loading (max)", edge__unusual_values: missed in the entry above (owner approved)
 
 1 files in 1 projects: edge__unusual_values
+
+## 2027-01-02: Typing errors in two captions: Tripping class, Document Status
+
+24 files in 24 projects: cov_advanced, cov_earth_cases, cov_earth_faults, cov_earth_topology, cov_earthing, cov_generation, cov_generator_supply, cov_impedance, cov_multisheet, cov_neutral_currents, cov_radial_lv, cov_static_generation, cov_trafo3w, cov_two_wire, cov_xward, edge__empty, edge__islanded, edge__many_sheets, edge__missing_loadprofile, edge__unconnected, edge__unusual_values, sample__kerala_inspectorate_sample, sample__sample, sample__voltage_test

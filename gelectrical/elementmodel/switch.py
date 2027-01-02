@@ -844,7 +844,7 @@ Adds a contactor element used for on-load switching of loads.
                                                             alter_structure=True),
                         'trip_unit':  self.get_field_dict('bool', 'Trip unit ?', '', False,
                                                           alter_structure=True),
-                        'prot_curve_type':  self.get_field_dict('str', 'Trpping class', '', 'Class 10A', 
+                        'prot_curve_type':  self.get_field_dict('str', 'Tripping class', '', 'Class 10A', 
                                                             selection_list=self.prottypes_ol,
                                                             alter_structure=True,
                                                             status_enable=False),
